@@ -23,10 +23,10 @@ pub fn worker<K: Kernel>(dir: &Path) -> bool {
             "busy" => plate::<K>(100.0, usize::MAX).map(|v| json!(v)),
             "crash" => std::process::abort(),
             "robot-mesh" => robot_mesh::<K>(&robot).map(|m| {
-                payload.extend(m.positions.iter().chain(&m.normals).flat_map(|v| v.to_le_bytes()));
-                payload.extend(m.indices.iter().flat_map(|v| v.to_le_bytes()));
+                m.write(&mut payload);
                 json!({ "triangles": m.indices.len() / 3 })
             }),
+            "model" => model::<K>(&robot, &mut payload),
             other => Err(format!("unknown operation {other}")),
         };
         let answer = json!({ "id": q["id"], "ok": result.as_ref().ok(), "error": result.as_ref().err(), "bytes": payload.len() });
@@ -77,7 +77,24 @@ fn robot_mesh<K: Kernel>(doc: &Assembly) -> Result<Mesh> {
     Ok(all)
 }
 
-struct Host {
+/// The tree and each part once. The payload has the meshes in the order of `parts`.
+fn model<K: Kernel>(doc: &Assembly, payload: &mut Vec<u8>) -> Result<Value> {
+    let t = Instant::now();
+    let mut parts = vec![];
+    for (name, shape) in fixtures::parts::<K>(doc)? {
+        let m = K::mesh(&shape)?;
+        m.write(payload);
+        let (vertices, triangles) = (m.positions.len() / 3, m.indices.len() / 3);
+        parts.push(json!({ "name": name, "volume": K::volume(&shape), "vertices": vertices, "triangles": triangles }));
+    }
+    let children: std::collections::BTreeMap<_, _> =
+        doc.products.iter().filter(|(_, p)| p.shape.is_none()).map(|(n, p)| (n, &p.children)).collect();
+    let ms = t.elapsed().as_secs_f64() * 1e3;
+    Ok(json!({ "root": doc.root, "parts": parts, "children": children, "ms": ms }))
+}
+
+pub struct Host {
+    program: PathBuf,
     dir: PathBuf,
     child: Child,
     input: ChildStdin,
@@ -86,14 +103,9 @@ struct Host {
 }
 
 impl Host {
-    fn start(dir: &Path) -> Host {
-        let mut child = Command::new(std::env::current_exe().unwrap())
-            .arg("worker")
-            .arg(dir)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
+    pub fn start(program: &Path, dir: &Path) -> std::io::Result<Host> {
+        let mut child =
+            Command::new(program).arg("worker").arg(dir).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
         let mut output = BufReader::with_capacity(1 << 20, child.stdout.take().unwrap());
         let (send, answers) = channel();
         std::thread::spawn(move || {
@@ -107,7 +119,7 @@ impl Host {
                 line.clear();
             }
         });
-        Host { dir: dir.into(), input: child.stdin.take().unwrap(), child, answers, next: 0 }
+        Ok(Host { program: program.into(), dir: dir.into(), input: child.stdin.take().unwrap(), child, answers, next: 0 })
     }
 
     fn send(&mut self, mut q: Value) -> u64 {
@@ -127,15 +139,18 @@ impl Host {
         }
     }
 
-    fn ask(&mut self, q: Value) -> std::result::Result<(Value, Vec<u8>), &'static str> {
+    pub fn ask(&mut self, q: Value) -> std::result::Result<(Value, Vec<u8>), &'static str> {
         let id = self.send(q);
         self.wait(id, Duration::from_secs(60))
     }
 
-    fn restart(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-        *self = Host::start(&self.dir.clone());
+    pub fn restart(&mut self) -> std::io::Result<()> {
+        *self = Host::start(&self.program, &self.dir)?; // the old process is stopped by `drop`
+        Ok(())
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.child.id()
     }
 }
 
@@ -150,7 +165,7 @@ pub fn checks(r: &mut Report, dir: &Path) {
     // The host owns the only copy of the project: one dimension
     let project = json!({ "op": "plate", "length": 140.0 });
     let t = Instant::now();
-    let mut h = Host::start(dir);
+    let mut h = Host::start(&std::env::current_exe().unwrap(), dir).unwrap();
     let first = h.ask(project.clone());
     r.add("process/start-and-first-job", t, first.clone().map(|v| json!({ "volume": v.0 })).map_err(str::to_owned));
     let Ok(first) = first else { return };
@@ -186,7 +201,7 @@ pub fn checks(r: &mut Report, dir: &Path) {
     for (id, want, run) in ways {
         let seen = run(&mut h);
         let t = Instant::now();
-        h.restart();
+        h.restart().unwrap();
         let again = h.ask(project.clone());
         let same = matches!(&again, Ok(v) if v.0 == first.0);
         let detail = json!({ "reported": seen, "same_result_after_restart": same });
