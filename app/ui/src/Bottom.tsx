@@ -4,7 +4,7 @@ import { call, raw } from "./api";
 import { Chart } from "./Chart";
 import { error, number, t } from "./i18n";
 import { Icon, Num, Pick, Row, Text } from "./parts";
-import { attempt, change, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
+import { attempt, change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
 import type { Component, Finding, Mechanism, Wire } from "./types";
 
 const TABS: [Tab, string][] = [["checks", "Checks"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
@@ -72,7 +72,37 @@ function Checks() {
           ))}
         </tbody>
       </table>
+      <Overlapping />
       <p className="hint small">{t("The checks compare numbers of this drawing. The game manual decides.")}</p>
+    </>
+  );
+}
+
+function Overlapping() {
+  const found = useStore((x) => x.overlaps);
+  const done = found !== null && found !== "busy";
+  return (
+    <>
+      <div className="actions">
+        <button disabled={found === "busy"} onClick={() => void overlaps()}>{t(found === "busy" ? "Calculating…" : "Find items in the same place")}</button>
+        {done && <span className={found.pairs.length ? "warn" : "ok"}>{found.pairs.length ? t("{0} pairs", found.pairs.length) : t("No items are in the same place.")}</span>}
+        {done && found.undecided > 0 && <span className="muted">{t("{0} pairs without a result", found.undecided)}</span>}
+        {done && found.no_shape > 0 && <span className="muted">{t("{0} items without a shape", found.no_shape)}</span>}
+      </div>
+      {done && found.pairs.length > 0 && (
+        <table>
+          <thead><tr><th>{t("First")}</th><th>{t("Second")}</th><th>{t("Shared volume")}</th><th /></tr></thead>
+          <tbody>
+            {found.pairs.slice(0, 200).map((p) => (
+              <tr key={p.paths.join()} className="link" onClick={() => viewport.view?.select(p.paths.flatMap(leavesUnder))}>
+                {p.names.map((name, i) => <td key={i}><button className="link" onClick={(e) => (e.stopPropagation(), select(p.paths[i]!))}>{name}</button></td>)}
+                <td className="num">{number(p.volume_mm3 / 1000, 2)} cm³</td>
+                <td className="muted">{p.envelope && t("simple shape; look at it")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </>
   );
 }

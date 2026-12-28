@@ -5,7 +5,7 @@ use crate::provider::Tool;
 use frc_engine::library::Component;
 use frc_engine::mechanism::Motor;
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, checks, mass, mechanism, season, templates};
+use frc_engine::{Library, Scene, checks, mass, mechanism, overlap, season, templates};
 use frc_geometry::Engine;
 use frc_model::*;
 use serde::Deserialize;
@@ -40,7 +40,7 @@ fn text(text: &str) -> Value {
 }
 
 /// The groups of tools: reading, changing CAD, calculating
-pub const READ: &[&str] = &["overview", "inspect", "search_library", "check_robot", "simulate_mechanism"];
+pub const READ: &[&str] = &["overview", "inspect", "search_library", "check_robot", "find_overlaps", "simulate_mechanism"];
 pub const CHANGE: &[&str] = &["create_plate", "create_tube", "place_component", "move_instance", "set_dimension", "build_template", "delete", "run_command"];
 pub const ENGINEER: &[&str] = &["set_mechanism", "set_electrical", "remember"];
 
@@ -61,6 +61,7 @@ pub fn all() -> Vec<Tool> {
             schema: object(json!({ "query": text("words, for example: neo vortex; empty for all"), "category": text("optional: motor, motor_controller, gearbox, wheel, swerve_module, structure, shaft, bearing, fastener, power_transmission, sensor, electronics, power, pneumatics") }), &["query"]),
         },
         Tool { name: "check_robot", description: "Checks the draft against the rules of the season and the wiring rules, and gives mass and size.", schema: object(json!({}), &[]) },
+        Tool { name: "find_overlaps", description: "Finds pairs of items that are in the same place, with the shared volume. Components are simple envelopes, so a pair with a component must be looked at.", schema: object(json!({}), &[]) },
         Tool { name: "simulate_mechanism", description: "Simulates a mechanism of the project in time, also a drivetrain: time for its distance, top speed, currents, hold current, load margin, and the same for other ratios. The program knows the data of the motor, so you need only the ID.", schema: object(json!({ "id": text("ID or name of the mechanism") }), &["id"]) },
         Tool {
             name: "create_plate",
@@ -250,6 +251,12 @@ impl Bench<'_> {
                 if found.is_empty() { Err("nothing found; use fewer words".into()) } else { Ok(json!(found)) }
             }
             "check_robot" => Ok(self.check()),
+            "find_overlaps" => {
+                let (scene, bodies) = self.scene();
+                let r = overlap::find(&scene, &bodies, self.engine);
+                let pairs: Vec<Value> = r.pairs.iter().take(30).map(|p| json!({ "a": p.names[0], "b": p.names[1], "shared_mm3": round(p.volume_mm3), "has_envelope": p.envelope })).collect();
+                Ok(json!({ "count": r.pairs.len(), "largest": pairs, "pairs_not_decided": r.undecided }))
+            }
             "simulate_mechanism" => {
                 let id = self.find(field(v, "id")?)?;
                 let m = self.draft.mechanisms.iter().find(|m| m.id == id).ok_or("this is not a mechanism")?;

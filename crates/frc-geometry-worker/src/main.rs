@@ -224,6 +224,11 @@ impl Worker {
                 *payload = doc.pin_mut().write_step().map_err(plain)?;
                 Ok(Value::Null)
             }
+            Request::Overlap { a, b, transform } => {
+                let (a, b) = (self.build(&a)?, self.build(&b)?);
+                let b = kernel::moved(&b, matrix(&transform)).map_err(plain)?;
+                Ok(json!(kernel::shared_volume(&a, &b).map_err(plain)?))
+            }
             Request::Crash => std::process::abort(),
             Request::Hang => loop {
                 std::thread::park();

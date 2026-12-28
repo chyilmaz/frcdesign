@@ -2,7 +2,7 @@
 //! application. After that the request is not repeated by itself; the next request gets a new process.
 
 use crate::protocol::{Body, Fault, Request, Solid};
-use frc_model::FeatureKind;
+use frc_model::{FeatureKind, Transform};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
@@ -196,6 +196,12 @@ impl Engine {
     /// With smaller triangles, for a file
     pub fn fine_body(&self, steps: &[FeatureKind]) -> Result<Body, Failure> {
         self.build(steps, true)
+    }
+
+    /// Volume that two solids share, in mm³. `transform` places `b` in the coordinates of `a`.
+    pub fn overlap(&self, a: &[FeatureKind], b: &[FeatureKind], transform: Transform) -> Result<f64, Failure> {
+        let (answer, _) = self.ask(&Request::Overlap { a: a.to_vec(), b: b.to_vec(), transform })?;
+        answer.as_f64().filter(|v| *v >= 0.0).ok_or_else(|| Failure::BadAnswer("the shared volume is not a number".into()))
     }
 
     pub fn step_file(&self, request: &Request) -> Result<Vec<u8>, Failure> {

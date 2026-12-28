@@ -4,7 +4,6 @@ pub mod checks;
 pub mod fixtures;
 pub mod process;
 pub mod protocol;
-pub mod rebuild;
 
 pub type Vec3 = [f64; 3];
 pub type Result<T> = std::result::Result<T, String>;

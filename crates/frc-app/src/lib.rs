@@ -13,7 +13,7 @@ pub use settings::Settings;
 use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, bom, checks, mass, materials, season, templates};
+use frc_engine::{Library, Scene, bom, checks, mass, materials, overlap, season, templates};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
 use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, MechanismKind, Transform};
@@ -445,6 +445,10 @@ impl App {
             "materials" => ok(json!(materials::MATERIALS)),
             "seasons" => ok(json!(season::seasons())),
             "analysis" => self.analysis(),
+            "overlaps" => {
+                let scene = Scene::of(&self.document(), &self.library(), &Self::values(args)?);
+                ok(json!(overlap::find(&scene, &scene.bodies(&self.engine), &self.engine)))
+            }
             "mechanism_run" => {
                 let m: Mechanism = arg(args, "mechanism")?;
                 m.validate().map_err(text)?;

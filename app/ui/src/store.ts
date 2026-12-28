@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { call, raw } from "./api";
 import { error, setLanguage } from "./i18n";
 import type {
-  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Pick, SceneData, Settings, State, Transform,
+  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Overlaps, Pick, SceneData, Settings, State, Transform,
 } from "./types";
 import type { View } from "./view";
 
@@ -26,6 +26,8 @@ export type Store = {
   edges: number[];
   analysis: Analysis | null;
   analysing: boolean;
+  /** Result for the drawing as it is now; a change removes it */
+  overlaps: Overlaps | "busy" | null;
   library: Map<string, Component>;
   settings: Settings | null;
   keys: Record<string, boolean>;
@@ -44,7 +46,7 @@ export type Store = {
 
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [] }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
-  edges: [], analysis: null, analysing: false, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
+  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
   driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true,
 };
 const listeners = new Set<() => void>();
@@ -128,6 +130,13 @@ export async function redraw() {
   mark();
 }
 
+export async function overlaps() {
+  const revision = s.state?.revision;
+  set({ overlaps: "busy" });
+  const found = await attempt(() => call<Overlaps>("overlaps", { values: s.values }));
+  if (s.state?.revision === revision) set({ overlaps: found ?? null });
+}
+
 let later = 0;
 export function analyse() {
   clearTimeout(later);
@@ -146,7 +155,7 @@ export async function take(state: State) {
   set({ state, ...(other ? { selected: null, also: [], values: {}, picks: [], sketch: null, preview: null, analysis: null, joint: null, feature: null } : {}) });
   const alive = (p: string[]) => !!instanceAt(p);
   if (s.selected && !alive(s.selected)) set({ selected: null, feature: null, also: [] });
-  set({ also: s.also.filter(alive), picks: [], edges: [] });
+  set({ also: s.also.filter(alive), picks: [], edges: [], overlaps: null });
   await redraw();
   analyse();
   if (other || empty) viewport.view?.fit();

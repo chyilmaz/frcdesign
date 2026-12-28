@@ -70,6 +70,7 @@ mod ffi {
         fn group() -> UniquePtr<Shape>;
         fn add(group: Pin<&mut Shape>, s: &Shape) -> Result<()>;
         fn boolean(op: u8, a: &Shape, tools: &Shape) -> Result<UniquePtr<Shape>>;
+        fn shared_volume(a: &Shape, b: &Shape) -> Result<f64>;
         fn blend(s: &Shape, chamfer: bool, selector: u8, points: &[f64], size: f64) -> Result<UniquePtr<Shape>>;
         fn bounds(s: &Shape) -> Result<[f64; 6]>;
         fn fault(s: &Shape) -> Result<String>;

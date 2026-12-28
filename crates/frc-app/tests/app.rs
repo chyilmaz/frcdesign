@@ -256,3 +256,25 @@ fn moves_and_mates_work_through_assemblies() {
     let same = find("Belly pan")["path"].clone();
     assert!(error(&app, "mate", json!({ "path": same, "frame": bottom, "to_path": same, "to_frame": top })).contains("two different parts"));
 }
+
+#[test]
+fn items_in_the_same_place_are_found() {
+    let app = app_in(&folder());
+    let root = call(&app, "state", json!({}))["document"]["root"].clone();
+    // Turned by 90 degrees about Z: the plate goes from x -50 to 0 and from y 0 to 100
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    let turned = json!([0, 0, half, half]);
+    let straight = json!([0, 0, 0, 1]);
+    for (name, at, rotation) in [("A", [0, 0, 0], &straight), ("B", [90, 0, 0], &straight), ("On top", [0, 0, 5], &straight), ("Turned", [-10, 0, 0], &turned), ("Turned in", [60, 40, 0], &turned)] {
+        let part = frc_model::Part::plate(name, 100.0, 50.0, 5.0);
+        call(&app, "run", json!({ "command": { "do": "put_part", "part": part, "place": { "assembly": root, "transform": { "at": at, "rotation": rotation } } } }));
+    }
+    let r = call(&app, "overlaps", json!({}));
+    let found: Vec<(String, String, f64)> = r["pairs"].as_array().unwrap().iter()
+        .map(|p| (p["names"][0].as_str().unwrap().into(), p["names"][1].as_str().unwrap().into(), p["volume_mm3"].as_f64().unwrap().round()))
+        .collect();
+    // A and B share 10 x 50 x 5; A and "Turned in" share 50 x 10 x 5
+    let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned(), 2500.0);
+    assert_eq!((found.len(), found.contains(&pair("A", "B")), found.contains(&pair("A", "Turned in"))), (2, true, true), "{r}");
+    assert_eq!((&r["undecided"], &r["pairs"][0]["envelope"]), (&json!(0), &json!(false)));
+}

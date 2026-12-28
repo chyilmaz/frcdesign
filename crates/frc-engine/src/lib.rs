@@ -7,6 +7,7 @@ pub mod library;
 pub mod mass;
 pub mod materials;
 pub mod mechanism;
+pub mod overlap;
 pub mod scene;
 pub mod season;
 pub mod templates;

@@ -42,6 +42,9 @@ result.robot = { items: scene.leaves.length, shapes: scene.shapes.length };
 const plate = document.parts.find((p) => p.name === "Plate 5");
 const edit = (n) => s.call("run", { command: { do: "put_feature", part: plate.id, feature: { ...plate.features[0], size: [110 + (n % 40) * 0.1 + 0.05, 60, 6.35] } } });
 const keyed = async () => (await s.call("scene")).shapes.find((x) => x.origin.part === plate.id).key;
+const overlaps = [];
+for (let i = 0; i < 5; i++) overlaps.push(await time(async () => (result.overlaps = await s.call("overlaps"))));
+result.overlaps = { ms: overlaps, pairs: result.overlaps.pairs.length, compared: result.overlaps.compared, undecided: result.overlaps.undecided };
 const [edits, checks, scenes, undos, saves] = [[], [], [], [], []];
 for (let i = 0; i < samples; i++) {
   edits.push(await time(async () => (await edit(i), await s.call("body", { key: await keyed() }))));

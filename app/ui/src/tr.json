@@ -452,5 +452,14 @@
  "SVG": "SVG",
  "3MF": "3MF",
  "JSON": "JSON",
- "Swerve": "Swerve"
+ "Swerve": "Swerve",
+ "Find items in the same place": "Aynı yerdeki parçaları bul",
+ "{0} pairs": "{0} çift",
+ "No items are in the same place.": "Aynı yerde parça yok.",
+ "{0} pairs without a result": "{0} çift için sonuç yok",
+ "{0} items without a shape": "{0} parçanın şekli yok",
+ "First": "Birinci",
+ "Second": "İkinci",
+ "Shared volume": "Ortak hacim",
+ "simple shape; look at it": "basit şekil; gözle kontrol et"
 }

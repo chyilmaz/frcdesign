@@ -219,6 +219,16 @@ std::unique_ptr<Shape> boolean(uint8_t op, const Shape& a, const Shape& tools)
     });
 }
 
+double shared_volume(const Shape& a, const Shape& b)
+{
+    return guard([&] {
+        // Solids that only touch give an empty result
+        GProp_GProps p;
+        BRepGProp::VolumeProperties(run<BRepAlgoAPI_Common>(a.shape, b.shape), p);
+        return std::abs(p.Mass());
+    });
+}
+
 /// Edges with their neighbour faces, without seams and without degenerated edges
 static std::vector<TopoDS_Edge> sharp_edges(const TopoDS_Shape& s)
 {

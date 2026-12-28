@@ -57,6 +57,10 @@ export type BomLine = {
   name: string; count: number; manufacturer: string; part_number: string; material: string; mass_kg: number | null; size_mm: V3 | null;
   made: boolean; url: string;
 };
+export type Overlaps = {
+  pairs: { paths: [string[], string[]]; names: [string, string]; volume_mm3: number; envelope: boolean }[];
+  compared: number; undecided: number; no_shape: number;
+};
 export type Analysis = {
   mass: { mass_kg: number; center: V3; unknown: string[]; mass_without_battery_kg: number };
   extent: { low: V3; high: V3; frame_perimeter: number; outside: number }; findings: Finding[]; bom: BomLine[]; check_ms: number; parts: number;

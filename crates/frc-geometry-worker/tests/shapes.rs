@@ -279,3 +279,24 @@ fn edges_know_their_curves() {
     assert_eq!((b.solid.edges.len(), circles), (4 * 2 + 4 * 2 + 8 + 4, 4 + 8));
     assert_eq!(b.edge_lines().len(), b.solid.edges.len());
 }
+
+#[test]
+fn the_volume_that_two_solids_share() {
+    let e = engine();
+    let steps = |k: Vec<FeatureKind>| canonical(&features(k)).0;
+    let cube = steps(vec![block([10.0; 3], Mode::Add)]);
+    let shared = |a: &[FeatureKind], b: &[FeatureKind], t: Transform| e.overlap(a, b, t).unwrap();
+    near(shared(&cube, &cube, Transform::translation([8.0, 0.0, 0.0])), 200.0, 1e-6);
+    near(shared(&cube, &cube, Transform::default()), 1000.0, 1e-6);
+    // Touching and separate
+    assert_eq!(shared(&cube, &cube, Transform::translation([10.0, 0.0, 0.0])), 0.0);
+    assert_eq!(shared(&cube, &cube, Transform::translation([30.0, 0.0, 0.0])), 0.0);
+    // Turned by 45 degrees about its corner, a square keeps the part √2 - 1 of its area
+    near(shared(&cube, &cube, Transform::turn_about([0.0; 3], [0.0, 0.0, 1.0], PI / 4.0)), 1000.0 * (2f64.sqrt() - 1.0), 1e-6);
+    // A pin in its hole shares nothing; a thicker pin shares a ring
+    let plate = steps(vec![block([40.0, 40.0, 6.0], Mode::Add), hole(vec![[20.0, 20.0]], 8.0, None, 6.0)]);
+    let pin = |d: f64| steps(vec![FeatureKind::Cylinder { frame: Frame::default(), diameter: d, length: 20.0, bore: Bore::None, mode: Mode::Add }]);
+    let at = Transform::translation([20.0, 20.0, -5.0]);
+    assert_eq!(shared(&plate, &pin(8.0), at), 0.0);
+    near(shared(&plate, &pin(10.0), at), PI * (25.0 - 16.0) * 6.0, 1e-4);
+}

@@ -31,6 +31,8 @@ std::unique_ptr<Shape> group();
 void add(Shape& group, const Shape& s);
 /// 0 cut, 1 fuse, 2 common. The shapes in the group `tools` are separate arguments.
 std::unique_ptr<Shape> boolean(uint8_t op, const Shape& a, const Shape& tools);
+/// Volume that both shapes have
+double shared_volume(const Shape& a, const Shape& b);
 /// Edges by selector: 0 all, 1 parallel to `points[0]`, 2 through one of the points. Then a round or a chamfer.
 std::unique_ptr<Shape> blend(const Shape& s, bool chamfer, uint8_t selector, rust::Slice<const double> points, double size);
 /// Low and high corner

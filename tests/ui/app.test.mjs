@@ -202,6 +202,11 @@ test("a template makes a robot that is checked against the season", async () => 
   assert.ok(a.mass.mass_kg > 10);
   await b.js("view.fit([-1,-1.3,0.9])");
   await shot("07-robot");
+  // The items of the template that are drawn into each other, from the exact solids
+  await b.press("Find items in the same place", ".bottom");
+  await b.until(`[...document.querySelectorAll(".bottom .actions span")].some((x) => /pairs$|same place\\.$/.test(x.textContent))`);
+  await b.js(`document.querySelector(".bottom .actions").scrollIntoView()`);
+  await shot("16-overlaps");
   await b.press("Parts list", ".bottom");
   await b.until(`document.querySelectorAll(".bottom tr").length > 4`);
 });

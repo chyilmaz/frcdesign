@@ -9,10 +9,5 @@ publish.workspace = true
 common = { path = "../common" }
 cxx = "1"
 
-[dev-dependencies]
-frc-model = { path = "../../../crates/frc-model" }
-serde = "1"
-serde_json = "1"
-
 [build-dependencies]
 cxx-build = "1"

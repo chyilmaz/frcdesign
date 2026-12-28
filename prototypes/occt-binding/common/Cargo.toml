@@ -6,7 +6,6 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-frc-model = { path = "../../../crates/frc-model" }
 serde = { version = "1", features = ["derive"] }
 # `float_roundtrip`: the geometry process must build exactly the requested size
 serde_json = { version = "1", features = ["float_roundtrip"] }

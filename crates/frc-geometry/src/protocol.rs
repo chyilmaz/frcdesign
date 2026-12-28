@@ -23,6 +23,8 @@ pub enum Request {
     },
     /// The bytes are the STEP file. `nodes` refer to products, and after them to earlier nodes; the last node is the root.
     Step { products: Vec<Product>, nodes: Vec<Node> },
+    /// The answer is the volume that `a` and `b` share, in mm³. `transform` places `b` in the coordinates of `a`.
+    Overlap { a: Vec<FeatureKind>, b: Vec<FeatureKind>, transform: Transform },
     /// Ends the process as a crash in OCCT would do it; for tests
     Crash,
     /// Never answers; for tests
