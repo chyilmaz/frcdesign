@@ -4,7 +4,8 @@ Desktop application for designing, checking, wiring and simulating FRC robots. m
 code base.
 
 **Status: phase 1, foundation prototype.** There is no application to install yet. The repository contains the audit of
-the existing application, the technology research, the architecture and a prototype of the geometry process.
+the existing application, the technology research, the architecture, and prototypes of the geometry process and of the
+window. The prototypes run on macOS; Windows is not tested.
 
 ## Read first
 
@@ -17,9 +18,13 @@ the existing application, the technology research, the architecture and a protot
 | [docs/architecture/overview.md](docs/architecture/overview.md) | Processes, modules, data flow |
 | [docs/decisions/README.md](docs/decisions/README.md) | Decision records |
 | [docs/validation/phase-1.md](docs/validation/phase-1.md) | Results of the FRCDesign prototype |
+| [docs/validation/phase-1-benchmarks.md](docs/validation/phase-1-benchmarks.md) | Speed and memory of the window prototype |
+| [docs/validation/windows-feasibility.md](docs/validation/windows-feasibility.md) | What a Windows validation needs |
 | [docs/validation/legacy.md](docs/validation/legacy.md) | Results of the existing application, kept separate |
 | [docs/development/testing.md](docs/development/testing.md) | Test strategy |
 | [docs/release/release-process.md](docs/release/release-process.md) | Versions and releases |
+| [docs/release/provenance.md](docs/release/provenance.md) | Ownership and permissions; blocks every release |
+| [tools/build/README.md](tools/build/README.md) | Safe native builds |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, repository rules |
 
 ## Relation to the existing application

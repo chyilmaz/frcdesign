@@ -2,7 +2,8 @@
 
 ## Branches
 
-`main` always builds. Substantial work happens on a short branch and is squash-merged through a pull request.
+`main` always builds. Substantial work happens on a short branch and is merged through a pull request: squashed if it is one
+change, rebased if its commits are separate, complete changes.
 
 | Prefix | Use |
 |---|---|
@@ -50,7 +51,13 @@ A skipped or failing test is named in the pull request. It is not hidden.
 A new dependency needs a reason, a compatible licence and a look at its maintenance. GPL and AGPL code is not linked
 into the application. Data and CAD need a recorded source and licence.
 
+Run native builds only through the [build guard](tools/build/README.md). After a change of Rust dependencies, run its
+`audit`. A new build script that deletes files is read before it is added to the reviewed list.
+
 ## Existing application
 
 Code that is ported from `frc-tasarim-yedek` keeps its tests. The commit message names the source file. The old
 repository is never changed.
+
+Do not port code before its authors have given the permission in the
+[provenance checklist](docs/release/provenance.md#3-permission-for-transferred-code).
