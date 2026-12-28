@@ -1,7 +1,7 @@
 # Phase 1 benchmark: window and viewport
 
-- State: **measured on macOS**. One open point: a geometry-process crash during interaction froze the viewport for about
-  20 s (section 6). Windows is not measured.
+- State: **measured on macOS**. Target raised to 120 fps. Two open points: one 22.5 s stall of unproven cause (section 6),
+  and the true on-screen rate, which needs a rebuild (section 4). Windows is not measured.
 - Runs: 2026-12-28, Apple M4 with 16 GB, macOS 27.2.1, display 1920 × 1080
 - Program: [`prototypes/desktop`](../../prototypes/desktop/README.md), release build, canvas 1320 × 900 pixels
 - Model: `robot.json`, synthetic, 550 instances of 12 parts
@@ -68,7 +68,7 @@ to hidden pages; this is not proven. The run with the screen on must show it.
 | | Result | Target |
 |---|---|---|
 | Draw calls for each image | 12 | |
-| Average frame rate on the screen, 120 s | 58.5 | 60 |
+| Average frame rate on the screen, 120 s | 58.5 | 120 |
 | 1 % low frame rate | 3 | |
 | Frame time P95 on the screen | 15 ms | |
 | Frame time median / P99 / maximum on the screen | 14 / 15 / 22,567 ms | |
@@ -76,11 +76,23 @@ to hidden pages; this is not proven. The run with the screen on must show it.
 | Reaction to a click (50 clicks): median, P95, maximum | 27, 28, 29 ms | 100 ms |
 | Calculated without the screen, 300 images: median, P95, P99, maximum | 1, 2, 4, 38 ms | |
 
-Steady interaction holds about 60 frames per second: the median frame is 14 ms (71 fps) and the P95 is 15 ms (67 fps).
-Only **two** of 7,015 frames pass 33 ms, and one of them lasts 22.5 s. That one long frame is the geometry-process crash in
-section 6; it alone pulls the 1 % low rate down to 3 and sets the maximum. Clicks answer in 27 ms median, well under the
-100 ms target. The last calculated row is **not a frame rate**: it shows only that one image needs much less than the
-16.7 ms that 60 frames per second allow.
+The target is now **120 fps**. The screen runs at 144 Hz, and one image costs about 0.7 ms off the screen (1,408 fps
+below), so the graphics are not the limit; the frame rate on the screen is set by the display refresh and by the work
+between frames. The 58.5 fps number above is a floor, not the real limit: the measurement loop dispatches a pointer move, a
+wheel event and the orbit maths before **every** frame, and that work locks the run to half of 144 Hz (~72 fps, median
+frame 14 ms). To read the true screen rate without that load, a clean probe (`screen_rate`: draw every frame with only a
+small camera turn, no synthetic events) was added to `measure.py`. It needs a new build to take effect; the current binary
+has the old page built in. **To rebuild and re-measure, the Rust toolchain must be back on the build machine (see below).**
+
+Clicks answer in 27 ms median, well under the 100 ms target. Of 7,015 frames only **two** pass 33 ms; one of them is a
+22.5 s stall that alone pulls the 1 % low rate to 3 and sets the maximum (section 6). The last calculated row is **not a
+frame rate**: it shows only that one image needs much less than the 8.3 ms that 120 fps allow, and the 6.9 ms that 144 Hz
+allows.
+
+**Graphics memory.** `view.ts` now caps the drawing buffer at a pixel ratio of 2. On this 1080p display the ratio is 1, so
+the cap changes nothing here; on a Retina screen it keeps the frame buffer from growing four times. The ~250 MB floor is
+the WebKit web view itself (the page process ~120 MB, the graphics process ~85 MB), not the model data, which is small. A
+real cut needs the Phase 2 native renderer, not a setting.
 
 ## 5. Memory
 
@@ -102,11 +114,13 @@ is no leak over 120 s. The geometry process drops to 0 MB at the end because its
 An isolated crash of the geometry process recovered fast: the same meshes were available again after **91 ms**, the picture
 stayed, a new process started and the checksums of the meshes before and after are equal.
 
-**Open point.** When the geometry process crashed **during the 120 s interaction run**, the viewport froze for about
-**20 s**, not 91 ms. The memory samples show the graphics footprint collapse from ~85 MB to ~18 MB between second 46 and
-second 66, and the page footprint hold flat over the same window; this is the single 22.5 s frame in section 4. So the
-isolated recovery measures only when the meshes return, not when the window draws again under a live interaction load. The
-cause is not proven. Phase 2 must make a crash under interaction recover as fast as the isolated test.
+**Open point: one 22.5 s stall.** The 120 s interaction run has a single frame of 22.5 s (section 4). The memory samples
+show the graphics footprint collapse from ~85 MB to ~18 MB between second 46 and second 66, with the page footprint flat
+over the same window. The crash step above runs **before** the interaction loop, so this stall is **not** the crash
+recovery (that was 91 ms). The most likely cause is the operating system throttling the window: the app is launched over
+SSH, without a person in front of it, so macOS can suspend the web view (App Nap) even though `caffeinate -d` keeps the
+display awake and `document.hidden` stays false. This is **not proven**. The next on-screen run should launch the app in the
+foreground and watch whether the stall returns; if it does with the app in front, it is a real bug for Phase 2.
 
 ## 7. Open
 

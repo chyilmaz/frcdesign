@@ -169,6 +169,25 @@ async function interaction(view: View, seconds: number) {
   };
 }
 
+/** The true frame rate on the screen: draw every frame with only light work, no synthetic input events. */
+async function screenRate(view: View, seconds = 2) {
+  view.fit();
+  const axis = new Vector3(0, 0, 1);
+  const gaps: number[] = [];
+  let last = await frame();
+  const end = performance.now() + seconds * 1000;
+  while (performance.now() < end) {
+    view.camera.position.applyAxisAngle(axis, 0.01);
+    view.controls.update();
+    view.draw();
+    const now = await frame();
+    gaps.push(now - last);
+    last = now;
+  }
+  const total = gaps.reduce((a, b) => a + b, 0);
+  return { seconds: round(total / 1000), frames: gaps.length, fps: round((gaps.length * 1000) / total, 1), frame_ms: numbers(gaps) };
+}
+
 /** Time for one complete frame without waiting for the screen */
 function unlimited(view: View, frames = 300) {
   const gl = view.renderer.getContext();
@@ -256,6 +275,7 @@ export async function measure(m: Measurement, view: View, load: () => Promise<Mo
       canvas.setPointerCapture = () => {}; // made events have no real pointer to capture
       canvas.releasePointerCapture = () => {};
       result.picture = (view.draw(), canvas.toDataURL("image/png"));
+      result.screen_rate = onScreen ? await screenRate(view) : null;
       result.clicks = await clicks(view, model);
       result.transfer_model = await transfer("model", 30);
       result.transfer_merged = await transfer("robot-mesh", 10);

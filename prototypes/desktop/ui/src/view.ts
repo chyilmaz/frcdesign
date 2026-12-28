@@ -25,7 +25,7 @@ export class View {
   constructor(private readonly parent: HTMLElement) {
     const canvas = this.renderer.domElement;
     parent.append(canvas);
-    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // cap the drawing buffer on hiDPI to save graphics memory
     this.scene.background = new Color(0xe9ecf1);
     this.scene.add(new AmbientLight(0xffffff, 1.2), this.camera);
     const light = new DirectionalLight(0xffffff, 2.2);
