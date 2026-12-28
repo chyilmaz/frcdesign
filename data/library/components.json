@@ -1,1 +1,5837 @@
-[]
+[
+ {
+  "id": "rev-neo-v1-1",
+  "name": "NEO Brushless Motor V1.1",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-1650",
+  "category": "motor",
+  "massKg": 0.425,
+  "envelopeMm": [
+   60,
+   60,
+   58.25
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 60,
+   "length": 58.25
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 5676,
+   "stallTorqueNm": 2.6,
+   "stallCurrentA": 105,
+   "freeCurrentA": 1.8,
+   "peakPowerW": 406
+  },
+  "ports": [
+   {
+    "name": "Phase A/B/C",
+    "type": "motor_phase",
+    "count": 3
+   },
+   {
+    "name": "Encoder JST-PH 6-pin",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/brushless/neo/v1.1",
+    "what": "electrical and mechanical specifications",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/rev-21-1650/",
+    "what": "mass, dimensions, part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-1650/",
+  "description_en": "60 mm brushless motor with 8 mm keyed shaft; length excludes the 35 mm shaft.",
+  "description_tr": "8 mm kamalı milli 60 mm fırçasız motor; boya 35 mm mil dahil değil."
+ },
+ {
+  "id": "rev-neo-2-0",
+  "name": "NEO 2.0 Brushless Motor",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-1653",
+  "category": "motor",
+  "massKg": 0.364,
+  "envelopeMm": [
+   60,
+   50.8,
+   48
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 60,
+   "length": 48
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 5676,
+   "stallTorqueNm": 3.75,
+   "stallCurrentA": 150,
+   "freeCurrentA": 1.8,
+   "peakPowerW": 540
+  },
+  "ports": [
+   {
+    "name": "Phase A/B/C",
+    "type": "motor_phase",
+    "count": 3
+   },
+   {
+    "name": "Encoder JST-PH 6-pin",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/brushless/neo/2.0",
+    "what": "electrical and mechanical specifications",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/rev-21-1653/",
+    "what": "mass, dimensions, part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-1653/",
+  "description_en": "Slim NEO with 15T spline shaft and a 2 in narrow side.",
+  "description_tr": "15 dişli spline milli, dar kenarı 2 inç olan ince NEO."
+ },
+ {
+  "id": "rev-neo-550",
+  "name": "NEO 550 Brushless Motor",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-1651",
+  "category": "motor",
+  "massKg": 0.142,
+  "envelopeMm": [
+   35,
+   35,
+   44.5
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 35,
+   "length": 44.5
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 11000,
+   "stallTorqueNm": 0.97,
+   "stallCurrentA": 100,
+   "freeCurrentA": 1.4,
+   "peakPowerW": 279
+  },
+  "ports": [
+   {
+    "name": "Phase A/B/C",
+    "type": "motor_phase",
+    "count": 3
+   },
+   {
+    "name": "Encoder JST-PH 6-pin",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/brushless/neo/550",
+    "what": "electrical and mechanical specifications, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-1651/",
+  "description_en": "Small 550-size brushless motor for light mechanisms.",
+  "description_tr": "Hafif mekanizmalar için 550 boyutunda küçük fırçasız motor."
+ },
+ {
+  "id": "rev-neo-vortex",
+  "name": "NEO Vortex Brushless Motor",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-1652",
+  "category": "motor",
+  "massKg": 0.447,
+  "envelopeMm": [
+   60,
+   50.8,
+   79.7
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 60,
+   "length": 79.7
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 6784,
+   "stallTorqueNm": 3.6,
+   "stallCurrentA": 211,
+   "freeCurrentA": 3.6,
+   "peakPowerW": 640
+  },
+  "ports": [
+   {
+    "name": "SPARK Flex / Solo Adapter dock",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/brushless/neo/vortex",
+    "what": "electrical and mechanical specifications, mass, docked length",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-1652/",
+  "description_en": "High-power motor that docks to SPARK Flex; length is with a docked controller or adapter.",
+  "description_tr": "SPARK Flex'e takılan güçlü motor; boy, takılı sürücü veya adaptörle verilir."
+ },
+ {
+  "id": "wcp-kraken-x60",
+  "name": "Kraken X60 (trapezoidal)",
+  "manufacturer": "WestCoast Products / CTR Electronics",
+  "partNumber": "WCP-0940",
+  "category": "motor",
+  "massKg": 0.5443,
+  "envelopeMm": [
+   63.5,
+   60,
+   75
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 60,
+   "length": 75
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 6000,
+   "stallTorqueNm": 7.09,
+   "stallCurrentA": 366,
+   "freeCurrentA": 2,
+   "peakPowerW": 1108
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN / PWM",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-motor/overview-and-features/motor-performance",
+    "what": "motor performance",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-motor/overview-and-features/physical-specifications",
+    "what": "mass, dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/kraken-x60",
+  "description_en": "Kraken X60 with integrated Talon FX, trapezoidal commutation.",
+  "description_tr": "Tümleşik Talon FX sürücülü Kraken X60, trapez sürüş."
+ },
+ {
+  "id": "wcp-kraken-x60-foc",
+  "name": "Kraken X60 (FOC)",
+  "manufacturer": "WestCoast Products / CTR Electronics",
+  "partNumber": "WCP-0940",
+  "category": "motor",
+  "massKg": 0.5443,
+  "envelopeMm": [
+   63.5,
+   60,
+   75
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 60,
+   "length": 75
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 5800,
+   "stallTorqueNm": 9.37,
+   "stallCurrentA": 483,
+   "freeCurrentA": 2,
+   "peakPowerW": 1405
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN / PWM",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-motor/overview-and-features/motor-performance",
+    "what": "motor performance",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-motor/overview-and-features/physical-specifications",
+    "what": "mass, dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/kraken-x60",
+  "description_en": "Kraken X60 with integrated Talon FX, FOC commutation (Phoenix Pro).",
+  "description_tr": "Tümleşik Talon FX sürücülü Kraken X60, FOC sürüş (Phoenix Pro)."
+ },
+ {
+  "id": "wcp-kraken-x44",
+  "name": "Kraken X44 (trapezoidal)",
+  "manufacturer": "WestCoast Products / CTR Electronics",
+  "partNumber": "WCP-0941",
+  "category": "motor",
+  "massKg": 0.3402,
+  "envelopeMm": [
+   47.4,
+   44,
+   75
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 44,
+   "length": 75
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 7758,
+   "stallTorqueNm": 4.11,
+   "stallCurrentA": 279,
+   "freeCurrentA": 3,
+   "peakPowerW": 835
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN / PWM",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/electronics/kraken-x44/kraken-x44-motor/overview-and-features/motor-performance",
+    "what": "motor performance",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/electronics/kraken-x44/kraken-x44-motor/overview-and-features/physical-specifications",
+    "what": "mass, dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/kraken-x44",
+  "description_en": "Compact 44 mm Kraken with integrated Talon FX, trapezoidal commutation.",
+  "description_tr": "Tümleşik Talon FX sürücülü 44 mm Kraken, trapez sürüş."
+ },
+ {
+  "id": "wcp-kraken-x44-foc",
+  "name": "Kraken X44 (FOC)",
+  "manufacturer": "WestCoast Products / CTR Electronics",
+  "partNumber": "WCP-0941",
+  "category": "motor",
+  "massKg": 0.3402,
+  "envelopeMm": [
+   47.4,
+   44,
+   75
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 44,
+   "length": 75
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 7368,
+   "stallTorqueNm": 5.01,
+   "stallCurrentA": 329,
+   "freeCurrentA": 3,
+   "peakPowerW": 966
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN / PWM",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/electronics/kraken-x44/kraken-x44-motor/overview-and-features/motor-performance",
+    "what": "motor performance",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/electronics/kraken-x44/kraken-x44-motor/overview-and-features/physical-specifications",
+    "what": "mass, dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/kraken-x44",
+  "description_en": "Compact 44 mm Kraken with integrated Talon FX, FOC commutation (Phoenix Pro).",
+  "description_tr": "Tümleşik Talon FX sürücülü 44 mm Kraken, FOC sürüş (Phoenix Pro)."
+ },
+ {
+  "id": "ctre-falcon-500",
+  "name": "Falcon 500 (trapezoidal)",
+  "manufacturer": "VEX Robotics / CTR Electronics",
+  "partNumber": "19-708850",
+  "category": "motor",
+  "massKg": 0.567,
+  "envelopeMm": [
+   60,
+   60,
+   89.9
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 60,
+   "length": 89.9
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 6380,
+   "stallTorqueNm": 4.69,
+   "stallCurrentA": 257,
+   "freeCurrentA": 1.5,
+   "peakPowerW": 783
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN / PWM",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/Falcon%20500%20v3%20User's%20Guide.pdf",
+    "what": "performance, mass, dimensions",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://store.ctr-electronics.com/products/falcon-500-powered-by-talon-fx",
+    "what": "part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/falcon-500-powered-by-talon-fx",
+  "description_en": "Falcon 500 with integrated Talon FX, trapezoidal commutation.",
+  "description_tr": "Tümleşik Talon FX sürücülü Falcon 500, trapez sürüş."
+ },
+ {
+  "id": "ctre-falcon-500-foc",
+  "name": "Falcon 500 (FOC)",
+  "manufacturer": "VEX Robotics / CTR Electronics",
+  "partNumber": "19-708850",
+  "category": "motor",
+  "massKg": 0.567,
+  "envelopeMm": [
+   60,
+   60,
+   89.9
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 60,
+   "length": 89.9
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 6079,
+   "stallTorqueNm": 5.84,
+   "stallCurrentA": 304,
+   "freeCurrentA": 1.5,
+   "peakPowerW": 929
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN / PWM",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/Falcon%20500%20v3%20User's%20Guide.pdf",
+    "what": "performance, mass, dimensions",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://store.ctr-electronics.com/products/falcon-500-powered-by-talon-fx",
+    "what": "part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/falcon-500-powered-by-talon-fx",
+  "description_en": "Falcon 500 with integrated Talon FX, FOC commutation.",
+  "description_tr": "Tümleşik Talon FX sürücülü Falcon 500, FOC sürüş."
+ },
+ {
+  "id": "ctre-minion",
+  "name": "Minion Brushless Motor",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "24-777378",
+  "category": "motor",
+  "massKg": 0.2948,
+  "envelopeMm": [
+   38.1,
+   38.1,
+   72.39
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 38.1,
+   "length": 72.39
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 7703,
+   "stallTorqueNm": 3.1,
+   "stallCurrentA": 211.607,
+   "freeCurrentA": 2.206,
+   "peakPowerW": 610
+  },
+  "ports": [
+   {
+    "name": "Phase A/B/C",
+    "type": "motor_phase",
+    "count": 3
+   },
+   {
+    "name": "Hall sensor JST 6-pin",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/minion-brushless-motor",
+    "what": "mass, dimensions, peak power, stall torque",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://github.com/tervay/recalc",
+    "what": "free speed, stall current, free current (ReCalc, from CTRE dyno data)",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page; ReCalc MIT for free speed and currents",
+  "cadUrl": "https://store.ctr-electronics.com/products/minion-brushless-motor",
+  "description_en": "Small spline-shaft motor for Talon FXS; speed and currents come from ReCalc.",
+  "description_tr": "Talon FXS için spline milli küçük motor; hız ve akımlar ReCalc verisidir."
+ },
+ {
+  "id": "ttb-pulsar-775",
+  "name": "Pulsar 775 Brushless Motor",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0350",
+  "category": "motor",
+  "massKg": 0.2948,
+  "envelopeMm": [
+   42,
+   42,
+   72.5
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 42,
+   "length": 72.5
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 7500,
+   "stallTorqueNm": 3.1,
+   "stallCurrentA": 189,
+   "freeCurrentA": 2.7,
+   "peakPowerW": 604
+  },
+  "ports": [
+   {
+    "name": "Phase A/B/C",
+    "type": "motor_phase",
+    "count": 3
+   },
+   {
+    "name": "Hall sensor JST",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/pulsar-775",
+    "what": "performance, mass with wires, dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/pulsar-775",
+  "description_en": "775-class brushless motor with SplineXS shaft.",
+  "description_tr": "SplineXS milli 775 sınıfı fırçasız motor."
+ },
+ {
+  "id": "cim",
+  "name": "CIM Motor",
+  "manufacturer": "CCL / VEX Robotics",
+  "partNumber": "217-2000",
+  "category": "motor",
+  "massKg": 1.2701,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 5330,
+   "stallTorqueNm": 2.41,
+   "stallCurrentA": 131,
+   "freeCurrentA": 2.7,
+   "peakPowerW": null
+  },
+  "ports": [
+   {
+    "name": "M+/M-",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://github.com/tervay/recalc",
+    "what": "motor performance and mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+    "what": "part number, legal motor list (Table 8-1)",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "reference",
+  "dataLicence": "ReCalc MIT",
+  "cadUrl": null,
+  "description_en": "Classic 12 V brushed drive motor.",
+  "description_tr": "Klasik 12 V fırçalı motor."
+ },
+ {
+  "id": "mini-cim",
+  "name": "Mini CIM Motor",
+  "manufacturer": "VEX Robotics",
+  "partNumber": "217-3371",
+  "category": "motor",
+  "massKg": 0.9798,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 5840,
+   "stallTorqueNm": 1.41,
+   "stallCurrentA": 89,
+   "freeCurrentA": 3.0,
+   "peakPowerW": null
+  },
+  "ports": [
+   {
+    "name": "M+/M-",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://github.com/tervay/recalc",
+    "what": "motor performance and mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+    "what": "part number, legal motor list (Table 8-1)",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "reference",
+  "dataLicence": "ReCalc MIT",
+  "cadUrl": null,
+  "description_en": "Shorter brushed version of the CIM; discontinued.",
+  "description_tr": "CIM motorun kısa, fırçalı sürümü; üretimi bitti."
+ },
+ {
+  "id": "775pro",
+  "name": "775pro Motor",
+  "manufacturer": "VEX Robotics / WestCoast Products",
+  "partNumber": "217-4347",
+  "category": "motor",
+  "massKg": 0.3629,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 18730,
+   "stallTorqueNm": 0.71,
+   "stallCurrentA": 134,
+   "freeCurrentA": 0.7,
+   "peakPowerW": null
+  },
+  "ports": [
+   {
+    "name": "M+/M-",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://github.com/tervay/recalc",
+    "what": "motor performance and mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+    "what": "part number, legal motor list (Table 8-1)",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "reference",
+  "dataLicence": "ReCalc MIT",
+  "cadUrl": null,
+  "description_en": "High-speed 775-class brushed motor.",
+  "description_tr": "Yüksek devirli 775 sınıfı fırçalı motor."
+ },
+ {
+  "id": "rev-spark-max",
+  "name": "SPARK MAX Motor Controller",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-11-2158",
+  "category": "motor_controller",
+  "massKg": 0.1133,
+  "envelopeMm": [
+   70,
+   35,
+   25.5
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    70,
+    35,
+    25.5
+   ]
+  },
+  "specs": {
+   "continuousCurrentA": 60,
+   "peakCurrentA": 100,
+   "peakDurationS": 2,
+   "voltageMinV": 5.5,
+   "voltageMaxV": 24,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Phase A/B/C",
+    "type": "motor_phase",
+    "count": 3
+   },
+   {
+    "name": "CAN/PWM",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "USB-C",
+    "type": "usb",
+    "count": 1
+   },
+   {
+    "name": "Encoder port",
+    "type": "encoder",
+    "count": 1
+   },
+   {
+    "name": "Data port",
+    "type": "dio",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/brushless/spark-max/specs",
+    "what": "electrical and mechanical specifications",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-11-2158/",
+  "description_en": "Brushed and brushless controller with CAN, PWM and USB-C.",
+  "description_tr": "CAN, PWM ve USB-C'li fırçalı ve fırçasız motor sürücüsü."
+ },
+ {
+  "id": "rev-spark-flex",
+  "name": "SPARK Flex Motor Controller",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-11-2159",
+  "category": "motor_controller",
+  "massKg": 0.13,
+  "envelopeMm": [
+   60,
+   50.8,
+   28.2
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 60,
+   "length": 28.2
+  },
+  "specs": {
+   "continuousCurrentA": 60,
+   "peakCurrentA": 100,
+   "peakDurationS": 2,
+   "voltageMinV": 6,
+   "voltageMaxV": 24,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Motor dock",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "USB-C",
+    "type": "usb",
+    "count": 1
+   },
+   {
+    "name": "Data port",
+    "type": "dio",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/brushless/spark-flex/specs",
+    "what": "electrical and mechanical specifications",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-11-2159/",
+  "description_en": "Docking controller for NEO Vortex; undocked length.",
+  "description_tr": "NEO Vortex için takılabilir sürücü; boy, motora takılı değilken."
+ },
+ {
+  "id": "ctre-talon-fxs",
+  "name": "Talon FXS Motor Controller",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "24-708883",
+  "category": "motor_controller",
+  "massKg": 0.1134,
+  "envelopeMm": [
+   77.72,
+   36.32,
+   29.46
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    77.72,
+    36.32,
+    29.46
+   ]
+  },
+  "specs": {
+   "continuousCurrentA": 60,
+   "peakCurrentA": 120,
+   "peakDurationS": 2,
+   "voltageMinV": 6,
+   "voltageMaxV": 24,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Phase A/B/C",
+    "type": "motor_phase",
+    "count": 3
+   },
+   {
+    "name": "CAN/PWM",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "Hall/JST",
+    "type": "encoder",
+    "count": 1
+   },
+   {
+    "name": "Gadgeteer",
+    "type": "dio",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/Talon%20FXS%20User's%20Guide.pdf",
+    "what": "electrical and mechanical specifications (without mounting plate)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://store.ctr-electronics.com/products/talon-fxs",
+    "what": "part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/talon-fxs",
+  "description_en": "CAN FD controller for brushed and sensored brushless motors; size without mounting plate.",
+  "description_tr": "Fırçalı ve sensörlü fırçasız motorlar için CAN FD sürücü; ölçü montaj plakasız."
+ },
+ {
+  "id": "ctre-talon-srx",
+  "name": "Talon SRX Motor Controller",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "217-8080",
+  "category": "motor_controller",
+  "massKg": 0.1043,
+  "envelopeMm": [
+   69.9,
+   30.2,
+   24.4
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    69.9,
+    30.2,
+    24.4
+   ]
+  },
+  "specs": {
+   "continuousCurrentA": 60,
+   "peakCurrentA": 100,
+   "peakDurationS": 2,
+   "voltageMinV": 6,
+   "voltageMaxV": 28,
+   "canDevice": true,
+   "breakerA": 40
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "M+/M-",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "CAN/PWM",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "Data port",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/Talon%20SRX%20User's%20Guide.pdf",
+    "what": "electrical and mechanical specifications, breaker advice",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": null,
+  "description_en": "Brushed motor controller with CAN and a sensor data port; mass excludes wiring.",
+  "description_tr": "CAN ve sensör portlu fırçalı motor sürücüsü; ağırlığa kablo dahil değil."
+ },
+ {
+  "id": "ctre-victor-spx",
+  "name": "Victor SPX Motor Controller",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "17-868388",
+  "category": "motor_controller",
+  "massKg": 0.0544,
+  "envelopeMm": [
+   63.5,
+   29.4,
+   19.5
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    63.5,
+    29.4,
+    19.5
+   ]
+  },
+  "specs": {
+   "continuousCurrentA": 60,
+   "peakCurrentA": 100,
+   "peakDurationS": 2,
+   "voltageMinV": 6,
+   "voltageMaxV": 16,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "M+/M-",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "CAN/PWM",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/victor-spx",
+    "what": "electrical and mechanical specifications",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/victor-spx",
+  "description_en": "Low-cost brushed motor controller with CAN and PWM; mass without wires.",
+  "description_tr": "CAN ve PWM'li ekonomik fırçalı motor sürücüsü; ağırlığa kablo dahil değil."
+ },
+ {
+  "id": "ttb-thrifty-nova",
+  "name": "Thrifty Nova Motor Controller",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0100",
+  "category": "motor_controller",
+  "massKg": 0.0953,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "continuousCurrentA": 45,
+   "peakCurrentA": 80,
+   "peakDurationS": 2,
+   "voltageMinV": 4,
+   "voltageMaxV": 20,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Phase A/B/C",
+    "type": "motor_phase",
+    "count": 3
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "USB",
+    "type": "usb",
+    "count": 1
+   },
+   {
+    "name": "10-pin connector",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/thrifty-nova",
+    "what": "electrical specifications, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/thrifty-nova",
+  "description_en": "Brushless controller for NEO-class motors; size is not published on the product page.",
+  "description_tr": "NEO sınıfı motorlar için fırçasız sürücü; ölçüsü ürün sayfasında yok."
+ },
+ {
+  "id": "rev-pdh",
+  "name": "Power Distribution Hub",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-11-1850",
+  "category": "power",
+  "massKg": 0.5171,
+  "envelopeMm": [
+   225.42,
+   111.12,
+   39.7
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    225.42,
+    111.12,
+    39.7
+   ]
+  },
+  "specs": {
+   "voltageMinV": 4.7,
+   "voltageMaxV": 18,
+   "highCurrentChannels": 20,
+   "highCurrentChannelMaxA": 40,
+   "lowCurrentChannels": 3,
+   "lowCurrentChannelMaxA": 15,
+   "switchableChannels": 1,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "Battery input",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "High-current channel (40 A)",
+    "type": "power_out",
+    "count": 20
+   },
+   {
+    "name": "Low-current channel (15 A)",
+    "type": "power_out",
+    "count": 3
+   },
+   {
+    "name": "Switchable channel (15 A)",
+    "type": "power_out",
+    "count": 1
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "USB-C",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-11-1850/",
+    "what": "channels, ports, dimensions, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/ion-control/pdh/specs",
+    "what": "voltage range",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-11-1850/",
+  "description_en": "Main power distribution with 24 channels and CAN telemetry.",
+  "description_tr": "24 kanallı, CAN telemetrili ana güç dağıtımı."
+ },
+ {
+  "id": "ctre-pdp-2",
+  "name": "Power Distribution Panel 2.0",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "24-806880",
+  "category": "power",
+  "massKg": 0.5443,
+  "envelopeMm": [
+   233.93,
+   103.63,
+   35.56
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    233.93,
+    103.63,
+    35.56
+   ]
+  },
+  "specs": {
+   "channels": 24,
+   "channelMaxA": 40,
+   "heightWithBreakersMm": 43.18,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "Battery input",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "ATO channel (40 A)",
+    "type": "power_out",
+    "count": 24
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/pdp-2",
+    "what": "channels, dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/pdp-2",
+  "description_en": "24-channel power panel without CAN current monitoring.",
+  "description_tr": "24 kanallı güç paneli; CAN akım ölçümü yok."
+ },
+ {
+  "id": "ctre-pdp",
+  "name": "Power Distribution Panel (original)",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "14-806880",
+  "category": "power",
+  "massKg": 0.6039,
+  "envelopeMm": [
+   192.68,
+   120.6,
+   36.12
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    192.68,
+    120.6,
+    36.12
+   ]
+  },
+  "specs": {
+   "voltageMinV": 5.5,
+   "voltageMaxV": 16,
+   "highCurrentChannels": 8,
+   "highCurrentChannelMaxA": 40,
+   "lowCurrentChannels": 8,
+   "lowCurrentChannelMaxA": 30,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "Battery input",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "40 A channel",
+    "type": "power_out",
+    "count": 8
+   },
+   {
+    "name": "20/30 A channel",
+    "type": "power_out",
+    "count": 8
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/power-distribution-panel",
+    "what": "channels, voltage, dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/power-distribution-panel",
+  "description_en": "Original 16-channel power panel with CAN current telemetry.",
+  "description_tr": "CAN akım telemetrili, 16 kanallı eski güç paneli."
+ },
+ {
+  "id": "ttb-powerhub",
+  "name": "Thrifty PowerHub",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0375",
+  "category": "power",
+  "massKg": 0.5625,
+  "envelopeMm": [
+   232.11,
+   117.12,
+   30.81
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    232.11,
+    117.12,
+    30.81
+   ]
+  },
+  "specs": {
+   "voltageMinV": 4.75,
+   "voltageMaxV": 18,
+   "channels": 24,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "Battery input (M6)",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "ATO channel",
+    "type": "power_out",
+    "count": 24
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "USB-C",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/thrifty-powerhub",
+    "what": "channels, voltage, dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/thrifty-powerhub",
+  "description_en": "24-channel power hub with current logging, newly approved for 2027.",
+  "description_tr": "Akım kaydı yapan, 2027 için yeni onaylanan 24 kanallı güç dağıtımı."
+ },
+ {
+  "id": "rev-mpm",
+  "name": "Mini Power Module",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-11-1956",
+  "category": "power",
+  "massKg": 0.018,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "nominalVoltageV": 12,
+   "voltageMinV": 3,
+   "voltageMaxV": 18,
+   "channels": 6,
+   "totalCurrentMaxA": 40,
+   "lengthMm": 85.72,
+   "widthMm": 47.62,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "ATM channel",
+    "type": "power_out",
+    "count": 6
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-11-1956/",
+    "what": "mass, length, width",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/ion-control/mpm/specs",
+    "what": "voltage, channels, current",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-11-1956/",
+  "description_en": "Secondary 6-channel distribution for low-current devices; height was not captured.",
+  "description_tr": "Düşük akımlı aygıtlar için 6 kanallı ikincil dağıtım; yüksekliği alınamadı."
+ },
+ {
+  "id": "rev-radio-power-module",
+  "name": "Radio Power Module",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-11-1856",
+  "category": "power",
+  "massKg": 0.0408,
+  "envelopeMm": [
+   85.72,
+   31.75,
+   22.22
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    85.72,
+    31.75,
+    22.22
+   ]
+  },
+  "specs": {
+   "voltageMinV": 4.7,
+   "voltageMaxV": 18,
+   "outputCurrentA": 1,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "PoE/data",
+    "type": "ethernet",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/ion-control/rpm/specs",
+    "what": "voltage, dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-11-1856/",
+  "description_en": "Passive PoE injector for a robot radio.",
+  "description_tr": "Robot telsizi için pasif PoE besleyici."
+ },
+ {
+  "id": "bussmann-cb285-120",
+  "name": "120 A Main Breaker CB285-120",
+  "manufacturer": "Eaton Bussmann",
+  "partNumber": "CB285-120",
+  "category": "power",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "ratedCurrentA": 120,
+   "voltageMaxV": 48,
+   "studThreadMm": 6
+  },
+  "ports": [
+   {
+    "name": "Battery side",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Load side",
+    "type": "power_out",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/120-amp-breaker",
+    "what": "current and voltage rating, stud size",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/120-amp-breaker",
+  "description_en": "Main robot breaker and power switch with M6 studs.",
+  "description_tr": "M6 saplamalı ana robot sigortası ve güç anahtarı."
+ },
+ {
+  "id": "mk-es17-12",
+  "name": "MK ES17-12 Battery",
+  "manufacturer": "MK Battery",
+  "partNumber": "ES17-12",
+  "category": "power",
+  "massKg": 5.86,
+  "envelopeMm": [
+   181,
+   76,
+   167
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    181,
+    76,
+    167
+   ]
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "capacityAh": 18,
+   "internalResistanceMOhm": 12,
+   "maxDischarge5sA": 270
+  },
+  "ports": [
+   {
+    "name": "F3 terminals",
+    "type": "power_out",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://revrobotics.com/content/docs/ES17-12_User_Guide.pdf",
+    "what": "voltage, capacity at 20 h rate, mass, dimensions, internal resistance",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": null,
+  "description_en": "12 V 18 Ah sealed lead-acid robot battery.",
+  "description_tr": "12 V 18 Ah kapalı kurşun asit robot aküsü."
+ },
+ {
+  "id": "ni-roborio-2",
+  "name": "roboRIO 2.0",
+  "manufacturer": "NI (Emerson)",
+  "partNumber": null,
+  "category": "electronics",
+  "massKg": 0.335,
+  "envelopeMm": [
+   146,
+   143,
+   35
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    146,
+    143,
+    35
+   ]
+  },
+  "specs": {
+   "voltageMinV": 7,
+   "voltageMaxV": 16,
+   "maxPowerW": 45,
+   "idlePowerW": 5,
+   "dioPorts": 10,
+   "relayPorts": 4,
+   "analogInputPorts": 4,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "Power",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "PWM",
+    "type": "pwm",
+    "count": 10
+   },
+   {
+    "name": "DIO",
+    "type": "dio",
+    "count": 10
+   },
+   {
+    "name": "Ethernet",
+    "type": "ethernet",
+    "count": 1
+   },
+   {
+    "name": "USB host",
+    "type": "usb",
+    "count": 2
+   },
+   {
+    "name": "USB device",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.ni.com/docs/en-US/bundle/roborio-20-specs/page/specs.html",
+    "what": "dimensions, mass, power, port tables",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.ni.com/docs/en-US/bundle/roborio-20-specs/page/specs.html",
+  "description_en": "Main FRC robot controller through the 2026 season.",
+  "description_tr": "2026 sezonuna kadar FRC ana robot kontrolcüsü."
+ },
+ {
+  "id": "limelight-systemcore",
+  "name": "Systemcore Robot Controller",
+  "manufacturer": "Limelight Vision",
+  "partNumber": null,
+  "category": "electronics",
+  "massKg": 0.215,
+  "envelopeMm": [
+   135.5,
+   71.5,
+   28.13
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    135.5,
+    71.5,
+    28.13
+   ]
+  },
+  "specs": {
+   "voltageMinV": 5,
+   "voltageMaxV": 26,
+   "idlePowerW": 6,
+   "maxPowerW": 40,
+   "canBuses": 5,
+   "smartIoPorts": 6,
+   "i2cPorts": 2,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "Power",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN FD",
+    "type": "can",
+    "count": 5
+   },
+   {
+    "name": "Smart I/O (DIO/PWM/analog)",
+    "type": "dio",
+    "count": 6
+   },
+   {
+    "name": "USB 3.0 Type-A",
+    "type": "usb",
+    "count": 4
+   },
+   {
+    "name": "Ethernet",
+    "type": "ethernet",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://downloads.limelightvision.io/documents/systemcore_specifications_june15_2025_alpha.pdf",
+    "what": "dimensions, mass, power, ports (alpha specification)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
+    "what": "required for the 2027 season; hardware changed after alpha",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": null,
+  "description_en": "FRC controller required from 2027; numbers are from the alpha sheet and may differ from the production unit.",
+  "description_tr": "2027 sezonunda zorunlu kontrolcü; sayılar alfa belgesinden, üretim sürümü farklı olabilir."
+ },
+ {
+  "id": "vivid-vh-109",
+  "name": "VH-109 Robot Radio",
+  "manufacturer": "Vivid-Hosting (Vivid Technologies)",
+  "partNumber": "VH-109",
+  "category": "electronics",
+  "massKg": 0.1814,
+  "envelopeMm": [
+   114.94,
+   54.0,
+   30.0
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    114.94,
+    54.0,
+    30.0
+   ]
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "voltageMinV": 4.5,
+   "voltageMaxV": 19,
+   "currentA": 0.5,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "Power",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Ethernet",
+    "type": "ethernet",
+    "count": 4
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/wcp/drawings/VH-109%20Public%202024-01-02.pdf",
+    "what": "dimensions, approximate mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://frc-radio.vivid-hosting.net/overview/specifications",
+    "what": "voltage, current, Ethernet ports",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/frc-radio",
+  "description_en": "FRC robot radio with 2.4 GHz and Wi-Fi 6E.",
+  "description_tr": "2.4 GHz ve Wi-Fi 6E'li FRC robot telsizi."
+ },
+ {
+  "id": "allen-bradley-rsl-855pb",
+  "name": "Robot Signal Light 855PB-B12ME522",
+  "manufacturer": "Allen-Bradley (Rockwell Automation)",
+  "partNumber": "855PB-B12ME522",
+  "category": "electronics",
+  "massKg": 0.04,
+  "envelopeMm": [
+   45,
+   45,
+   72
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 45,
+   "length": 72
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "currentA": 0.06,
+   "mountingHoleMm": 22.5,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "Lamp input",
+    "type": "power_in",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.rockwellautomation.com/en-us/products/details.855PB-B12ME522.html",
+    "what": "dimensions, mass, voltage, current",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.rockwellautomation.com/en-us/products/details.855PB-B12ME522.html",
+  "description_en": "Amber robot signal light.",
+  "description_tr": "Sarı robot sinyal lambası."
+ },
+ {
+  "id": "ctre-canivore",
+  "name": "CANivore",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "21-678682",
+  "category": "electronics",
+  "massKg": 0.03289,
+  "envelopeMm": [
+   55.12,
+   39.37,
+   19.3
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    55.12,
+    39.37,
+    19.3
+   ]
+  },
+  "specs": {
+   "voltageMinV": 5.2,
+   "voltageMaxV": 28,
+   "canBuses": 1,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN FD",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "USB-C",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/CANivore%20User's%20Guide.pdf",
+    "what": "dimensions, mass without cables, voltage",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://store.ctr-electronics.com/products/canivore",
+    "what": "part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/canivore",
+  "description_en": "USB to CAN FD bus adapter.",
+  "description_tr": "USB - CAN FD veri yolu adaptörü."
+ },
+ {
+  "id": "limelight-4",
+  "name": "Limelight 4",
+  "manufacturer": "Limelight Vision",
+  "partNumber": null,
+  "category": "electronics",
+  "massKg": 0.1361,
+  "envelopeMm": [
+   80.11,
+   48.11,
+   29.46
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    80.11,
+    48.11,
+    29.46
+   ]
+  },
+  "specs": {
+   "voltageMinV": 5,
+   "voltageMaxV": 26,
+   "maxPowerW": 12,
+   "horizontalFovDeg": 82,
+   "verticalFovDeg": 56.2,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "Power",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Ethernet",
+    "type": "ethernet",
+    "count": 1
+   },
+   {
+    "name": "USB-C",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-4",
+    "what": "dimensions, mass, voltage, field of view",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://limelightvision.io/products/limelight-4",
+  "description_en": "Vision camera with AprilTag tracking and optional Hailo accelerator.",
+  "description_tr": "AprilTag takipli, isteğe bağlı Hailo hızlandırıcılı görüntü kamerası."
+ },
+ {
+  "id": "ctre-candle",
+  "name": "CANdle LED Controller",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "20-676876",
+  "category": "electronics",
+  "massKg": 0.0449,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "voltageMinV": 6,
+   "voltageMaxV": 28,
+   "maxOutputCurrentA": 6,
+   "lengthMm": 68.58,
+   "widthMm": 25.4,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "LED strip",
+    "type": "power_out",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/CANdle%20User's%20Guide.pdf",
+    "what": "length, width, mass with wires, output current",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://store.ctr-electronics.com/products/candle",
+    "what": "voltage, part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/candle",
+  "description_en": "CAN LED controller with on-board LEDs.",
+  "description_tr": "Üzerinde LED bulunan CAN'li LED kontrolcüsü."
+ },
+ {
+  "id": "rev-servo-hub",
+  "name": "Servo Hub",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "electronics",
+  "massKg": null,
+  "envelopeMm": [
+   85.7,
+   47.6,
+   18.3
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    85.7,
+    47.6,
+    18.3
+   ]
+  },
+  "specs": {
+   "voltageMinV": 7,
+   "voltageMaxV": 15,
+   "servoChannels": 6,
+   "totalCurrentMaxA": 15,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Servo",
+    "type": "pwm",
+    "count": 6
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "USB",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/rev-crossover-products/servo/servo-hub",
+    "what": "voltage, channels, current, dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": null,
+  "description_en": "Six-channel servo power and control hub on CAN.",
+  "description_tr": "CAN üzerinden altı servo besleyip süren modül."
+ },
+ {
+  "id": "rev-pneumatic-hub",
+  "name": "Pneumatic Hub",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-11-1852",
+  "category": "pneumatics",
+  "massKg": 0.0737,
+  "envelopeMm": [
+   111.12,
+   47.62,
+   19.05
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    111.12,
+    47.62,
+    19.05
+   ]
+  },
+  "specs": {
+   "voltageMinV": 4.7,
+   "voltageMaxV": 18,
+   "solenoidChannels": 16,
+   "solenoidChannelMaxA": 0.2,
+   "compressorMaxA": 15,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Solenoid",
+    "type": "power_out",
+    "count": 16
+   },
+   {
+    "name": "Compressor",
+    "type": "power_out",
+    "count": 1
+   },
+   {
+    "name": "Digital pressure",
+    "type": "dio",
+    "count": 1
+   },
+   {
+    "name": "Analog pressure",
+    "type": "dio",
+    "count": 2
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   },
+   {
+    "name": "USB-C",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/ion-control/ph/specs",
+    "what": "electrical specifications, dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-11-1852/",
+  "description_en": "CAN solenoid and compressor controller, 12 V or 24 V.",
+  "description_tr": "12 V veya 24 V çıkışlı, CAN'li selenoid ve kompresör kontrolcüsü."
+ },
+ {
+  "id": "ctre-pcm",
+  "name": "Pneumatics Control Module",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "14-806777",
+  "category": "pneumatics",
+  "massKg": 0.0624,
+  "envelopeMm": [
+   69.09,
+   56.9,
+   19.66
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    69.09,
+    56.9,
+    19.66
+   ]
+  },
+  "specs": {
+   "voltageMinV": 5.5,
+   "voltageMaxV": 16,
+   "solenoidChannels": 8,
+   "solenoidTotalMaxA": 0.5,
+   "compressorMaxA": 17,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Solenoid",
+    "type": "power_out",
+    "count": 8
+   },
+   {
+    "name": "Compressor",
+    "type": "power_out",
+    "count": 1
+   },
+   {
+    "name": "Pressure switch",
+    "type": "dio",
+    "count": 1
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/PCM%20User's%20Guide.pdf",
+    "what": "electrical and mechanical specifications",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://store.ctr-electronics.com/products/pneumatic-control-module",
+    "what": "part number, ports",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/pneumatic-control-module",
+  "description_en": "CAN solenoid and compressor controller; minimum voltage is for 24 V solenoid mode.",
+  "description_tr": "CAN'li selenoid ve kompresör kontrolcüsü; en düşük gerilim 24 V selenoid modu içindir."
+ },
+ {
+  "id": "viair-90c",
+  "name": "VIAIR 90C Compressor",
+  "manufacturer": "VIAIR",
+  "partNumber": "90C",
+  "category": "pneumatics",
+  "massKg": 1.0886,
+  "envelopeMm": [
+   149.86,
+   53.34,
+   114.3
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    149.86,
+    53.34,
+    114.3
+   ]
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "maxCurrentA": 10,
+   "inrushCurrentA": 26,
+   "maxPressurePsi": 120,
+   "dutyCyclePercentAt100Psi": 9,
+   "flowCfmAt0Psi": 1.03
+  },
+  "sources": [
+   {
+    "url": "https://viaircorp.com/products/90c-compressor",
+    "what": "dimensions, net mass, current, pressure",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://viaircorp.com/products/90c-compressor",
+  "description_en": "Common 12 V air compressor for FRC pneumatics.",
+  "description_tr": "FRC pnömatiğinde yaygın 12 V hava kompresörü."
+ },
+ {
+  "id": "clippard-avt-pp-35",
+  "name": "Clippard AVT-PP-35 Air Tank",
+  "manufacturer": "Clippard",
+  "partNumber": "AVT-PP-35",
+  "category": "pneumatics",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "maxPressurePsi": 125
+  },
+  "sources": [
+   {
+    "url": "https://www.clippard.com/part/AVT-PP-35",
+    "what": "maximum pressure",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.clippard.com/part/AVT-PP-35",
+  "description_en": "Polypropylene air volume tank; size and mass are not on the page text.",
+  "description_tr": "Polipropilen hava tankı; ölçü ve ağırlık sayfa metninde yok."
+ },
+ {
+  "id": "rev-analog-pressure-sensor",
+  "name": "Analog Pressure Sensor",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-11-1107",
+  "category": "pneumatics",
+  "massKg": 0.0408,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "nominalVoltageV": 5,
+   "maxPressurePsi": 200,
+   "outputMinV": 0.5,
+   "outputMaxV": 4.5
+  },
+  "ports": [
+   {
+    "name": "Analog signal",
+    "type": "dio",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-11-1107/",
+    "what": "voltage, pressure range, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-11-1107/",
+  "description_en": "0-200 psi analog pressure sensor.",
+  "description_tr": "0-200 psi analog basınç sensörü."
+ },
+ {
+  "id": "ctre-cancoder",
+  "name": "CANcoder",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "19-676768",
+  "category": "sensor",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "voltageMinV": 6,
+   "voltageMaxV": 16,
+   "currentA": 0.06,
+   "countsPerRev": 4096,
+   "maxSpeedRpm": 15000,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/CANCoder%20User's%20Guide.pdf",
+    "what": "voltage, current, resolution, maximum speed",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://store.ctr-electronics.com/products/cancoder",
+    "what": "part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/cancoder",
+  "description_en": "CAN magnetic absolute encoder; size is not in the user guide table.",
+  "description_tr": "CAN'li manyetik mutlak enkoder; ölçüsü kılavuz tablosunda yok."
+ },
+ {
+  "id": "ctre-canrange",
+  "name": "CANrange",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "24-827871",
+  "category": "sensor",
+  "massKg": 0.01701,
+  "envelopeMm": [
+   34.54,
+   18.03,
+   36.83
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    34.54,
+    18.03,
+    36.83
+   ]
+  },
+  "specs": {
+   "voltageMinV": 6,
+   "voltageMaxV": 16,
+   "currentA": 0.06,
+   "maxRangeM": 3,
+   "fieldOfViewDeg": 27,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/CANrange%20User's%20Guide.pdf",
+    "what": "dimensions, mass without enclosure or wires, voltage, range",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://store.ctr-electronics.com/products/canrange",
+    "what": "part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/canrange",
+  "description_en": "Time-of-flight distance sensor on CAN.",
+  "description_tr": "CAN'li uçuş süresi mesafe sensörü."
+ },
+ {
+  "id": "ctre-pigeon-2",
+  "name": "Pigeon 2.0 IMU",
+  "manufacturer": "CTR Electronics",
+  "partNumber": "21-737785",
+  "category": "sensor",
+  "massKg": 0.03039,
+  "envelopeMm": [
+   44.96,
+   44.96,
+   12.95
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    44.96,
+    44.96,
+    12.95
+   ]
+  },
+  "specs": {
+   "voltageMinV": 6,
+   "voltageMaxV": 28,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://ctre.download/files/user-manual/Pigeon2%20User's%20Guide.pdf",
+    "what": "dimensions, mass with enclosure and wires, voltage",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://store.ctr-electronics.com/products/pigeon-2",
+    "what": "part number",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/pigeon-2",
+  "description_en": "CAN IMU for robot heading and tilt.",
+  "description_tr": "Robot yönü ve eğimi için CAN'li IMU."
+ },
+ {
+  "id": "kauai-navx2-mxp",
+  "name": "navX2-MXP",
+  "manufacturer": "Kauai Labs",
+  "partNumber": null,
+  "category": "sensor",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "voltageV": 5,
+   "currentA": 0.06,
+   "maxRotationDegPerS": 4000,
+   "yawDriftDegPerMinMoving": 0.5,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "MXP / USB power",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "USB Mini-B",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://pdocs.kauailabs.com/navx-mxp/intro/technical-specifications/",
+    "what": "voltage, current, gyro range and drift",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://pdocs.kauailabs.com/navx-mxp/",
+  "description_en": "IMU that plugs into the roboRIO MXP port.",
+  "description_tr": "roboRIO MXP portuna takılan IMU."
+ },
+ {
+  "id": "rev-through-bore-encoder-v2",
+  "name": "Through Bore Encoder V2",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-11-1271",
+  "category": "sensor",
+  "massKg": 0.023,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "voltageMinV": 3.3,
+   "voltageMaxV": 5,
+   "countsPerRev": 8192,
+   "cyclesPerRev": 2048,
+   "maxSpeedRpm": 10000,
+   "accuracyDeg": 0.5,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "Encoder JST-PH 6-pin",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-11-1271/",
+    "what": "voltage, mass, resolution, speed",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-11-1271/",
+  "description_en": "Absolute and quadrature encoder for a 1/2 in hex shaft.",
+  "description_tr": "1/2 inç altıgen mil için mutlak ve artımlı enkoder."
+ },
+ {
+  "id": "ttb-through-bore-encoder",
+  "name": "Thrifty Through Bore CAN Encoder",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0365",
+  "category": "sensor",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "voltageMinV": 5,
+   "voltageMaxV": 32,
+   "resolutionBits": 12,
+   "maxSpeedRpm": 8000,
+   "canDevice": true
+  },
+  "ports": [
+   {
+    "name": "V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "CAN",
+    "type": "can",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/thrifty-through-bore-encoder",
+    "what": "voltage, resolution, speed",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/thrifty-through-bore-encoder",
+  "description_en": "CAN through-bore absolute encoder.",
+  "description_tr": "CAN'li, delikli mutlak enkoder."
+ },
+ {
+  "id": "rev-color-sensor-v3",
+  "name": "Color Sensor V3",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-31-1557",
+  "category": "sensor",
+  "massKg": null,
+  "envelopeMm": [
+   41.7,
+   17,
+   15
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    41.7,
+    17,
+    15
+   ]
+  },
+  "specs": {
+   "voltageMaxV": 3.3,
+   "rangeMinMm": 10,
+   "rangeMaxMm": 100,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "I2C",
+    "type": "dio",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-31-1557/",
+    "what": "voltage, dimensions",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/rev-crossover-products/sensors/color-sensor/specs",
+    "what": "detection range",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-31-1557/",
+  "description_en": "I2C color and proximity sensor.",
+  "description_tr": "I2C renk ve yakınlık sensörü."
+ },
+ {
+  "id": "rev-magnetic-limit-switch",
+  "name": "Magnetic Limit Switch",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-31-1462",
+  "category": "sensor",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "voltageMinV": 3.3,
+   "voltageMaxV": 5,
+   "triggerDistanceTopMm": 10,
+   "triggerDistanceSideMm": 5,
+   "canDevice": false
+  },
+  "ports": [
+   {
+    "name": "Digital signal",
+    "type": "dio",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-31-1462/",
+    "what": "voltage, trigger distance",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-31-1462/",
+  "description_en": "Hall-effect limit switch.",
+  "description_tr": "Hall etkili sınır anahtarı."
+ },
+ {
+  "id": "sds-mk4i",
+  "name": "MK4i Swerve Module",
+  "manufacturer": "Swerve Drive Specialties",
+  "partNumber": null,
+  "category": "swerve_module",
+  "massKg": 2.7216,
+  "envelopeMm": [
+   189.99,
+   189.99,
+   172.97
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    189.99,
+    189.99
+   ],
+   "height": 172.97,
+   "wheelDiameter": 101.6
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "L1",
+     "ratio": 8.14
+    },
+    {
+     "name": "L2",
+     "ratio": 6.75
+    },
+    {
+     "name": "L3",
+     "ratio": 6.12
+    },
+    {
+     "name": "L1+",
+     "ratio": 7.13
+    },
+    {
+     "name": "L2+",
+     "ratio": 5.9
+    },
+    {
+     "name": "L3+",
+     "ratio": 5.36
+    }
+   ],
+   "steerRatio": 21.4286,
+   "wheelDiameterMm": 101.6,
+   "massWithFalconKg": 2.8576,
+   "wheelWidthMm": 38.1
+  },
+  "sources": [
+   {
+    "url": "https://www.swervedrivespecialties.com/products/mk4i-swerve-module",
+    "what": "ratios, mass with NEO motors, wheel",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://drive.google.com/file/d/1fNr419RdcNv3LdQK1J76l6ttHvvl1ztj/view",
+    "what": "layout drawing: envelope",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.swervedrivespecialties.com/products/mk4i-swerve-module",
+  "description_en": "Inverted 4 in swerve module; mass with two NEO motors. L1+ to L3+ need the 16T kit.",
+  "description_tr": "Ters motorlu 4 inç swerve modülü; ağırlık iki NEO ile. L1+...L3+ için 16T kiti gerekir."
+ },
+ {
+  "id": "sds-mk4n",
+  "name": "MK4n Swerve Module",
+  "manufacturer": "Swerve Drive Specialties",
+  "partNumber": null,
+  "category": "swerve_module",
+  "massKg": 2.9484,
+  "envelopeMm": [
+   169.93,
+   228.6,
+   172.97
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    169.93,
+    228.6
+   ],
+   "height": 172.97,
+   "wheelDiameter": 101.6
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "L1+",
+     "ratio": 7.13
+    },
+    {
+     "name": "L2+",
+     "ratio": 5.9
+    },
+    {
+     "name": "L3+",
+     "ratio": 5.36
+    }
+   ],
+   "steerRatio": 18.75,
+   "wheelDiameterMm": 101.6,
+   "massWithNeoKg": 2.7216
+  },
+  "sources": [
+   {
+    "url": "https://www.swervedrivespecialties.com/products/mk4n-swerve-module",
+    "what": "ratios, mass with Kraken motors",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://drive.google.com/file/d/1tUy3qTbur9CD35cT2MM5XPbw8M8Ygdl7/view",
+    "what": "layout drawing: envelope",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.swervedrivespecialties.com/products/mk4n-swerve-module",
+  "description_en": "Narrow 4 in swerve module; mass with Kraken motors.",
+  "description_tr": "Dar 4 inç swerve modülü; ağırlık Kraken motorlarla."
+ },
+ {
+  "id": "sds-mk5i",
+  "name": "MK5i Swerve Module",
+  "manufacturer": "Swerve Drive Specialties",
+  "partNumber": null,
+  "category": "swerve_module",
+  "massKg": 2.7669,
+  "envelopeMm": [
+   189.23,
+   189.23,
+   156.72
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    189.23,
+    189.23
+   ],
+   "height": 156.72,
+   "wheelDiameter": 101.6
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "R1",
+     "ratio": 7.03
+    },
+    {
+     "name": "R2",
+     "ratio": 6.03
+    },
+    {
+     "name": "R3",
+     "ratio": 5.27
+    }
+   ],
+   "steerRatio": 26,
+   "wheelDiameterMm": 101.6,
+   "massWithoutMotorsKg": 1.8597,
+   "wheelWidthMm": 57.15
+  },
+  "sources": [
+   {
+    "url": "https://www.swervedrivespecialties.com/products/mk5i-swerve-module",
+    "what": "ratios, mass, wheel",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn.shopify.com/s/files/1/0065/4308/1590/files/MK5i_Layout_Drawing_REV.pdf",
+    "what": "envelope without connectors",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.swervedrivespecialties.com/products/mk5i-swerve-module",
+  "description_en": "Low 4 in swerve module; ready-to-run mass with motors and encoder.",
+  "description_tr": "Alçak 4 inç swerve modülü; ağırlık motor ve enkoder dahil."
+ },
+ {
+  "id": "sds-mk5n",
+  "name": "MK5n Swerve Module",
+  "manufacturer": "Swerve Drive Specialties",
+  "partNumber": null,
+  "category": "swerve_module",
+  "massKg": 2.6762,
+  "envelopeMm": [
+   158.75,
+   190.5,
+   156.72
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    158.75,
+    190.5
+   ],
+   "height": 156.72,
+   "wheelDiameter": 101.6
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "R1",
+     "ratio": 7.03
+    },
+    {
+     "name": "R2",
+     "ratio": 6.03
+    },
+    {
+     "name": "R3",
+     "ratio": 5.27
+    }
+   ],
+   "steerRatio": 26.0909,
+   "wheelDiameterMm": 101.6,
+   "massWithoutMotorsKg": 1.769
+  },
+  "sources": [
+   {
+    "url": "https://www.swervedrivespecialties.com/products/mk5n-swerve-module",
+    "what": "ratios, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn.shopify.com/s/files/1/0065/4308/1590/files/MK5n_Layout_Drawing_REV1.pdf",
+    "what": "envelope",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.swervedrivespecialties.com/products/mk5n-swerve-module",
+  "description_en": "Narrow low swerve module; ready-to-run mass with motors and encoder.",
+  "description_tr": "Dar ve alçak swerve modülü; ağırlık motor ve enkoder dahil."
+ },
+ {
+  "id": "rev-maxswerve",
+  "name": "3in MAXSwerve Module",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-3005",
+  "category": "swerve_module",
+  "massKg": 1.72,
+  "envelopeMm": [
+   133.1,
+   133.1,
+   171.5
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    133.1,
+    133.1
+   ],
+   "height": 171.5,
+   "wheelDiameter": 76.2
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "Low",
+     "ratio": 5.5
+    },
+    {
+     "name": "Medium",
+     "ratio": 5.08
+    },
+    {
+     "name": "High",
+     "ratio": 4.71
+    },
+    {
+     "name": "Upgrade 1",
+     "ratio": 4.5
+    },
+    {
+     "name": "Upgrade 2",
+     "ratio": 4.29
+    },
+    {
+     "name": "Upgrade 3",
+     "ratio": 4.0
+    },
+    {
+     "name": "Upgrade 4",
+     "ratio": 3.75
+    },
+    {
+     "name": "Upgrade 5",
+     "ratio": 3.56
+    }
+   ],
+   "steerRatio": 46.4236,
+   "wheelDiameterMm": 76.2,
+   "massWithFalconKg": 1.8,
+   "heightWithFalconMm": 194.4,
+   "footprintWithoutTabsMm": 100.5
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-21-3005/",
+    "what": "ratios, mass and height with NEO, footprint with tabs",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/rev-21-3008/",
+    "what": "high speed upgrade ratios",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-3005/",
+  "description_en": "Compact 3 in swerve module with NEO 550 steering.",
+  "description_tr": "NEO 550 yönlendirmeli kompakt 3 inç swerve modülü."
+ },
+ {
+  "id": "wcp-swerve-x2i",
+  "name": "Swerve X2i (tube mount)",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-1702",
+  "category": "swerve_module",
+  "massKg": 1.8806,
+  "envelopeMm": [
+   201.61,
+   201.61,
+   166.64
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    201.61,
+    201.61
+   ],
+   "height": 166.64,
+   "wheelDiameter": 101.6
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "X1-10T",
+     "ratio": 7.67
+    },
+    {
+     "name": "X1-11T",
+     "ratio": 6.98
+    },
+    {
+     "name": "X1-12T",
+     "ratio": 6.39
+    },
+    {
+     "name": "X2-10T",
+     "ratio": 6.82
+    },
+    {
+     "name": "X2-11T",
+     "ratio": 6.2
+    },
+    {
+     "name": "X2-12T",
+     "ratio": 5.68
+    },
+    {
+     "name": "X3-10T",
+     "ratio": 6.48
+    },
+    {
+     "name": "X3-11T",
+     "ratio": 5.89
+    },
+    {
+     "name": "X3-12T",
+     "ratio": 5.4
+    },
+    {
+     "name": "X4-10T",
+     "ratio": 5.67
+    },
+    {
+     "name": "X4-11T",
+     "ratio": 5.15
+    },
+    {
+     "name": "X4-12T",
+     "ratio": 4.73
+    }
+   ],
+   "steerRatio": 12.1,
+   "wheelDiameterMm": 101.6,
+   "wheelWidthMm": 50.8
+  },
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/overview-and-features/general-specs",
+    "what": "mass with steel gears, steer ratio, wheel, layout drawing (height is the sum of two drawing dimensions)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/general-info/ratio-options",
+    "what": "drive ratio table",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/swerve-x2i",
+  "description_en": "Inverted 4 x 2 in swerve module; mass without motors.",
+  "description_tr": "Ters motorlu 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil."
+ },
+ {
+  "id": "wcp-swerve-x2t",
+  "name": "Swerve X2t (tube mount)",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-1703",
+  "category": "swerve_module",
+  "massKg": 1.96,
+  "envelopeMm": [
+   146.05,
+   247.65,
+   167.26
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    146.05,
+    247.65
+   ],
+   "height": 167.26,
+   "wheelDiameter": 101.6
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "X1-10T",
+     "ratio": 7.67
+    },
+    {
+     "name": "X1-11T",
+     "ratio": 6.98
+    },
+    {
+     "name": "X1-12T",
+     "ratio": 6.39
+    },
+    {
+     "name": "X2-10T",
+     "ratio": 6.82
+    },
+    {
+     "name": "X2-11T",
+     "ratio": 6.2
+    },
+    {
+     "name": "X2-12T",
+     "ratio": 5.68
+    },
+    {
+     "name": "X3-10T",
+     "ratio": 6.48
+    },
+    {
+     "name": "X3-11T",
+     "ratio": 5.89
+    },
+    {
+     "name": "X3-12T",
+     "ratio": 5.4
+    },
+    {
+     "name": "X4-10T",
+     "ratio": 5.67
+    },
+    {
+     "name": "X4-11T",
+     "ratio": 5.15
+    },
+    {
+     "name": "X4-12T",
+     "ratio": 4.73
+    }
+   ],
+   "steerRatio": 12.1,
+   "wheelDiameterMm": 101.6,
+   "wheelWidthMm": 50.8
+  },
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/overview-and-features/general-specs",
+    "what": "mass with steel gears, steer ratio, wheel, layout drawing (height is the sum of two drawing dimensions)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/general-info/ratio-options",
+    "what": "drive ratio table",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/swerve-x2t",
+  "description_en": "Thin 4 x 2 in swerve module; mass without motors.",
+  "description_tr": "İnce 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil."
+ },
+ {
+  "id": "wcp-swerve-x2c",
+  "name": "Swerve X2c (tube mount)",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2091",
+  "category": "swerve_module",
+  "massKg": 1.828,
+  "envelopeMm": [
+   150.81,
+   201.61,
+   167.25
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    150.81,
+    201.61
+   ],
+   "height": 167.25,
+   "wheelDiameter": 101.6
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "X1-10T",
+     "ratio": 7.67
+    },
+    {
+     "name": "X1-11T",
+     "ratio": 6.98
+    },
+    {
+     "name": "X1-12T",
+     "ratio": 6.39
+    },
+    {
+     "name": "X2-10T",
+     "ratio": 6.82
+    },
+    {
+     "name": "X2-11T",
+     "ratio": 6.2
+    },
+    {
+     "name": "X2-12T",
+     "ratio": 5.68
+    },
+    {
+     "name": "X3-10T",
+     "ratio": 6.48
+    },
+    {
+     "name": "X3-11T",
+     "ratio": 5.89
+    },
+    {
+     "name": "X3-12T",
+     "ratio": 5.4
+    },
+    {
+     "name": "X4-10T",
+     "ratio": 5.67
+    },
+    {
+     "name": "X4-11T",
+     "ratio": 5.15
+    },
+    {
+     "name": "X4-12T",
+     "ratio": 4.73
+    }
+   ],
+   "steerRatio": 12.1,
+   "wheelDiameterMm": 101.6,
+   "wheelWidthMm": 50.8
+  },
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/overview-and-features/general-specs",
+    "what": "mass with steel gears, steer ratio, wheel, layout drawing (height is the sum of two drawing dimensions)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/general-info/ratio-options",
+    "what": "drive ratio table",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/swerve-x2c",
+  "description_en": "Compact 4 x 2 in swerve module; mass without motors.",
+  "description_tr": "Kompakt 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil."
+ },
+ {
+  "id": "wcp-swerve-x2s",
+  "name": "Swerve X2S",
+  "manufacturer": "WestCoast Products",
+  "partNumber": null,
+  "category": "swerve_module",
+  "massKg": 1.3517,
+  "envelopeMm": [
+   114.3,
+   114.3,
+   211.15
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    114.3,
+    114.3
+   ],
+   "height": 211.15,
+   "wheelDiameter": 88.9
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "X1-15T",
+     "ratio": 6.0
+    },
+    {
+     "name": "X1-16T",
+     "ratio": 5.63
+    },
+    {
+     "name": "X1-17T",
+     "ratio": 5.29
+    },
+    {
+     "name": "X2-17T",
+     "ratio": 4.94
+    },
+    {
+     "name": "X2-18T",
+     "ratio": 4.67
+    },
+    {
+     "name": "X2-19T",
+     "ratio": 4.42
+    },
+    {
+     "name": "X3-19T",
+     "ratio": 4.11
+    },
+    {
+     "name": "X3-20T",
+     "ratio": 3.9
+    },
+    {
+     "name": "X3-21T",
+     "ratio": 3.71
+    }
+   ],
+   "steerRatio": 25.9,
+   "wheelDiameterMm": 88.9,
+   "wheelWidthMm": 44.45
+  },
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2s/overview-and-features/general-specs",
+    "what": "mass, dimensions, steer ratio, wheel",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2s/general-info/ratio-options",
+    "what": "drive ratio table",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/swerve-x2-s",
+  "description_en": "Small 3.5 in swerve module; mass without motors and encoder.",
+  "description_tr": "Küçük 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil."
+ },
+ {
+  "id": "wcp-swerve-x2st",
+  "name": "Swerve X2St",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-1601",
+  "category": "swerve_module",
+  "massKg": 1.6511,
+  "envelopeMm": [
+   114.3,
+   182.58,
+   152.4
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    114.3,
+    182.58
+   ],
+   "height": 152.4,
+   "wheelDiameter": 88.9
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "X1-15T",
+     "ratio": 6.0
+    },
+    {
+     "name": "X1-16T",
+     "ratio": 5.63
+    },
+    {
+     "name": "X1-17T",
+     "ratio": 5.29
+    },
+    {
+     "name": "X2-17T",
+     "ratio": 4.94
+    },
+    {
+     "name": "X2-18T",
+     "ratio": 4.67
+    },
+    {
+     "name": "X2-19T",
+     "ratio": 4.42
+    },
+    {
+     "name": "X3-19T",
+     "ratio": 4.11
+    },
+    {
+     "name": "X3-20T",
+     "ratio": 3.9
+    },
+    {
+     "name": "X3-21T",
+     "ratio": 3.71
+    }
+   ],
+   "steerRatio": 25.9,
+   "wheelDiameterMm": 88.9,
+   "wheelWidthMm": 44.45
+  },
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2s/overview-and-features/general-specs",
+    "what": "mass, dimensions, steer ratio, wheel",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2s/general-info/ratio-options",
+    "what": "drive ratio table",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/swerve-x2st",
+  "description_en": "Low thin 3.5 in swerve module; mass without motors and encoder.",
+  "description_tr": "Alçak ve ince 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil."
+ },
+ {
+  "id": "ttb-thrifty-swerve",
+  "name": "Thrifty Swerve",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-SWERVE-KRAKENX60-KRAKENX60",
+  "category": "swerve_module",
+  "massKg": 2.8486,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "12T/18T",
+     "ratio": 6.75
+    },
+    {
+     "name": "13T/18T",
+     "ratio": 6.23
+    },
+    {
+     "name": "14T/18T",
+     "ratio": 5.79
+    },
+    {
+     "name": "12T/16T",
+     "ratio": 6.0
+    },
+    {
+     "name": "13T/16T",
+     "ratio": 5.54
+    },
+    {
+     "name": "14T/16T",
+     "ratio": 5.14
+    }
+   ],
+   "steerRatio": 25,
+   "wheelDiameterMm": 101.6,
+   "massWithNeoKg": 2.5401,
+   "treadWidthMm": 38.1
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/thrifty-swerve-4-inch-billet-wheel",
+    "what": "wheel diameter",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.thethriftybot.com/products/thrifty-swerve",
+    "what": "ratios, mass with two Kraken X60, steer ratio",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/thrifty-swerve",
+  "description_en": "All-gear swerve module; mass with two Kraken X60. Envelope is not on the page.",
+  "description_tr": "Tamamen dişlili swerve modülü; ağırlık iki Kraken X60 ile. Dış ölçü sayfada yok."
+ },
+ {
+  "id": "ttb-thrifty-swerve-narrow",
+  "name": "Thrifty Swerve Narrow Module",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-1706N-A-KRAKEN",
+  "category": "swerve_module",
+  "massKg": 1.8008,
+  "envelopeMm": [
+   189.38,
+   171.45,
+   171.48
+  ],
+  "shape": {
+   "kind": "swerve",
+   "footprint": [
+    189.38,
+    171.45
+   ],
+   "height": 171.48,
+   "wheelDiameter": 101.6
+  },
+  "specs": {
+   "driveRatios": [
+    {
+     "name": "12T/18T",
+     "ratio": 6.75
+    },
+    {
+     "name": "13T/18T",
+     "ratio": 6.23
+    },
+    {
+     "name": "14T/18T",
+     "ratio": 5.79
+    },
+    {
+     "name": "12T/16T",
+     "ratio": 6.0
+    },
+    {
+     "name": "13T/16T",
+     "ratio": 5.54
+    },
+    {
+     "name": "14T/16T",
+     "ratio": 5.14
+    }
+   ],
+   "steerRatio": 24,
+   "wheelDiameterMm": 101.6,
+   "massWithX60X44Kg": 2.6263,
+   "treadWidthMm": 38.1
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/thrifty-swerve-4-inch-billet-wheel",
+    "what": "wheel diameter",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.thethriftybot.com/products/thrifty-swerve-narrow-module",
+    "what": "ratios, mass without motors, steer ratio",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn.shopify.com/s/files/1/0795/8446/1099/files/TTB-1706N_Drawing.pdf",
+    "what": "envelope (height is the sum of four drawing dimensions)",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/thrifty-swerve-narrow-module",
+  "description_en": "Narrow all-gear swerve module; mass without motors.",
+  "description_tr": "Dar, tamamen dişlili swerve modülü; ağırlığa motorlar dahil değil."
+ },
+ {
+  "id": "rev-compliant-2in-hex",
+  "name": "2 in Compliant Wheel, 1/2 in hex",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2029",
+  "category": "wheel",
+  "massKg": 0.018,
+  "envelopeMm": [
+   50.8,
+   50.8,
+   12.7
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 50.8,
+   "width": 12.7,
+   "bore": 12.7
+  },
+  "specs": {
+   "boreHexMm": 12.7
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Compliant-Wheels/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Compliant-Wheels/",
+  "description_en": "Soft intake wheel, 1/2 in wide.",
+  "description_tr": "12,7 mm genişliğinde yumuşak toplayıcı tekeri."
+ },
+ {
+  "id": "rev-compliant-3in-maxspline",
+  "name": "3 in Compliant Wheel, MAXSpline",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2452",
+  "category": "wheel",
+  "massKg": 0.084,
+  "envelopeMm": [
+   76.2,
+   76.2,
+   25.4
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 76.2,
+   "width": 25.4
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Compliant-Wheels/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Compliant-Wheels/",
+  "description_en": "Soft 3 in intake wheel with MAXSpline bore.",
+  "description_tr": "MAXSpline göbekli yumuşak 3 inç teker."
+ },
+ {
+  "id": "rev-compliant-4in-maxspline",
+  "name": "4 in Compliant Wheel, MAXSpline",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2453",
+  "category": "wheel",
+  "massKg": 0.128,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   25.4
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 25.4
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Compliant-Wheels/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Compliant-Wheels/",
+  "description_en": "Soft 4 in intake wheel with MAXSpline bore.",
+  "description_tr": "MAXSpline göbekli yumuşak 4 inç teker."
+ },
+ {
+  "id": "rev-omni-2in",
+  "name": "2 in Omni Wheel",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2472",
+  "category": "wheel",
+  "massKg": 0.039,
+  "envelopeMm": [
+   50.8,
+   50.8,
+   25.4
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 50.8,
+   "width": 25.4
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Omni-Wheels/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Omni-Wheels/",
+  "description_en": "2 in omni-directional wheel.",
+  "description_tr": "2 inç her yöne kayan (omni) teker."
+ },
+ {
+  "id": "rev-omni-3in",
+  "name": "3 in Omni Wheel",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2473",
+  "category": "wheel",
+  "massKg": 0.157,
+  "envelopeMm": [
+   76.2,
+   76.2,
+   38.1
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 76.2,
+   "width": 38.1
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Omni-Wheels/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Omni-Wheels/",
+  "description_en": "3 in omni-directional wheel.",
+  "description_tr": "3 inç her yöne kayan (omni) teker."
+ },
+ {
+  "id": "rev-omni-4in",
+  "name": "4 in Omni Wheel",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2474",
+  "category": "wheel",
+  "massKg": 0.267,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   38.1
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 38.1
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Omni-Wheels/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Omni-Wheels/",
+  "description_en": "4 in omni-directional wheel.",
+  "description_tr": "4 inç her yöne kayan (omni) teker."
+ },
+ {
+  "id": "rev-omni-6in",
+  "name": "6 in Omni Wheel",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2476",
+  "category": "wheel",
+  "massKg": 0.49,
+  "envelopeMm": [
+   152.4,
+   152.4,
+   38.1
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 152.4,
+   "width": 38.1
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Omni-Wheels/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Omni-Wheels/",
+  "description_en": "6 in omni-directional wheel.",
+  "description_tr": "6 inç her yöne kayan (omni) teker."
+ },
+ {
+  "id": "rev-traction-4in",
+  "name": "4 in Traction Wheel V2",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-3280",
+  "category": "wheel",
+  "massKg": 0.208,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   38.1
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 38.1
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Traction-Wheels/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Traction-Wheels/",
+  "description_en": "4 in molded traction wheel.",
+  "description_tr": "4 inç kalıplanmış çekiş tekeri."
+ },
+ {
+  "id": "rev-grip-4in",
+  "name": "4 in Grip Wheel",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2444",
+  "category": "wheel",
+  "massKg": 0.251,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   38.1
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 38.1
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Grip-Wheels/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Grip-Wheels/",
+  "description_en": "4 in high-grip drive wheel.",
+  "description_tr": "4 inç yüksek tutuşlu sürüş tekeri."
+ },
+ {
+  "id": "rev-maxswerve-wheel-3in",
+  "name": "3 in MAXSwerve Aluminum Wheel",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-3002",
+  "category": "wheel",
+  "massKg": 0.079,
+  "envelopeMm": [
+   76.2,
+   76.2,
+   22.22
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 76.2,
+   "width": 22.22
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-21-3002/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-3002/",
+  "description_en": "Aluminum wheel for the MAXSwerve module.",
+  "description_tr": "MAXSwerve modülü için alüminyum teker."
+ },
+ {
+  "id": "sds-billet-mk5",
+  "name": "Billet Wheel for MK5",
+  "manufacturer": "Swerve Drive Specialties",
+  "partNumber": null,
+  "category": "wheel",
+  "massKg": 0.3084,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   57.15
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 57.15
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.swervedrivespecialties.com/products/wheel-billet-4od-x-2-25w-mk5",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.swervedrivespecialties.com/products/wheel-billet-4od-x-2-25w-mk5",
+  "description_en": "MK5 billet wheel; mass with tread.",
+  "description_tr": "MK5 için billet teker; ağırlık kaplamayla."
+ },
+ {
+  "id": "sds-billet-mk4",
+  "name": "Billet Wheel for MK4",
+  "manufacturer": "Swerve Drive Specialties",
+  "partNumber": null,
+  "category": "wheel",
+  "massKg": 0.2495,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   38.1
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 38.1
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.swervedrivespecialties.com/products/billet-wheel-4d-x-1-5w-bearing-bore",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.swervedrivespecialties.com/products/billet-wheel-4d-x-1-5w-bearing-bore",
+  "description_en": "MK4 billet wheel; mass with tread and screws.",
+  "description_tr": "MK4 için billet teker; ağırlık kaplama ve vidalarla."
+ },
+ {
+  "id": "sds-spike-grip",
+  "name": "Spike Grip Wheel",
+  "manufacturer": "Swerve Drive Specialties",
+  "partNumber": null,
+  "category": "wheel",
+  "massKg": 0.3084,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   57.15
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 57.15
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.swervedrivespecialties.com/products/wheel-spike-grip-4od-x-2-25w-mk5",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.swervedrivespecialties.com/products/wheel-spike-grip-4od-x-2-25w-mk5",
+  "description_en": "Spike grip swerve wheel; mass with tread.",
+  "description_tr": "Spike Grip swerve tekeri; ağırlık kaplamayla."
+ },
+ {
+  "id": "sds-colson-mk4",
+  "name": "Colson Wheel for MK4",
+  "manufacturer": "Swerve Drive Specialties",
+  "partNumber": null,
+  "category": "wheel",
+  "massKg": 0.2495,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   38.1
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 38.1
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.swervedrivespecialties.com/products/wheel-colson-4od-x-1-5w-mk4-4i",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.swervedrivespecialties.com/products/wheel-colson-4od-x-1-5w-mk4-4i",
+  "description_en": "4 in Colson swerve wheel; mass with hub.",
+  "description_tr": "4 inç Colson swerve tekeri; ağırlık göbekle."
+ },
+ {
+  "id": "sds-colson-mk5",
+  "name": "Colson Wheel for MK5",
+  "manufacturer": "Swerve Drive Specialties",
+  "partNumber": null,
+  "category": "wheel",
+  "massKg": 0.2676,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   50.8
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 50.8
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.swervedrivespecialties.com/products/wheel-colson-4od-x-2w-mk5",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.swervedrivespecialties.com/products/wheel-colson-4od-x-2w-mk5",
+  "description_en": "4 in Colson wheel for MK5; wheel only.",
+  "description_tr": "MK5 için 4 inç Colson teker; yalnız teker."
+ },
+ {
+  "id": "wcp-colson-5in",
+  "name": "5 x 1.5 in Colson Performa",
+  "manufacturer": "WestCoast Products / Colson",
+  "partNumber": "WCP-1535",
+  "category": "wheel",
+  "massKg": null,
+  "envelopeMm": [
+   127,
+   127,
+   38.1
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 127,
+   "width": 38.1,
+   "bore": 30.16
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products/wcp-1535",
+    "what": "diameter, width, bore",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-1535",
+  "description_en": "5 in Colson wheel with 1.1875 in bore.",
+  "description_tr": "1,1875 inç delikli 5 inç Colson teker."
+ },
+ {
+  "id": "wcp-colson-6in",
+  "name": "6 x 1.5 in Colson Performa",
+  "manufacturer": "WestCoast Products / Colson",
+  "partNumber": "WCP-1536",
+  "category": "wheel",
+  "massKg": null,
+  "envelopeMm": [
+   152.4,
+   152.4,
+   38.1
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 152.4,
+   "width": 38.1,
+   "bore": 30.16
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products/wcp-1536",
+    "what": "diameter, width, bore",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-1536",
+  "description_en": "6 in Colson wheel with 1.1875 in bore.",
+  "description_tr": "1,1875 inç delikli 6 inç Colson teker."
+ },
+ {
+  "id": "wcp-swerve-x2-colson",
+  "name": "Swerve X2 Colson Wheel",
+  "manufacturer": "WestCoast Products / Colson",
+  "partNumber": "WCP-1732",
+  "category": "wheel",
+  "massKg": null,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   50.8
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 50.8
+  },
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products/wcp-1732",
+    "what": "diameter, width",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-1732",
+  "description_en": "4 x 2 in Colson wheel for Swerve X2.",
+  "description_tr": "Swerve X2 için 4 x 2 inç Colson teker."
+ },
+ {
+  "id": "ttb-squish-4in",
+  "name": "4 in Thrifty Squish Wheel",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0057",
+  "category": "wheel",
+  "massKg": 0.0953,
+  "envelopeMm": [
+   101.6,
+   101.6,
+   25.4
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 101.6,
+   "width": 25.4,
+   "bore": 12.7
+  },
+  "specs": {
+   "durometerShoreA": 30,
+   "boreHexMm": 12.7
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/qty-4-4-inch-thrifty-squish-wheels",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/qty-4-4-inch-thrifty-squish-wheels",
+  "description_en": "30A compliant wheel with 1/2 in hex hub.",
+  "description_tr": "1/2 inç altıgen göbekli 30A yumuşak teker."
+ },
+ {
+  "id": "ttb-squish-3in",
+  "name": "3 in Thrifty Squish Wheel",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0066",
+  "category": "wheel",
+  "massKg": 0.0481,
+  "envelopeMm": [
+   76.2,
+   76.2,
+   25.4
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 76.2,
+   "width": 25.4,
+   "bore": 12.7
+  },
+  "specs": {
+   "durometerShoreA": 30,
+   "boreHexMm": 12.7
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/qty-4-3-inch-thrifty-squish-wheels",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/qty-4-3-inch-thrifty-squish-wheels",
+  "description_en": "30A compliant wheel with 1/2 in hex hub.",
+  "description_tr": "1/2 inç altıgen göbekli 30A yumuşak teker."
+ },
+ {
+  "id": "ttb-squish-2in",
+  "name": "2 in Thrifty Squish Wheel",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0032",
+  "category": "wheel",
+  "massKg": 0.0172,
+  "envelopeMm": [
+   50.8,
+   50.8,
+   12.7
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 50.8,
+   "width": 12.7,
+   "bore": 9.53
+  },
+  "specs": {
+   "durometerShoreA": 30,
+   "boreHexMm": 9.53
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/qty-10-2-inch-thrifty-squish-wheels",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/qty-10-2-inch-thrifty-squish-wheels",
+  "description_en": "30A compliant wheel; 3/8 in hex hole stretches over 1/2 in hex.",
+  "description_tr": "30A yumuşak teker; 3/8 inç altıgen delik 1/2 inç mile esner."
+ },
+ {
+  "id": "ttb-mecanum-100mm",
+  "name": "100 mm Molded Mecanum Wheel",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0378",
+  "category": "wheel",
+  "massKg": 0.222,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "diameterMm": 100,
+   "boreMm": 14,
+   "rollerDurometerShoreA": 60
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/molded-100mm-mecanum-wheels-for-ftc",
+    "what": "diameter, bore, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/molded-100mm-mecanum-wheels-for-ftc",
+  "description_en": "100 mm mecanum wheel made for FTC; width is not stated.",
+  "description_tr": "FTC için 100 mm mecanum teker; genişliği yazmıyor."
+ },
+ {
+  "id": "rev-maxplanetary",
+  "name": "MAXPlanetary Base Kit",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-25-2109",
+  "category": "gearbox",
+  "massKg": 0.261,
+  "envelopeMm": [
+   38.1,
+   50.8,
+   61.93
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    38.1,
+    50.8,
+    61.93
+   ]
+  },
+  "specs": {
+   "stageRatios": [
+    2,
+    3,
+    4,
+    5,
+    9
+   ],
+   "minRatio": 2,
+   "maxRatio": 125,
+   "length1StageMm": 50.8,
+   "length2StageMm": 63.5,
+   "length3StageMm": 76.2,
+   "stageMassKg": {
+    "3:1": 0.155,
+    "4:1": 0.133,
+    "5:1": 0.138,
+    "9:1": 0.122
+   },
+   "stageMaxTestedTorqueNm": {
+    "2:1": 185,
+    "3:1": 290,
+    "4:1": 270,
+    "5:1": 240,
+    "9:1": 180
+   }
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-21-2100/",
+    "what": "dimensions, mass, ratios",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/ion-build/motion/maxplanetary-system/load-ratings",
+    "what": "torque ratings",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-2100/",
+  "description_en": "Modular planetary gearbox with 1/2 in hex output; envelope and mass are for zero stages.",
+  "description_tr": "1/2 inç altıgen çıkışlı modüler planet redüktör; ölçü ve ağırlık kademesiz gövdeye ait."
+ },
+ {
+  "id": "rev-max-90",
+  "name": "MAX 90 Degree Gearbox",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2120",
+  "category": "gearbox",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "ultimateTorqueNm": 180
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-21-2120/",
+    "what": "torque rating",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-2120/",
+  "description_en": "Right-angle gearbox for the MAXPlanetary system.",
+  "description_tr": "MAXPlanetary sistemi için dik açılı redüktör."
+ },
+ {
+  "id": "rev-ultraplanetary",
+  "name": "UltraPlanetary Gearbox",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-41-1600",
+  "category": "gearbox",
+  "massKg": 0.2065,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "stageRatios": [
+    2.897,
+    3.619,
+    5.231
+   ],
+   "bodyDiameterMm": 37,
+   "stageMassKg": {
+    "3:1": 0.0355,
+    "4:1": 0.034,
+    "5:1": 0.036
+   },
+   "cartridgeFailureTorqueNm": 40
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-41-1600/",
+    "what": "body diameter, mass with three cartridges",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/rev-crossover-products/ultraplanetary/cartridge-details",
+    "what": "actual ratios",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/rev-crossover-products/ultraplanetary/load-ratings",
+    "what": "load limits",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-41-1600/",
+  "description_en": "Small cartridge planetary gearbox; mass with three cartridges, no motor.",
+  "description_tr": "Kartuşlu küçük planet redüktör; ağırlık üç kartuşla, motorsuz."
+ },
+ {
+  "id": "wcp-planetaryx",
+  "name": "PlanetaryX Gearbox",
+  "manufacturer": "WestCoast Products",
+  "partNumber": null,
+  "category": "gearbox",
+  "massKg": null,
+  "envelopeMm": [
+   63.5,
+   50.8,
+   57.15
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    63.5,
+    50.8,
+    57.15
+   ]
+  },
+  "specs": {
+   "stageRatios": [
+    3,
+    4,
+    5
+   ],
+   "maxRatio": 125,
+   "length0StageMm": 38.1,
+   "length1StageMm": 57.15,
+   "length2StageMm": 76.2,
+   "length3StageMm": 95.25,
+   "stageMaxTestedTorqueNm": {
+    "3:1": 320,
+    "4:1": 320,
+    "5:1": 310
+   }
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products/wcp-planetaryx",
+    "what": "ratios, stage size",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/planetaryx/general-info/load-ratings",
+    "what": "static torque test results, 125:1 limit",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/planetaryx/overview-and-features/general-specs",
+    "what": "layout drawing: lengths by stage count",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-planetaryx",
+  "description_en": "Modular planetary gearbox; envelope is for one stage.",
+  "description_tr": "Modüler planet redüktör; dış ölçü tek kademe içindir."
+ },
+ {
+  "id": "wcp-1-motor-gearbox",
+  "name": "1 Motor Gearbox (2 in center)",
+  "manufacturer": "WestCoast Products",
+  "partNumber": null,
+  "category": "gearbox",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "ratios": [
+    6.8,
+    6.18,
+    5.67,
+    5.5,
+    5.08,
+    4.71,
+    4.57,
+    4.27,
+    4.0
+   ],
+   "centerDistanceMm": 50.8
+  },
+  "sources": [
+   {
+    "url": "https://docs.wcproducts.com/welcome/gearboxes/1-motor-gearboxes/general-info/ratio-options",
+    "what": "ratio table for the 2 in center-to-center version",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-1-motor-gearbox",
+  "description_en": "Single-stage spur gearbox for one motor.",
+  "description_tr": "Tek motorlu, tek kademeli düz dişli redüktör."
+ },
+ {
+  "id": "rev-maxtube-2x1",
+  "name": "MAXTube 2x1",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "structure",
+  "massKg": 1.1,
+  "envelopeMm": [
+   1194,
+   50.8,
+   25.4
+  ],
+  "shape": null,
+  "specs": {
+   "wallWideSideMm": 3.175,
+   "wallNarrowSideMm": 1.0,
+   "stockLengthMm": 1194,
+   "linearMassKgPerM": 0.9213
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/MAXTube-2x1/",
+    "what": "wall, length, mass per 47 in piece",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/MAXTube-2x1/",
+  "description_en": "2x1 in tube, 1/8 in wall on wide sides and 1 mm on narrow sides, 47 in.",
+  "description_tr": "2x1 inç profil; geniş yüz 3,175 mm, dar yüz 1 mm, boy 47 inç."
+ },
+ {
+  "id": "rev-maxtube-2x1-light",
+  "name": "MAXTube 2x1 Light",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "structure",
+  "massKg": 0.609,
+  "envelopeMm": [
+   1194,
+   50.8,
+   25.4
+  ],
+  "shape": {
+   "kind": "tube",
+   "width": 50.8,
+   "height": 25.4,
+   "wall": 1.0
+  },
+  "specs": {
+   "stockLengthMm": 1194,
+   "linearMassKgPerM": 0.5101
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/MAXTube-2x1/",
+    "what": "wall, length, mass per 47 in piece",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/MAXTube-2x1/",
+  "description_en": "2x1 in tube with 1 mm wall, 47 in.",
+  "description_tr": "1 mm et kalınlıklı 2x1 inç profil, boy 47 inç."
+ },
+ {
+  "id": "rev-maxtube-2x1-1-16-grid",
+  "name": "MAXTube 2x1 1/16 in Wall, Grid",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "structure",
+  "massKg": 0.69,
+  "envelopeMm": [
+   1194,
+   50.8,
+   25.4
+  ],
+  "shape": {
+   "kind": "tube",
+   "width": 50.8,
+   "height": 25.4,
+   "wall": 1.59
+  },
+  "specs": {
+   "stockLengthMm": 1194,
+   "linearMassKgPerM": 0.5779
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/MAXTube-2x1/",
+    "what": "wall, length, mass per 47 in piece",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/MAXTube-2x1/",
+  "description_en": "2x1x1/16 in tube with grid holes, 47 in.",
+  "description_tr": "Izgara delikli 2x1x1/16 inç profil, boy 47 inç."
+ },
+ {
+  "id": "rev-maxtube-2x1-1-8-grid",
+  "name": "MAXTube 2x1 1/8 in Wall, Grid",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "structure",
+  "massKg": 1.314,
+  "envelopeMm": [
+   1194,
+   50.8,
+   25.4
+  ],
+  "shape": {
+   "kind": "tube",
+   "width": 50.8,
+   "height": 25.4,
+   "wall": 3.18
+  },
+  "specs": {
+   "stockLengthMm": 1194,
+   "linearMassKgPerM": 1.1005
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/MAXTube-2x1/",
+    "what": "wall, length, mass per 47 in piece",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/MAXTube-2x1/",
+  "description_en": "2x1x1/8 in tube with grid holes, 47 in.",
+  "description_tr": "Izgara delikli 2x1x1/8 inç profil, boy 47 inç."
+ },
+ {
+  "id": "rev-maxtube-1x1",
+  "name": "MAXTube 1x1 Grid",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2160",
+  "category": "structure",
+  "massKg": 0.432,
+  "envelopeMm": [
+   1194,
+   25.4,
+   25.4
+  ],
+  "shape": {
+   "kind": "tube",
+   "width": 25.4,
+   "height": 25.4,
+   "wall": 1.0
+  },
+  "specs": {
+   "stockLengthMm": 1194,
+   "linearMassKgPerM": 0.3618
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/MAXTube-1x1/",
+    "what": "wall, length, mass per 47 in piece",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/MAXTube-1x1/",
+  "description_en": "1x1 in tube with 1.0 mm wall and grid holes, 47 in.",
+  "description_tr": "1,0 mm et kalınlıklı, ızgara delikli 1x1 inç profil, boy 47 inç."
+ },
+ {
+  "id": "rev-maxtube-1x1-1-16-grid",
+  "name": "MAXTube 1x1 1/16 in Wall, Grid",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-3540",
+  "category": "structure",
+  "massKg": 0.46,
+  "envelopeMm": [
+   1194,
+   25.4,
+   25.4
+  ],
+  "shape": {
+   "kind": "tube",
+   "width": 25.4,
+   "height": 25.4,
+   "wall": 1.59
+  },
+  "specs": {
+   "stockLengthMm": 1194,
+   "linearMassKgPerM": 0.3853
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/MAXTube-1x1/",
+    "what": "wall, length, mass per 47 in piece",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/MAXTube-1x1/",
+  "description_en": "1x1 in tube with 1.59 mm wall and grid holes, 47 in.",
+  "description_tr": "1,59 mm et kalınlıklı, ızgara delikli 1x1 inç profil, boy 47 inç."
+ },
+ {
+  "id": "rev-maxtube-1x1-1-8-grid",
+  "name": "MAXTube 1x1 1/8 in Wall, Grid",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-3543",
+  "category": "structure",
+  "massKg": 0.854,
+  "envelopeMm": [
+   1194,
+   25.4,
+   25.4
+  ],
+  "shape": {
+   "kind": "tube",
+   "width": 25.4,
+   "height": 25.4,
+   "wall": 3.18
+  },
+  "specs": {
+   "stockLengthMm": 1194,
+   "linearMassKgPerM": 0.7152
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/MAXTube-1x1/",
+    "what": "wall, length, mass per 47 in piece",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/MAXTube-1x1/",
+  "description_en": "1x1 in tube with 3.18 mm wall and grid holes, 47 in.",
+  "description_tr": "3,18 mm et kalınlıklı, ızgara delikli 1x1 inç profil, boy 47 inç."
+ },
+ {
+  "id": "wcp-tube-2x1-1-16-punched",
+  "name": "2x1x1/16 Punched Tube",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0895",
+  "category": "structure",
+  "massKg": null,
+  "envelopeMm": [
+   1193.8,
+   50.8,
+   25.4
+  ],
+  "shape": {
+   "kind": "tube",
+   "width": 50.8,
+   "height": 25.4,
+   "wall": 1.59
+  },
+  "specs": {
+   "stockLengthMm": 1193.8,
+   "holeSpacingMm": 12.7
+  },
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/wcp-punched-tubing",
+    "what": "section, wall, length, hole spacing",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/wcp-punched-tubing",
+  "description_en": "6061-T6 tube with #10 clearance holes every 0.5 in.",
+  "description_tr": "0,5 inç aralıklı #10 delikli 6061-T6 profil."
+ },
+ {
+  "id": "wcp-tube-2x1-1-8-punched",
+  "name": "2x1x1/8 Punched Tube",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-1025",
+  "category": "structure",
+  "massKg": null,
+  "envelopeMm": [
+   1193.8,
+   50.8,
+   25.4
+  ],
+  "shape": {
+   "kind": "tube",
+   "width": 50.8,
+   "height": 25.4,
+   "wall": 3.17
+  },
+  "specs": {
+   "stockLengthMm": 1193.8,
+   "holeSpacingMm": 12.7
+  },
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/wcp-punched-tubing",
+    "what": "section, wall, length, hole spacing",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/wcp-punched-tubing",
+  "description_en": "6061-T6 tube with #10 clearance holes every 0.5 in.",
+  "description_tr": "0,5 inç aralıklı #10 delikli 6061-T6 profil."
+ },
+ {
+  "id": "wcp-tube-1x1-1-16-punched",
+  "name": "1x1x1/16 Punched Tube",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0924",
+  "category": "structure",
+  "massKg": null,
+  "envelopeMm": [
+   1193.8,
+   25.4,
+   25.4
+  ],
+  "shape": {
+   "kind": "tube",
+   "width": 25.4,
+   "height": 25.4,
+   "wall": 1.59
+  },
+  "specs": {
+   "stockLengthMm": 1193.8,
+   "holeSpacingMm": 12.7
+  },
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/wcp-punched-tubing",
+    "what": "section, wall, length, hole spacing",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/wcp-punched-tubing",
+  "description_en": "6061-T6 tube with #10 clearance holes every 0.5 in.",
+  "description_tr": "0,5 inç aralıklı #10 delikli 6061-T6 profil."
+ },
+ {
+  "id": "ttb-l-gusset",
+  "name": "Aluminum L Gusset, 5 mm holes",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0082",
+  "category": "structure",
+  "massKg": null,
+  "envelopeMm": [
+   69.85,
+   69.85,
+   2.5
+  ],
+  "shape": null,
+  "specs": {
+   "thicknessMm": 2.5,
+   "legWidthMm": 25.4,
+   "holeDiameterMm": 5,
+   "holeSpacingMm": 12.7
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/qty-8-aluminum-l-gussets-5mm-hole-size",
+    "what": "dimensions, material",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/qty-8-aluminum-l-gussets-5mm-hole-size",
+  "description_en": "6061-T6 L gusset for #10 bolts or 3/16 in rivets.",
+  "description_tr": "#10 cıvata veya 3/16 inç perçin için 6061-T6 L köşebent plakası."
+ },
+ {
+  "id": "rev-inside-corner-bracket",
+  "name": "Inside Corner Bracket",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-1203",
+  "category": "structure",
+  "massKg": 0.04082,
+  "envelopeMm": [
+   50.8,
+   25.4,
+   50.8
+  ],
+  "shape": null,
+  "specs": {},
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/1in-Brackets/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/1in-Brackets/",
+  "description_en": "Corner bracket for 1 in extrusion and tube.",
+  "description_tr": "1 inç profil için iç köşe bağlantısı."
+ },
+ {
+  "id": "wcp-hex-shaft-1-2",
+  "name": "1/2 in Hex Shaft Stock, 36 in",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0915",
+  "category": "shaft",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "hex_shaft",
+   "acrossFlats": 12.7
+  },
+  "specs": {
+   "stockLengthMm": 914.4,
+   "material": "aluminium_7075"
+  },
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/wcp-hex-shaft-stock",
+    "what": "across flats, length, bore",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/wcp-hex-shaft-stock",
+  "description_en": "7075-T6 aluminum hex shaft.",
+  "description_tr": "7075-T6 alüminyum altıgen mil."
+ },
+ {
+  "id": "wcp-hex-shaft-3-8",
+  "name": "3/8 in Hex Shaft Stock, 36 in",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0912",
+  "category": "shaft",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "hex_shaft",
+   "acrossFlats": 9.52
+  },
+  "specs": {
+   "stockLengthMm": 914.4,
+   "material": "aluminium_7075"
+  },
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/wcp-hex-shaft-stock",
+    "what": "across flats, length, bore",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/wcp-hex-shaft-stock",
+  "description_en": "7075-T6 aluminum hex shaft.",
+  "description_tr": "7075-T6 alüminyum altıgen mil."
+ },
+ {
+  "id": "wcp-rounded-hex-shaft-1-2",
+  "name": "1/2 in Rounded Hex Shaft Stock, 36 in",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0914",
+  "category": "shaft",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "hex_shaft",
+   "acrossFlats": 12.7
+  },
+  "specs": {
+   "innerDiameterMm": 4.04,
+   "stockLengthMm": 914.4
+  },
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/wcp-hex-shaft-stock",
+    "what": "across flats, length, bore",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/wcp-hex-shaft-stock",
+  "description_en": "7075-T6 aluminum rounded hex shaft.",
+  "description_tr": "7075-T6 alüminyum köşeleri yuvarlatılmış altıgen mil."
+ },
+ {
+  "id": "wcp-rounded-hex-shaft-3-8",
+  "name": "3/8 in Rounded Hex Shaft Stock, 36 in",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0911",
+  "category": "shaft",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "hex_shaft",
+   "acrossFlats": 9.52
+  },
+  "specs": {
+   "innerDiameterMm": 4.04,
+   "stockLengthMm": 914.4
+  },
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/wcp-hex-shaft-stock",
+    "what": "across flats, length, bore",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/wcp-hex-shaft-stock",
+  "description_en": "7075-T6 aluminum rounded hex shaft.",
+  "description_tr": "7075-T6 alüminyum köşeleri yuvarlatılmış altıgen mil."
+ },
+ {
+  "id": "rev-rounded-hex-shaft-1-2",
+  "name": "1/2 in Rounded Hex Shaft, 36 in",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-1135",
+  "category": "shaft",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "hex_shaft",
+   "acrossFlats": 12.7
+  },
+  "specs": {
+   "stockLengthMm": 914.4,
+   "roundDiameterMm": 13.75
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/.5in-Rounded-Hex-Shafts/",
+    "what": "across flats, round diameter, length",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/.5in-Rounded-Hex-Shafts/",
+  "description_en": "7075 rounded hex shaft that fits 13.75 mm round bearings.",
+  "description_tr": "13,75 mm yuvarlak rulmana giren 7075 altıgen mil."
+ },
+ {
+  "id": "rev-maxspline-shaft",
+  "name": "MAXSpline Shaft, 47 in",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-2520",
+  "category": "shaft",
+  "massKg": 0.571,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "stockLengthMm": 1194,
+   "innerDiameterMm": 25.4,
+   "linearMassKgPerM": 0.4782
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/MAXSpline-shafts-47in/",
+    "what": "length, inner diameter, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/MAXSpline-shafts-47in/",
+  "description_en": "Large aluminum spline tube shaft.",
+  "description_tr": "Büyük çaplı alüminyum spline boru mil."
+ },
+ {
+  "id": "wcp-splinexs-stock",
+  "name": "SplineXS Aluminum Stock, 36 in",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-1379",
+  "category": "shaft",
+  "massKg": null,
+  "envelopeMm": [
+   914.4,
+   8,
+   8
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 8,
+   "length": 914.4
+  },
+  "specs": {
+   "stockLengthMm": 914.4
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products/wcp-1379",
+    "what": "outer diameter, length",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-1379",
+  "description_en": "8 mm spline shaft stock matching Kraken and NEO 2.0 style shafts.",
+  "description_tr": "Kraken ve NEO 2.0 tipi millerle uyumlu 8 mm spline mil."
+ },
+ {
+  "id": "ttb-bearing-1-2-hex",
+  "name": "1/2 in Hex Flanged Bearing, 1.125 in OD",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0001",
+  "category": "bearing",
+  "massKg": 0.0227,
+  "envelopeMm": [
+   28.57,
+   28.57,
+   7.87
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 28.57,
+   "length": 7.87
+  },
+  "specs": {
+   "boreHexMm": 12.7,
+   "flangeDiameterMm": 31.12,
+   "outerDiameterMm": 28.57
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/qty-10-flanged-1-2-inch-hex-ball-bearings",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/qty-10-flanged-1-2-inch-hex-ball-bearings",
+  "description_en": "Flanged bearing for 1/2 in hex shaft.",
+  "description_tr": "1/2 inç altıgen mil için flanşlı rulman."
+ },
+ {
+  "id": "ttb-bearing-13-75",
+  "name": "13.75 mm Flanged Bearing, 1.125 in OD",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0014",
+  "category": "bearing",
+  "massKg": 0.0227,
+  "envelopeMm": [
+   28.57,
+   28.57,
+   7.98
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 28.57,
+   "length": 7.98
+  },
+  "specs": {
+   "boreMm": 13.75,
+   "flangeDiameterMm": 31.12,
+   "outerDiameterMm": 28.57
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/qty-10-flanged-13-75mm-round-ball-bearings",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/qty-10-flanged-13-75mm-round-ball-bearings",
+  "description_en": "Flanged bearing for 1/2 in rounded hex shaft.",
+  "description_tr": "1/2 inç yuvarlatılmış altıgen mil için flanşlı rulman."
+ },
+ {
+  "id": "ttb-bearing-10-25",
+  "name": "10.25 mm Flanged Bearing, 0.875 in OD",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0028",
+  "category": "bearing",
+  "massKg": 0.0099,
+  "envelopeMm": [
+   22.22,
+   22.22,
+   7.11
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 22.22,
+   "length": 7.11
+  },
+  "specs": {
+   "boreMm": 10.25,
+   "flangeDiameterMm": 24.64,
+   "outerDiameterMm": 22.22
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/qty-10-flanged-10-25mm-round-ball-bearings",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/qty-10-flanged-10-25mm-round-ball-bearings",
+  "description_en": "Flanged bearing for 3/8 in rounded hex shaft.",
+  "description_tr": "3/8 inç yuvarlatılmış altıgen mil için flanşlı rulman."
+ },
+ {
+  "id": "wcp-bearing-1-2-hex",
+  "name": "1/2 in Hex Flanged Bearing, 1.125 in OD",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0783",
+  "category": "bearing",
+  "massKg": null,
+  "envelopeMm": [
+   28.57,
+   28.57,
+   7.95
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 28.57,
+   "length": 7.95
+  },
+  "specs": {
+   "boreHexMm": 12.7,
+   "outerDiameterMm": 28.57
+  },
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/wcp-flanged-ball-bearings",
+    "what": "dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/wcp-flanged-ball-bearings",
+  "description_en": "Flanged bearing for 1/2 in hex shaft.",
+  "description_tr": "1/2 inç altıgen mil için flanşlı rulman."
+ },
+ {
+  "id": "wcp-bearing-3-8-hex",
+  "name": "3/8 in Hex Flanged Bearing, 1.125 in OD",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-1507",
+  "category": "bearing",
+  "massKg": null,
+  "envelopeMm": [
+   28.57,
+   28.57,
+   7.95
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 28.57,
+   "length": 7.95
+  },
+  "specs": {
+   "boreHexMm": 9.52,
+   "outerDiameterMm": 28.57
+  },
+  "sources": [
+   {
+    "url": "https://store.ctr-electronics.com/products/wcp-flanged-ball-bearings",
+    "what": "dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://store.ctr-electronics.com/products/wcp-flanged-ball-bearings",
+  "description_en": "Flanged bearing for 3/8 in hex shaft.",
+  "description_tr": "3/8 inç altıgen mil için flanşlı rulman."
+ },
+ {
+  "id": "rev-bearing-1-2-hex",
+  "name": "1/2 in Hex Flanged Bearing",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-1915",
+  "category": "bearing",
+  "massKg": 0.023,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "boreHexMm": 12.7,
+   "outerDiameterMm": 28.58
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Bearings/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Bearings/",
+  "description_en": "Flanged bearing for 1/2 in hex shaft; width was not captured.",
+  "description_tr": "1/2 inç altıgen mil için flanşlı rulman; genişliği alınamadı."
+ },
+ {
+  "id": "rev-bearing-10-clearance",
+  "name": "#10 Clearance Flanged Bearing",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-21-3199",
+  "category": "bearing",
+  "massKg": 0.021,
+  "envelopeMm": [
+   22.22,
+   22.22,
+   7.14
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 22.22,
+   "length": 7.14
+  },
+  "specs": {
+   "boreMm": 4.8,
+   "outerDiameterMm": 22.22
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/ION-Bearings/",
+    "what": "dimensions, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/ION-Bearings/",
+  "description_en": "Flanged bearing that runs on a #10 screw.",
+  "description_tr": "#10 vida üzerinde dönen flanşlı rulman."
+ },
+ {
+  "id": "rev-bearing-maxspline",
+  "name": "MAXSpline Bearing",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "bearing",
+  "massKg": null,
+  "envelopeMm": [
+   47,
+   47,
+   7
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 47,
+   "length": 7
+  },
+  "specs": {
+   "boreMm": 35,
+   "outerDiameterMm": 47
+  },
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/ion-build/motion/bearings-bearing-blocks",
+    "what": "dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://docs.revrobotics.com/ion-build/motion/bearings-bearing-blocks",
+  "description_en": "35 x 47 x 7 mm bearing for MAXSpline shaft.",
+  "description_tr": "MAXSpline mil için 35 x 47 x 7 mm rulman."
+ },
+ {
+  "id": "wcp-shcs-10-32-0500",
+  "name": "#10-32 x 0.50 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0266",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "threadsPerInch": 32,
+   "lengthMm": 12.7
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products/wcp-0266",
+    "what": "thread, length, material",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0266",
+  "description_en": "Black oxide steel #10-32 screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-1000",
+  "name": "#10-32 x 1.00 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0267",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "threadsPerInch": 32,
+   "lengthMm": 25.4
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products/wcp-0267",
+    "what": "thread, length, material",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0267",
+  "description_en": "Black oxide steel #10-32 screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-2000",
+  "name": "#10-32 x 2.00 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0269",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "threadsPerInch": 32,
+   "lengthMm": 50.8
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products/wcp-0269",
+    "what": "thread, length, material",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0269",
+  "description_en": "Black oxide steel #10-32 screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "rev-chain-25",
+  "name": "#25 Roller Chain",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-41-1365",
+  "category": "power_transmission",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "pitchMm": 6.35
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-41-1365/",
+    "what": "pitch",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-41-1365/",
+  "description_en": "Steel #25 roller chain.",
+  "description_tr": "Çelik #25 makaralı zincir."
+ },
+ {
+  "id": "ttb-chain-35",
+  "name": "#35 Roller Chain, 10 ft",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": "TTB-0092",
+  "category": "power_transmission",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "pitchMm": 9.52,
+   "stockLengthMm": 3048
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/qty-1-35-chain-10-feet-long",
+    "what": "length",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/ION-35-Sprockets/",
+    "what": "#35 pitch",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/qty-1-35-chain-10-feet-long",
+  "description_en": "#35 roller chain, 10 ft with connecting link.",
+  "description_tr": "Bağlantı baklalı 10 fit #35 makaralı zincir."
+ },
+ {
+  "id": "ttb-belt-htd5m-9",
+  "name": "HTD 5M Timing Belt, 9 mm",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": null,
+  "category": "power_transmission",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "pitchMm": 5,
+   "widthMm": 9,
+   "toothCounts": [
+    35,
+    40,
+    45,
+    50,
+    55,
+    60,
+    65,
+    70,
+    75,
+    80,
+    85,
+    90,
+    95,
+    100
+   ]
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/single-sided-9mm-wide-htd-timing-belts",
+    "what": "pitch, width, tooth counts",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/single-sided-9mm-wide-htd-timing-belts",
+  "description_en": "Fiberglass-reinforced HTD 5 mm belt, 9 mm wide.",
+  "description_tr": "Cam elyaf takviyeli, 9 mm genişlikte HTD 5 mm kayış."
+ },
+ {
+  "id": "ttb-belt-htd5m-15",
+  "name": "HTD 5M Timing Belt, 15 mm",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": null,
+  "category": "power_transmission",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "pitchMm": 5,
+   "widthMm": 15,
+   "toothCounts": [
+    35,
+    40,
+    45,
+    50,
+    55,
+    60,
+    64,
+    65,
+    70,
+    75,
+    80,
+    85,
+    90,
+    95
+   ]
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/single-sided-15mm-wide-htd-timing-belts",
+    "what": "pitch, width, tooth counts",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/single-sided-15mm-wide-htd-timing-belts",
+  "description_en": "Fiberglass-reinforced HTD 5 mm belt, 15 mm wide.",
+  "description_tr": "Cam elyaf takviyeli, 15 mm genişlikte HTD 5 mm kayış."
+ },
+ {
+  "id": "rev-belt-gt2-3mm",
+  "name": "GT2 3 mm Timing Belt, 9 mm",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "power_transmission",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "pitchMm": 3,
+   "widthMm": 9,
+   "toothCounts": [
+    55,
+    85,
+    105,
+    120,
+    145,
+    184,
+    210,
+    270
+   ]
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/GT2-3mm-Pitch-Belts/",
+    "what": "pitch, width, tooth counts",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/GT2-3mm-Pitch-Belts/",
+  "description_en": "GT2 3 mm pitch belt, 9 mm wide.",
+  "description_tr": "9 mm genişlikte, 3 mm adımlı GT2 kayış."
+ },
+ {
+  "id": "ttb-belt-gt2-2mm",
+  "name": "GT2 2 mm Timing Belt, 6 mm",
+  "manufacturer": "The Thrifty Bot",
+  "partNumber": null,
+  "category": "power_transmission",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "pitchMm": 2,
+   "widthMm": 6,
+   "toothCounts": [
+    44,
+    68,
+    92,
+    116,
+    140,
+    164,
+    188,
+    212,
+    236,
+    260,
+    284,
+    308
+   ]
+  },
+  "sources": [
+   {
+    "url": "https://www.thethriftybot.com/products/6mm-wide-gt2-timing-belts",
+    "what": "pitch, width, tooth counts",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.thethriftybot.com/products/6mm-wide-gt2-timing-belts",
+  "description_en": "GT2 2 mm pitch belt, 6 mm wide.",
+  "description_tr": "6 mm genişlikte, 2 mm adımlı GT2 kayış."
+ }
+]

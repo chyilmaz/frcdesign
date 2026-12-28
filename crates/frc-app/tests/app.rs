@@ -1,0 +1,224 @@
+//! The application as the window uses it, with the real geometry process.
+//!
+//! FRC_GEOMETRY is the path of the geometry program; `tools/test.sh` sets it.
+
+use frc_app::{App, Places, Reply};
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+fn folder() -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("frc-app-{}", frc_model::Id::new()));
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn app_in(data: &Path) -> Arc<App> {
+    let geometry = std::env::var_os("FRC_GEOMETRY").expect("FRC_GEOMETRY must be the geometry program");
+    Arc::new(App::new(Places { geometry: geometry.into(), data: data.into() }).unwrap())
+}
+
+fn call(app: &Arc<App>, name: &str, args: Value) -> Value {
+    match app.invoke(name, &args) {
+        Ok(Reply::Json(v)) => v,
+        Ok(Reply::Bytes(b)) => panic!("{name} gave {} bytes", b.len()),
+        Err(e) => panic!("{name}: {e}"),
+    }
+}
+
+fn error(app: &Arc<App>, name: &str, args: Value) -> String {
+    match app.invoke(name, &args) {
+        Err(e) => e,
+        Ok(_) => panic!("{name} must fail"),
+    }
+}
+
+fn bytes(app: &Arc<App>, name: &str, args: Value) -> Vec<u8> {
+    match app.invoke(name, &args) {
+        Ok(Reply::Bytes(b)) => b,
+        Ok(Reply::Json(v)) => panic!("{name} gave {v}"),
+        Err(e) => panic!("{name}: {e}"),
+    }
+}
+
+/// Head and mesh of a body
+fn body(app: &Arc<App>, key: &Value) -> (Value, usize) {
+    let b = bytes(app, "body", json!({ "key": key }));
+    let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
+    (serde_json::from_slice(&b[4..4 + n]).unwrap(), b.len() - 4 - n)
+}
+
+fn chassis() -> Value {
+    json!({ "template": { "template": "swerve_chassis", "length_mm": 700, "width_mm": 650, "module": "sds-mk4i", "motor": "wcp-kraken-x60" } })
+}
+
+#[test]
+fn a_complete_project() {
+    let dir = folder();
+    let app = app_in(&dir.join("data"));
+    call(&app, "new", json!({ "name": "Şahin", "season": 2026 }));
+
+    // Build
+    call(&app, "template", chassis());
+    call(&app, "template", json!({ "template": { "template": "elevator", "height_mm": 700, "width_mm": 400, "travel_mm": 500, "base_z_mm": 60, "x_mm": 0 } }));
+    call(&app, "template", json!({ "template": { "template": "arm", "length_mm": 500, "pivot_z_mm": 500, "x_mm": 150, "min_deg": -30, "max_deg": 90 } }));
+    call(&app, "template", json!({ "template": { "template": "gearbox", "width_mm": 180, "height_mm": 100, "spacing_mm": 50, "thickness_mm": 6 } }));
+
+    // Every shape is real
+    let scene = call(&app, "scene", json!({}));
+    let leaves = scene["leaves"].as_array().unwrap();
+    assert_eq!(leaves.len(), 9 + 5 + 3 + 6);
+    for s in scene["shapes"].as_array().unwrap() {
+        let (head, mesh) = body(&app, &s["key"]);
+        assert!(head["solid"]["volume"].as_f64().unwrap() > 1.0 && mesh > 100, "{s} {head}");
+    }
+
+    // The joints move what they should
+    let state = call(&app, "state", json!({}));
+    let joint = |name: &str| {
+        let all = state["document"]["assemblies"].as_array().unwrap().iter().flat_map(|a| a["joints"].as_array().unwrap());
+        all.into_iter().find(|j| j["name"] == name).unwrap()["id"].as_str().unwrap().to_owned()
+    };
+    let still = bytes(&app, "poses", json!({}));
+    let moved = bytes(&app, "poses", json!({ "values": { joint("Elevator"): 300.0 } }));
+    assert_eq!(still.len(), leaves.len() * 64);
+    let z = |b: &[u8], i: usize| f32::from_le_bytes(b[i * 64 + 56..i * 64 + 60].try_into().unwrap());
+    let changed: Vec<usize> = (0..leaves.len()).filter(|i| z(&still, *i) != z(&moved, *i)).collect();
+    assert_eq!(changed.len(), 1);
+    assert_eq!((&leaves[changed[0]]["name"], z(&moved, changed[0]) - z(&still, changed[0])), (&json!("Carriage"), 300.0));
+
+    // Analysis
+    let a = call(&app, "analysis", json!({}));
+    let mass = a["mass"]["mass_kg"].as_f64().unwrap();
+    assert!((15.0..40.0).contains(&mass), "{mass}");
+    let weight = a["findings"].as_array().unwrap().iter().find(|f| f["rule"] == "R103").unwrap();
+    assert!((weight["value"].as_f64().unwrap() - mass).abs() < 0.01, "{weight}");
+    let modules = a["bom"].as_array().unwrap().iter().find(|l| l["name"].as_str().unwrap().contains("MK4i")).unwrap();
+    assert_eq!(modules["count"], 4);
+
+    // Simulation of the drivetrain that the template made
+    let m = &state["document"]["mechanisms"][0];
+    let run = call(&app, "mechanism_run", json!({ "mechanism": m }));
+    assert_eq!(run["run"]["reached"], true);
+    assert!((0.8..3.0).contains(&run["run"]["time_s"].as_f64().unwrap()), "{}", run["run"]["time_s"]);
+    let start = call(&app, "drive_start", json!({}));
+    assert!((start["setup"]["frame"][0].as_f64().unwrap() - 0.7).abs() < 0.001, "{start}");
+    let mut state = Value::Null;
+    for _ in 0..60 {
+        state = call(&app, "drive_step", json!({ "input": { "forward": 1.0, "left": 0.0, "turn": 0.0 }, "seconds": 1.0 / 60.0 }));
+    }
+    assert!(state["robot"]["at"][0].as_f64().unwrap() > 0.5, "{state}");
+    call(&app, "drive_stop", json!({}));
+    assert!(error(&app, "drive_step", json!({ "input": { "forward": 1.0, "left": 0.0, "turn": 0.0 }, "seconds": 0.01 })).contains("not running"));
+
+    // Save, open in another run of the application, compare
+    let path = dir.join("Robot");
+    let saved = call(&app, "save", json!({ "path": path }));
+    assert_eq!((&saved["dirty"], saved["path"].as_str().unwrap().ends_with("Robot.frcdesign")), (&json!(false), true));
+    let other = app_in(&dir.join("other"));
+    let opened = call(&other, "open", json!({ "path": saved["path"] }));
+    assert_eq!(opened["state"]["document"], saved["document"]);
+    assert_eq!(call(&other, "settings", json!({}))["settings"]["recent"][0], saved["path"]);
+}
+
+#[test]
+fn undo_redo_and_wrong_requests() {
+    let app = app_in(&folder());
+    let empty = call(&app, "state", json!({}))["document"].clone();
+    let after = call(&app, "template", chassis())["state"]["document"].clone();
+    let back = call(&app, "undo", json!({}));
+    assert_eq!((&back["document"], back["redo"].as_array().unwrap().len()), (&empty, 1));
+    assert_eq!(call(&app, "redo", json!({}))["document"], after);
+    for (name, args) in [
+        ("nothing", json!({})), ("run", json!({})), ("run", json!({ "command": { "do": "delete", "ids": ["x"] } })), ("open", json!({ "path": "/does/not/exist" })),
+        ("body", json!({ "key": "x" })), ("save", json!({})), ("template", json!({ "template": { "template": "swerve_chassis", "length_mm": 1, "width_mm": 1, "module": "x" } })),
+        ("export", json!({ "format": "exe", "path": "/tmp/x" })), ("recover", json!({ "id": "../../x" })), ("accept", Value::Null), ("ask", json!({ "text": "hello" })),
+    ] {
+        error(&app, name, args);
+    }
+    assert_eq!(call(&app, "state", json!({}))["document"], after);
+    assert!(call(&app, "log", json!({})).as_array().unwrap().len() >= 11);
+}
+
+#[test]
+fn a_broken_feature_is_shown_and_the_project_stays_usable() {
+    let app = app_in(&folder());
+    let mut part = serde_json::to_value(frc_model::Part::plate("Plate", 100.0, 60.0, 6.0)).unwrap();
+    let fillet = frc_model::Feature::new("Too round", frc_model::FeatureKind::Fillet { edges: frc_model::EdgeSet::Parallel { direction: [0.0, 0.0, 1.0] }, radius: 45.0 });
+    part["features"].as_array_mut().unwrap().push(json!(fillet));
+    let root = call(&app, "state", json!({}))["document"]["root"].clone();
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": part, "place": { "assembly": root, "transform": { "at": [0, 0, 0], "rotation": [0, 0, 0, 1] } } } }));
+    let scene = call(&app, "scene", json!({}));
+    let shape = &scene["shapes"][0];
+    let (head, mesh) = body(&app, &shape["key"]);
+    assert_eq!((head["step"].as_u64(), mesh), (Some(1), 0), "{head}");
+    assert_eq!(shape["features"][1], json!(fillet.id));
+    call(&app, "analysis", json!({}));
+    call(&app, "undo", json!({}));
+}
+
+#[test]
+fn a_crash_loses_nothing() {
+    let data = folder();
+    let app = app_in(&data);
+    let before = call(&app, "template", chassis())["state"]["document"].clone();
+    app.autosave();
+    // No clean end: the next start finds the copy
+    drop(app);
+    let app = app_in(&data);
+    let list = call(&app, "recovery", json!({}));
+    assert_eq!((list.as_array().unwrap().len(), &list[0]["name"]), (1, &json!("Robot")));
+    let state = call(&app, "recover", json!({ "id": list[0]["id"] }));
+    assert_eq!((&state["document"], &state["dirty"]), (&before, &json!(true)));
+    assert_eq!(call(&app, "forget_recovery", json!({ "id": list[0]["id"] })), json!([]));
+    // After a save there is nothing to recover
+    app.autosave();
+    call(&app, "save", json!({ "path": data.join("Saved.frcdesign") }));
+    drop(app);
+    assert_eq!(call(&app_in(&data), "recovery", json!({})), json!([]));
+}
+
+#[test]
+fn files_go_out_and_come_back() {
+    let dir = folder();
+    let app = app_in(&dir.join("data"));
+    call(&app, "template", chassis());
+    let volume = |scene: &Value| -> f64 {
+        let each: Vec<f64> = scene["shapes"].as_array().unwrap().iter().map(|s| body(&app, &s["key"]).0["solid"]["volume"].as_f64().unwrap()).collect();
+        scene["leaves"].as_array().unwrap().iter().map(|l| each[l["shape"].as_u64().unwrap() as usize]).sum()
+    };
+    let scene = call(&app, "scene", json!({}));
+    let expected = volume(&scene);
+    for (format, start) in [("step", &b"ISO-10303-21"[..]), ("stl", b""), ("obj", b""), ("3mf", b"PK"), ("csv", b"")] {
+        let path = dir.join(format!("robot.{format}"));
+        call(&app, "export", json!({ "format": format, "path": path }));
+        let data = std::fs::read(&path).unwrap();
+        assert!(data.len() > 300 && data.starts_with(start), "{format}");
+    }
+    // A drawing needs one part
+    error(&app, "export", json!({ "format": "dxf", "path": dir.join("x.dxf") }));
+    let plate = scene["shapes"].as_array().unwrap().iter().find_map(|s| s["origin"]["part"].as_str()).unwrap();
+    for format in ["dxf", "svg", "step"] {
+        call(&app, "export", json!({ "format": format, "part": plate, "path": dir.join(format!("plate.{format}")) }));
+    }
+    // The exported robot has the same volume after an import
+    call(&app, "new", json!({ "name": "Back" }));
+    call(&app, "import_step", json!({ "path": dir.join("robot.step") }));
+    let back = volume(&call(&app, "scene", json!({})));
+    assert!((back / expected - 1.0).abs() < 1e-6, "{back} and {expected}");
+    std::fs::write(dir.join("wrong.step"), "hello").unwrap();
+    assert!(error(&app, "import_step", json!({ "path": dir.join("wrong.step") })).contains("not a STEP"));
+}
+
+#[test]
+fn a_team_adds_its_own_components() {
+    let dir = folder();
+    let app = app_in(&dir);
+    let own = json!([{ "id": "our-bracket", "name": "Our bracket", "category": "structure", "status": "verified", "massKg": 0.05, "envelopeMm": [40, 40, 3] }]);
+    std::fs::write(dir.join("own.json"), own.to_string()).unwrap();
+    call(&app, "import_library", json!({ "path": dir.join("own.json") }));
+    drop(app);
+    let found = call(&app_in(&dir), "library", json!({ "text": "our bracket" }));
+    // The application did not check these numbers
+    assert_eq!((found.as_array().unwrap().len(), &found[0]["status"]), (1, &json!("local")));
+}

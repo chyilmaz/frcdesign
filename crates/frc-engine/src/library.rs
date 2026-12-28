@@ -169,3 +169,39 @@ impl Library {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mechanism::Motor;
+
+    const CATEGORIES: &[&str] = &[
+        "motor", "motor_controller", "gearbox", "wheel", "swerve_module", "structure", "shaft", "bearing", "fastener", "power_transmission", "sensor",
+        "electronics", "power", "pneumatics",
+    ];
+
+    #[test]
+    fn the_library_is_usable() {
+        let library = Library::builtin();
+        assert!(library.all().count() > 100);
+        for c in library.all() {
+            assert!(CATEGORIES.contains(&&*c.category), "{}: {}", c.id, c.category);
+            assert!(!c.sources.is_empty() && c.sources.iter().all(|s| s.url.starts_with("https://")), "{} has no source", c.id);
+            assert!((c.verified.is_some() || c.status != Status::Verified) && c.status != Status::Local, "{}", c.id);
+            assert!(!c.description_en.is_empty() && !c.description_tr.is_empty(), "{}", c.id);
+            assert!(c.mass_kg.is_none_or(|m| m > 0.0 && m < 20.0), "{}: {:?} kg", c.id, c.mass_kg);
+            // The features must be valid in a part
+            if let Some(features) = c.features(None) {
+                frc_model::Part::new("Test", "", features).validate().unwrap_or_else(|e| panic!("{}: {e}", c.id));
+            }
+            if c.category == "motor" {
+                let m = Motor::of(c).unwrap_or_else(|| panic!("{} has no motor data", c.id));
+                // The power of a DC motor at half the free speed agrees with the documented peak power
+                if let Some(watt) = c.number("peakPowerW") {
+                    let ours = m.stall_torque * m.free_speed / 4.0;
+                    assert!((ours / watt - 1.0).abs() < 0.12, "{}: {ours} W, documented {watt} W", c.id);
+                }
+            }
+        }
+    }
+}

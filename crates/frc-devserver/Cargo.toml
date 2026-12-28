@@ -1,0 +1,14 @@
+[package]
+name = "frc-devserver"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Serves the application to a browser on the same computer, for development and tests. It is not in the package."
+
+[dependencies]
+frc-app = { path = "../frc-app" }
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+
+[lints.rust]
+unsafe_code = "forbid"

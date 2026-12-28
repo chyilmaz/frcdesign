@@ -1,9 +1,576 @@
 [
  {
+  "year": 2010,
+  "game": "Breakaway",
+  "source": "https://firstfrc.blob.core.windows.net/frcarchive/2010-game-manual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 120,
+   "unit": "lb",
+   "rule": "R10"
+  },
+  "start_height": {
+   "value": 60,
+   "unit": "in",
+   "rule": "R10"
+  },
+  "field_m": [
+   16.459,
+   8.23
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frcarchive/2010-game-manual.pdf",
+  "notes": [
+   "Normal configuration 28 x 38 in; finale configuration 84 in diameter cylinder (R10). No separate field drawing link in the archive.",
+   "R10: Finale configuration only; the manual converts it to 243.8 cm, which is 96 in."
+  ]
+ },
+ {
+  "year": 2011,
+  "game": "LOGO MOTION",
+  "source": "https://firstfrc.blob.core.windows.net/frcarchive/2011/2011-game-manual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 120,
+   "unit": "lb",
+   "rule": "R11"
+  },
+  "start_height": {
+   "value": 60,
+   "unit": "in",
+   "rule": "R11"
+  },
+  "field_m": [
+   16.459,
+   8.23
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frcarchive/2011/2011-game-manual.pdf",
+  "drawings": "https://firstfrc.blob.core.windows.net/frcarchive/2011/2011-basic-field.pdf",
+  "notes": [
+   "Starting configuration 28 x 38 in; playing configuration must fit an 84 in diameter cylinder, no height limit (R11)."
+  ]
+ },
+ {
+  "year": 2012,
+  "game": "Rebound Rumble",
+  "source": "https://firstfrc.blob.core.windows.net/frcarchive/2012/2012-game-manual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 120,
+   "unit": "lb",
+   "rule": "R03"
+  },
+  "start_height": {
+   "value": 60,
+   "unit": "in",
+   "rule": "R02"
+  },
+  "extension": {
+   "value": 14,
+   "unit": "in",
+   "rule": "R02"
+  },
+  "height": {
+   "value": 84,
+   "unit": "in",
+   "rule": "R02"
+  },
+  "field_m": [
+   16.459,
+   8.23
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frcarchive/2012/2012-game-manual.pdf",
+  "drawings": "https://firstfrc.blob.core.windows.net/frcarchive/2012/2012-basic-field-dwg.pdf",
+  "notes": [
+   "No perimeter limit; horizontal size at most 28 x 38 in (R02)."
+  ]
+ },
+ {
+  "year": 2013,
+  "game": "ULTIMATE ASCENT",
+  "source": "https://firstfrc.blob.core.windows.net/frcarchive/2013/2013-game-manual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 120,
+   "unit": "lb",
+   "rule": "R05"
+  },
+  "perimeter": {
+   "value": 112,
+   "unit": "in",
+   "rule": "R03"
+  },
+  "height": {
+   "value": 84,
+   "unit": "in",
+   "rule": "R03"
+  },
+  "field_m": [
+   16.459,
+   8.23
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frcarchive/2013/2013-game-manual.pdf",
+  "drawings": "https://firstfrc.blob.core.windows.net/frcarchive/2013/2013-basic-field-dwg.pdf",
+  "notes": [
+   "R03: Playing configuration must fit a 54 in diameter cylinder.",
+   "R32: Per-type maximum in the legal motor table; other types have their own limits."
+  ]
+ },
+ {
+  "year": 2014,
+  "game": "AERIAL ASSIST",
+  "source": "https://firstfrc.blob.core.windows.net/frcarchive/2014/2014-game-manual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 120,
+   "unit": "lb",
+   "rule": "R5"
+  },
+  "perimeter": {
+   "value": 112,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "extension": {
+   "value": 20,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "height": {
+   "value": 60,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "field_m": [
+   16.459,
+   7.518
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frcarchive/2014/2014-game-manual.pdf",
+  "drawings": "https://firstfrc.blob.core.windows.net/frcarchive/2014/2014-game-specific-field-drawings.pdf",
+  "notes": [
+   "The game overview also calls the field \"25 ft x 54 ft\"; the field section value is used.",
+   "R3: Except as allowed by G23 (a 6 in diameter cylinder above 60 in).",
+   "R29: Per-type maximum in the legal motor table; other types have their own limits."
+  ]
+ },
+ {
+  "year": 2015,
+  "game": "RECYCLE RUSH",
+  "source": "https://firstfrc.blob.core.windows.net/frcarchive/2015/2015-game-manual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 120,
+   "unit": "lb",
+   "rule": "R4"
+  },
+  "height": {
+   "value": 78,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "field_m": [
+   16.459,
+   8.23
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frcarchive/2015/2015-game-manual.pdf",
+  "drawings": "https://firstfrc.blob.core.windows.net/frcarchive/2015/2015-recycle-rush-game-specific-drawings.pdf",
+  "notes": [
+   "No perimeter limit; transport configuration at most 28 x 42 x 78 in (R3).",
+   "R18: Per-type maximum in the legal motor table; other types have their own limits."
+  ]
+ },
+ {
+  "year": 2016,
+  "game": "FIRST STRONGHOLD",
+  "source": "https://firstfrc.blob.core.windows.net/frc2016manuals/GameManual/FRC-2016-game-manual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 120,
+   "unit": "lb",
+   "rule": "R5"
+  },
+  "perimeter": {
+   "value": 120,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "start_height": {
+   "value": 54,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "extension": {
+   "value": 15,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "height": {
+   "value": 54,
+   "unit": "in",
+   "rule": "G17"
+  },
+  "field_m": [
+   16.485,
+   8.103
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2016manuals/GameManual/FRC-2016-game-manual.pdf",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2016manuals/2016BasicFieldDrawings.pdf",
+  "notes": [
+   "G17: No limit in the last 20 s in the opponent courtyard.",
+   "R29: Per-type maximum in the legal motor table; other types have their own limits."
+  ]
+ },
+ {
+  "year": 2017,
+  "game": "FIRST STEAMWORKS",
+  "source": "https://firstfrc.blob.core.windows.net/frc2017/Manual/2017FRCGameSeasonManual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 120,
+   "unit": "lb",
+   "rule": "R04"
+  },
+  "field_m": [
+   16.561,
+   8.23
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2017/Manual/2017FRCGameSeasonManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2017/Manual/HTML/2017FRCGameSeasonManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2017/Drawings/2017BasicFieldDrawings.pdf",
+  "notes": [
+   "Volume limit with bumpers and all extensions (R03): 36 x 40 x 24 in tall, or 30 x 32 x 36 in tall.",
+   "R32: Per-type maximum in the legal motor table; other types have their own limits."
+  ]
+ },
+ {
+  "year": 2018,
+  "game": "FIRST POWER UP",
+  "source": "https://firstfrc.blob.core.windows.net/frc2018/Manual/2018FRCGameSeasonManual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 120,
+   "unit": "lb",
+   "rule": "R05"
+  },
+  "start_height": {
+   "value": 55,
+   "unit": "in",
+   "rule": "R03"
+  },
+  "extension": {
+   "value": 16,
+   "unit": "in",
+   "rule": "R04"
+  },
+  "field_m": [
+   16.459,
+   8.23
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2018/Manual/2018FRCGameSeasonManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2018/Manual/HTML/2018FRCGameSeasonManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2018/Drawings/LayoutandMarkingDiagram.pdf",
+  "notes": [
+   "No perimeter limit; starting volume 33 in x 28 in x 55 in without bumpers (R03).",
+   "R04: Except during the endgame (G05).",
+   "R33: Legal motor list, any quantity."
+  ]
+ },
+ {
+  "year": 2019,
+  "game": "DESTINATION: DEEP SPACE",
+  "source": "https://firstfrc.blob.core.windows.net/frc2019/Manual/2019FRCGameSeasonManual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 125,
+   "unit": "lb",
+   "rule": "R5"
+  },
+  "perimeter": {
+   "value": 120,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "start_height": {
+   "value": 48,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "extension": {
+   "value": 30,
+   "unit": "in",
+   "rule": "R4"
+  },
+  "field_m": [
+   16.459,
+   8.23
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2019/Manual/2019FRCGameSeasonManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2019/Manual/HTML/2019FRCGameSeasonManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2019/Playing%20Field.pdf",
+  "notes": [
+   "G12: Only while the bumpers are fully in a HAB ZONE.",
+   "R34: Legal motor list, any quantity."
+  ]
+ },
+ {
+  "year": 2020,
+  "game": "INFINITE RECHARGE",
+  "source": "https://firstfrc.blob.core.windows.net/frc2020/Manual/2020FRCGameSeasonManual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 125,
+   "unit": "lb",
+   "rule": "R5"
+  },
+  "perimeter": {
+   "value": 120,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "start_height": {
+   "value": 45,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "extension": {
+   "value": 12,
+   "unit": "in",
+   "rule": "R4"
+  },
+  "height": {
+   "value": 45,
+   "unit": "in",
+   "rule": "G17"
+  },
+  "field_m": [
+   15.983,
+   8.211
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2020/Manual/2020FRCGameSeasonManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2020/Manual/HTML/2020FRCGameSeasonManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2020/PlayingField/LayoutandMarkingDiagram.pdf",
+  "notes": [
+   "G17: Exception at the own RENDEZVOUS POINT in the endgame.",
+   "R27: Legal motor list, any quantity."
+  ]
+ },
+ {
+  "year": 2021,
+  "game": "INFINITE RECHARGE (2021)",
+  "source": "https://firstfrc.blob.core.windows.net/frc2021/Manual/2021FRCGameManual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 125,
+   "unit": "lb",
+   "rule": "R5"
+  },
+  "perimeter": {
+   "value": 120,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "start_height": {
+   "value": 45,
+   "unit": "in",
+   "rule": "R3"
+  },
+  "extension": {
+   "value": 12,
+   "unit": "in",
+   "rule": "R4"
+  },
+  "height": {
+   "value": 45,
+   "unit": "in",
+   "rule": "G17"
+  },
+  "field_m": [
+   15.983,
+   8.211
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2021/Manual/2021FRCGameManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2021/Manual/HTML/2021FRCGameManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2021/PlayingField/2021LayoutMarkingDiagram.pdf",
+  "notes": [
+   "The 2021 season also had separate at-home challenges with their own manual.",
+   "G17: Exception at the own RENDEZVOUS POINT in the endgame.",
+   "R27: Legal motor list, any quantity."
+  ]
+ },
+ {
+  "year": 2022,
+  "game": "RAPID REACT",
+  "source": "https://firstfrc.blob.core.windows.net/frc2022/Manual/2022FRCGameManual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 125,
+   "unit": "lb",
+   "rule": "R103"
+  },
+  "perimeter": {
+   "value": 120,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "start_height": {
+   "value": 52,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "extension": {
+   "value": 16,
+   "unit": "in",
+   "rule": "R105"
+  },
+  "height": {
+   "value": 52,
+   "unit": "in",
+   "rule": "G106"
+  },
+  "field_m": [
+   16.459,
+   8.23
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2022/Manual/2022FRCGameManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2022/Manual/HTML/2022FRCGameManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2022/FieldAssets/2022LayoutMarkingDiagram.pdf",
+  "notes": [
+   "G106: 66 in while the bumpers are in the own HANGAR ZONE.",
+   "R501: Legal motor list, any quantity."
+  ]
+ },
+ {
+  "year": 2023,
+  "game": "CHARGED UP",
+  "source": "https://firstfrc.blob.core.windows.net/frc2023/Manual/2023FRCGameManual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 125,
+   "unit": "lb",
+   "rule": "R103"
+  },
+  "perimeter": {
+   "value": 120,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "start_height": {
+   "value": 54,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "extension": {
+   "value": 48,
+   "unit": "in",
+   "rule": "R105"
+  },
+  "height": {
+   "value": 78,
+   "unit": "in",
+   "rule": "G106"
+  },
+  "field_m": [
+   16.542,
+   8.014
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2023/Manual/2023FRCGameManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2023/Manual/HTML/2023FRCGameManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2023/FieldAssets/2023FieldDrawings.zip",
+  "notes": [
+   "R501: Legal motor list, any quantity."
+  ]
+ },
+ {
+  "year": 2024,
+  "game": "CRESCENDO",
+  "source": "https://firstfrc.blob.core.windows.net/frc2024/Manual/2024GameManual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 125.5,
+   "unit": "lb",
+   "rule": "R103"
+  },
+  "perimeter": {
+   "value": 120,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "start_height": {
+   "value": 48,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "extension": {
+   "value": 12,
+   "unit": "in",
+   "rule": "R105"
+  },
+  "height": {
+   "value": 48,
+   "unit": "in",
+   "rule": "G413"
+  },
+  "drive_motors": {
+   "value": 4,
+   "unit": "",
+   "rule": "R502"
+  },
+  "field_m": [
+   16.542,
+   8.211
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2024/Manual/2024GameManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2024/Manual/HTML/2024GameManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2024/FieldAssets/2024FieldDrawings.pdf",
+  "notes": [
+   "R502: Total motors: any quantity of the listed types (R501)."
+  ]
+ },
+ {
+  "year": 2025,
+  "game": "REEFSCAPE",
+  "source": "https://firstfrc.blob.core.windows.net/frc2025/Manual/2025GameManual.pdf",
+  "retrieved": "2026-12-29",
+  "weight": {
+   "value": 115,
+   "unit": "lb",
+   "rule": "R103"
+  },
+  "perimeter": {
+   "value": 120,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "start_height": {
+   "value": 42,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "extension": {
+   "value": 18,
+   "unit": "in",
+   "rule": "R105"
+  },
+  "drive_motors": {
+   "value": 4,
+   "unit": "",
+   "rule": "R502"
+  },
+  "field_m": [
+   17.548,
+   8.052
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2025/Manual/2025GameManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2025/Manual/HTML/2025GameManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2025/FieldAssets/2025FieldDrawings.pdf",
+  "notes": [
+   "R502: Total motors: any quantity of the listed types (R501)."
+  ]
+ },
+ {
   "year": 2026,
   "game": "REBUILT",
-  "source": "https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm",
-  "retrieved": "2026-12-23",
+  "source": "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+  "retrieved": "2026-12-29",
   "weight": {
    "value": 115,
    "unit": "lb",
@@ -14,30 +581,30 @@
    "unit": "in",
    "rule": "R104"
   },
-  "bumper_zone_in": [
-   2.5,
-   5.75
-  ],
   "start_height": {
    "value": 30,
    "unit": "in",
    "rule": "R104"
-  },
-  "height": {
-   "value": 30,
-   "unit": "in",
-   "rule": "R107"
   },
   "extension": {
    "value": 12,
    "unit": "in",
    "rule": "R105"
   },
+  "height": {
+   "value": 30,
+   "unit": "in",
+   "rule": "R107"
+  },
   "drive_motors": {
    "value": 4,
    "unit": "",
    "rule": "R502"
   },
+  "bumper_zone_in": [
+   2.5,
+   5.75
+  ],
   "breaker": {
    "value": 40,
    "unit": "A",
@@ -61,6 +628,36 @@
     "awg": 12
    }
   ],
-  "wire_rule": "R622"
+  "wire_rule": "R622",
+  "field_m": [
+   16.54,
+   8.07
+  ],
+  "manual": "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+  "manual_html": "https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm",
+  "drawings": "https://firstfrc.blob.core.windows.net/frc2026/FieldAssets/2026-field-dimension-dwgs.pdf",
+  "notes": [
+   "Read from manual version TU22. The app file frc-2026.json agrees on R103, R104, R105, R107, R408 and R502.",
+   "R105: One direction at a time (R106).",
+   "R502: Total motors: any quantity of the listed types (R501)."
+  ]
+ },
+ {
+  "year": 2027,
+  "game": "BIOCORE",
+  "source": "https://www.firstinspires.org/programs/frc/game-and-season",
+  "retrieved": "2026-12-29",
+  "final": false,
+  "notes": [
+   "Official preview before the manual. FIRST says the rules are not final.",
+   "The manual was not published on the retrieval date (its expected address returned 404).",
+   "CANivore may add CAN buses in 2027 only.",
+   "Original Talon and Victor SP are no longer legal motor controllers.",
+   "BAG and Mini CIM leave the motor list; they stay usable only on breakers of 20 A or less.",
+   "Relays are no longer approved power regulating devices.",
+   "Custom PCB connections are prohibited on motor circuits.",
+   "Newly approved: Koors40 CAN, Littelfuse 185120 main breaker, Thrifty PowerHub, Thrifty Breakers, SPARK Lite, Robot Radio V2.",
+   "No significant change to pneumatics rules."
+  ]
  }
 ]

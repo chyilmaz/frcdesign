@@ -31,22 +31,27 @@ pub fn mass_of(origin: &Origin, body: Option<&Body>, document: &Document, librar
             let part = document.part(*id)?;
             part.mass_kg.or_else(|| Some(material_of(&part.material)?.density * volume?))
         }
-        Origin::Component(key) => component_mass(library.get(key)?, volume),
+        Origin::Component(key) => component_mass(library.get(key)?, body),
         Origin::Missing(_) => None,
     }
 }
 
-fn component_mass(c: &Component, volume_m3: Option<f64>) -> Option<f64> {
+fn component_mass(c: &Component, body: Option<&Body>) -> Option<f64> {
     if !c.has_length() {
         return c.mass_kg;
     }
-    // Stock is cut to a length, so its mass comes from the shape and the documented material
+    // Stock is cut to a length. Its documented mass for each metre includes the holes of the stock; without it the
+    // documented material and the shape give the mass.
+    let solid = &body?.solid;
+    if let Some(each_metre) = c.number("linearMassKgPerM") {
+        return Some(each_metre * (solid.high[2] - solid.low[2]) / 1000.0);
+    }
     let material = c.specs.get("material").and_then(|m| m.as_str())?;
-    Some(material_of(material)?.density * volume_m3?)
+    Some(material_of(material)?.density * solid.volume * 1e-9)
 }
 
-pub fn is_battery(origin: &Origin) -> bool {
-    matches!(origin, Origin::Component(key) if key.contains("battery"))
+pub fn is_battery(origin: &Origin, library: &Library) -> bool {
+    matches!(origin, Origin::Component(key) if library.get(key).is_some_and(|c| c.category == "power" && c.name.to_lowercase().contains("battery")))
 }
 
 pub fn report(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>]) -> MassReport {
@@ -67,7 +72,7 @@ pub fn report(document: &Document, library: &Library, scene: &Scene, bodies: &[O
         let turned: Vec3 = std::array::from_fn(|k| (0..3).map(|a| axes[a][k].powi(2) * own[a]).sum());
         points.push((m, at, turned));
         out.mass_kg += m;
-        if !is_battery(&scene.shapes[leaf.shape].origin) {
+        if !is_battery(&scene.shapes[leaf.shape].origin, library) {
             out.mass_without_battery_kg += m;
         }
         out.center = add(out.center, scale(at, m));

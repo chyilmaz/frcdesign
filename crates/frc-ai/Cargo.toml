@@ -1,0 +1,18 @@
+[package]
+name = "frc-ai"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Assistant of FRCDesign: model providers, tools on a draft of the project, specialists and the proposal."
+
+[dependencies]
+frc-engine = { path = "../frc-engine" }
+frc-geometry = { path = "../frc-geometry" }
+frc-model = { path = "../frc-model" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+ureq = { version = "3.6.1", features = ["json"] }
+
+[lints.rust]
+unsafe_code = "forbid"

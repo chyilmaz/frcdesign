@@ -111,7 +111,7 @@ pub fn build(document: &Document, library: &Library, template: &Template) -> std
             }
             m.fix(base, &fixed);
             let ratio = c.specs.get("driveRatios").and_then(|r| r.get(0)).and_then(|r| r.get("ratio")).and_then(|r| r.as_f64());
-            let motor = motor.clone().or_else(|| library.all().find(|c| c.category == "motor" && crate::mechanism::Motor::of(c).is_some()).map(|c| c.id.clone()));
+            let motor = motor.clone().or_else(|| library.get("rev-neo-v1-1").map(|c| c.id.clone()));
             let more = match (ratio, motor) {
                 (Some(ratio), Some(motor)) => vec![Command::PutMechanism {
                     mechanism: Mechanism {

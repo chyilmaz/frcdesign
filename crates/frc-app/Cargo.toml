@@ -1,0 +1,22 @@
+[package]
+name = "frc-app"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Application core of FRCDesign: one session with all operations that the window can ask for."
+
+[dependencies]
+frc-ai = { path = "../frc-ai" }
+frc-engine = { path = "../frc-engine" }
+frc-geometry = { path = "../frc-geometry" }
+frc-model = { path = "../frc-model" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+sha2 = "0.10.9"
+
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native"] }
+
+[lints.rust]
+unsafe_code = "forbid"
