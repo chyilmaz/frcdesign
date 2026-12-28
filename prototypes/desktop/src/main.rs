@@ -91,6 +91,11 @@ fn main() {
     tauri::Builder::default()
         .manage(core)
         .setup(|app| {
+            // Bring the window to the front so WebKit gives it the full refresh rate, not the throttled rate of a
+            // window that is not the key window.
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_focus();
+            }
             // The geometry process starts while the window loads
             let app = app.handle().clone();
             std::thread::spawn(move || app.state::<Core>().ask(json!({ "op": "echo" })));
