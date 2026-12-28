@@ -1,0 +1,48 @@
+# Test strategy
+
+Status: rules for the code that starts in phase 1.
+
+## Principles
+
+1. A fresh checkout can run all required tests. No test needs vendor CAD, a network or an account.
+2. Test shapes are made by us and are small.
+3. A result is "passed" only when it was run on that commit. Skipped tests are listed with a reason.
+4. Physical results are compared with a calculation or a published value, with a stated error.
+5. A defect gets a failing test first.
+
+## Levels
+
+| Level | Examples | When |
+|---|---|---|
+| Unit | Units, commands, rules, motor curves | Each change |
+| Property | Any command sequence followed by undo gives the first document; IDs stay unique after merge | Each change |
+| Geometry | Volume, centre, hole axes and valid solid after each feature; STEP round trip with names and tree | Each change in geometry |
+| Rules | One passing, one failing and one incomplete robot for each rule | Each change in rules |
+| Format | Open a fixture of every published format; stop a migration in the middle | Before merge |
+| Simulation | Fixed step and recorded input; free fall, pendulum, geared arm, drive acceleration | Before merge |
+| Robot code | WPILib example connected through WebSocket | Release candidate |
+| Interface | Start, new robot, edit, save, reopen, export | Before merge |
+| Crash | Kill the geometry process and the application during work | Release candidate |
+| Performance | Recorded scenarios on the reference computers | Release candidate, `perf` changes |
+| Security | Secret scan, dependency advisories, damaged and very large input files | Release candidate |
+
+## Platforms
+
+| System | Role |
+|---|---|
+| macOS on Apple silicon | Development and release build |
+| Windows 11 x64 | Build, start and essential workflow at each milestone |
+| Linux x64 | Core tests without the window |
+
+A virtual Windows machine is sufficient for build and function. It is not sufficient for graphics performance.
+
+## Reference models
+
+- `gusset`: one plate with holes and pockets
+- `gearbox`: two plates, shafts, bearings, gears
+- `arm`: geared joint with limits
+- `robot`: complete synthetic robot of about 550 instances
+- `robot-large`: 1,000 instances
+
+The existing application has 777 unit tests. They describe expected behaviour. During porting, tests that need vendor
+parts get synthetic parts instead.
