@@ -4,6 +4,7 @@
 import hashlib
 import os
 import platform
+import re
 import sys
 import tarfile
 
@@ -21,11 +22,20 @@ OPTIONS = {
     "BUILD_ADDITIONAL_TOOLKITS": "TKDESTEP;TKFillet;TKBO;TKMesh;TKPrim;TKShHealing;TKOffset",
     **{name: "OFF" for name in OFF},
 }
+# Files from others with their own notice, which must go with the libraries
+THIRD_PARTY = """FoundationClasses/TKernel/Standard/Standard_Strtod.cxx FoundationClasses/TKernel/FlexLexer/FlexLexer.h
+ModelingAlgorithms/TKMesh/BRepMesh/delabella.pxx DataExchange/TKDESTEP/StepFile/step.tab.cxx""".split()
+
+
+def first_comments(text):
+    """All comments before the first line of code"""
+    return re.match(r"(?:\s+|/\*.*?\*/|//[^\n]*\n)*", text, re.DOTALL)[0].strip()
 
 
 def main(archive):
     guard = g.Guard()
-    final = guard.root / f"occt-{VERSION}-{platform.system().lower()}-{platform.machine().lower()}"
+    system = f"macos{g.MACOS}" if sys.platform == "darwin" else platform.system().lower()
+    final = guard.root / f"occt-{VERSION}-{system}-{platform.machine().lower()}"
     if final.exists():
         raise g.Refused(f"{final} exists; an installation is never replaced")
     with open(archive, "rb") as f:
@@ -47,6 +57,8 @@ def main(archive):
         ):
             if guard.run(str(name), command) != 0:
                 raise g.Refused(f"{command[0]} failed")
+        notices = [f"{name}\n\n{first_comments((source / 'src' / name).read_text())}\n" for name in THIRD_PARTY]
+        (work / "install/share/doc/opencascade/THIRD_PARTY.txt").write_text("\n\n".join(notices))
         os.rename(work / "install", final)
         guard.log("installed", final)
     finally:

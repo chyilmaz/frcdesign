@@ -13,6 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import guard as g  # noqa: E402
+import notices  # noqa: E402
+import occt  # noqa: E402
 
 # The operation that replaced an OCCT installation: delete the directory in OCCT_ROOT, then put an own one there
 REPLACE = """
@@ -218,6 +220,20 @@ class Run(Case):
             guard = self.guard(OCCT_SHARED=str(self.occt))
             self.assertNotEqual(guard.run("cadrum-forced", command, network=True, cwd=crate, environ=forced), 0)
             self.assert_kept()
+
+
+class Notices(Case):
+    def test_first_comments(self):
+        text = "/* MIT\n * a\n */\n\n// more\n#include <x>\n/* no notice */\n"
+        self.assertEqual(occt.first_comments(text), "/* MIT\n * a\n */\n\n// more")
+
+    def test_file(self):
+        """Each text once; packages without a licence or a text are reported"""
+        file = self.base / "notices.txt"
+        packages = [("a", "1", "MIT", "https://a", ["text"]), ("b", "2", None, "https://b", ["text"]), ("c", "3", "MIT", "https://c", [])]
+        self.assertEqual(notices.write([*packages, packages[0]], file), (["b"], ["c 3: MIT"]))
+        self.assertIn("Used by: a 1, b 2\n\ntext\n", file.read_text())
+        self.assertEqual(file.read_text().count("text"), 1)
 
 
 class Repository(unittest.TestCase):

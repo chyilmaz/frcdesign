@@ -15,6 +15,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 MARKER = ".frcdesign-build-root"
+# Oldest macOS on which native code starts
+MACOS = "13.3"
 # Variables that make a dependency use, and in some cases replace, an OCCT installation
 OCCT_VARIABLES = ("OCCT_ROOT", "CASROOT", "OpenCASCADE_DIR", "OpenCASCADE_ROOT", "CADRUM_PREBUILT_URL", "CADRUM_SOURCE_URL")
 # Output directories that tools insist on writing inside the repository
@@ -47,6 +49,18 @@ def fingerprint(directory):
             size = s.st_size if name in files else 0
             h.update(f"{os.path.relpath(p, directory)}\0{size}\0{s.st_mode}\0{s.st_mtime_ns}\n".encode())
     return h.hexdigest() if os.path.isdir(directory) else "missing"
+
+
+def compiler_settings(system=sys.platform):
+    """Oldest system, and neutral names for the directories of this computer, which compilers write into programs"""
+    if system == "win32":
+        return {}
+    # The last match is used, so the repository comes after the home directory
+    names = [(Path.home(), "/home"), (REPO, "/frcdesign")]
+    clang = " ".join(f"-ffile-prefix-map='{a}={b}'" for a, b in names)
+    rust = "\x1f".join(f"--remap-path-prefix={a}={b}" for a, b in names)
+    settings = {"CFLAGS": clang, "CXXFLAGS": clang, "CC_SHELL_ESCAPED_FLAGS": "1", "CARGO_ENCODED_RUSTFLAGS": rust}
+    return {**settings, "MACOSX_DEPLOYMENT_TARGET": MACOS} if system == "darwin" else settings
 
 
 class Guard:
@@ -113,6 +127,7 @@ class Guard:
         target, temporary = self.directory(f"{name}/target"), self.temporary(Path(name).name)
         allowed = [self.directory(name), temporary, *(self.output(p) for p in write)]
         env = {k: v for k, v in self.environ.items() if k not in OCCT_VARIABLES}
+        env.update(compiler_settings())
         env.update({k: str(temporary) for k in ("TMPDIR", "TMP", "TEMP")}, CARGO_TARGET_DIR=str(target), **(environ or {}))
         for p in allowed:
             self.log("can write", p)
