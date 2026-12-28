@@ -1,32 +1,55 @@
-//! Project format version and the migration chain.
+//! Project format versions and the migration between them.
 //!
-//! `FORMAT` is the version this application writes and the newest it can open. A project with a greater number is refused
-//! (see `store`). `migrate` upgrades an older project one step at a time. Milestone 2.1 ships
-//! `FORMAT = 2` and has no older format to migrate yet; the hook and its test exist so phase 3 can add a step safely.
+//! | Format | Content |
+//! |---|---|
+//! | 2 | Plates only |
+//! | 3 | Parts from features, assemblies, mechanisms, wires, notes |
+//!
+//! A project with a greater number is refused. An older one is migrated in memory; the first save keeps a copy of the old
+//! files (see `store`).
 
-use crate::{Error, Result};
-use serde_json::Value;
+use crate::{Error, Id, Part, Result};
+use serde_json::{Value, json};
 
-/// The project format this application reads and writes.
-pub const FORMAT: u32 = 2;
+/// The format that this application writes
+pub const FORMAT: u32 = 3;
 
-/// Upgrades a decoded `project.json` value from `found` to [`FORMAT`]. The caller has already refused a newer format, so
-/// `found <= FORMAT` holds here. Milestone 2.1 has no older released format; phase 3 turns this into a one-step-per-version
-/// chain (for example `2 => step_2_to_3(project)?`).
-pub fn migrate(found: u32, project: Value) -> Result<Value> {
-    if found == FORMAT {
-        return Ok(project);
+/// Oldest format that can be opened
+const OLDEST: u32 = 2;
+
+fn check(found: u32) -> Result<()> {
+    match found {
+        FORMAT.. if found > FORMAT => Err(Error::NewerFormat { found, supported: FORMAT }),
+        OLDEST.. => Ok(()),
+        _ => Err(Error::Validation(format!("project format {found} is too old and cannot be opened"))),
     }
-    Err(Error::Validation(format!("no migration path from project format {found} to {FORMAT}")))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn current_format_needs_no_migration() {
-        let value = serde_json::json!({ "format": FORMAT });
-        assert_eq!(migrate(FORMAT, value.clone()).unwrap(), value);
+/// Upgrades the content of `project.json`
+pub fn migrate_project(found: u32, mut project: Value) -> Result<Value> {
+    check(found)?;
+    if found == 2 {
+        // Format 2 had no assembly. The robot assembly is a new file, which `store` makes for an empty list.
+        project["format"] = json!(3);
+        project["name"] = json!("Robot");
+        project["root"] = json!(Id::new());
     }
+    Ok(project)
+}
+
+/// Upgrades the content of a part file
+pub fn migrate_part(found: u32, mut part: Value) -> Result<Value> {
+    if found == 2 {
+        let bad = || Error::Parse("a part of format 2 has no usable plate".into());
+        let map = part.as_object_mut().ok_or_else(bad)?;
+        if map.remove("kind").as_ref().and_then(Value::as_str) != Some("plate") {
+            return Err(bad());
+        }
+        let plate = map.remove("plate").ok_or_else(bad)?;
+        let mm = |key: &str| plate[key].as_f64().ok_or_else(bad);
+        let new = Part::plate("", mm("width_mm")?, mm("height_mm")?, mm("thickness_mm")?);
+        map.insert("features".into(), serde_json::to_value(new.features)?);
+        map.insert("material".into(), json!(new.material));
+    }
+    Ok(part)
 }

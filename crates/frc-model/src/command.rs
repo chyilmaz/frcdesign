@@ -1,114 +1,414 @@
-//! Commands, change sets and the transaction boundary.
+//! Commands: the changes that a person or the assistant can make.
 //!
-//! A [`Command`] is a user-intended change. It is validated against the current document **before** any mutation, and it
-//! produces a [`ChangeSet`]: a list of reversible [`Edit`]s. A command either produces a complete, valid change set or it
-//! returns an error and the document is left unchanged. There is no partial apply. Undo applies the inverse change set;
-//! redo re-applies the forward one, so a created part keeps the same ID through undo and redo.
+//! A command works on a copy of the document. The copy replaces the document only when the command is complete and the
+//! whole result is valid, so there is no partial change. An item without an ID gets a new one.
 
-use crate::{Document, Error, Id, Part, Plate, Result};
+use crate::math::{Frame, Transform};
+use crate::{Assembly, Document, Error, Feature, Id, Instance, Joint, Mechanism, Note, Part, Result, Source, Wire};
+use serde::{Deserialize, Deserializer, Serialize};
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
-/// One reversible edit to the part list. Positions are valid against the document the change set was planned on.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Edit {
-    Insert { at: usize, part: Part },
-    Remove { at: usize, part: Part },
-    Replace { at: usize, before: Part, after: Part },
-}
-
-impl Edit {
-    fn apply(&self, doc: &mut Document) {
-        match self {
-            Edit::Insert { at, part } => doc.parts.insert(*at, part.clone()),
-            Edit::Remove { at, .. } => {
-                doc.parts.remove(*at);
-            }
-            Edit::Replace { at, after, .. } => doc.parts[*at] = after.clone(),
-        }
-    }
-
-    fn invert(&self) -> Edit {
-        match self {
-            Edit::Insert { at, part } => Edit::Remove { at: *at, part: part.clone() },
-            Edit::Remove { at, part } => Edit::Insert { at: *at, part: part.clone() },
-            Edit::Replace { at, before, after } => Edit::Replace { at: *at, before: after.clone(), after: before.clone() },
-        }
-    }
-}
-
-/// A complete, reversible unit of change. It is the single unit used by undo, redo and (later) autosave and AI preview.
-#[derive(Clone, Debug, PartialEq, Default)]
-pub struct ChangeSet {
-    pub edits: Vec<Edit>,
-}
-
-impl ChangeSet {
-    /// Applies every edit in order. Infallible: a change set is only built by [`Command::plan`] against the same document.
-    pub fn apply(&self, doc: &mut Document) {
-        for edit in &self.edits {
-            edit.apply(doc);
-        }
-    }
-
-    /// The inverse change set: the edits reversed in order, each inverted.
-    pub fn invert(&self) -> ChangeSet {
-        ChangeSet { edits: self.edits.iter().rev().map(Edit::invert).collect() }
-    }
-
-    /// True for a change set that changes nothing.
-    pub fn is_empty(&self) -> bool {
-        self.edits.is_empty()
-    }
-}
-
-/// A user-intended change to the document.
-#[derive(Clone, Debug, PartialEq)]
+/// `put` commands add an item, or replace the item that has the same ID
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case")]
 pub enum Command {
-    /// Add a new plate part at the end of the list.
-    CreatePlate { name: String, plate: Plate },
-    /// Replace the dimensions of an existing plate. Unknown fields of the plate stay.
-    UpdatePlate { id: Id, plate: Plate },
-    /// Change the name of a part.
-    Rename { id: Id, name: String },
-    /// Remove a part.
-    DeletePart { id: Id },
+    SetProject {
+        #[serde(default)]
+        name: Option<String>,
+        /// `null` removes the season; no field keeps it
+        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+        season: Option<Option<u16>>,
+    },
+    PutPart {
+        part: Part,
+        /// Also places a new part in this assembly
+        #[serde(default)]
+        place: Option<Placement>,
+    },
+    /// Adds a step at the end or before the position `at`, or replaces it
+    PutFeature {
+        part: Id,
+        feature: Feature,
+        #[serde(default)]
+        at: Option<usize>,
+    },
+    DeleteFeature {
+        part: Id,
+        feature: Id,
+    },
+    PutAssembly {
+        assembly: Assembly,
+        #[serde(default)]
+        place: Option<Placement>,
+    },
+    PutInstance {
+        assembly: Id,
+        instance: Instance,
+    },
+    /// Moves instances and everything joined below them by a transform in the coordinates of the assembly
+    Move {
+        assembly: Id,
+        instances: Vec<Id>,
+        by: Transform,
+    },
+    /// Puts a plane of one instance on a plane of another one, face to face
+    Mate {
+        assembly: Id,
+        instance: Id,
+        /// In the coordinates of `instance`
+        frame: Frame,
+        to: Id,
+        /// In the coordinates of `to`
+        to_frame: Frame,
+        #[serde(default)]
+        offset: f64,
+        /// About the normal, in degrees
+        #[serde(default)]
+        turn: f64,
+        /// Both normals in the same direction
+        #[serde(default)]
+        flip: bool,
+        /// Keeps them together with a fixed joint
+        #[serde(default)]
+        join: bool,
+    },
+    PutJoint {
+        assembly: Id,
+        joint: Joint,
+    },
+    DeleteJoint {
+        assembly: Id,
+        joint: Id,
+    },
+    PutMechanism {
+        mechanism: Mechanism,
+    },
+    PutWire {
+        wire: Wire,
+    },
+    PutNote {
+        note: Note,
+    },
+    Rename {
+        id: Id,
+        name: String,
+    },
+    /// Deletes items with everything that needs them: a part with its instances, an instance with its joints and wires
+    Delete {
+        ids: Vec<Id>,
+    },
+    /// Copies instances with the joints between them
+    Duplicate {
+        assembly: Id,
+        instances: Vec<Id>,
+        by: Transform,
+    },
+    /// Several commands as one step of the history
+    Batch {
+        label: String,
+        commands: Vec<Command>,
+    },
+}
+
+fn present<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<Option<u16>>, D::Error> {
+    Option::<u16>::deserialize(d).map(Some)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Placement {
+    pub assembly: Id,
+    #[serde(default)]
+    pub transform: Transform,
+}
+
+/// Adds an item or replaces the one with the same ID
+fn put<T>(list: &mut Vec<Arc<T>>, item: T, id: impl Fn(&T) -> Id) {
+    match list.iter().position(|x| id(x) == id(&item)) {
+        Some(i) => list[i] = Arc::new(item),
+        None => list.push(Arc::new(item)),
+    }
+}
+
+fn assembly_mut(doc: &mut Document, id: Id) -> Result<&mut Assembly> {
+    doc.assemblies.iter_mut().find(|a| a.id == id).map(Arc::make_mut).ok_or(Error::NotFound(id))
+}
+
+fn part_mut(doc: &mut Document, id: Id) -> Result<&mut Part> {
+    doc.parts.iter_mut().find(|p| p.id == id).map(Arc::make_mut).ok_or(Error::NotFound(id))
+}
+
+/// Moves one instance so that it is at `pose` with the joints at their values, and takes its children with it
+fn place(assembly: &mut Assembly, id: Id, pose: Transform) -> Result<()> {
+    let now = *assembly.poses(&HashMap::new()).get(&id).ok_or(Error::NotFound(id))?;
+    let rest = assembly.instance(id).ok_or(Error::NotFound(id))?.transform;
+    // pose = joints * rest, and only the rest position can change
+    let joints = now.then_local(&rest.inverse());
+    let by = joints.inverse().then_local(&pose).then_local(&rest.inverse());
+    let group: HashSet<Id> = assembly.with_children(id).into_iter().collect();
+    for i in assembly.instances.iter_mut().filter(|i| group.contains(&i.id)) {
+        Arc::make_mut(i).transform = if i.id == id { by.then_local(&rest) } else { by.then_local(&i.transform) };
+    }
+    Ok(())
 }
 
 impl Command {
-    /// Validates the command against `doc` and returns the change set it would make. Does **not** mutate `doc`. On any
-    /// error the document is unchanged.
-    pub fn plan(&self, doc: &Document) -> Result<ChangeSet> {
-        let edits = match self {
-            Command::CreatePlate { name, plate } => {
-                plate.validate()?;
-                let part = Part::plate(name.clone(), plate.clone());
-                part.validate()?;
-                vec![Edit::Insert { at: doc.parts.len(), part }]
+    /// The new document and the items that the command made or changed. `doc` does not change.
+    pub fn apply(&self, doc: &Document) -> Result<(Document, Vec<Id>)> {
+        let (mut next, mut touched) = (doc.clone(), vec![]);
+        self.run(&mut next, &mut touched)?;
+        next.validate()?;
+        Ok((next, touched))
+    }
+
+    fn run(&self, doc: &mut Document, touched: &mut Vec<Id>) -> Result<()> {
+        match self {
+            Command::SetProject { name, season } => {
+                if let Some(n) = name {
+                    doc.name = n.clone();
+                }
+                if let Some(s) = season {
+                    doc.season = *s;
+                }
             }
-            Command::UpdatePlate { id, plate } => {
-                plate.validate()?;
-                let at = doc.index_of(*id).ok_or(Error::NotFound(*id))?;
-                let before = doc.parts[at].clone();
-                let mut after = before.clone();
-                after.plate = plate.clone();
-                after.plate.extra = before.plate.extra.clone();
-                after.plate.extra.extend(plate.extra.clone());
-                after.validate()?;
-                vec![Edit::Replace { at, before, after }]
+            Command::PutPart { part, place } => {
+                let mut part = part.clone();
+                part.features.iter_mut().try_for_each(solve)?;
+                let (id, name) = (part.id, part.name.clone());
+                put(&mut doc.parts, part, |p| p.id);
+                touched.push(id);
+                if let Some(p) = place {
+                    let i = Instance::new(name, Source::Part { id }, p.transform);
+                    touched.push(i.id);
+                    assembly_mut(doc, p.assembly)?.instances.push(Arc::new(i));
+                }
+            }
+            Command::PutFeature { part, feature, at } => {
+                let mut feature = feature.clone();
+                solve(&mut feature)?;
+                touched.extend([*part, feature.id]);
+                let list = &mut part_mut(doc, *part)?.features;
+                match (list.iter().position(|f| f.id == feature.id), at) {
+                    (Some(i), None) => list[i] = feature,
+                    (old, at) => {
+                        if let Some(i) = old {
+                            list.remove(i);
+                        }
+                        list.insert(at.unwrap_or(list.len()).min(list.len()), feature);
+                    }
+                }
+            }
+            Command::DeleteFeature { part, feature } => {
+                let list = &mut part_mut(doc, *part)?.features;
+                let at = list.iter().position(|f| f.id == *feature).ok_or(Error::NotFound(*feature))?;
+                list.remove(at);
+                touched.push(*part);
+            }
+            Command::PutAssembly { assembly, place } => {
+                let (id, name) = (assembly.id, assembly.name.clone());
+                put(&mut doc.assemblies, assembly.clone(), |a| a.id);
+                touched.push(id);
+                if let Some(p) = place {
+                    let i = Instance::new(name, Source::Assembly { id }, p.transform);
+                    touched.push(i.id);
+                    assembly_mut(doc, p.assembly)?.instances.push(Arc::new(i));
+                }
+            }
+            Command::PutInstance { assembly, instance } => {
+                let mut instance = instance.clone();
+                instance.transform = instance.transform.checked()?;
+                touched.push(instance.id);
+                put(&mut assembly_mut(doc, *assembly)?.instances, instance, |i| i.id);
+            }
+            Command::Move { assembly, instances, by } => {
+                let by = by.checked()?;
+                let a = assembly_mut(doc, *assembly)?;
+                let poses = a.poses(&HashMap::new());
+                // An instance below another chosen one already moves with it
+                let below: HashSet<Id> = instances.iter().flat_map(|i| a.with_children(*i).into_iter().skip(1)).collect();
+                for id in instances.iter().filter(|i| !below.contains(i)) {
+                    let pose = poses.get(id).ok_or(Error::NotFound(*id))?;
+                    place(a, *id, by.then_local(pose))?;
+                }
+                touched.extend(instances);
+            }
+            Command::Mate { assembly, instance, frame, to, to_frame, offset, turn, flip, join } => {
+                frame.validate()?;
+                to_frame.validate()?;
+                let a = assembly_mut(doc, *assembly)?;
+                if a.with_children(*instance).contains(to) {
+                    return Err(Error::Validation("the target moves with the chosen part; choose the other one first".into()));
+                }
+                let poses = a.poses(&HashMap::new());
+                let target = poses.get(to).ok_or(Error::NotFound(*to))?.then_local(&Transform::from_frame(to_frame));
+                let mut face = Transform::translation([0.0, 0.0, *offset]).then_local(&Transform::turn([0.0, 0.0, 1.0], turn.to_radians()));
+                if !flip {
+                    face = face.then_local(&Transform::turn([1.0, 0.0, 0.0], std::f64::consts::PI));
+                }
+                let pose = target.then_local(&face).then_local(&Transform::from_frame(frame).inverse());
+                place(a, *instance, pose.checked()?)?;
+                if *join {
+                    a.joints.retain(|j| j.child != *instance);
+                    a.joints.push(Joint::fixed(*to, *instance));
+                }
+                touched.push(*instance);
+            }
+            Command::PutJoint { assembly, joint } => {
+                let a = assembly_mut(doc, *assembly)?;
+                match a.joints.iter_mut().find(|j| j.id == joint.id) {
+                    Some(j) => *j = joint.clone(),
+                    None => a.joints.push(joint.clone()),
+                }
+                touched.push(joint.id);
+            }
+            Command::DeleteJoint { assembly, joint } => {
+                let a = assembly_mut(doc, *assembly)?;
+                if !a.joints.iter().any(|j| j.id == *joint) {
+                    return Err(Error::NotFound(*joint));
+                }
+                a.joints.retain(|j| j.id != *joint);
+                release_joints(doc);
+            }
+            Command::PutMechanism { mechanism } => {
+                touched.push(mechanism.id);
+                put(&mut doc.mechanisms, mechanism.clone(), |m| m.id);
+            }
+            Command::PutWire { wire } => {
+                touched.push(wire.id);
+                put(&mut doc.wires, wire.clone(), |w| w.id);
+            }
+            Command::PutNote { note } => {
+                touched.push(note.id);
+                put(&mut doc.notes, note.clone(), |n| n.id);
             }
             Command::Rename { id, name } => {
-                let at = doc.index_of(*id).ok_or(Error::NotFound(*id))?;
-                let before = doc.parts[at].clone();
-                let mut after = before.clone();
-                after.name = name.clone();
-                after.validate()?;
-                vec![Edit::Replace { at, before, after }]
+                rename(doc, *id, name)?;
+                touched.push(*id);
             }
-            Command::DeletePart { id } => {
-                let at = doc.index_of(*id).ok_or(Error::NotFound(*id))?;
-                let part = doc.parts[at].clone();
-                vec![Edit::Remove { at, part }]
+            Command::Delete { ids } => delete(doc, ids)?,
+            Command::Duplicate { assembly, instances, by } => {
+                let by = by.checked()?;
+                let a = assembly_mut(doc, *assembly)?;
+                let poses = a.poses(&HashMap::new());
+                let mut copies = HashMap::new();
+                for id in instances {
+                    let old = a.instance(*id).ok_or(Error::NotFound(*id))?;
+                    let mut new = Instance { id: Id::new(), transform: by.then_local(&poses[id]), ..(**old).clone() };
+                    // Two devices with one CAN ID are always a fault
+                    if let Some(e) = &mut new.electrical {
+                        (e.can_id, e.channel) = (None, None);
+                    }
+                    touched.push(new.id);
+                    copies.insert(*id, new.id);
+                    a.instances.push(Arc::new(new));
+                }
+                // The copies are at the current position, so their joints start at zero
+                let joints: Vec<Joint> = a.joints.iter().filter_map(|j| {
+                    let (parent, child) = (*copies.get(&j.parent)?, *copies.get(&j.child)?);
+                    let limits = j.limits.map(|[low, high]| [low - j.value, high - j.value]);
+                    Some(Joint { id: Id::new(), parent, child, value: 0.0, limits, ..j.clone() })
+                }).collect();
+                a.joints.extend(joints);
             }
-        };
-        Ok(ChangeSet { edits })
+            Command::Batch { commands, .. } => commands.iter().try_for_each(|c| c.run(doc, touched))?,
+        }
+        Ok(())
     }
+
+    /// Text for the history
+    pub fn label(&self) -> String {
+        match self {
+            Command::SetProject { .. } => "Change project".into(),
+            Command::PutPart { part, place: Some(_) } => format!("Add {}", part.name),
+            Command::PutPart { part, .. } => format!("Change {}", part.name),
+            Command::PutFeature { feature, .. } => format!("Set {}", feature.name),
+            Command::DeleteFeature { .. } => "Delete step".into(),
+            Command::PutAssembly { assembly, .. } => format!("Set {}", assembly.name),
+            Command::PutInstance { instance, .. } => format!("Set {}", instance.name),
+            Command::Move { .. } => "Move".into(),
+            Command::Mate { .. } => "Mate".into(),
+            Command::PutJoint { joint, .. } => format!("Set joint {}", joint.name),
+            Command::DeleteJoint { .. } => "Delete joint".into(),
+            Command::PutMechanism { mechanism } => format!("Set {}", mechanism.name),
+            Command::PutWire { wire } => format!("Set {}", wire.name),
+            Command::PutNote { note } => format!("Note {}", note.name),
+            Command::Rename { name, .. } => format!("Rename to {name}"),
+            Command::Delete { ids } => format!("Delete {}", ids.len()),
+            Command::Duplicate { instances, .. } => format!("Duplicate {}", instances.len()),
+            Command::Batch { label, .. } => label.clone(),
+        }
+    }
+}
+
+fn solve(feature: &mut Feature) -> Result<()> {
+    feature.kind.sketch_mut().map_or(Ok(()), |s| s.solve().map(|_| ()))
+}
+
+fn rename(doc: &mut Document, id: Id, name: &str) -> Result<()> {
+    if let Some(p) = doc.parts.iter_mut().find(|p| p.id == id) {
+        Arc::make_mut(p).name = name.into();
+    } else if let Some(a) = doc.assemblies.iter_mut().find(|a| a.id == id) {
+        Arc::make_mut(a).name = name.into();
+    } else if let Some(m) = doc.mechanisms.iter_mut().find(|m| m.id == id) {
+        Arc::make_mut(m).name = name.into();
+    } else if let Some(n) = doc.notes.iter_mut().find(|n| n.id == id) {
+        Arc::make_mut(n).name = name.into();
+    } else if let Some(w) = doc.wires.iter_mut().find(|w| w.id == id) {
+        Arc::make_mut(w).name = name.into();
+    } else {
+        let owner = doc.instance(id).map(|(a, _)| a.id).ok_or(Error::NotFound(id))?;
+        let i = assembly_mut(doc, owner)?.instances.iter_mut().find(|i| i.id == id).expect("the owner has it");
+        Arc::make_mut(i).name = name.into();
+    }
+    Ok(())
+}
+
+/// A mechanism stays when its joint is deleted; only the link goes
+fn release_joints(doc: &mut Document) {
+    let joints: HashSet<Id> = doc.assemblies.iter().flat_map(|a| a.joints.iter().map(|j| j.id)).collect();
+    for m in doc.mechanisms.iter_mut().filter(|m| m.joint.is_some_and(|j| !joints.contains(&j))) {
+        Arc::make_mut(m).joint = None;
+    }
+}
+
+fn delete(doc: &mut Document, ids: &[Id]) -> Result<()> {
+    if ids.contains(&doc.root) {
+        return Err(Error::Validation("the robot assembly cannot be deleted".into()));
+    }
+    let gone: HashSet<Id> = ids.iter().copied().collect();
+    let known: HashSet<Id> = doc
+        .parts.iter().map(|x| x.id)
+        .chain(doc.assemblies.iter().flat_map(|a| a.instances.iter().map(|i| i.id).chain([a.id])))
+        .chain(doc.mechanisms.iter().map(|x| x.id))
+        .chain(doc.wires.iter().map(|x| x.id))
+        .chain(doc.notes.iter().map(|x| x.id))
+        .collect();
+    if let Some(missing) = gone.iter().find(|id| !known.contains(id)) {
+        return Err(Error::NotFound(*missing));
+    }
+    doc.parts.retain(|p| !gone.contains(&p.id));
+    doc.assemblies.retain(|a| !gone.contains(&a.id));
+    doc.mechanisms.retain(|m| !gone.contains(&m.id));
+    doc.notes.retain(|n| !gone.contains(&n.id));
+    let lost = |i: &Instance| {
+        gone.contains(&i.id) || matches!(i.source, Source::Part { id } | Source::Assembly { id } if gone.contains(&id))
+    };
+    for a in &mut doc.assemblies {
+        if a.instances.iter().any(|i| lost(i)) {
+            let poses = a.poses(&HashMap::new());
+            let a = Arc::make_mut(a);
+            a.instances.retain(|i| !lost(i));
+            let left: HashSet<Id> = a.instances.iter().map(|i| i.id).collect();
+            // What was joined to a deleted instance stays where it is
+            let loose: Vec<Id> = a.joints.iter().filter(|j| !left.contains(&j.parent) && left.contains(&j.child)).map(|j| j.child).collect();
+            a.joints.retain(|j| left.contains(&j.parent) && left.contains(&j.child));
+            for id in loose {
+                place(a, id, poses[&id])?;
+            }
+        }
+    }
+    let left: HashSet<Id> = doc.assemblies.iter().flat_map(|a| a.instances.iter().map(|i| i.id)).collect();
+    doc.wires.retain(|w| !gone.contains(&w.id) && left.contains(&w.from.instance) && left.contains(&w.to.instance));
+    release_joints(doc);
+    Ok(())
 }

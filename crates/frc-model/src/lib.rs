@@ -6,19 +6,26 @@
 //!
 //! See `docs/architecture/phase-2-foundation.md`.
 
+mod assembly;
 mod command;
 mod document;
 mod history;
 mod id;
+pub mod math;
+mod mechanism;
 mod part;
 mod schema;
+pub mod sketch;
 mod store;
 
-pub use command::{ChangeSet, Command, Edit};
+pub use assembly::{Assembly, Electrical, Instance, Joint, JointKind, Source};
+pub use command::{Command, Placement};
 pub use document::{Document, Units};
 pub use history::History;
 pub use id::Id;
-pub use part::{KIND_PLATE, Part, Plate};
+pub use math::{Frame, Transform};
+pub use mechanism::{Mechanism, MechanismKind, Note, Wire, WireEnd};
+pub use part::{Bore, Counterbore, EdgeSet, Feature, FeatureKind, MAX_SIZE, MIN_SIZE, Mode, Part, Repeat};
 pub use schema::FORMAT;
 pub use store::{Loaded, load, save};
 
@@ -53,8 +60,18 @@ impl fmt::Display for Error {
                 write!(f, "project format {found} is newer than the supported format {supported}; it was not opened or changed")
             }
             Error::Validation(m) => write!(f, "invalid value: {m}"),
-            Error::NotFound(id) => write!(f, "no part with id {id}"),
+            Error::NotFound(id) => write!(f, "there is no item with the id {id}"),
             Error::Parse(m) => write!(f, "cannot parse: {m}"),
+        }
+    }
+}
+
+impl Error {
+    /// The message without the prefix, for use inside another message
+    pub fn text(&self) -> String {
+        match self {
+            Error::Validation(m) | Error::Parse(m) => m.clone(),
+            other => other.to_string(),
         }
     }
 }

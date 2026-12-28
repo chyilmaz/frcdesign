@@ -4,13 +4,15 @@ version = "0.0.0"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
-description = "FRCDesign document core: authoritative parametric data, commands, undo, and the folder project format."
+description = "FRCDesign document core: parts, assemblies, commands, undo and the folder project format."
 
 [dependencies]
-serde = { version = "1.0.228", features = ["derive"] }
+serde = { version = "1.0.228", features = ["derive", "rc"] }
 # Without `float_roundtrip` a number can change in its last bit each time a file is read
 serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
 getrandom = "0.2.16"
+# Solver for sketch constraints, MIT
+ezpz = "0.2.29"
 
 [lints.rust]
 unsafe_code = "forbid"
