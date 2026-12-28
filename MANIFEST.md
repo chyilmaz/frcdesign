@@ -580,12 +580,12 @@ Records: [docs/decisions](docs/decisions/README.md).
 
 ### 8.1 Decisions
 
-D-01 is **accepted**. All other decisions are **open** and marked **User approval required**. They are taken in this order.
+D-01 and D-02 are **accepted**. All other decisions are **open** and marked **User approval required**. They are taken in this order.
 
 | ID | Question | Recommended decision |
 |---|---|---|
 | D-01 | How deep must the CAD part be in the first stable release? | **Accepted:** assembly first, with real sketches and features for custom parts ([record](docs/decisions/0001-cad-depth.md)) |
-| D-02 | How do we build it? | New Rust core and Tauri shell; keep React and three.js; port proven logic |
+| D-02 | How do we build it? | **Accepted:** new Rust core and Tauri shell; keep React and three.js; port proven logic ([record](docs/decisions/0002-application-foundation.md)) |
 | D-03 | Licence and visibility | Private now; open source at the first public release |
 | D-04 | CAD kernel | Open CASCADE in a separate process, binding chosen by the phase 1 comparison |
 | D-05 | Project format | Folder of small JSON files with stable IDs |

@@ -10,6 +10,7 @@ Format: *Status, Date, Context, Options, Decision, Consequences*.
 | ID | Decision | Record |
 |---|---|---|
 | D-01 | Assembly first, with real part design for custom parts | [0001](0001-cad-depth.md) |
+| D-02 | Rust core, Tauri 2 shell, React and three.js interface | [0002](0002-application-foundation.md) |
 
 ## Open
 
@@ -17,7 +18,6 @@ The table shows the open proposals in the order in which they block work.
 
 | ID | Proposal | Options | Main trade-off | Needed for |
 |---|---|---|---|---|
-| D-02 | New Rust core, Tauri shell, keep React and three.js | Continue the existing application · this proposal · fully native Rust | Reuse of knowledge against graphics control | Phase 1 |
 | D-03 | Private now, open source at first public release | Closed · permissive (MIT, Apache-2.0) · copyleft (GPL) | Help from others against control. All authors must agree | Reuse of existing code |
 | D-04 | OCCT in a separate process | Separate process · linked in the core · WebAssembly | Isolation costs message work | Phase 1 |
 | D-05 | Project as a folder of small files | Folder · single file · SQLite | Easy to merge, but users see a folder on Windows | Phase 2 |
