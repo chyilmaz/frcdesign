@@ -35,6 +35,9 @@ A build that is not tagged says "unreleased" in the *About* window.
 
 ## Checklist
 
+**Blocked at present.** No release is possible before the [provenance and permission checklist](provenance.md) is closed. D-12
+must be finally accepted before a release for Windows.
+
 1. Clean working tree on `main`; version and changelog agree.
 2. All tests; list of skipped tests.
 3. Formatter, linter, static analysis, dependency advisories and licences.
@@ -46,7 +49,8 @@ A build that is not tagged says "unreleased" in the *About* window.
 9. Known defects and limits are written.
 10. No credentials, vendor CAD or real team data in the package.
 11. Rebuild from the tag gives the same content. Signatures and time stamps can differ.
-12. Approval by a maintainer.
+12. Provenance checklist is closed; notices and licence texts are in the package; OCCT can be replaced.
+13. Approval by a maintainer.
 
 Then create an annotated tag and a **draft** GitHub Release with the same ID and title, installers and `SHA256SUMS`. A
 person publishes the draft. A prerelease is never marked "latest".
