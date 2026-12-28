@@ -1,0 +1,15 @@
+//! Engineering on top of the document and its geometry. Nothing here changes a document; [`templates`] gives commands.
+
+pub mod bom;
+pub mod checks;
+pub mod drive;
+pub mod library;
+pub mod mass;
+pub mod materials;
+pub mod mechanism;
+pub mod scene;
+pub mod season;
+pub mod templates;
+
+pub use library::{Component, Library};
+pub use scene::Scene;

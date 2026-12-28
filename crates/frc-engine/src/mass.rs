@@ -1,0 +1,87 @@
+//! Mass and centre of mass of the robot.
+
+use crate::library::Component;
+use crate::materials::material_of;
+use crate::scene::{Origin, Scene};
+use crate::Library;
+use frc_geometry::Body;
+use frc_model::math::{Vec3, add, scale, sub};
+use frc_model::{Document, Id};
+use serde::Serialize;
+use std::sync::Arc;
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct MassReport {
+    /// Of everything with a known mass
+    pub mass_kg: f64,
+    pub center: Vec3,
+    /// xx, yy, zz about the centre of mass, in kg m²
+    pub inertia: Vec3,
+    /// Instances without a mass; the real robot is heavier
+    pub unknown: Vec<Id>,
+    /// Without batteries, which most weight rules do not count
+    pub mass_without_battery_kg: f64,
+}
+
+/// kg of one use of a shape
+pub fn mass_of(origin: &Origin, body: Option<&Body>, document: &Document, library: &Library) -> Option<f64> {
+    let volume = body.map(|b| b.solid.volume * 1e-9);
+    match origin {
+        Origin::Part(id) => {
+            let part = document.part(*id)?;
+            part.mass_kg.or_else(|| Some(material_of(&part.material)?.density * volume?))
+        }
+        Origin::Component(key) => component_mass(library.get(key)?, volume),
+        Origin::Missing(_) => None,
+    }
+}
+
+fn component_mass(c: &Component, volume_m3: Option<f64>) -> Option<f64> {
+    if !c.has_length() {
+        return c.mass_kg;
+    }
+    // Stock is cut to a length, so its mass comes from the shape and the documented material
+    let material = c.specs.get("material").and_then(|m| m.as_str())?;
+    Some(material_of(material)?.density * volume_m3?)
+}
+
+pub fn is_battery(origin: &Origin) -> bool {
+    matches!(origin, Origin::Component(key) if key.contains("battery"))
+}
+
+pub fn report(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>]) -> MassReport {
+    let mut out = MassReport::default();
+    let each: Vec<Option<f64>> = scene.shapes.iter().zip(bodies).map(|(s, b)| mass_of(&s.origin, b.as_deref(), document, library)).collect();
+    let mut points = vec![];
+    for leaf in &scene.leaves {
+        let Some(m) = each[leaf.shape] else {
+            out.unknown.extend(leaf.path.last());
+            continue;
+        };
+        let body = bodies[leaf.shape].as_deref();
+        let at = leaf.transform.point(body.map_or([0.0; 3], |b| b.solid.center));
+        // Own inertia as the box with the same size, turned with the part; enough for a robot of many parts
+        let size = body.map_or([0.0; 3], |b| sub(b.solid.high, b.solid.low));
+        let own = [size[1].hypot(size[2]), size[0].hypot(size[2]), size[0].hypot(size[1])].map(|d| m * d * d / 12.0);
+        let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|a| leaf.transform.direction(a));
+        let turned: Vec3 = std::array::from_fn(|k| (0..3).map(|a| axes[a][k].powi(2) * own[a]).sum());
+        points.push((m, at, turned));
+        out.mass_kg += m;
+        if !is_battery(&scene.shapes[leaf.shape].origin) {
+            out.mass_without_battery_kg += m;
+        }
+        out.center = add(out.center, scale(at, m));
+    }
+    if out.mass_kg > 0.0 {
+        out.center = scale(out.center, 1.0 / out.mass_kg);
+    }
+    for (m, at, own) in points {
+        let d = sub(at, out.center);
+        let square = d.map(|v| v * v);
+        let far = [square[1] + square[2], square[0] + square[2], square[0] + square[1]];
+        for k in 0..3 {
+            out.inertia[k] += (own[k] + m * far[k]) * 1e-6;
+        }
+    }
+    out
+}

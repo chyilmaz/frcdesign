@@ -1,0 +1,66 @@
+[
+ {
+  "year": 2026,
+  "game": "REBUILT",
+  "source": "https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm",
+  "retrieved": "2026-12-23",
+  "weight": {
+   "value": 115,
+   "unit": "lb",
+   "rule": "R103"
+  },
+  "perimeter": {
+   "value": 110,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "bumper_zone_in": [
+   2.5,
+   5.75
+  ],
+  "start_height": {
+   "value": 30,
+   "unit": "in",
+   "rule": "R104"
+  },
+  "height": {
+   "value": 30,
+   "unit": "in",
+   "rule": "R107"
+  },
+  "extension": {
+   "value": 12,
+   "unit": "in",
+   "rule": "R105"
+  },
+  "drive_motors": {
+   "value": 4,
+   "unit": "",
+   "rule": "R502"
+  },
+  "breaker": {
+   "value": 40,
+   "unit": "A",
+   "rule": "R619"
+  },
+  "wires": [
+   {
+    "breaker_a": 5,
+    "awg": 22
+   },
+   {
+    "breaker_a": 20,
+    "awg": 18
+   },
+   {
+    "breaker_a": 30,
+    "awg": 14
+   },
+   {
+    "breaker_a": 40,
+    "awg": 12
+   }
+  ],
+  "wire_rule": "R622"
+ }
+]

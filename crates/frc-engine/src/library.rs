@@ -1,0 +1,171 @@
+//! Components that can be bought. Each one has the source of its numbers; an unknown number is missing, never guessed.
+//!
+//! The shapes are simple envelopes made from the documented dimensions. Files of manufacturers are not part of this
+//! project; a team can import a STEP file that it downloaded itself.
+
+use frc_model::{Bore, Feature, FeatureKind, Frame, Mode};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Shape {
+    Box { size: [f64; 3] },
+    Cylinder { diameter: f64, length: f64 },
+    Tube { width: f64, height: f64, wall: f64 },
+    HexShaft {
+        #[serde(rename = "acrossFlats")]
+        across_flats: f64,
+    },
+    Wheel { diameter: f64, width: f64, #[serde(default)] bore: Option<f64> },
+    Swerve {
+        footprint: [f64; 2],
+        height: f64,
+        #[serde(rename = "wheelDiameter")]
+        wheel_diameter: f64,
+    },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SourceLink {
+    pub url: String,
+    #[serde(default)]
+    pub what: String,
+    #[serde(default)]
+    pub retrieved: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Status {
+    /// Every number was read on a page of the manufacturer
+    Verified,
+    /// From another collection, for example ReCalc
+    Reference,
+    /// Some important numbers are missing
+    Partial,
+    /// Added by the team
+    Local,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Component {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub manufacturer: String,
+    #[serde(default, rename = "partNumber")]
+    pub part_number: Option<String>,
+    pub category: String,
+    #[serde(default, rename = "massKg")]
+    pub mass_kg: Option<f64>,
+    #[serde(default, rename = "envelopeMm")]
+    pub envelope_mm: Option<[f64; 3]>,
+    #[serde(default)]
+    pub shape: Option<Shape>,
+    #[serde(default)]
+    pub specs: Map<String, Value>,
+    #[serde(default)]
+    pub ports: Vec<Value>,
+    #[serde(default)]
+    pub sources: Vec<SourceLink>,
+    #[serde(default)]
+    pub verified: Option<String>,
+    pub status: Status,
+    #[serde(default, rename = "dataLicence")]
+    pub data_licence: String,
+    #[serde(default, rename = "cadUrl")]
+    pub cad_url: Option<String>,
+    #[serde(default)]
+    pub description_en: String,
+    #[serde(default)]
+    pub description_tr: String,
+}
+
+/// Length of stock when an instance has none
+pub const STOCK_LENGTH: f64 = 300.0;
+
+impl Component {
+    pub fn number(&self, key: &str) -> Option<f64> {
+        self.specs.get(key).and_then(Value::as_f64)
+    }
+
+    /// Stock that is cut to a length
+    pub fn has_length(&self) -> bool {
+        matches!(self.shape, Some(Shape::Tube { .. } | Shape::HexShaft { .. }))
+    }
+
+    pub fn is_can_device(&self) -> bool {
+        self.specs.get("canDevice").and_then(Value::as_bool).unwrap_or(false)
+    }
+
+    /// The envelope as steps of a part, `None` if no dimension is documented. The mounting side of a cylinder is at Z = 0;
+    /// boxes and tubes are centred on the Z axis.
+    pub fn features(&self, length: Option<f64>) -> Option<Vec<Feature>> {
+        let at = |x: f64, y: f64, z: f64| Frame { origin: [x, y, z], ..Frame::default() };
+        let block = |size: [f64; 3], z: f64| FeatureKind::Box { frame: at(-size[0] / 2.0, -size[1] / 2.0, z), size, mode: Mode::Add };
+        let length = length.unwrap_or(STOCK_LENGTH);
+        let cylinder = |frame, diameter, length, bore| FeatureKind::Cylinder { frame, diameter, length, bore, mode: Mode::Add };
+        let kinds = match (&self.shape, self.envelope_mm) {
+            (Some(Shape::Box { size }), _) => vec![block(*size, 0.0)],
+            (None, Some(size)) => vec![block(size, 0.0)],
+            (Some(Shape::Cylinder { diameter, length }), _) => vec![cylinder(at(0.0, 0.0, 0.0), *diameter, *length, Bore::None)],
+            (Some(Shape::Tube { width, height, wall }), _) => {
+                vec![FeatureKind::Tube { frame: Frame::default(), width: *width, height: *height, wall: *wall, length }]
+            }
+            (Some(Shape::HexShaft { across_flats }), _) => {
+                vec![FeatureKind::HexShaft { frame: Frame::default(), across_flats: *across_flats, length, bore: Bore::None }]
+            }
+            (Some(Shape::Wheel { diameter, width, bore }), _) => {
+                let bore = bore.filter(|b| *b > 0.0 && b < diameter).map_or(Bore::None, |diameter| Bore::Round { diameter });
+                vec![cylinder(at(0.0, 0.0, 0.0), *diameter, *width, bore)]
+            }
+            (Some(Shape::Swerve { footprint: [x, y], height, wheel_diameter }), _) => {
+                // The wheel stands on Z = 0. Its width is not documented for every module, so 38 mm is only for the picture.
+                let axle = Frame { origin: [0.0, 19.0, wheel_diameter / 2.0], z: [0.0, -1.0, 0.0], x: [1.0, 0.0, 0.0] };
+                let body = wheel_diameter * 0.6;
+                vec![block([*x, *y, (height - body).max(20.0)], body), cylinder(axle, *wheel_diameter, 38.0, Bore::None)]
+            }
+            _ => return None,
+        };
+        Some(kinds.into_iter().map(|k| Feature::new("Envelope", k)).collect())
+    }
+}
+
+pub struct Library {
+    components: BTreeMap<String, Component>,
+}
+
+impl Library {
+    /// The components that come with the application
+    pub fn builtin() -> Library {
+        let list: Vec<Component> = serde_json::from_str(include_str!("../../../data/library/components.json")).expect("tested by `the_library_is_usable`");
+        Library { components: list.into_iter().map(|c| (c.id.clone(), c)).collect() }
+    }
+
+    /// Adds components of the team; an equal ID replaces the older one
+    pub fn add(&mut self, text: &str) -> Result<usize, String> {
+        let list: Vec<Component> = serde_json::from_str(text).map_err(|e| format!("the library file cannot be read: {e}"))?;
+        let count = list.len();
+        self.components.extend(list.into_iter().map(|c| (c.id.clone(), Component { status: Status::Local, ..c })));
+        Ok(count)
+    }
+
+    pub fn get(&self, key: &str) -> Option<&Component> {
+        self.components.get(key)
+    }
+
+    pub fn all(&self) -> impl Iterator<Item = &Component> {
+        self.components.values()
+    }
+
+    /// Components that have every word in the name, the number, the maker or the category
+    pub fn search<'a>(&'a self, text: &str, category: Option<&'a str>) -> impl Iterator<Item = &'a Component> {
+        let words: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
+        self.all().filter(move |c| {
+            let all = format!("{} {} {} {} {}", c.id, c.name, c.manufacturer, c.part_number.as_deref().unwrap_or(""), c.category).to_lowercase();
+            category.is_none_or(|k| k == c.category) && words.iter().all(|w| all.contains(w))
+        })
+    }
+}

@@ -1,0 +1,17 @@
+[package]
+name = "frc-engine"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Engineering of FRCDesign: component library, mass, rule checks, mechanism calculations and the driving simulation."
+
+[dependencies]
+frc-geometry = { path = "../frc-geometry" }
+frc-model = { path = "../frc-model" }
+rapier3d-f64 = "0.36.1"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+
+[lints.rust]
+unsafe_code = "forbid"
