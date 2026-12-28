@@ -313,6 +313,27 @@ fn a_long_elevator_has_two_stages_that_move_together() {
 }
 
 #[test]
+fn the_reach_is_found_over_all_joint_positions() {
+    let app = app_in(&folder());
+    call(&app, "new", json!({ "name": "Reach", "season": 2026 }));
+    call(&app, "template", chassis());
+    // The axis is 500 mm up in the middle; the tube is 25.4 x 50.8 mm and starts 25.4 mm behind the axis
+    call(&app, "template", json!({ "template": { "template": "arm", "length_mm": 900, "pivot_z_mm": 500, "x_mm": 0, "min_deg": -30, "max_deg": 120 } }));
+    let found = |code: &str| {
+        let a = call(&app, "analysis", json!({}));
+        a["findings"].as_array().unwrap().iter().find(|f| f["code"] == code).cloned().unwrap_or(Value::Null)
+    };
+    let (up, out) = (found("reach_height"), found("reach_extension"));
+    // The corner of the tube is highest when it stands over the axis; half of the tube is 25.4 mm
+    let corner = (900.0f64 - 25.4).hypot(25.4);
+    let floor = found("height")["value"].as_f64().unwrap();
+    assert!((up["value"].as_f64().unwrap() - 500.0 - corner).abs() < 3.0 && floor < 600.0, "{up} {floor}");
+    assert!((out["value"].as_f64().unwrap() - (corner - 350.0)).abs() < 3.0, "{out}");
+    assert_eq!((&up["level"], &up["rule"]), (&json!("warning"), &json!("R107")));
+    assert!(up["detail"].as_str().unwrap().starts_with("Shoulder 8") || up["detail"].as_str().unwrap().starts_with("Shoulder 9"), "{up}");
+}
+
+#[test]
 fn a_drill_sheet_has_every_hole() {
     let dir = folder();
     let app = app_in(&dir);

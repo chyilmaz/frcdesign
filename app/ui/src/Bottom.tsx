@@ -41,6 +41,7 @@ const FINDINGS: Record<string, string> = {
   weight: "Weight without bumpers and battery", weight_incomplete: "Weight: {0} items have no known mass, so the robot is heavier",
   weight_not_published: "This season has no published weight limit here", start_height: "Height at the start, if this is the starting position",
   height: "Height as drawn", perimeter: "Frame perimeter", extension: "Parts outside the frame, as drawn", drive_motors: "Drive motors",
+  reach_height: "Greatest height with every joint position", reach_extension: "Farthest outside the frame with every joint position",
   no_frame: "Nothing is in the bumper zone, so there is no frame perimeter", no_season: "Choose a season to check its rules",
   no_geometry: "Items without a shape", not_in_library: "Not in the library of this computer", can_duplicate: "CAN ID used twice",
   can_missing: "CAN devices without an ID", can_ok: "Every CAN device has its own ID", channel_shared: "Power channel used twice",

@@ -472,5 +472,7 @@
  "A page to print, with the place of every hole": "Yazdırılacak sayfa: her deliğin yeri",
  "Moves with": "Birlikte hareket ettiği",
  "itself": "kendi başına",
- "Ratio": "Oran"
+ "Ratio": "Oran",
+ "Greatest height with every joint position": "Bütün mafsal konumlarındaki en büyük yükseklik",
+ "Farthest outside the frame with every joint position": "Bütün mafsal konumlarında çerçeve dışına en uzak nokta"
 }

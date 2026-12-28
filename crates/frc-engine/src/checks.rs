@@ -7,7 +7,7 @@ use crate::mass;
 use crate::scene::{Origin, Scene};
 use crate::season::{Limit, Season};
 use frc_geometry::Body;
-use frc_model::{Document, Electrical, Id, MechanismKind, Source};
+use frc_model::{Document, Electrical, Id, Joint, JointKind, MechanismKind, Source};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -157,6 +157,87 @@ pub fn extent(scene: &Scene, bodies: &[Option<Arc<Body>>], zone: Option<[f64; 2]
     out
 }
 
+/// Positions of the joints that are tried for the reach
+const POSITIONS: usize = 300;
+
+/// Highest point and farthest point outside the frame with the joints anywhere between their limits
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Reach {
+    pub height: f64,
+    pub outside: f64,
+    /// Positions for the two numbers, as text
+    pub height_at: String,
+    pub outside_at: String,
+}
+
+/// Vertices that are farthest in many directions. The error of the reach is less than 1 % of the size of the part.
+fn extremes(body: &Body) -> Vec<[f64; 3]> {
+    let points = body.positions();
+    let mut chosen = std::collections::BTreeSet::new();
+    // Even directions on a sphere, by the golden angle
+    for n in 0..200 {
+        let z: f64 = 1.0 - (2 * n + 1) as f64 / 200.0;
+        let (r, a) = ((1.0 - z * z).sqrt(), n as f64 * 2.399963229728653);
+        let d = [(r * a.cos()) as f32, (r * a.sin()) as f32, z as f32];
+        let along = |p: &[f32; 3]| p[0] * d[0] + p[1] * d[1] + p[2] * d[2];
+        chosen.extend(points.iter().enumerate().max_by(|a, b| along(a.1).total_cmp(&along(b.1))).map(|(i, _)| i));
+    }
+    chosen.into_iter().map(|i| points[i].map(f64::from)).collect()
+}
+
+/// `None` if no joint with limits can move. `drawn` is the extent of the robot as it is.
+pub fn reach(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>], drawn: &Extent) -> Option<Reach> {
+    let joints: Vec<(&Joint, [f64; 2])> = document
+        .assemblies
+        .iter()
+        .flat_map(|a| &a.joints)
+        .filter(|j| j.kind != JointKind::Fixed && j.follows.is_none())
+        .filter_map(|j| Some((j, j.limits.filter(|l| l[1] > l[0])?)))
+        .collect();
+    if joints.is_empty() || !scene.leaves.iter().any(|l| l.moving) {
+        return None;
+    }
+    // A slider is farthest at one of its ends; a turning joint can be farthest anywhere
+    let turning = joints.iter().filter(|(j, _)| j.kind == JointKind::Revolute).count();
+    let ends = 1usize << (joints.len() - turning).min(20);
+    let mut steps = 73;
+    while steps > 2 && turning > 0 && ends.saturating_mul(usize::pow(steps, turning.min(8) as u32)) > POSITIONS {
+        steps -= 1;
+    }
+    let choices: Vec<usize> = joints.iter().map(|(j, _)| if j.kind == JointKind::Revolute { steps } else { 2 }).collect();
+    let total = choices.iter().fold(1usize, |n, c| n.saturating_mul(*c)).min(POSITIONS.max(1));
+
+    let mut points: HashMap<usize, Vec<[f64; 3]>> = HashMap::new();
+    for l in scene.leaves.iter().filter(|l| l.moving) {
+        if let Some(b) = &bodies[l.shape] {
+            points.entry(l.shape).or_insert_with(|| extremes(b));
+        }
+    }
+    let mut out = Reach { height: drawn.high[2] - drawn.low[2], outside: drawn.outside, ..Default::default() };
+    for n in 0..total {
+        let mut rest = n;
+        let mut values = HashMap::new();
+        for ((j, [low, high]), c) in joints.iter().zip(&choices) {
+            values.insert(j.id, low + (high - low) * (rest % c) as f64 / (c - 1) as f64);
+            rest /= c;
+        }
+        let text = || joints.iter().map(|(j, _)| format!("{} {:.0}", j.name, values[&j.id])).collect::<Vec<_>>().join(", ");
+        // The order of the leaves and shapes does not depend on the positions
+        for l in Scene::of(document, library, &values).leaves.iter().filter(|l| l.moving) {
+            for p in points.get(&l.shape).into_iter().flatten().map(|p| l.transform.point(*p)) {
+                if p[2] - drawn.low[2] > out.height + 0.01 {
+                    (out.height, out.height_at) = (p[2] - drawn.low[2], text());
+                }
+                let far = outside(&drawn.frame, [p[0], p[1]]);
+                if far > out.outside + 0.01 {
+                    (out.outside, out.outside_at) = (far, text());
+                }
+            }
+        }
+    }
+    Some(out)
+}
+
 fn finding(code: &'static str, level: Level) -> Finding {
     Finding { code, level, rule: None, value: None, limit: None, unit: "", items: vec![], detail: String::new() }
 }
@@ -213,8 +294,16 @@ fn robot(document: &Document, library: &Library, scene: &Scene, bodies: &[Option
             if e.outside > SMALL_PART {
                 let f = compare("extension", e.outside, &season.extension, "mm").unwrap_or(finding("extension", Level::Unknown));
                 let level = if f.level == Level::Pass { Level::Warning } else { f.level };
-                out.push(Finding { level, items: e.outside_items, ..f });
+                out.push(Finding { level, items: e.outside_items.clone(), ..f });
             }
+        }
+    }
+    if let Some(r) = reach(document, library, scene, bodies, &e) {
+        // The robot program can keep a mechanism inside the limit, so this is not a failure
+        let soft = |f: Finding, detail: String| Finding { level: if f.level == Level::Error { Level::Warning } else { f.level }, detail, ..f };
+        out.extend(compare("reach_height", r.height, &season.height, "mm").map(|f| soft(f, r.height_at)));
+        if e.frame.len() >= 3 && r.outside > SMALL_PART {
+            out.extend(compare("reach_extension", r.outside, &season.extension, "mm").map(|f| soft(f, r.outside_at)));
         }
     }
     let drive: u32 = document.mechanisms.iter().filter(|m| matches!(m.kind, MechanismKind::Drivetrain { .. })).map(|m| m.motors).sum();
