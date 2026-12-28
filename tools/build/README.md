@@ -14,7 +14,17 @@ python3 tools/build/guard.py audit <Cargo.toml>              # find build script
 python3 -m unittest discover -s tools/build                  # tests; FRCDESIGN_TEST_CADRUM=1 adds the real cadrum build
 ```
 
-`occt.py` needs CMake and Ninja. The checksum of the archive is in the script.
+`occt.py` needs CMake and Ninja. The checksum of the archive is in the script. The installation contains the licence of OCCT
+and `THIRD_PARTY.txt` with the notices of other software in the OCCT source.
+
+The guard gives these settings to each build on macOS and Linux:
+
+| Setting | Reason |
+|---|---|
+| Oldest system macOS 13.3 | Without it, a program needs the macOS version of the build computer |
+| Neutral names for the home and the repository directory | Compilers write source paths into programs |
+
+`notices.py` collects the licence texts of Rust and npm packages for a package script. It reports packages without a text.
 
 ## Rules
 
@@ -70,9 +80,10 @@ libraries that a script calls. The two libraries in the table were read by hand.
 | Does an installation survive the variable, a direct path and a Cargo build script? | `test_variable_is_removed`, `test_direct_path`, `test_cargo_build_script` |
 | Does an installation survive the real `cadrum` build? | `test_real_cadrum_build` |
 | Are the directories logged? | `test_directories_are_logged` |
+| Are licence texts collected, and missing ones reported? | `test_first_comments`, `test_file` |
 
 In `test_real_cadrum_build` the blocked write stops `cadrum` while it unpacks files, before its delete call. The delete call
 itself is covered by `test_direct_path` and `test_cargo_build_script`.
 
-The last run on macOS passed all 22 tests. On Linux 17 passed and 5 were skipped, because they need macOS, a file system
+The last run on macOS passed all 24 tests. On Linux 19 passed and 5 were skipped, because they need macOS, a file system
 that ignores letter case, or the `cadrum` download.
