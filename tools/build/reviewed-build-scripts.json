@@ -1,0 +1,34 @@
+{
+  "anyhow 1.0.105": {
+    "sha256": "89d1baedcff59822ed692d3a33f131c211a213bdec33c83f68b54110d9c64223",
+    "note": "Deletes its own probe directory in OUT_DIR."
+  },
+  "aws-lc-sys 0.48.0": {
+    "sha256": "bfaee11bcb9d8472fcd0ad8d76ff8cc9f9e67c1d051a13cd5e4781ba862a62a4",
+    "note": "Deletes its own probe files and directories in OUT_DIR."
+  },
+  "cadrum 0.9.3": {
+    "sha256": "2a728ee39dd9cf468151365beafefc27b00c4242a9c7d65bd52d599a95a38051",
+    "note": "DANGEROUS outside the guard: deletes the directory in OCCT_ROOT if its expected files are missing. Comparison only."
+  },
+  "proc-macro2 1.0.113": {
+    "sha256": "baeb20b52f6b536be8657a566591a507bb2e34a45cf8baa42b135510a0c3c729",
+    "note": "Deletes its own probe directory in OUT_DIR."
+  },
+  "rustix 1.1.7": {
+    "sha256": "f7609b919173e7121493266d0f89db724a1e47bb105ebd05397f869639603eec",
+    "note": "Deletes its own probe file in OUT_DIR."
+  },
+  "scratch 1.0.9": {
+    "sha256": "2fd9f40c2a1f3210acb4bbfc808eb6101c0015fffa658fd2a2e4f2f0c94bf48c",
+    "note": "Deletes and creates OUT_DIR, which cargo gives to it."
+  },
+  "thiserror 1.0.69": {
+    "sha256": "230a4d26b108b800d4414f5955c7f20ee876863701eba209a01b63c7b54e0e07",
+    "note": "Deletes its own probe directory in OUT_DIR."
+  },
+  "thiserror 2.0.27": {
+    "sha256": "e13f2b13cb41daa9ad6937d04a48b122e9f65b8ae10ef110f8ea182c1667ce36",
+    "note": "Deletes its own probe directory in OUT_DIR."
+  }
+}
