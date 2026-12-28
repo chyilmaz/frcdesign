@@ -1,0 +1,9184 @@
+{
+ "root": "Robot",
+ "products": {
+  "Plate 1": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      80,
+      40,
+      6
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      70,
+      10,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      70,
+      30,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      10,
+      30,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 11,
+     "h": 6,
+     "at": [
+      40,
+      20,
+      0
+     ]
+    }
+   ]
+  },
+  "Tube 1": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      80,
+      25.4,
+      25.4
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "box",
+     "size": [
+      80,
+      19.05,
+      19.05
+     ],
+     "at": [
+      0,
+      3.175,
+      3.175
+     ]
+    }
+   ]
+  },
+  "Spacer 1": {
+   "shape": [
+    {
+     "type": "cylinder",
+     "r": 6,
+     "h": 20,
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 20,
+     "at": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "Station 1": {
+   "children": [
+    {
+     "name": "Plate lower",
+     "product": "Plate 1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Plate upper",
+     "product": "Plate 1",
+     "at": [
+      0,
+      0,
+      26
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Tube",
+     "product": "Tube 1",
+     "at": [
+      0,
+      50,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 1",
+     "product": "Spacer 1",
+     "at": [
+      10,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 2",
+     "product": "Spacer 1",
+     "at": [
+      19,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 3",
+     "product": "Spacer 1",
+     "at": [
+      28,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 4",
+     "product": "Spacer 1",
+     "at": [
+      37,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 5",
+     "product": "Spacer 1",
+     "at": [
+      10,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 6",
+     "product": "Spacer 1",
+     "at": [
+      19,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 7",
+     "product": "Spacer 1",
+     "at": [
+      28,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 8",
+     "product": "Spacer 1",
+     "at": [
+      37,
+      115,
+      0
+     ],
+     "turn": 0
+    }
+   ]
+  },
+  "Plate 2": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      100,
+      40,
+      6
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      90,
+      10,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      90,
+      30,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      10,
+      30,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 11,
+     "h": 6,
+     "at": [
+      50,
+      20,
+      0
+     ]
+    }
+   ]
+  },
+  "Tube 2": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      100,
+      25.4,
+      25.4
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "box",
+     "size": [
+      100,
+      19.05,
+      19.05
+     ],
+     "at": [
+      0,
+      3.175,
+      3.175
+     ]
+    }
+   ]
+  },
+  "Spacer 2": {
+   "shape": [
+    {
+     "type": "cylinder",
+     "r": 7,
+     "h": 20,
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 20,
+     "at": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "Station 2": {
+   "children": [
+    {
+     "name": "Plate lower",
+     "product": "Plate 2",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Plate upper",
+     "product": "Plate 2",
+     "at": [
+      0,
+      0,
+      26
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Tube",
+     "product": "Tube 2",
+     "at": [
+      0,
+      50,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 1",
+     "product": "Spacer 2",
+     "at": [
+      10,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 2",
+     "product": "Spacer 2",
+     "at": [
+      19,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 3",
+     "product": "Spacer 2",
+     "at": [
+      28,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 4",
+     "product": "Spacer 2",
+     "at": [
+      37,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 5",
+     "product": "Spacer 2",
+     "at": [
+      10,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 6",
+     "product": "Spacer 2",
+     "at": [
+      19,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 7",
+     "product": "Spacer 2",
+     "at": [
+      28,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 8",
+     "product": "Spacer 2",
+     "at": [
+      37,
+      115,
+      0
+     ],
+     "turn": 0
+    }
+   ]
+  },
+  "Plate 3": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      120,
+      40,
+      6
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      110,
+      10,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      110,
+      30,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      10,
+      30,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 11,
+     "h": 6,
+     "at": [
+      60,
+      20,
+      0
+     ]
+    }
+   ]
+  },
+  "Tube 3": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      120,
+      25.4,
+      25.4
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "box",
+     "size": [
+      120,
+      19.05,
+      19.05
+     ],
+     "at": [
+      0,
+      3.175,
+      3.175
+     ]
+    }
+   ]
+  },
+  "Spacer 3": {
+   "shape": [
+    {
+     "type": "cylinder",
+     "r": 8,
+     "h": 20,
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 20,
+     "at": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "Station 3": {
+   "children": [
+    {
+     "name": "Plate lower",
+     "product": "Plate 3",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Plate upper",
+     "product": "Plate 3",
+     "at": [
+      0,
+      0,
+      26
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Tube",
+     "product": "Tube 3",
+     "at": [
+      0,
+      50,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 1",
+     "product": "Spacer 3",
+     "at": [
+      10,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 2",
+     "product": "Spacer 3",
+     "at": [
+      19,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 3",
+     "product": "Spacer 3",
+     "at": [
+      28,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 4",
+     "product": "Spacer 3",
+     "at": [
+      37,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 5",
+     "product": "Spacer 3",
+     "at": [
+      10,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 6",
+     "product": "Spacer 3",
+     "at": [
+      19,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 7",
+     "product": "Spacer 3",
+     "at": [
+      28,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 8",
+     "product": "Spacer 3",
+     "at": [
+      37,
+      115,
+      0
+     ],
+     "turn": 0
+    }
+   ]
+  },
+  "Plate 4": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      140,
+      40,
+      6
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      10,
+      10,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      130,
+      10,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      130,
+      30,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 6,
+     "at": [
+      10,
+      30,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 11,
+     "h": 6,
+     "at": [
+      70,
+      20,
+      0
+     ]
+    }
+   ]
+  },
+  "Tube 4": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      140,
+      25.4,
+      25.4
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "box",
+     "size": [
+      140,
+      19.05,
+      19.05
+     ],
+     "at": [
+      0,
+      3.175,
+      3.175
+     ]
+    }
+   ]
+  },
+  "Spacer 4": {
+   "shape": [
+    {
+     "type": "cylinder",
+     "r": 9,
+     "h": 20,
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "cut",
+     "type": "cylinder",
+     "r": 2.5,
+     "h": 20,
+     "at": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "Station 4": {
+   "children": [
+    {
+     "name": "Plate lower",
+     "product": "Plate 4",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Plate upper",
+     "product": "Plate 4",
+     "at": [
+      0,
+      0,
+      26
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Tube",
+     "product": "Tube 4",
+     "at": [
+      0,
+      50,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 1",
+     "product": "Spacer 4",
+     "at": [
+      10,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 2",
+     "product": "Spacer 4",
+     "at": [
+      19,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 3",
+     "product": "Spacer 4",
+     "at": [
+      28,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 4",
+     "product": "Spacer 4",
+     "at": [
+      37,
+      90,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 5",
+     "product": "Spacer 4",
+     "at": [
+      10,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 6",
+     "product": "Spacer 4",
+     "at": [
+      19,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 7",
+     "product": "Spacer 4",
+     "at": [
+      28,
+      115,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Spacer 8",
+     "product": "Spacer 4",
+     "at": [
+      37,
+      115,
+      0
+     ],
+     "turn": 0
+    }
+   ]
+  },
+  "Robot": {
+   "children": [
+    {
+     "name": "Station 01",
+     "product": "Station 1",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 02",
+     "product": "Station 2",
+     "at": [
+      200,
+      0,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 03",
+     "product": "Station 3",
+     "at": [
+      400,
+      0,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 04",
+     "product": "Station 4",
+     "at": [
+      600,
+      0,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 05",
+     "product": "Station 1",
+     "at": [
+      800,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 06",
+     "product": "Station 2",
+     "at": [
+      1000,
+      0,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 07",
+     "product": "Station 3",
+     "at": [
+      1200,
+      0,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 08",
+     "product": "Station 4",
+     "at": [
+      1400,
+      0,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 09",
+     "product": "Station 1",
+     "at": [
+      1600,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 10",
+     "product": "Station 2",
+     "at": [
+      1800,
+      0,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 11",
+     "product": "Station 3",
+     "at": [
+      0,
+      200,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 12",
+     "product": "Station 4",
+     "at": [
+      200,
+      200,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 13",
+     "product": "Station 1",
+     "at": [
+      400,
+      200,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 14",
+     "product": "Station 2",
+     "at": [
+      600,
+      200,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 15",
+     "product": "Station 3",
+     "at": [
+      800,
+      200,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 16",
+     "product": "Station 4",
+     "at": [
+      1000,
+      200,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 17",
+     "product": "Station 1",
+     "at": [
+      1200,
+      200,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 18",
+     "product": "Station 2",
+     "at": [
+      1400,
+      200,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 19",
+     "product": "Station 3",
+     "at": [
+      1600,
+      200,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 20",
+     "product": "Station 4",
+     "at": [
+      1800,
+      200,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 21",
+     "product": "Station 1",
+     "at": [
+      0,
+      400,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 22",
+     "product": "Station 2",
+     "at": [
+      200,
+      400,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 23",
+     "product": "Station 3",
+     "at": [
+      400,
+      400,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 24",
+     "product": "Station 4",
+     "at": [
+      600,
+      400,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 25",
+     "product": "Station 1",
+     "at": [
+      800,
+      400,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 26",
+     "product": "Station 2",
+     "at": [
+      1000,
+      400,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 27",
+     "product": "Station 3",
+     "at": [
+      1200,
+      400,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 28",
+     "product": "Station 4",
+     "at": [
+      1400,
+      400,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 29",
+     "product": "Station 1",
+     "at": [
+      1600,
+      400,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 30",
+     "product": "Station 2",
+     "at": [
+      1800,
+      400,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 31",
+     "product": "Station 3",
+     "at": [
+      0,
+      600,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 32",
+     "product": "Station 4",
+     "at": [
+      200,
+      600,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 33",
+     "product": "Station 1",
+     "at": [
+      400,
+      600,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 34",
+     "product": "Station 2",
+     "at": [
+      600,
+      600,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 35",
+     "product": "Station 3",
+     "at": [
+      800,
+      600,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 36",
+     "product": "Station 4",
+     "at": [
+      1000,
+      600,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 37",
+     "product": "Station 1",
+     "at": [
+      1200,
+      600,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 38",
+     "product": "Station 2",
+     "at": [
+      1400,
+      600,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 39",
+     "product": "Station 3",
+     "at": [
+      1600,
+      600,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 40",
+     "product": "Station 4",
+     "at": [
+      1800,
+      600,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 41",
+     "product": "Station 1",
+     "at": [
+      0,
+      800,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 42",
+     "product": "Station 2",
+     "at": [
+      200,
+      800,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 43",
+     "product": "Station 3",
+     "at": [
+      400,
+      800,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 44",
+     "product": "Station 4",
+     "at": [
+      600,
+      800,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 45",
+     "product": "Station 1",
+     "at": [
+      800,
+      800,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 46",
+     "product": "Station 2",
+     "at": [
+      1000,
+      800,
+      0
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Station 47",
+     "product": "Station 3",
+     "at": [
+      1200,
+      800,
+      0
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Station 48",
+     "product": "Station 4",
+     "at": [
+      1400,
+      800,
+      0
+     ],
+     "turn": 270
+    },
+    {
+     "name": "Station 49",
+     "product": "Station 1",
+     "at": [
+      1600,
+      800,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Station 50",
+     "product": "Station 2",
+     "at": [
+      1800,
+      800,
+      0
+     ],
+     "turn": 90
+    }
+   ]
+  }
+ },
+ "expected": {
+  "instances": 550,
+  "parts": 12,
+  "volume": 5159695.776780118,
+  "leaves": [
+   {
+    "path": [
+     "Station 01",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 01",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     0,
+     0,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 01",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     0,
+     50,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 01",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     10,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 01",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     19,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 01",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     28,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 01",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     37,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 01",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     10,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 01",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     19,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 01",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     28,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 01",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     37,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 02",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     200,
+     0,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 02",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     200,
+     0,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 02",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     150,
+     0,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 02",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     10,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 02",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     19,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 02",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     28,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 02",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     37,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 02",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     10,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 02",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     19,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 02",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     28,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 02",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     37,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 03",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     400,
+     0,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 03",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     400,
+     0,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 03",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     400,
+     -50,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 03",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     390,
+     -90,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 03",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     381,
+     -90,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 03",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     372,
+     -90,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 03",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     363,
+     -90,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 03",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     390,
+     -115,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 03",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     381,
+     -115,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 03",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     372,
+     -115,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 03",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     363,
+     -115,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 04",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     600,
+     0,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 04",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     600,
+     0,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 04",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     650,
+     0,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 04",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     -10,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 04",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     -19,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 04",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     -28,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 04",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     -37,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 04",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     -10,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 04",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     -19,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 04",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     -28,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 04",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     -37,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 05",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     800,
+     0,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 05",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     800,
+     0,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 05",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     800,
+     50,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 05",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     810,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 05",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     819,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 05",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     828,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 05",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     837,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 05",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     810,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 05",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     819,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 05",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     828,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 05",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     837,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 06",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1000,
+     0,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 06",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1000,
+     0,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 06",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     950,
+     0,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 06",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     10,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 06",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     19,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 06",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     28,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 06",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     37,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 06",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     10,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 06",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     19,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 06",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     28,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 06",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     37,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 07",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1200,
+     0,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 07",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1200,
+     0,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 07",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     1200,
+     -50,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 07",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1190,
+     -90,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 07",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1181,
+     -90,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 07",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1172,
+     -90,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 07",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1163,
+     -90,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 07",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1190,
+     -115,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 07",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1181,
+     -115,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 07",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1172,
+     -115,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 07",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1163,
+     -115,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 08",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1400,
+     0,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 08",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1400,
+     0,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 08",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     1450,
+     0,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 08",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     -10,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 08",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     -19,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 08",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     -28,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 08",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     -37,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 08",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     -10,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 08",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     -19,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 08",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     -28,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 08",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     -37,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 09",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1600,
+     0,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 09",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1600,
+     0,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 09",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     1600,
+     50,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 09",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1610,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 09",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1619,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 09",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1628,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 09",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1637,
+     90,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 09",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1610,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 09",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1619,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 09",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1628,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 09",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1637,
+     115,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 10",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1800,
+     0,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 10",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1800,
+     0,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 10",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     1750,
+     0,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 10",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     10,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 10",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     19,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 10",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     28,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 10",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     37,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 10",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     10,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 10",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     19,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 10",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     28,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 10",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     37,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 11",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     0,
+     200,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 11",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     0,
+     200,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 11",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     0,
+     150,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 11",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -10,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 11",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -19,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 11",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -28,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 11",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -37,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 11",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -10,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 11",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -19,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 11",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -28,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 11",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -37,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 12",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     200,
+     200,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 12",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     200,
+     200,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 12",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     250,
+     200,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 12",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     290,
+     190,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 12",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     290,
+     181,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 12",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     290,
+     172,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 12",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     290,
+     163,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 12",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     315,
+     190,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 12",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     315,
+     181,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 12",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     315,
+     172,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 12",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     315,
+     163,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 13",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     400,
+     200,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 13",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     400,
+     200,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 13",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     400,
+     250,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 13",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     410,
+     290,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 13",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     419,
+     290,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 13",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     428,
+     290,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 13",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     437,
+     290,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 13",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     410,
+     315,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 13",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     419,
+     315,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 13",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     428,
+     315,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 13",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     437,
+     315,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 14",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     600,
+     200,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 14",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     600,
+     200,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 14",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     550,
+     200,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 14",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     510,
+     210,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 14",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     510,
+     219,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 14",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     510,
+     228,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 14",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     510,
+     237,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 14",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     485,
+     210,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 14",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     485,
+     219,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 14",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     485,
+     228,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 14",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     485,
+     237,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 15",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     800,
+     200,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 15",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     800,
+     200,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 15",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     800,
+     150,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 15",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     790,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 15",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     781,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 15",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     772,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 15",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     763,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 15",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     790,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 15",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     781,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 15",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     772,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 15",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     763,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 16",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1000,
+     200,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 16",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1000,
+     200,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 16",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     1050,
+     200,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 16",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1090,
+     190,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 16",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1090,
+     181,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 16",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1090,
+     172,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 16",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1090,
+     163,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 16",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1115,
+     190,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 16",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1115,
+     181,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 16",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1115,
+     172,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 16",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1115,
+     163,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 17",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1200,
+     200,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 17",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1200,
+     200,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 17",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     1200,
+     250,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 17",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1210,
+     290,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 17",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1219,
+     290,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 17",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1228,
+     290,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 17",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1237,
+     290,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 17",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1210,
+     315,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 17",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1219,
+     315,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 17",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1228,
+     315,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 17",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1237,
+     315,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 18",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1400,
+     200,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 18",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1400,
+     200,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 18",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     1350,
+     200,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 18",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1310,
+     210,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 18",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1310,
+     219,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 18",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1310,
+     228,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 18",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1310,
+     237,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 18",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1285,
+     210,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 18",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1285,
+     219,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 18",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1285,
+     228,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 18",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1285,
+     237,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 19",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1600,
+     200,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 19",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1600,
+     200,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 19",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     1600,
+     150,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 19",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1590,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 19",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1581,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 19",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1572,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 19",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1563,
+     110,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 19",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1590,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 19",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1581,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 19",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1572,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 19",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1563,
+     85,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 20",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1800,
+     200,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 20",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1800,
+     200,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 20",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     1850,
+     200,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 20",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1890,
+     190,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 20",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1890,
+     181,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 20",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1890,
+     172,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 20",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1890,
+     163,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 20",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1915,
+     190,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 20",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1915,
+     181,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 20",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1915,
+     172,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 20",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1915,
+     163,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 21",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     0,
+     400,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 21",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     0,
+     400,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 21",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     0,
+     450,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 21",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     10,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 21",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     19,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 21",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     28,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 21",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     37,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 21",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     10,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 21",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     19,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 21",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     28,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 21",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     37,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 22",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     200,
+     400,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 22",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     200,
+     400,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 22",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     150,
+     400,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 22",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     410,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 22",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     419,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 22",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     428,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 22",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     437,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 22",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     410,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 22",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     419,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 22",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     428,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 22",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     437,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 23",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     400,
+     400,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 23",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     400,
+     400,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 23",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     400,
+     350,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 23",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     390,
+     310,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 23",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     381,
+     310,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 23",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     372,
+     310,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 23",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     363,
+     310,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 23",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     390,
+     285,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 23",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     381,
+     285,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 23",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     372,
+     285,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 23",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     363,
+     285,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 24",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     600,
+     400,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 24",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     600,
+     400,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 24",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     650,
+     400,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 24",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     390,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 24",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     381,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 24",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     372,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 24",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     363,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 24",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     390,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 24",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     381,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 24",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     372,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 24",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     363,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 25",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     800,
+     400,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 25",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     800,
+     400,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 25",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     800,
+     450,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 25",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     810,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 25",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     819,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 25",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     828,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 25",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     837,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 25",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     810,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 25",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     819,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 25",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     828,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 25",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     837,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 26",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1000,
+     400,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 26",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1000,
+     400,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 26",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     950,
+     400,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 26",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     410,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 26",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     419,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 26",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     428,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 26",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     437,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 26",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     410,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 26",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     419,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 26",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     428,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 26",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     437,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 27",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1200,
+     400,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 27",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1200,
+     400,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 27",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     1200,
+     350,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 27",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1190,
+     310,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 27",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1181,
+     310,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 27",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1172,
+     310,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 27",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1163,
+     310,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 27",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1190,
+     285,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 27",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1181,
+     285,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 27",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1172,
+     285,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 27",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1163,
+     285,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 28",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1400,
+     400,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 28",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1400,
+     400,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 28",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     1450,
+     400,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 28",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     390,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 28",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     381,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 28",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     372,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 28",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     363,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 28",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     390,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 28",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     381,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 28",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     372,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 28",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     363,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 29",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1600,
+     400,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 29",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1600,
+     400,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 29",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     1600,
+     450,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 29",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1610,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 29",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1619,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 29",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1628,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 29",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1637,
+     490,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 29",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1610,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 29",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1619,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 29",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1628,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 29",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1637,
+     515,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 30",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1800,
+     400,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 30",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1800,
+     400,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 30",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     1750,
+     400,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 30",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     410,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 30",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     419,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 30",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     428,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 30",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     437,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 30",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     410,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 30",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     419,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 30",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     428,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 30",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     437,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 31",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     0,
+     600,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 31",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     0,
+     600,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 31",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     0,
+     550,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 31",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -10,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 31",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -19,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 31",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -28,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 31",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -37,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 31",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -10,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 31",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -19,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 31",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -28,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 31",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     -37,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 32",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     200,
+     600,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 32",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     200,
+     600,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 32",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     250,
+     600,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 32",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     290,
+     590,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 32",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     290,
+     581,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 32",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     290,
+     572,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 32",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     290,
+     563,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 32",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     315,
+     590,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 32",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     315,
+     581,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 32",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     315,
+     572,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 32",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     315,
+     563,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 33",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     400,
+     600,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 33",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     400,
+     600,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 33",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     400,
+     650,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 33",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     410,
+     690,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 33",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     419,
+     690,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 33",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     428,
+     690,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 33",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     437,
+     690,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 33",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     410,
+     715,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 33",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     419,
+     715,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 33",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     428,
+     715,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 33",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     437,
+     715,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 34",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     600,
+     600,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 34",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     600,
+     600,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 34",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     550,
+     600,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 34",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     510,
+     610,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 34",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     510,
+     619,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 34",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     510,
+     628,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 34",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     510,
+     637,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 34",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     485,
+     610,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 34",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     485,
+     619,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 34",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     485,
+     628,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 34",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     485,
+     637,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 35",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     800,
+     600,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 35",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     800,
+     600,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 35",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     800,
+     550,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 35",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     790,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 35",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     781,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 35",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     772,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 35",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     763,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 35",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     790,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 35",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     781,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 35",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     772,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 35",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     763,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 36",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1000,
+     600,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 36",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1000,
+     600,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 36",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     1050,
+     600,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 36",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1090,
+     590,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 36",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1090,
+     581,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 36",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1090,
+     572,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 36",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1090,
+     563,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 36",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1115,
+     590,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 36",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1115,
+     581,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 36",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1115,
+     572,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 36",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1115,
+     563,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 37",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1200,
+     600,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 37",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1200,
+     600,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 37",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     1200,
+     650,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 37",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1210,
+     690,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 37",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1219,
+     690,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 37",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1228,
+     690,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 37",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1237,
+     690,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 37",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1210,
+     715,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 37",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1219,
+     715,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 37",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1228,
+     715,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 37",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1237,
+     715,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 38",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1400,
+     600,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 38",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1400,
+     600,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 38",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     1350,
+     600,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 38",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1310,
+     610,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 38",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1310,
+     619,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 38",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1310,
+     628,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 38",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1310,
+     637,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 38",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1285,
+     610,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 38",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1285,
+     619,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 38",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1285,
+     628,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 38",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1285,
+     637,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 39",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1600,
+     600,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 39",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1600,
+     600,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 39",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     1600,
+     550,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 39",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1590,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 39",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1581,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 39",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1572,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 39",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1563,
+     510,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 39",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1590,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 39",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1581,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 39",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1572,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 39",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1563,
+     485,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 40",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1800,
+     600,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 40",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1800,
+     600,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 40",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     1850,
+     600,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 40",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1890,
+     590,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 40",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1890,
+     581,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 40",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1890,
+     572,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 40",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1890,
+     563,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 40",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1915,
+     590,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 40",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1915,
+     581,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 40",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1915,
+     572,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 40",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1915,
+     563,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 41",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     0,
+     800,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 41",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     0,
+     800,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 41",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     0,
+     850,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 41",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     10,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 41",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     19,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 41",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     28,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 41",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     37,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 41",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     10,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 41",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     19,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 41",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     28,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 41",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     37,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 42",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     200,
+     800,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 42",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     200,
+     800,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 42",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     150,
+     800,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 42",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     810,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 42",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     819,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 42",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     828,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 42",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     110,
+     837,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 42",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     810,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 42",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     819,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 42",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     828,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 42",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     85,
+     837,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 43",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     400,
+     800,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 43",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     400,
+     800,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 43",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     400,
+     750,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 43",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     390,
+     710,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 43",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     381,
+     710,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 43",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     372,
+     710,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 43",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     363,
+     710,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 43",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     390,
+     685,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 43",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     381,
+     685,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 43",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     372,
+     685,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 43",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     363,
+     685,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 44",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     600,
+     800,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 44",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     600,
+     800,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 44",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     650,
+     800,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 44",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     790,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 44",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     781,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 44",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     772,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 44",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     690,
+     763,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 44",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     790,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 44",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     781,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 44",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     772,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 44",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     715,
+     763,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 45",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     800,
+     800,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 45",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     800,
+     800,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 45",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     800,
+     850,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 45",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     810,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 45",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     819,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 45",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     828,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 45",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     837,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 45",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     810,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 45",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     819,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 45",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     828,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 45",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     837,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 46",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1000,
+     800,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 46",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1000,
+     800,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 46",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     950,
+     800,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 46",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     810,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 46",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     819,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 46",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     828,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 46",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     910,
+     837,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 46",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     810,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 46",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     819,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 46",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     828,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 46",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     885,
+     837,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 47",
+     "Plate lower"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1200,
+     800,
+     0
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 47",
+     "Plate upper"
+    ],
+    "product": "Plate 3",
+    "at": [
+     1200,
+     800,
+     26
+    ],
+    "turn": 180,
+    "volume": 26047.964835455
+   },
+   {
+    "path": [
+     "Station 47",
+     "Tube"
+    ],
+    "product": "Tube 3",
+    "at": [
+     1200,
+     750,
+     0
+    ],
+    "turn": 180,
+    "volume": 33870.9
+   },
+   {
+    "path": [
+     "Station 47",
+     "Spacer 1"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1190,
+     710,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 47",
+     "Spacer 2"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1181,
+     710,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 47",
+     "Spacer 3"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1172,
+     710,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 47",
+     "Spacer 4"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1163,
+     710,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 47",
+     "Spacer 5"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1190,
+     685,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 47",
+     "Spacer 6"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1181,
+     685,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 47",
+     "Spacer 7"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1172,
+     685,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 47",
+     "Spacer 8"
+    ],
+    "product": "Spacer 3",
+    "at": [
+     1163,
+     685,
+     0
+    ],
+    "turn": 180,
+    "volume": 3628.539514896
+   },
+   {
+    "path": [
+     "Station 48",
+     "Plate lower"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1400,
+     800,
+     0
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 48",
+     "Plate upper"
+    ],
+    "product": "Plate 4",
+    "at": [
+     1400,
+     800,
+     26
+    ],
+    "turn": 270,
+    "volume": 30847.964835455
+   },
+   {
+    "path": [
+     "Station 48",
+     "Tube"
+    ],
+    "product": "Tube 4",
+    "at": [
+     1450,
+     800,
+     0
+    ],
+    "turn": 270,
+    "volume": 39516.05
+   },
+   {
+    "path": [
+     "Station 48",
+     "Spacer 1"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     790,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 48",
+     "Spacer 2"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     781,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 48",
+     "Spacer 3"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     772,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 48",
+     "Spacer 4"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1490,
+     763,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 48",
+     "Spacer 5"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     790,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 48",
+     "Spacer 6"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     781,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 48",
+     "Spacer 7"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     772,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 48",
+     "Spacer 8"
+    ],
+    "product": "Spacer 4",
+    "at": [
+     1515,
+     763,
+     0
+    ],
+    "turn": 270,
+    "volume": 4696.681017117
+   },
+   {
+    "path": [
+     "Station 49",
+     "Plate lower"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1600,
+     800,
+     0
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 49",
+     "Plate upper"
+    ],
+    "product": "Plate 1",
+    "at": [
+     1600,
+     800,
+     26
+    ],
+    "turn": 0,
+    "volume": 16447.964835455
+   },
+   {
+    "path": [
+     "Station 49",
+     "Tube"
+    ],
+    "product": "Tube 1",
+    "at": [
+     1600,
+     850,
+     0
+    ],
+    "turn": 0,
+    "volume": 22580.6
+   },
+   {
+    "path": [
+     "Station 49",
+     "Spacer 1"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1610,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 49",
+     "Spacer 2"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1619,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 49",
+     "Spacer 3"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1628,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 49",
+     "Spacer 4"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1637,
+     890,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 49",
+     "Spacer 5"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1610,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 49",
+     "Spacer 6"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1619,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 49",
+     "Spacer 7"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1628,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 49",
+     "Spacer 8"
+    ],
+    "product": "Spacer 1",
+    "at": [
+     1637,
+     915,
+     0
+    ],
+    "turn": 0,
+    "volume": 1869.247628886
+   },
+   {
+    "path": [
+     "Station 50",
+     "Plate lower"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1800,
+     800,
+     0
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 50",
+     "Plate upper"
+    ],
+    "product": "Plate 2",
+    "at": [
+     1800,
+     800,
+     26
+    ],
+    "turn": 90,
+    "volume": 21247.964835455
+   },
+   {
+    "path": [
+     "Station 50",
+     "Tube"
+    ],
+    "product": "Tube 2",
+    "at": [
+     1750,
+     800,
+     0
+    ],
+    "turn": 90,
+    "volume": 28225.75
+   },
+   {
+    "path": [
+     "Station 50",
+     "Spacer 1"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     810,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 50",
+     "Spacer 2"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     819,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 50",
+     "Spacer 3"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     828,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 50",
+     "Spacer 4"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1710,
+     837,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 50",
+     "Spacer 5"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     810,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 50",
+     "Spacer 6"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     819,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 50",
+     "Spacer 7"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     828,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   },
+   {
+    "path": [
+     "Station 50",
+     "Spacer 8"
+    ],
+    "product": "Spacer 2",
+    "at": [
+     1685,
+     837,
+     0
+    ],
+    "turn": 90,
+    "volume": 2686.061718819
+   }
+  ]
+ }
+}

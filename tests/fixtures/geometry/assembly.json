@@ -1,0 +1,395 @@
+{
+ "root": "Robot",
+ "products": {
+  "Rail": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      300,
+      25,
+      50
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "Plate": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      80,
+      80,
+      6
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "Block": {
+   "shape": [
+    {
+     "type": "box",
+     "size": [
+      20,
+      20,
+      30
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "Şase": {
+   "children": [
+    {
+     "name": "Rail front",
+     "product": "Rail",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Rail back",
+     "product": "Rail",
+     "at": [
+      0,
+      275,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Rail left",
+     "product": "Rail",
+     "at": [
+      25,
+      25,
+      50
+     ],
+     "turn": 90
+    }
+   ]
+  },
+  "Module": {
+   "children": [
+    {
+     "name": "Plate",
+     "product": "Plate",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Block A",
+     "product": "Block",
+     "at": [
+      0,
+      0,
+      6
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Block B",
+     "product": "Block",
+     "at": [
+      60,
+      60,
+      6
+     ],
+     "turn": 0
+    }
+   ]
+  },
+  "Robot": {
+   "children": [
+    {
+     "name": "Frame",
+     "product": "Şase",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Module 1",
+     "product": "Module",
+     "at": [
+      0,
+      0,
+      50
+     ],
+     "turn": 0
+    },
+    {
+     "name": "Module 2",
+     "product": "Module",
+     "at": [
+      300,
+      0,
+      50
+     ],
+     "turn": 90
+    },
+    {
+     "name": "Module 3",
+     "product": "Module",
+     "at": [
+      300,
+      300,
+      50
+     ],
+     "turn": 180
+    },
+    {
+     "name": "Module 4",
+     "product": "Module",
+     "at": [
+      0,
+      300,
+      50
+     ],
+     "turn": 270
+    }
+   ]
+  }
+ },
+ "expected": {
+  "instances": 15,
+  "parts": 3,
+  "volume": 1374600,
+  "leaves": [
+   {
+    "path": [
+     "Frame",
+     "Rail front"
+    ],
+    "product": "Rail",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "turn": 0,
+    "volume": 375000
+   },
+   {
+    "path": [
+     "Frame",
+     "Rail back"
+    ],
+    "product": "Rail",
+    "at": [
+     0,
+     275,
+     0
+    ],
+    "turn": 0,
+    "volume": 375000
+   },
+   {
+    "path": [
+     "Frame",
+     "Rail left"
+    ],
+    "product": "Rail",
+    "at": [
+     25,
+     25,
+     50
+    ],
+    "turn": 90,
+    "volume": 375000
+   },
+   {
+    "path": [
+     "Module 1",
+     "Plate"
+    ],
+    "product": "Plate",
+    "at": [
+     0,
+     0,
+     50
+    ],
+    "turn": 0,
+    "volume": 38400
+   },
+   {
+    "path": [
+     "Module 1",
+     "Block A"
+    ],
+    "product": "Block",
+    "at": [
+     0,
+     0,
+     56
+    ],
+    "turn": 0,
+    "volume": 12000
+   },
+   {
+    "path": [
+     "Module 1",
+     "Block B"
+    ],
+    "product": "Block",
+    "at": [
+     60,
+     60,
+     56
+    ],
+    "turn": 0,
+    "volume": 12000
+   },
+   {
+    "path": [
+     "Module 2",
+     "Plate"
+    ],
+    "product": "Plate",
+    "at": [
+     300,
+     0,
+     50
+    ],
+    "turn": 90,
+    "volume": 38400
+   },
+   {
+    "path": [
+     "Module 2",
+     "Block A"
+    ],
+    "product": "Block",
+    "at": [
+     300,
+     0,
+     56
+    ],
+    "turn": 90,
+    "volume": 12000
+   },
+   {
+    "path": [
+     "Module 2",
+     "Block B"
+    ],
+    "product": "Block",
+    "at": [
+     240,
+     60,
+     56
+    ],
+    "turn": 90,
+    "volume": 12000
+   },
+   {
+    "path": [
+     "Module 3",
+     "Plate"
+    ],
+    "product": "Plate",
+    "at": [
+     300,
+     300,
+     50
+    ],
+    "turn": 180,
+    "volume": 38400
+   },
+   {
+    "path": [
+     "Module 3",
+     "Block A"
+    ],
+    "product": "Block",
+    "at": [
+     300,
+     300,
+     56
+    ],
+    "turn": 180,
+    "volume": 12000
+   },
+   {
+    "path": [
+     "Module 3",
+     "Block B"
+    ],
+    "product": "Block",
+    "at": [
+     240,
+     240,
+     56
+    ],
+    "turn": 180,
+    "volume": 12000
+   },
+   {
+    "path": [
+     "Module 4",
+     "Plate"
+    ],
+    "product": "Plate",
+    "at": [
+     0,
+     300,
+     50
+    ],
+    "turn": 270,
+    "volume": 38400
+   },
+   {
+    "path": [
+     "Module 4",
+     "Block A"
+    ],
+    "product": "Block",
+    "at": [
+     0,
+     300,
+     56
+    ],
+    "turn": 270,
+    "volume": 12000
+   },
+   {
+    "path": [
+     "Module 4",
+     "Block B"
+    ],
+    "product": "Block",
+    "at": [
+     60,
+     240,
+     56
+    ],
+    "turn": 270,
+    "volume": 12000
+   }
+  ]
+ }
+}

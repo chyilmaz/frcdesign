@@ -1,0 +1,424 @@
+{
+ "edges": {
+  "corner": [
+   "base.x1",
+   "base.y1"
+  ],
+  "rim": [
+   "hole.side",
+   "base.z1"
+  ],
+  "side": [
+   "base.y0",
+   "base.z1"
+  ]
+ },
+ "fillet": {
+  "edge": "corner",
+  "value": 5
+ },
+ "variants": [
+  {
+   "id": "start",
+   "size": [
+    100,
+    60,
+    6
+   ],
+   "hole": [
+    20,
+    20,
+    4
+   ],
+   "notch": null,
+   "volume": 35698.407105255,
+   "references": {
+    "corner": {
+     "status": "kept",
+     "at": [
+      [
+       100,
+       60,
+       3
+      ]
+     ]
+    },
+    "rim": {
+     "status": "kept",
+     "at": [
+      [
+       20,
+       20,
+       6
+      ]
+     ]
+    },
+    "side": {
+     "status": "kept",
+     "at": [
+      [
+       50,
+       0,
+       6
+      ]
+     ]
+    }
+   },
+   "volume_after_fillet": 35666.216829765
+  },
+  {
+   "id": "longer",
+   "size": [
+    140,
+    60,
+    6
+   ],
+   "hole": [
+    20,
+    20,
+    4
+   ],
+   "notch": null,
+   "volume": 50098.407105255,
+   "references": {
+    "corner": {
+     "status": "kept",
+     "at": [
+      [
+       140,
+       60,
+       3
+      ]
+     ]
+    },
+    "rim": {
+     "status": "kept",
+     "at": [
+      [
+       20,
+       20,
+       6
+      ]
+     ]
+    },
+    "side": {
+     "status": "kept",
+     "at": [
+      [
+       70,
+       0,
+       6
+      ]
+     ]
+    }
+   },
+   "volume_after_fillet": 50066.216829765
+  },
+  {
+   "id": "shorter",
+   "size": [
+    80,
+    60,
+    6
+   ],
+   "hole": [
+    20,
+    20,
+    4
+   ],
+   "notch": null,
+   "volume": 28498.407105255,
+   "references": {
+    "corner": {
+     "status": "kept",
+     "at": [
+      [
+       80,
+       60,
+       3
+      ]
+     ]
+    },
+    "rim": {
+     "status": "kept",
+     "at": [
+      [
+       20,
+       20,
+       6
+      ]
+     ]
+    },
+    "side": {
+     "status": "kept",
+     "at": [
+      [
+       40,
+       0,
+       6
+      ]
+     ]
+    }
+   },
+   "volume_after_fillet": 28466.216829765
+  },
+  {
+   "id": "hole-moved",
+   "size": [
+    100,
+    60,
+    6
+   ],
+   "hole": [
+    50,
+    30,
+    4
+   ],
+   "notch": null,
+   "volume": 35698.407105255,
+   "references": {
+    "corner": {
+     "status": "kept",
+     "at": [
+      [
+       100,
+       60,
+       3
+      ]
+     ]
+    },
+    "rim": {
+     "status": "kept",
+     "at": [
+      [
+       50,
+       30,
+       6
+      ]
+     ]
+    },
+    "side": {
+     "status": "kept",
+     "at": [
+      [
+       50,
+       0,
+       6
+      ]
+     ]
+    }
+   },
+   "volume_after_fillet": 35666.216829765
+  },
+  {
+   "id": "hole-removed",
+   "size": [
+    100,
+    60,
+    6
+   ],
+   "hole": null,
+   "notch": null,
+   "volume": 36000,
+   "references": {
+    "corner": {
+     "status": "kept",
+     "at": [
+      [
+       100,
+       60,
+       3
+      ]
+     ]
+    },
+    "rim": {
+     "status": "lost"
+    },
+    "side": {
+     "status": "kept",
+     "at": [
+      [
+       50,
+       0,
+       6
+      ]
+     ]
+    }
+   },
+   "volume_after_fillet": 35967.80972451
+  },
+  {
+   "id": "side-notch",
+   "size": [
+    100,
+    60,
+    6
+   ],
+   "hole": [
+    20,
+    20,
+    4
+   ],
+   "notch": [
+    [
+     40,
+     0
+    ],
+    [
+     60,
+     10
+    ]
+   ],
+   "volume": 34498.407105255,
+   "references": {
+    "corner": {
+     "status": "kept",
+     "at": [
+      [
+       100,
+       60,
+       3
+      ]
+     ]
+    },
+    "rim": {
+     "status": "kept",
+     "at": [
+      [
+       20,
+       20,
+       6
+      ]
+     ]
+    },
+    "side": {
+     "status": "split",
+     "at": [
+      [
+       20,
+       0,
+       6
+      ],
+      [
+       80,
+       0,
+       6
+      ]
+     ]
+    }
+   },
+   "volume_after_fillet": 34466.216829765
+  },
+  {
+   "id": "corner-notch",
+   "size": [
+    100,
+    60,
+    6
+   ],
+   "hole": [
+    20,
+    20,
+    4
+   ],
+   "notch": [
+    [
+     90,
+     50
+    ],
+    [
+     100,
+     60
+    ]
+   ],
+   "volume": 35098.407105255,
+   "references": {
+    "corner": {
+     "status": "lost"
+    },
+    "rim": {
+     "status": "kept",
+     "at": [
+      [
+       20,
+       20,
+       6
+      ]
+     ]
+    },
+    "side": {
+     "status": "kept",
+     "at": [
+      [
+       50,
+       0,
+       6
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "longer-and-notch",
+   "size": [
+    140,
+    60,
+    6
+   ],
+   "hole": [
+    20,
+    20,
+    4
+   ],
+   "notch": [
+    [
+     40,
+     0
+    ],
+    [
+     60,
+     10
+    ]
+   ],
+   "volume": 48898.407105255,
+   "references": {
+    "corner": {
+     "status": "kept",
+     "at": [
+      [
+       140,
+       60,
+       3
+      ]
+     ]
+    },
+    "rim": {
+     "status": "kept",
+     "at": [
+      [
+       20,
+       20,
+       6
+      ]
+     ]
+    },
+    "side": {
+     "status": "split",
+     "at": [
+      [
+       20,
+       0,
+       6
+      ],
+      [
+       100,
+       0,
+       6
+      ]
+     ]
+    }
+   },
+   "volume_after_fillet": 48866.216829765
+  }
+ ]
+}
