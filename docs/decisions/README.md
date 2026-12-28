@@ -15,6 +15,12 @@ Format: *Status, Date, Context, Options, Decision, Consequences*.
 | D-04 | OCCT in a separate process | [0004](0004-geometry-process.md) |
 | D-05 | Project as a folder of small JSON files | [0005](0005-project-format.md) |
 
+## Proposed
+
+| ID | Proposal | Record |
+|---|---|---|
+| D-12 | Own bridge to OCCT with shared libraries | [0006](0006-occt-binding.md) |
+
 ## Open
 
 The table shows the open proposals in the order in which they block work.

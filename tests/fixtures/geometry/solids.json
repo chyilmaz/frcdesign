@@ -1,0 +1,284 @@
+[
+ {
+  "id": "box",
+  "build": [
+   {
+    "type": "box",
+    "size": [
+     100,
+     60,
+     6
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "volume": 36000,
+  "faces": 6,
+  "edges": 12
+ },
+ {
+  "id": "cylinder",
+  "build": [
+   {
+    "type": "cylinder",
+    "r": 10,
+    "h": 30,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "volume": 9424.777960769,
+  "faces": 3,
+  "edges": 3
+ },
+ {
+  "id": "drilled-plate",
+  "build": [
+   {
+    "type": "box",
+    "size": [
+     100,
+     60,
+     6
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "op": "cut",
+    "type": "cylinder",
+    "r": 2.5,
+    "h": 6,
+    "at": [
+     10,
+     10,
+     0
+    ]
+   },
+   {
+    "op": "cut",
+    "type": "cylinder",
+    "r": 2.5,
+    "h": 6,
+    "at": [
+     90,
+     10,
+     0
+    ]
+   },
+   {
+    "op": "cut",
+    "type": "cylinder",
+    "r": 2.5,
+    "h": 6,
+    "at": [
+     90,
+     50,
+     0
+    ]
+   },
+   {
+    "op": "cut",
+    "type": "cylinder",
+    "r": 2.5,
+    "h": 6,
+    "at": [
+     10,
+     50,
+     0
+    ]
+   }
+  ],
+  "volume": 35528.761101962,
+  "faces": 10,
+  "edges": 24
+ },
+ {
+  "id": "tube",
+  "build": [
+   {
+    "type": "box",
+    "size": [
+     50.8,
+     25.4,
+     300
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "op": "cut",
+    "type": "box",
+    "size": [
+     44.45,
+     19.05,
+     300
+    ],
+    "at": [
+     3.175,
+     3.175,
+     0
+    ]
+   }
+  ],
+  "volume": 133064.25,
+  "faces": 10,
+  "edges": 24
+ },
+ {
+  "id": "union",
+  "build": [
+   {
+    "type": "box",
+    "size": [
+     40,
+     40,
+     10
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "op": "union",
+    "type": "box",
+    "size": [
+     40,
+     40,
+     10
+    ],
+    "at": [
+     20,
+     20,
+     5
+    ]
+   }
+  ],
+  "volume": 30000,
+  "faces": 12,
+  "edges": 30
+ },
+ {
+  "id": "common",
+  "build": [
+   {
+    "type": "box",
+    "size": [
+     40,
+     40,
+     10
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "op": "common",
+    "type": "cylinder",
+    "r": 15,
+    "h": 10,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "volume": 1767.145867644,
+  "faces": 5,
+  "edges": 9
+ },
+ {
+  "id": "fillet",
+  "build": [
+   {
+    "type": "box",
+    "size": [
+     100,
+     60,
+     6
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "op": "fillet",
+    "edges": "vertical",
+    "value": 5
+   }
+  ],
+  "volume": 35871.238898038,
+  "faces": 10,
+  "edges": 24
+ },
+ {
+  "id": "chamfer",
+  "build": [
+   {
+    "type": "box",
+    "size": [
+     100,
+     60,
+     6
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "op": "chamfer",
+    "edges": "vertical",
+    "value": 5
+   }
+  ],
+  "volume": 35700,
+  "faces": 10,
+  "edges": 24
+ },
+ {
+  "id": "fillet-too-large",
+  "build": [
+   {
+    "type": "box",
+    "size": [
+     100,
+     60,
+     6
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "op": "fillet",
+    "edges": "vertical",
+    "value": 40
+   }
+  ],
+  "error": true
+ }
+]

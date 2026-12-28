@@ -1,0 +1,317 @@
+{
+  "binding": "cadrum",
+  "checks": [
+    {
+      "detail": {
+        "triangles": 12,
+        "volume_error": 0.0
+      },
+      "id": "solid/box",
+      "ms": 4.7,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 140,
+        "volume_error": 4.014416016084768e-14
+      },
+      "id": "solid/cylinder",
+      "ms": 2.2,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 604,
+        "volume_error": 1.3516182035111473e-14
+      },
+      "id": "solid/drilled-plate",
+      "ms": 19.9,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 32,
+        "volume_error": 8.7488053197560435e-16
+      },
+      "id": "solid/tube",
+      "ms": 3.1,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 36,
+        "volume_error": 0.0
+      },
+      "id": "solid/union",
+      "ms": 4.9,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 44,
+        "volume_error": 1.4655191802311013e-13
+      },
+      "id": "solid/common",
+      "ms": 3.7,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 156,
+        "volume_error": 1.29814665345503e-14
+      },
+      "id": "solid/fillet",
+      "ms": 4.5,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 28,
+        "volume_error": 0.0
+      },
+      "id": "solid/chamfer",
+      "ms": 2.4,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "reported": "Fillet(\"radius=40 does not fit the local geometry on 4 edge(s): BRepFilletAPI_MakeFillet did not complete\")"
+      },
+      "id": "solid/fillet-too-large",
+      "ms": 1.7,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/start",
+      "ms": 2.9,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/longer",
+      "ms": 2.7,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/shorter",
+      "ms": 2.4,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/hole-moved",
+      "ms": 2.3,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "lost",
+        "side": "kept"
+      },
+      "id": "reference/hole-removed",
+      "ms": 0.8,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "split"
+      },
+      "id": "reference/side-notch",
+      "ms": 4.3,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "lost",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/corner-notch",
+      "ms": 3.3,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "split"
+      },
+      "id": "reference/longer-and-notch",
+      "ms": 3.9,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "geometries": 3,
+        "instances": 15
+      },
+      "id": "step/import-foreign/geometry",
+      "ms": 7.4,
+      "result": "pass"
+    },
+    {
+      "detail": "the binding returns no names and no tree",
+      "id": "step/import-foreign/names",
+      "ms": 0.0,
+      "result": "unsupported"
+    },
+    {
+      "detail": {
+        "parts": 3
+      },
+      "id": "step/build-parts-assembly",
+      "ms": 0.0,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "bytes": 55238
+      },
+      "id": "step/export-assembly",
+      "ms": 1.8,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "geometries": 3,
+        "instances": 15
+      },
+      "id": "step/round-trip-assembly/geometry",
+      "ms": 5.1,
+      "result": "pass"
+    },
+    {
+      "detail": "the binding returns no names and no tree",
+      "id": "step/round-trip-assembly/names",
+      "ms": 0.0,
+      "result": "unsupported"
+    },
+    {
+      "detail": "21 lines differ",
+      "id": "step/second-export-assembly",
+      "ms": 1.6,
+      "result": "fail"
+    },
+    {
+      "detail": {
+        "parts": 12
+      },
+      "id": "step/build-parts-robot",
+      "ms": 18.1,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "bytes": 623606
+      },
+      "id": "step/export-robot",
+      "ms": 15.7,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "geometries": 12,
+        "instances": 550
+      },
+      "id": "step/round-trip-robot/geometry",
+      "ms": 173.9,
+      "result": "pass"
+    },
+    {
+      "detail": "the binding returns no names and no tree",
+      "id": "step/round-trip-robot/names",
+      "ms": 0.0,
+      "result": "unsupported"
+    },
+    {
+      "detail": "574 lines differ",
+      "id": "step/second-export-robot",
+      "ms": 16.6,
+      "result": "fail"
+    },
+    {
+      "detail": {
+        "volume": 47915.044407846064
+      },
+      "id": "process/start-and-first-job",
+      "ms": 34.8,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "microseconds_each": 9.0
+      },
+      "id": "process/message-1000",
+      "ms": 9.1,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "volume": 51515.04440784604
+      },
+      "id": "process/dimension-change",
+      "ms": 29.8,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "answer": {
+          "triangles": 192000
+        },
+        "bytes": 6974400
+      },
+      "id": "process/robot-mesh",
+      "ms": 34.1,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "reported": "process stopped",
+        "same_result_after_restart": true
+      },
+      "id": "process/killed-during-job",
+      "ms": 34.6,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "reported": "process stopped",
+        "same_result_after_restart": true
+      },
+      "id": "process/crash-in-kernel",
+      "ms": 34.7,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "reported": "time limit",
+        "same_result_after_restart": true
+      },
+      "id": "process/time-limit",
+      "ms": 34.8,
+      "result": "pass"
+    }
+  ],
+  "system": "macos-aarch64"
+}

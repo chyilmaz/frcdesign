@@ -1,0 +1,10 @@
+== cadrum reads bridge
+pass         cross/cadrum-reads-assembly-bridge/geometry      6.6 ms  {"geometries":3,"instances":15}
+unsupported  cross/cadrum-reads-assembly-bridge/names        0 ms  "the binding returns no names and no tree"
+pass         cross/cadrum-reads-robot-bridge/geometry    165.9 ms  {"geometries":12,"instances":550}
+unsupported  cross/cadrum-reads-robot-bridge/names        0 ms  "the binding returns no names and no tree"
+== bridge reads cadrum
+pass         cross/bridge-reads-assembly-cadrum/geometry      6.1 ms  {"geometries":3,"instances":15}
+fail         cross/bridge-reads-assembly-cadrum/names        0 ms  "[\"Frame\", \"Rail front\"] is missing; example of a path that was read: Some([\"1\"])"
+pass         cross/bridge-reads-robot-cadrum/geometry       95 ms  {"geometries":12,"instances":550}
+fail         cross/bridge-reads-robot-cadrum/names        0 ms  "[\"Station 01\", \"Plate lower\"] is missing; example of a path that was read: Some([\"31\"])"

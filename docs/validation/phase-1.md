@@ -1,0 +1,134 @@
+# Validation of FRCDesign phase 1
+
+- State: **in progress**
+- Last run: 2026-12-28, macOS 27.2.1 on Apple M4 with 16 GB
+
+This document is only about FRCDesign. It uses no source, test or CAD file of the existing application, whose results are
+in [legacy.md](legacy.md). The two are never combined into one result.
+
+## 1. State of the acceptance items
+
+| Item | State | Evidence |
+|---|---|---|
+| Named, nested assembly survives STEP import and export | **Passed** with the own bridge; **not possible** with `cadrum` 0.9.3 | 3.2 |
+| Test parts pass booleans, fillet and chamfer | **Passed** with both bindings | 3.1 |
+| Edge references survive a dimension change | **Passed** with both bindings for the generated variants | 3.1 |
+| Killed geometry process recovers without data loss | **Passed** in the prototype; the project there is one dimension, not a document on disk | 3.3 |
+| Mesh transfer from the process | Measured to the Rust host; **not run** to the web view | 3.3 |
+| Tauri window and viewport, frame rate, memory | **Not run** | |
+| Windows build | **Not run**; needs approval for a build machine | 5 |
+
+## 2. Fixtures
+
+[`tests/fixtures/geometry`](../../tests/fixtures/geometry/README.md) is made by one script without a CAD kernel. Expected
+volumes, centres and paths come from formulas, so the kernel under test does not check itself.
+
+| Topic | Fixture |
+|---|---|
+| Simple solids, booleans, fillet, chamfer, expected error | `solids.json` |
+| Dimension changes and topological references | `references.json` |
+| Nested assembly, repeated instances, names of parts and instances | `assembly.json` |
+| STEP import of a file that OCCT did not write | `assembly.step` |
+| Scale: 550 instances of 12 parts | `robot.json` |
+
+SHA-256 values are in `SHA256SUMS`. `generate.py --check` proves that the files are equal to the output of the script.
+
+## 3. Comparison of the OCCT bindings
+
+Two programs run the same checks: `cadrum` 0.9.3, and an own bridge made with `cxx`. Both use OCCT 8.0.2. Source and
+instructions are in [`prototypes/occt-binding`](../../prototypes/occt-binding/README.md), full results in its `results`
+directory.
+
+| | `cadrum` | Own bridge |
+|---|---|---|
+| Checks passed | 31 of 36 | 36 of 36 |
+| Failed | 2 | 0 |
+| Not supported | 3 | 0 |
+
+To test the checks themselves, one volume, one reference state and one instance name were changed in a copy of the
+fixtures. Exactly the three affected checks failed.
+
+### 3.1 Solids and references
+
+- All solids have the expected number of faces and edges. The relative volume error is below 2·10⁻¹³.
+- A fillet that is too large is reported as an error by both.
+- An edge is stored as the pair of faces that meet there. Faces keep a name through the operation history. Eight variants
+  of one part give the expected answer: *kept*, *split* or *lost*. No reference moved to a wrong edge.
+- Limits: one part, three references. Patterns, mirrored features, merged faces and sketches are not covered.
+
+### 3.2 STEP
+
+| Check | `cadrum` | Own bridge |
+|---|---|---|
+| Position and volume of all instances after import and export | Passed | Passed |
+| Shared parts stay shared (12 shapes for 550 instances) | Passed | Passed |
+| Names and tree on import | Not available | Passed |
+| Names and tree on export | Lost: every instance becomes a direct child with a number | Passed, including `Şase` |
+| Two exports in one process are equal, except the time in the header | **Failed** | Passed |
+| Each program reads the geometry of the other one | Passed | Passed |
+
+OCCT counts instances through the whole life of a process and writes the number to the file. The own bridge numbers them
+again for each file. The same documents exported by two new processes were equal with both bindings.
+
+### 3.3 Process and speed
+
+One run, times in milliseconds. They show the order of size; they are not a benchmark.
+
+| | `cadrum` | Own bridge |
+|---|---|---|
+| Start the process and calculate the first part | 35 | 86 |
+| Calculate the part again after a dimension change | 30 | 43 |
+| One small message and its answer | 0.009 | 0.009 |
+| Robot: calculate 12 parts, make the mesh, send 192,000 triangles (7 MB) | 34 | 41 |
+| Export the robot (550 instances) | 16 | 12 |
+| Import the robot and measure all instances | 174 | 78 |
+| Kill, crash or time limit, then restart and same result | Passed | Passed |
+
+The reason for the slower start and part calculation of the own bridge was not examined. Possible reasons are the
+loading of 25 shared libraries and different compiler options.
+
+### 3.4 Build and maintenance
+
+| | `cadrum` | Own bridge |
+|---|---|---|
+| Clean build of the program | 19 s, including the download of the prebuilt OCCT | 5 s, plus OCCT |
+| Build of OCCT | None | 4 min 50 s once; 96 MB installed |
+| Size without symbols | 21 MB, one file | 1 MB, plus 56 MB in 25 libraries |
+| OCCT link | Static | Shared libraries |
+| Code to maintain | 108 lines of Rust | 543 lines, of which 376 are C++ |
+| Dependence | One main developer, frequent breaking changes | OCCT only |
+
+Findings that matter for the decision:
+
+- **Licence.** OCCT must stay replaceable. Shared libraries do this directly. A static link needs a way for the user to
+  link the program again. This is a technical reading, not legal advice.
+- **Build script.** If the environment variable `OCCT_ROOT` names a directory without the files that `cadrum` expects, its
+  build script deletes that directory and writes its prebuilt files there. This replaced our own OCCT installation during
+  the test. The prototype therefore uses `OCCT_SHARED` and clears `OCCT_ROOT`. The script also
+  downloads the prebuilt OCCT without a checksum test.
+- **Standard output.** OCCT writes statistics to standard output during STEP export. In the geometry process this would
+  damage the messages. The own bridge switches it off.
+
+## 4. Result
+
+The own bridge passes all checks. `cadrum` cannot meet the acceptance item for names without additional C++ code for the
+assembly module of OCCT (XCAF). The combination of `cadrum` and such code was not built.
+
+Proposal: [record 0006](../decisions/0006-occt-binding.md), waiting for approval.
+
+## 5. Build requirements
+
+| | Measured on macOS |
+|---|---|
+| Tools | Xcode command line tools, Rust 1.101, CMake 4.5, Ninja 1.13 |
+| Disk space for tools, sources and OCCT | about 1.7 GB |
+| Disk space for build output of the prototype | about 0.5 GB |
+
+Windows needs the Microsoft C++ build tools and its own OCCT build. Nothing was installed or tested there.
+
+## 6. Next
+
+1. Decide on the binding (D-12).
+2. Tauri window that shows the robot mesh; measure transfer to the web view, frame rate and memory.
+3. Build and start on Windows, after approval of the machine.
+4. More reference cases: patterns, mirror, merged faces.

@@ -3,7 +3,7 @@
 This document defines what FRCDesign is, what it takes from the existing application, how it is built and in which
 order. It is the first document to read and the first one to update when a decision changes.
 
-- Status: **discovery**. There is no application code in this repository yet.
+- Status: **phase 1, foundation prototype**. There is a prototype of the geometry process, but no application yet.
 - Last review: 2026-12-28
 - Next milestone: `v0.1.0-alpha.1` (foundation prototype, see [roadmap](#7-roadmap))
 
@@ -43,8 +43,9 @@ repository, `frc-tasarim-yedek`, is a read-only reference and does not change.
 | Tests on a clean checkout | 777 unit tests: 468 passed, 34 failed, 275 skipped |
 | Browser tests | 7 of 31 files were run: 13 tests passed, 7 failed |
 
-The 34 unit test failures have one cause: the tests need vendor CAD files that are not in Git. Four of the seven
-browser failures show the same error. The cause of the other three is **not confirmed**.
+**Unresolved validation item V-01.** The direct cause of the 34 failed and 275 skipped unit tests and of the 7 failed
+browser tests is a missing vendor file. Whether they pass with the files is **not known**. Classification, evidence and the
+way to finish are in [docs/validation/legacy.md](docs/validation/legacy.md).
 
 ### 1.2 Feature status
 
@@ -213,8 +214,10 @@ Everything marked *derived* can be deleted and built again.
   the feature shows an error. The application does not silently choose another edge.
 - **Verified fact:** the `cadrum` crate links OCCT 8.0.2 for macOS and Windows and gives operation history. It has one
   main developer, does not use the OCCT assembly document (XCAF) and does not write part names to STEP. FRCDesign needs
-  named, nested assemblies. Phase 1 therefore compares `cadrum` plus our own assembly code with a small `cxx` bridge
-  that we own.
+  named, nested assemblies.
+- **Verified fact:** on macOS a small `cxx` bridge that we own keeps names and tree in STEP and passes all 36 prototype
+  checks; `cadrum` passes 31 ([phase-1.md](docs/validation/phase-1.md)). Windows is not tested.
+- **Proposed architecture:** our own bridge, with OCCT as shared libraries (D-12).
 
 ### 3.4 Project format
 
@@ -465,6 +468,19 @@ Rules for contributors are in [CONTRIBUTING.md](CONTRIBUTING.md). Test strategy:
   hand and only for release candidates.
 - Windows is built and started at every milestone from phase 1. It is not left for the end.
 
+### 6.1 Two separate validations
+
+| | Existing application | FRCDesign phase 1 |
+|---|---|---|
+| Question | Which behaviour is proven and can be ported? | Can the proposed architecture do the work? |
+| Input | Old source and vendor CAD | Shapes that this repository generates |
+| Vendor files | Required | Never required |
+| Record | [legacy.md](docs/validation/legacy.md) | [phase-1.md](docs/validation/phase-1.md) |
+| Status | **Unresolved** (V-01), waits for the vendor files | **In progress**: geometry passed on macOS; window and Windows not run |
+| Blocks | Porting of the affected behaviour | Phase 2 |
+
+The two results are reported separately and never combined into one pass or fail.
+
 ---
 
 ## 7. Roadmap
@@ -475,7 +491,7 @@ S, M, L, XL. There are no calendar dates, because the available team time is an 
 **The 2027 season starts on 9 January 2027. FRCDesign will not be ready for it.** The team should use the existing
 application or its usual CAD this season.
 
-### Phase 0: Discovery (current)
+### Phase 0: Discovery (complete)
 
 | | |
 |---|---|
@@ -493,7 +509,7 @@ application or its usual CAD this season.
 | Depends on | D-01, D-02, D-03, D-04 |
 | Deliverables | Measured comparison of the two OCCT options; performance report; builds for macOS and Windows |
 | Acceptance | A named, nested assembly survives STEP import and export; the test parts pass booleans and fillets, and edge references survive a dimension change; a killed geometry process recovers without data loss; targets in 4.1 are measured |
-| Tests | Geometry fixtures with known volume; round trip; crash test |
+| Tests | Generated geometry fixtures with known volume; round trip; crash test. No vendor files and no legacy tests |
 | Risks | OCCT build on Windows; mesh transfer speed; web view differences |
 | Complexity | L |
 | Stop rule | If neither OCCT option meets the acceptance, the kernel decision opens again before phase 2 |
@@ -595,6 +611,7 @@ D-01 to D-05 are **accepted**. All other decisions are **open** and marked **Use
 | D-09 | Team sharing | Start with a private Git host; own service only when needed |
 | D-10 | AI providers | API key first, off by default |
 | D-11 | Team and time | Not known; decides the size of every phase |
+| D-12 | OCCT binding | Own `cxx` bridge with shared libraries; `cadrum` has no names or tree in STEP ([proposal](docs/decisions/0006-occt-binding.md)) |
 
 ### 8.2 Risks
 
@@ -602,7 +619,7 @@ D-01 to D-05 are **accepted**. All other decisions are **open** and marked **Use
 |---|---|---|
 | Scope is equal to several products | Nothing is finished | D-01, phases with stop rules |
 | Stable references to edges and faces | Broken models after changes | History from the kernel, visible errors, phase 1 test |
-| OCCT binding depends on few people | Blocked work | Narrow boundary; own bridge as fallback |
+| Own OCCT bridge needs C++ care and a Windows build | Blocked work | Narrow boundary; the same checks run for every binding; Windows build before phase 2 |
 | Vendor CAD without permission | Removal requests, loss of trust | D-06 |
 | OCCT licence (LGPL-2.1 with exception) | Conditions for closed distribution | Separate process with a replaceable library; notices; legal check before release |
 | Web view differences between systems | Defects on one platform only | WebGL 2 as the base; Windows build at every milestone |
@@ -617,4 +634,5 @@ D-01 to D-05 are **accepted**. All other decisions are **open** and marked **Use
 - What are the licence terms of the FIRST field CAD and of FRCDesignLib?
 - Which makers give written permission for CAD distribution?
 - Which Windows computer is the performance reference?
-- Why did the three unexplained browser tests of the existing application fail?
+- V-01: Do the 309 failed or skipped unit tests and the 7 failed browser tests of the existing application pass when the
+  vendor files are present?

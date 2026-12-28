@@ -55,3 +55,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.log
+
+# Prototype results
+/prototypes/*/out/

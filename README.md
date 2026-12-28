@@ -3,8 +3,8 @@
 Desktop application for designing, checking, wiring and simulating FRC robots. macOS first, Windows from the same
 code base.
 
-**Status: discovery.** There is no application to install yet. The repository contains the audit of the existing
-application, the technology research and the proposed architecture.
+**Status: phase 1, foundation prototype.** There is no application to install yet. The repository contains the audit of
+the existing application, the technology research, the architecture and a prototype of the geometry process.
 
 ## Read first
 
@@ -16,6 +16,8 @@ application, the technology research and the proposed architecture.
 | [docs/research/asset-sources.md](docs/research/asset-sources.md) | Part libraries and their licences |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | Processes, modules, data flow |
 | [docs/decisions/README.md](docs/decisions/README.md) | Decision records |
+| [docs/validation/phase-1.md](docs/validation/phase-1.md) | Results of the FRCDesign prototype |
+| [docs/validation/legacy.md](docs/validation/legacy.md) | Results of the existing application, kept separate |
 | [docs/development/testing.md](docs/development/testing.md) | Test strategy |
 | [docs/release/release-process.md](docs/release/release-process.md) | Versions and releases |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, repository rules |
