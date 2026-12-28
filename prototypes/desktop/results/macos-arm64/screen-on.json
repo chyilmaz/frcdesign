@@ -1,0 +1,1071 @@
+{
+ "system": {
+  "macos": "27.2.1",
+  "machine": "arm64"
+ },
+ "starts": {
+  "core_ms": {
+   "n": 10,
+   "median": 42.7,
+   "max": 87.27
+  },
+  "first_image_ms": {
+   "n": 10,
+   "median": 350.1,
+   "max": 1251.03
+  },
+  "first_image_on_screen_ms": {
+   "n": 10,
+   "median": 364.6,
+   "max": 1256.03
+  },
+  "geometry_ms": {
+   "n": 10,
+   "median": 42.4,
+   "max": 86.75
+  },
+  "model_ms": {
+   "n": 10,
+   "median": 334.1,
+   "max": 1233.03
+  },
+  "open_model_ms": {
+   "n": 10,
+   "median": 62.5,
+   "max": 121
+  },
+  "page_ms": {
+   "n": 10,
+   "median": 213.6,
+   "max": 1050.03
+  },
+  "visible_pixels": {
+   "n": 10,
+   "median": 140607.0,
+   "max": 140607
+  },
+  "window_ready_ms": {
+   "n": 10,
+   "median": 276.6,
+   "max": 1118.03
+  }
+ },
+ "scenes_correct": 10,
+ "long_run": {
+  "clicks": {
+   "ms": {
+    "max": 29,
+    "median": 27,
+    "n": 50,
+    "p95": 28,
+    "p99": 29
+   },
+   "n": 50,
+   "ok": true,
+   "wrong": []
+  },
+  "crash": {
+   "mesh_sha256": "738f979153fb7295ab4ccea08ac37b92c0a57d55e976be414bc7b15f5a745918",
+   "new_process": true,
+   "ok": true,
+   "picture_stays": true,
+   "recovery_ms": 91,
+   "reported": "Geometry process: process stopped",
+   "same_meshes": true
+  },
+  "environment": {
+   "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+   "canvas": [
+    1320,
+    919
+   ],
+   "gpu": "Apple GPU",
+   "on_screen": true,
+   "pixel_ratio": 1
+  },
+  "errors": [],
+  "interaction": {
+   "draw_call_ms": {
+    "max": 1,
+    "median": 0,
+    "n": 7010,
+    "p95": 1,
+    "p99": 1
+   },
+   "draws": 7010,
+   "fps_1_percent_low": 3,
+   "fps_average": 58.5,
+   "frame_ms": {
+    "max": 22567,
+    "median": 14,
+    "n": 7015,
+    "p95": 15,
+    "p99": 15
+   },
+   "frames": 7015,
+   "hidden_frames": 0,
+   "over_33_ms": 2,
+   "seconds": 120
+  },
+  "payload": {
+   "bytes": 164720,
+   "draw_calls": 12,
+   "parts": 12,
+   "triangles_drawn": 192000,
+   "triangles_sent": 4288
+  },
+  "scene": {
+   "expected": 550,
+   "instances": 550,
+   "max_distance_mm": 2.6973986212278813e-07,
+   "max_exact_volume_error": 1.0191847366058937e-13,
+   "max_mesh_volume_error": 0.005069249611136528,
+   "ok": true,
+   "wrong_path": 0
+  },
+  "scene_after": {
+   "expected": 550,
+   "instances": 550,
+   "max_distance_mm": 2.6973986212278813e-07,
+   "max_exact_volume_error": 1.0191847366058937e-13,
+   "max_mesh_volume_error": 0.005069249611136528,
+   "ok": true,
+   "wrong_path": 0
+  },
+  "start": {
+   "core_ms": 42.65,
+   "first_image_ms": 354.48,
+   "first_image_on_screen_ms": 371.48,
+   "geometry_ms": 42.4,
+   "model_ms": 339.48,
+   "open_model_ms": 62,
+   "page_ms": 217.48,
+   "visible_pixels": 140607,
+   "window_ready_ms": 282.48
+  },
+  "transfer_merged": {
+   "bytes": 6974456,
+   "core_and_geometry_ms": {
+    "max": 39.62,
+    "median": 38.98,
+    "n": 10,
+    "p95": 39.62,
+    "p99": 39.62
+   },
+   "core_to_window_ms": {
+    "max": 3.02,
+    "median": 2.22,
+    "n": 10,
+    "p95": 3.02,
+    "p99": 3.02
+   },
+   "total_ms": {
+    "max": 42,
+    "median": 41,
+    "n": 10,
+    "p95": 42,
+    "p99": 42
+   }
+  },
+  "transfer_model": {
+   "bytes": 164708,
+   "core_and_geometry_ms": {
+    "max": 40.24,
+    "median": 38.03,
+    "n": 30,
+    "p95": 39.47,
+    "p99": 40.24
+   },
+   "core_to_window_ms": {
+    "max": 1.14,
+    "median": 0.46,
+    "n": 30,
+    "p95": 1.1,
+    "p99": 1.14
+   },
+   "total_ms": {
+    "max": 41,
+    "median": 38,
+    "n": 30,
+    "p95": 40,
+    "p99": 41
+   }
+  },
+  "unlimited": {
+   "fps": 1408.5,
+   "frame_ms": {
+    "max": 1,
+    "median": 1,
+    "n": 300,
+    "p95": 1,
+    "p99": 1
+   },
+   "frames": 300
+  }
+ },
+ "memory_mb": {
+  "first": {
+   "second": 1.1,
+   "application": 33.9,
+   "GPU": 97.0,
+   "WebContent": 141.1,
+   "Networking": 7.4,
+   "geometry": 7.3
+  },
+  "last": {
+   "second": 124.4,
+   "application": 43.9,
+   "GPU": 85.2,
+   "WebContent": 123.9,
+   "Networking": 5.8,
+   "geometry": 0.0
+  },
+  "highest_total": 307.3,
+  "samples": [
+   {
+    "second": 0.0,
+    "application": 7.8
+   },
+   {
+    "second": 1.1,
+    "application": 33.9,
+    "GPU": 97.0,
+    "WebContent": 141.1,
+    "Networking": 7.4,
+    "geometry": 7.3
+   },
+   {
+    "second": 2.3,
+    "application": 33.9,
+    "GPU": 92.0,
+    "WebContent": 135.2,
+    "Networking": 6.1,
+    "geometry": 7.3
+   },
+   {
+    "second": 3.4,
+    "application": 33.8,
+    "GPU": 91.5,
+    "WebContent": 125.9,
+    "Networking": 6.1,
+    "geometry": 7.4
+   },
+   {
+    "second": 4.6,
+    "application": 47.9,
+    "GPU": 91.1,
+    "WebContent": 154.7,
+    "Networking": 6.1,
+    "geometry": 7.5
+   },
+   {
+    "second": 5.8,
+    "application": 47.4,
+    "GPU": 90.6,
+    "WebContent": 119.0,
+    "Networking": 5.9,
+    "geometry": 7.5
+   },
+   {
+    "second": 7.0,
+    "application": 47.4,
+    "GPU": 88.1,
+    "WebContent": 117.4,
+    "Networking": 5.9,
+    "geometry": 7.5
+   },
+   {
+    "second": 8.1,
+    "application": 47.4,
+    "GPU": 88.1,
+    "WebContent": 117.5,
+    "Networking": 5.9,
+    "geometry": 7.5
+   },
+   {
+    "second": 9.3,
+    "application": 47.4,
+    "GPU": 91.0,
+    "WebContent": 126.5,
+    "Networking": 5.9,
+    "geometry": 7.5
+   },
+   {
+    "second": 10.5,
+    "application": 47.4,
+    "GPU": 91.1,
+    "WebContent": 126.8,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 11.7,
+    "application": 47.4,
+    "GPU": 88.9,
+    "WebContent": 126.6,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 12.8,
+    "application": 47.3,
+    "GPU": 88.8,
+    "WebContent": 126.7,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 14.0,
+    "application": 47.3,
+    "GPU": 88.8,
+    "WebContent": 126.3,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 15.2,
+    "application": 47.3,
+    "GPU": 88.8,
+    "WebContent": 124.8,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 16.4,
+    "application": 44.9,
+    "GPU": 86.3,
+    "WebContent": 124.9,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 17.6,
+    "application": 44.9,
+    "GPU": 88.9,
+    "WebContent": 127.8,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 18.8,
+    "application": 44.9,
+    "GPU": 86.5,
+    "WebContent": 117.9,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 20.0,
+    "application": 44.9,
+    "GPU": 85.8,
+    "WebContent": 116.4,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 21.2,
+    "application": 44.8,
+    "GPU": 85.8,
+    "WebContent": 116.5,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 22.3,
+    "application": 45.0,
+    "GPU": 88.6,
+    "WebContent": 121.8,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 23.5,
+    "application": 45.2,
+    "GPU": 88.5,
+    "WebContent": 120.6,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 24.7,
+    "application": 45.2,
+    "GPU": 88.2,
+    "WebContent": 128.3,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 25.9,
+    "application": 45.2,
+    "GPU": 85.6,
+    "WebContent": 116.3,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 27.1,
+    "application": 45.2,
+    "GPU": 85.6,
+    "WebContent": 116.4,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 28.3,
+    "application": 45.2,
+    "GPU": 85.6,
+    "WebContent": 116.5,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 29.4,
+    "application": 45.0,
+    "GPU": 88.7,
+    "WebContent": 125.3,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 30.6,
+    "application": 45.0,
+    "GPU": 88.6,
+    "WebContent": 124.3,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 31.8,
+    "application": 45.0,
+    "GPU": 88.7,
+    "WebContent": 125.4,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 33.0,
+    "application": 45.0,
+    "GPU": 88.6,
+    "WebContent": 125.4,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 34.1,
+    "application": 45.0,
+    "GPU": 88.5,
+    "WebContent": 118.4,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 35.3,
+    "application": 45.0,
+    "GPU": 88.7,
+    "WebContent": 125.6,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 36.5,
+    "application": 45.0,
+    "GPU": 88.7,
+    "WebContent": 125.6,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 37.7,
+    "application": 45.0,
+    "GPU": 88.7,
+    "WebContent": 125.6,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 38.9,
+    "application": 45.0,
+    "GPU": 88.6,
+    "WebContent": 125.6,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 40.0,
+    "application": 45.0,
+    "GPU": 88.6,
+    "WebContent": 118.5,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 41.2,
+    "application": 45.0,
+    "GPU": 85.9,
+    "WebContent": 116.9,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 42.4,
+    "application": 45.2,
+    "GPU": 86.0,
+    "WebContent": 129.1,
+    "Networking": 5.8,
+    "geometry": 7.5
+   },
+   {
+    "second": 43.6,
+    "application": 44.0,
+    "GPU": 88.7,
+    "WebContent": 122.4,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 44.8,
+    "application": 44.0,
+    "GPU": 88.6,
+    "WebContent": 117.3,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 46.0,
+    "application": 44.0,
+    "GPU": 31.1,
+    "WebContent": 116.0,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 47.2,
+    "application": 43.9,
+    "GPU": 31.1,
+    "WebContent": 116.0,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 48.4,
+    "application": 43.9,
+    "GPU": 31.1,
+    "WebContent": 116.0,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 49.5,
+    "application": 43.9,
+    "GPU": 31.1,
+    "WebContent": 115.8,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 50.7,
+    "application": 43.8,
+    "GPU": 31.1,
+    "WebContent": 115.8,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 51.9,
+    "application": 43.8,
+    "GPU": 31.1,
+    "WebContent": 115.8,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 53.1,
+    "application": 43.8,
+    "GPU": 30.8,
+    "WebContent": 115.8,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 54.3,
+    "application": 43.8,
+    "GPU": 26.5,
+    "WebContent": 115.3,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 55.5,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 56.6,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 57.8,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 59.0,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 60.2,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 61.4,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 62.5,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 63.7,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 64.9,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 66.1,
+    "application": 43.8,
+    "GPU": 17.8,
+    "WebContent": 115.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 67.2,
+    "application": 43.9,
+    "GPU": 85.3,
+    "WebContent": 150.6,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 68.5,
+    "application": 43.9,
+    "GPU": 85.3,
+    "WebContent": 135.4,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 69.7,
+    "application": 43.9,
+    "GPU": 82.7,
+    "WebContent": 118.3,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 70.9,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 116.6,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 72.1,
+    "application": 43.9,
+    "GPU": 82.1,
+    "WebContent": 116.6,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 73.3,
+    "application": 43.8,
+    "GPU": 85.0,
+    "WebContent": 121.9,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 74.5,
+    "application": 43.8,
+    "GPU": 85.0,
+    "WebContent": 121.9,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 75.6,
+    "application": 43.8,
+    "GPU": 82.5,
+    "WebContent": 116.5,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 76.8,
+    "application": 43.8,
+    "GPU": 82.2,
+    "WebContent": 116.5,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 78.0,
+    "application": 43.8,
+    "GPU": 85.1,
+    "WebContent": 126.2,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 79.2,
+    "application": 43.8,
+    "GPU": 84.9,
+    "WebContent": 122.0,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 80.4,
+    "application": 43.8,
+    "GPU": 82.5,
+    "WebContent": 116.6,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 81.6,
+    "application": 43.8,
+    "GPU": 82.2,
+    "WebContent": 116.6,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 82.8,
+    "application": 43.8,
+    "GPU": 82.2,
+    "WebContent": 116.6,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 83.9,
+    "application": 43.8,
+    "GPU": 85.3,
+    "WebContent": 122.0,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 85.1,
+    "application": 43.8,
+    "GPU": 85.4,
+    "WebContent": 123.6,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 86.3,
+    "application": 43.8,
+    "GPU": 85.4,
+    "WebContent": 124.0,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 87.5,
+    "application": 43.9,
+    "GPU": 85.5,
+    "WebContent": 122.3,
+    "Networking": 5.8,
+    "geometry": 5.3
+   },
+   {
+    "second": 88.7,
+    "application": 43.9,
+    "GPU": 85.4,
+    "WebContent": 122.3,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 89.9,
+    "application": 43.9,
+    "GPU": 82.9,
+    "WebContent": 123.6,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 91.2,
+    "application": 43.9,
+    "GPU": 82.8,
+    "WebContent": 119.8,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 92.3,
+    "application": 43.9,
+    "GPU": 85.4,
+    "WebContent": 127.9,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 93.5,
+    "application": 43.8,
+    "GPU": 85.2,
+    "WebContent": 118.2,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 94.7,
+    "application": 43.8,
+    "GPU": 82.8,
+    "WebContent": 116.6,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 95.9,
+    "application": 43.8,
+    "GPU": 82.2,
+    "WebContent": 116.6,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 97.1,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 116.6,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 98.3,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 116.7,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 99.5,
+    "application": 43.9,
+    "GPU": 82.9,
+    "WebContent": 123.2,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 100.7,
+    "application": 43.9,
+    "GPU": 85.0,
+    "WebContent": 122.1,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 101.8,
+    "application": 43.9,
+    "GPU": 85.1,
+    "WebContent": 122.2,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 103.0,
+    "application": 43.9,
+    "GPU": 85.2,
+    "WebContent": 122.2,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 104.2,
+    "application": 43.9,
+    "GPU": 85.5,
+    "WebContent": 122.3,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 105.4,
+    "application": 43.9,
+    "GPU": 85.3,
+    "WebContent": 122.4,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 106.6,
+    "application": 43.9,
+    "GPU": 82.8,
+    "WebContent": 117.2,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 107.8,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 117.2,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 109.0,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 117.2,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 110.2,
+    "application": 43.9,
+    "GPU": 85.1,
+    "WebContent": 122.7,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 111.4,
+    "application": 43.9,
+    "GPU": 85.1,
+    "WebContent": 122.8,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 112.5,
+    "application": 43.9,
+    "GPU": 85.2,
+    "WebContent": 124.4,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 113.7,
+    "application": 43.9,
+    "GPU": 85.0,
+    "WebContent": 124.4,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 114.9,
+    "application": 43.9,
+    "GPU": 82.5,
+    "WebContent": 120.6,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 116.1,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 117.3,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 117.3,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 117.3,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 118.5,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 117.3,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 119.6,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 117.3,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 120.8,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 117.3,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 122.0,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 117.3,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 123.2,
+    "application": 43.9,
+    "GPU": 82.2,
+    "WebContent": 117.3,
+    "Networking": 5.8,
+    "geometry": 5.2
+   },
+   {
+    "second": 124.4,
+    "application": 43.9,
+    "GPU": 85.2,
+    "WebContent": 123.9,
+    "Networking": 5.8,
+    "geometry": 0.0
+   }
+  ]
+ }
+}
