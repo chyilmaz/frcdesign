@@ -64,6 +64,11 @@ fn a_complete_project() {
     call(&app, "template", json!({ "template": { "template": "arm", "length_mm": 500, "pivot_z_mm": 500, "x_mm": 150, "min_deg": -30, "max_deg": 90 } }));
     call(&app, "template", json!({ "template": { "template": "gearbox", "width_mm": 180, "height_mm": 100, "spacing_mm": 50, "thickness_mm": 6 } }));
 
+    // Nothing of one template stands in another item of it
+    for p in call(&app, "overlaps", json!({}))["pairs"].as_array().unwrap() {
+        assert_ne!(p["paths"][0][0], p["paths"][1][0], "{p}");
+    }
+
     // Every shape is real
     let scene = call(&app, "scene", json!({}));
     let leaves = scene["leaves"].as_array().unwrap();

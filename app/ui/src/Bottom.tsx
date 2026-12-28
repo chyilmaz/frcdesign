@@ -84,7 +84,7 @@ function Overlapping() {
   return (
     <>
       <div className="actions">
-        <button disabled={found === "busy"} onClick={() => void overlaps()}>{t(found === "busy" ? "Calculating…" : "Find items in the same place")}</button>
+        <button className="soft" disabled={found === "busy"} onClick={() => void overlaps()}>{t(found === "busy" ? "Calculating…" : "Find items in the same place")}</button>
         {done && <span className={found.pairs.length ? "warn" : "ok"}>{found.pairs.length ? t("{0} pairs", found.pairs.length) : t("No items are in the same place.")}</span>}
         {done && found.undecided > 0 && <span className="muted">{t("{0} pairs without a result", found.undecided)}</span>}
         {done && found.no_shape > 0 && <span className="muted">{t("{0} items without a shape", found.no_shape)}</span>}

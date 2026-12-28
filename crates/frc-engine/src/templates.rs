@@ -102,7 +102,13 @@ pub fn build(document: &Document, library: &Library, template: &Template) -> std
             for (name, x) in [("Front rail", l / 2.0 - IN / 2.0), ("Back rail", IN / 2.0 - l / 2.0)] {
                 fixed.push(m.put(name, Source::Part { id: cross }, lay(false, [x, IN - w / 2.0, z])));
             }
-            let plate = Part { material: "aluminium_5052".into(), ..Part::plate("Belly pan", l - 2.0, w - 2.0, 2.0) };
+            let mut plate = Part { material: "aluminium_5052".into(), ..Part::plate("Belly pan", l - 2.0, w - 2.0, 2.0) };
+            // Open corners, 2 mm larger than the modules, because the wheels go through
+            let (cx, cy) = (IN + fx + 1.0, IN + fy + 1.0);
+            for (name, x, y) in [("Corner 1", 0.0, 0.0), ("Corner 2", l - 2.0 - cx, 0.0), ("Corner 3", 0.0, w - 2.0 - cy), ("Corner 4", l - 2.0 - cx, w - 2.0 - cy)] {
+                let frame = Frame { origin: [x, y, 0.0], ..Frame::default() };
+                plate.features.push(Feature::new(name, FeatureKind::Box { frame, size: [cx, cy, 2.0], mode: Mode::Cut }));
+            }
             let plate = m.part(plate);
             fixed.push(m.put("Belly pan", Source::Part { id: plate }, Transform::translation([1.0 - l / 2.0, 1.0 - w / 2.0, 58.0])));
             let (mx, my) = (l / 2.0 - IN - fx / 2.0, w / 2.0 - IN - fy / 2.0);
