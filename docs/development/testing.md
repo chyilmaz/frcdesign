@@ -36,6 +36,23 @@ Status: rules for the code that starts in phase 1.
 
 A virtual Windows machine is sufficient for build and function. It is not sufficient for graphics performance.
 
+## Fixtures and vendor files
+
+- Fixtures in `tests/fixtures` are made by a script in this repository. The script, its parameters and the SHA-256 values
+  are committed together. See [geometry fixtures](../../tests/fixtures/geometry/README.md).
+- Vendor CAD never enters this repository, its history, its releases or a public service.
+- A local test that needs a vendor file reads it from the directory in the environment variable `FRCDESIGN_VENDOR_DIR`,
+  which is outside every repository. Such a test is never required.
+- Without the variable, the test is reported as "not run: vendor files not available" and not as passed. If the variable
+  is set and a file is missing, the test fails and names the file.
+
+## Validation records
+
+| Record | Content |
+|---|---|
+| [phase-1.md](../validation/phase-1.md) | FRCDesign, with generated fixtures only |
+| [legacy.md](../validation/legacy.md) | Existing application, with vendor files |
+
 ## Reference models
 
 - `gusset`: one plate with holes and pockets

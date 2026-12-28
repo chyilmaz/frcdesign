@@ -10,7 +10,7 @@ Nothing here was benchmarked by us yet; that is the task of phase 1.
 | Open CASCADE (OCCT) 8.0.2 | LGPL-2.1 with exception | Active, release 22 Nov 2026 | Booleans, fillets, STEP with names, drawings; used by the existing application | C++; large; needs a binding |
 | `cadrum` 0.9.3 (OCCT) | MIT | Active, almost one developer (608 commits against 1 and 1) | Prebuilt for macOS and Windows; operation history; mass properties | No XCAF; writes a fixed product name in STEP; frequent breaking changes |
 | `opencascade-rs` 0.3.0 (OCCT) | LGPL-2.1 | "Major work in progress" in its README | Reference for our own bridge | CMake build; no XCAF export found |
-| Own `cxx` bridge to OCCT | ours | Not built | Exactly the needed functions | We maintain C++ and the builds |
+| Own `cxx` bridge to OCCT | ours | Prototype, [measured on macOS](../validation/phase-1.md) | Exactly the needed functions | We maintain C++ and the builds |
 | OCCT WebAssembly (`replicad`) | MIT and LGPL | Active | Works today | Memory limit; no isolation; slower start |
 | `truck` | Apache-2.0 | Last crate release 20 Sep 2024 | Pure Rust | No fillet found in its README |
 | `fornjot` | open source | Closed | | Not usable |
