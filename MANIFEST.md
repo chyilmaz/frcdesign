@@ -580,7 +580,7 @@ Records: [docs/decisions](docs/decisions/README.md).
 
 ### 8.1 Decisions
 
-D-01 to D-04 are **accepted**. All other decisions are **open** and marked **User approval required**. They are taken in this order.
+D-01 to D-05 are **accepted**. All other decisions are **open** and marked **User approval required**. They are taken in this order.
 
 | ID | Question | Recommended decision |
 |---|---|---|
@@ -588,7 +588,7 @@ D-01 to D-04 are **accepted**. All other decisions are **open** and marked **Use
 | D-02 | How do we build it? | **Accepted:** new Rust core and Tauri shell; keep React and three.js; port proven logic ([record](docs/decisions/0002-application-foundation.md)) |
 | D-03 | Licence and visibility | **Accepted:** Apache-2.0; private until the first public release ([record](docs/decisions/0003-licence.md)) |
 | D-04 | CAD kernel | **Accepted:** Open CASCADE in a separate process, binding chosen by the phase 1 comparison ([record](docs/decisions/0004-geometry-process.md)) |
-| D-05 | Project format | Folder of small JSON files with stable IDs |
+| D-05 | Project format | **Accepted:** folder of small JSON files with stable IDs ([record](docs/decisions/0005-project-format.md)) |
 | D-06 | Vendor CAD | Not redistributed; users add files; ask makers for permission |
 | D-07 | Simulation | Rapier inside, WPILib program connected through the official interface |
 | D-08 | Signing accounts | Buy the Apple account only before the first external test |
