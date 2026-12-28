@@ -62,6 +62,10 @@ pub trait Kernel {
     fn boolean(op: Boolean, a: &Self::Shape, b: &Self::Shape) -> Result<Self::Shape>;
     fn fillet(shape: &Self::Shape, edges: &[u64], radius: f64) -> Result<Self::Shape>;
     fn chamfer(shape: &Self::Shape, edges: &[u64], distance: f64) -> Result<Self::Shape>;
+    /// Mirrored copy; the plane goes through `at`
+    fn mirror(shape: &Self::Shape, at: Vec3, normal: Vec3) -> Result<Self::Shape>;
+    /// Merges neighbouring faces that lie on one surface, and edges that lie on one curve
+    fn merge(shape: &Self::Shape) -> Result<Self::Shape>;
     fn volume(shape: &Self::Shape) -> f64;
     fn faces(shape: &Self::Shape) -> Vec<Face>;
     /// Pairs of new face and source face from the operation that made the shape

@@ -4,6 +4,7 @@
 #include <BRepAlgoAPI_Common.hxx>
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
+#include <BRepBuilderAPI_Transform.hxx>
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
@@ -12,6 +13,7 @@
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
+#include <BRepTools_History.hxx>
 #include <BRep_Tool.hxx>
 #include <GProp_GProps.hxx>
 #include <NCollection_Sequence.hxx>
@@ -20,6 +22,7 @@
 #include <Poly_Triangulation.hxx>
 #include <STEPCAFControl_Reader.hxx>
 #include <STEPCAFControl_Writer.hxx>
+#include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
 #include <StepData_StepModel.hxx>
 #include <StepRepr_NextAssemblyUsageOccurrence.hxx>
@@ -32,6 +35,7 @@
 #include <XCAFDoc_DocumentTool.hxx>
 #include <XCAFDoc_ShapeTool.hxx>
 #include <gp_Ax2.hxx>
+#include <gp_Trsf.hxx>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_set>
@@ -71,25 +75,34 @@ std::unique_ptr<Shape> cylinder(double r, double h, std::array<double, 3> at)
     return guard([&] { return make(BRepPrimAPI_MakeCylinder(gp_Ax2(point(at), gp::DZ()), r, h).Solid()); });
 }
 
+static bool removed(BRepBuilderAPI_MakeShape& maker, const TopoDS_Shape& s) { return maker.IsDeleted(s); }
+static bool removed(const BRepTools_History& history, const TopoDS_Shape& s) { return history.IsRemoved(s); }
+
 /// Result as one valid solid, with the history of all faces of the inputs
-template <class Maker>
-static std::unique_ptr<Shape> finish(Maker& maker, std::initializer_list<const Shape*> inputs)
+template <class History>
+static std::unique_ptr<Shape> valid(const TopoDS_Shape& result, History& changes, std::initializer_list<const Shape*> inputs)
 {
-    if (!maker.IsDone()) throw std::runtime_error("the operation did not finish");
     std::vector<TopoDS_Shape> solids;
-    for (TopExp_Explorer ex(maker.Shape(), TopAbs_SOLID); ex.More(); ex.Next()) solids.push_back(ex.Current());
+    for (TopExp_Explorer ex(result, TopAbs_SOLID); ex.More(); ex.Next()) solids.push_back(ex.Current());
     if (solids.size() != 1) throw std::runtime_error("the result has " + std::to_string(solids.size()) + " solids");
     if (!BRepCheck_Analyzer(solids[0]).IsValid()) throw std::runtime_error("the result is not a valid solid");
     auto out = make(solids[0]);
     for (const Shape* input : inputs) {
         for (TopExp_Explorer ex(input->shape, TopAbs_FACE); ex.More(); ex.Next()) {
             const TopoDS_Shape& face = ex.Current();
-            const auto& changed = maker.Modified(face);
+            const auto& changed = changes.Modified(face);
             for (const TopoDS_Shape& f : changed) out->history.emplace_back(id(f), id(face));
-            if (changed.IsEmpty() && !maker.IsDeleted(face)) out->history.emplace_back(id(face), id(face));
+            if (changed.IsEmpty() && !removed(changes, face)) out->history.emplace_back(id(face), id(face));
         }
     }
     return out;
+}
+
+template <class Maker>
+static std::unique_ptr<Shape> finish(Maker& maker, std::initializer_list<const Shape*> inputs)
+{
+    if (!maker.IsDone()) throw std::runtime_error("the operation did not finish");
+    return valid(maker.Shape(), maker, inputs);
 }
 
 std::unique_ptr<Shape> boolean(uint8_t op, const Shape& a, const Shape& b)
@@ -130,6 +143,25 @@ std::unique_ptr<Shape> fillet(const Shape& s, rust::Slice<const uint64_t> edges,
 std::unique_ptr<Shape> chamfer(const Shape& s, rust::Slice<const uint64_t> edges, double distance)
 {
     return on_edges<BRepFilletAPI_MakeChamfer>(s, edges, distance);
+}
+
+std::unique_ptr<Shape> mirror(const Shape& s, std::array<double, 3> at, std::array<double, 3> normal)
+{
+    return guard([&] {
+        gp_Trsf t;
+        t.SetMirror(gp_Ax2(point(at), gp_Dir(normal[0], normal[1], normal[2])));
+        BRepBuilderAPI_Transform m(s.shape, t, true);
+        return finish(m, {&s});
+    });
+}
+
+std::unique_ptr<Shape> merge(const Shape& s)
+{
+    return guard([&] {
+        ShapeUpgrade_UnifySameDomain m(s.shape);
+        m.Build();
+        return valid(m.Shape(), *m.History(), {&s});
+    });
 }
 
 static GProp_GProps solid_properties(const TopoDS_Shape& s)

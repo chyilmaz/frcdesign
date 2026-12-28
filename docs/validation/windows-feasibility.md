@@ -103,7 +103,7 @@ Each step stops at the first error. The commands were **not run**.
    python tools/build/occt.py <archive>
    ```
 
-4. Build the bridge and run the 36 geometry checks:
+4. Build the bridge and run all geometry checks:
 
    ```powershell
    $env:OCCT_SHARED = "<directory>"

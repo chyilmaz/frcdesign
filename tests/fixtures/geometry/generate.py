@@ -100,6 +100,133 @@ def references():
     }
 
 
+# --- patterns, mirror, merged faces ------------------------------------------------------------------------------
+
+def at(*middles):
+    """State of a reference from the middles of all its edges"""
+    return {"status": ["lost", "kept", "split"][min(len(middles), 2)], "at": [list(m) for m in middles]}
+
+
+def add(name, shape):
+    return {"do": "add", "name": name, "shape": shape}
+
+
+def cut(name, shape):
+    return {"do": "cut", "name": name, "shape": shape}
+
+
+MERGE = {"do": "merge"}
+
+
+def pattern():
+    """Plate with holes. Each hole has its own name, so that the others keep theirs when the number changes."""
+    size, r = (200, 60, 6), 8
+    t = size[2]
+
+    def variant(name, holes, overlap=None, merged=False):
+        volume, faces = math.prod(size) - len(holes) * math.pi * r**2 * t, 6 + len(holes)
+        rim = {n: at((x, y, t)) for n, (x, y) in holes.items()}
+        wall = at()
+        if overlap:  # hole 2 is in the +x direction of hole 1
+            half = math.acos(overlap / 2 / r)
+            volume += r**2 * (2 * half - math.sin(2 * half)) * t
+            (x, y), rest = holes[1], math.pi - half
+            rim[1] = at((x - r * math.sin(rest) / rest, y, t))
+            if merged:
+                rim[2] = at((x + overlap + r * math.sin(rest) / rest, y, t))
+            else:  # the kernel divides the open wall of hole 2 at the line where each cylinder starts, in the +x direction
+                faces += 1
+                far = r * math.sin(rest / 2) / (rest / 2)
+                rim[2] = at(*((x + overlap + far * math.cos(rest / 2), y + s * far * math.sin(rest / 2), t) for s in (-1, 1)))
+            wall = at(*((x + overlap / 2, y + s * r * math.sin(half), t / 2) for s in (-1, 1)))
+        steps = [add("base", box(size))] + [cut(f"hole.{n}", cylinder(r, t, (*p, 0))) for n, p in holes.items()] + merged * [MERGE]
+        return {"id": name, "steps": steps, "volume": volume, "faces": faces,
+                "references": {**{f"rim-{n}": rim.get(n, at()) for n in (1, 2, 3)}, "wall": wall}}
+
+    def line(count, step=30):
+        return {i + 1: (30 + step * i, 30) for i in range(count)}
+
+    circle = {i + 1: (100 + 20 * math.cos(math.radians(60 * i)), 30 + 20 * math.sin(math.radians(60 * i))) for i in range(6)}
+    return {
+        "id": "pattern",
+        "edges": {**{f"rim-{n}": [f"hole.{n}.side", "base.z1"] for n in (1, 2, 3)}, "wall": ["hole.1.side", "hole.2.side"]},
+        "variants": [
+            variant("start", line(3)),
+            variant("more", line(5)),
+            variant("fewer", line(2)),
+            variant("one-left-out", {n: p for n, p in line(4).items() if n != 2}),
+            variant("wider", line(3, 45)),
+            variant("circle", circle),
+            variant("holes-meet", line(2, 12), overlap=12),
+            variant("holes-meet-merged", line(2, 12), overlap=12, merged=True),
+        ],
+    }
+
+
+def mirror():
+    """Half a plate with a hole and its mirrored copy. Names of the copy start with the name of the mirror."""
+    w, t, r = 60, 6, 4
+
+    def variant(name, half=50, hole=(20, 20), merged=True, gap=0):
+        steps = [add("base", box([half, w, t])), cut("hole", cylinder(r, t, (*hole, 0))),
+                 {"do": "mirror", "name": "copy", "at": [half + gap / 2, 0, 0], "normal": [1, 0, 0]}] + merged * [MERGE]
+        if gap:
+            return {"id": name, "steps": steps, "error": True}
+        middle = at((half, 0, t))
+        return {"id": name, "steps": steps, "volume": 2 * (half * w - math.pi * r**2) * t, "faces": 8 if merged else 12, "references": {
+            "corner": at((2 * half, w, t / 2)),
+            "rim": at((*hole, t)),
+            "copy-rim": at((2 * half - hole[0], hole[1], t)),
+            "seam": at() if merged else at((half, w / 2, t)),
+            "side": middle if merged else at((half / 2, 0, t)),
+            "copy-side": middle if merged else at((1.5 * half, 0, t)),
+        }}
+
+    return {
+        "id": "mirror",
+        "edges": {"corner": ["copy.base.x0", "copy.base.y1"], "rim": ["hole.side", "base.z1"], "copy-rim": ["copy.hole.side", "copy.base.z1"],
+                  "seam": ["base.z1", "copy.base.z1"], "side": ["base.y0", "base.z1"], "copy-side": ["copy.base.y0", "copy.base.z1"]},
+        "variants": [
+            variant("not-merged", merged=False),
+            variant("merged"),
+            variant("longer", half=70),
+            variant("hole-moved", hole=(30, 40)),
+            variant("two-bodies", gap=10),
+        ],
+    }
+
+
+def merge():
+    """Plate with a second plate beside it. Both plates share faces when their thickness is equal."""
+    a, b, w, t = 100, 40, 60, 6
+
+    def variant(name, thick=t, slot=False, merged=True):
+        steps = [add("base", box([a, w, t])), add("rib", box([b, w, thick], (a, 0, 0)))] + merged * [MERGE]
+        steps += slot * [cut("slot", box([20, 10, max(t, thick)], (60, 0, 0)))]
+        flush = merged and thick == t
+        end = a + b if flush else a
+        side = at((30, 0, t), ((80 + end) / 2, 0, t)) if slot else at((end / 2, 0, t))
+        faces = 10 if not merged else 6 if flush else 8
+        return {"id": name, "steps": steps, "volume": (a * t + b * thick) * w - slot * 20 * 10 * t, "faces": faces + 4 * slot, "references": {
+            "side": side,
+            "rib-side": side if flush else at((a + b / 2, 0, thick)),
+            "end": at((a + b, w / 2, thick)),
+            "step": at((a, w / 2, t)) if thick > t else at(),
+        }}
+
+    return {
+        "id": "merge",
+        "edges": {"side": ["base.y0", "base.z1"], "rib-side": ["rib.y0", "rib.z1"], "end": ["rib.x1", "rib.z1"], "step": ["rib.x0", "base.z1"]},
+        "variants": [
+            variant("not-merged", merged=False),
+            variant("flush"),
+            variant("thicker", thick=10),
+            variant("flush-slot", slot=True),
+            variant("thicker-slot", thick=10, slot=True),
+        ],
+    }
+
+
 # --- assemblies --------------------------------------------------------------------------------------------------
 
 def use(name, product, at, turn=0):
@@ -287,7 +414,8 @@ def tidy(v):
 def render():
     small = with_expected(assembly())
     files = {name: json.dumps(tidy(v), ensure_ascii=False, indent=1) + "\n" for name, v in
-             {"solids.json": solids(), "references.json": references(), "assembly.json": small, "robot.json": with_expected(robot())}.items()}
+             {"solids.json": solids(), "references.json": references(), "features.json": [pattern(), mirror(), merge()],
+              "assembly.json": small, "robot.json": with_expected(robot())}.items()}
     files["assembly.step"] = Step().write(small)
     files["SHA256SUMS"] = "".join(f"{hashlib.sha256(t.encode()).hexdigest()}  {n}\n" for n, t in sorted(files.items()))
     return files

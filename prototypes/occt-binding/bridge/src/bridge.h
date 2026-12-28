@@ -24,6 +24,8 @@ std::unique_ptr<Shape> cylinder(double r, double h, std::array<double, 3> at);
 std::unique_ptr<Shape> boolean(uint8_t op, const Shape& a, const Shape& b);
 std::unique_ptr<Shape> fillet(const Shape& s, rust::Slice<const uint64_t> edges, double radius);
 std::unique_ptr<Shape> chamfer(const Shape& s, rust::Slice<const uint64_t> edges, double distance);
+std::unique_ptr<Shape> mirror(const Shape& s, std::array<double, 3> at, std::array<double, 3> normal);
+std::unique_ptr<Shape> merge(const Shape& s);
 double volume(const Shape& s);
 rust::Vec<EdgeInfo> edges(const Shape& s);
 rust::Vec<uint64_t> history(const Shape& s);

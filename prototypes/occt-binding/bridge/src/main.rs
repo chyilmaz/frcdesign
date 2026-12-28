@@ -38,6 +38,8 @@ mod ffi {
         fn boolean(op: u8, a: &Shape, b: &Shape) -> Result<UniquePtr<Shape>>;
         fn fillet(s: &Shape, edges: &[u64], radius: f64) -> Result<UniquePtr<Shape>>;
         fn chamfer(s: &Shape, edges: &[u64], distance: f64) -> Result<UniquePtr<Shape>>;
+        fn mirror(s: &Shape, at: [f64; 3], normal: [f64; 3]) -> Result<UniquePtr<Shape>>;
+        fn merge(s: &Shape) -> Result<UniquePtr<Shape>>;
         fn volume(s: &Shape) -> f64;
         fn edges(s: &Shape) -> Vec<EdgeInfo>;
         fn history(s: &Shape) -> Vec<u64>;
@@ -82,6 +84,14 @@ impl Kernel for Bridge {
 
     fn chamfer(s: &Self::Shape, edges: &[u64], distance: f64) -> Result<Self::Shape> {
         ffi::chamfer(s, edges, distance).map_err(text)
+    }
+
+    fn mirror(s: &Self::Shape, at: Vec3, normal: Vec3) -> Result<Self::Shape> {
+        ffi::mirror(s, at, normal).map_err(text)
+    }
+
+    fn merge(s: &Self::Shape) -> Result<Self::Shape> {
+        ffi::merge(s).map_err(text)
     }
 
     fn volume(s: &Self::Shape) -> f64 {

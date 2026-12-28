@@ -14,7 +14,7 @@ fn pick<'a>(s: &'a Solid, ids: &[u64]) -> Vec<&'a CEdge> {
 }
 
 fn edge(e: &CEdge) -> Edge {
-    let line = e.approximation_segments(Tessellation { deflection_angular: 0.05, ..Default::default() });
+    let line = e.approximation_segments(Tessellation { deflection_angular: 0.002, ..Default::default() });
     let (mut sum, mut length) = (DVec3::ZERO, 0.0);
     for p in line.windows(2) {
         let l = (p[1] - p[0]).length();
@@ -53,6 +53,15 @@ impl Kernel for Cadrum {
 
     fn chamfer(s: &Solid, edges: &[u64], distance: f64) -> Result<Solid> {
         s.chamfer_edges(distance, pick(s, edges)).map_err(text)
+    }
+
+    /// cadrum gives no history for a mirrored copy
+    fn mirror(s: &Solid, at: Vec3, normal: Vec3) -> Result<Solid> {
+        Ok(s.mirror(DVec3::from_array(at), DVec3::from_array(normal)))
+    }
+
+    fn merge(s: &Solid) -> Result<Solid> {
+        s.clean().map_err(text)
     }
 
     fn volume(s: &Solid) -> f64 {

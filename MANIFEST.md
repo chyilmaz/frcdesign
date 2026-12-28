@@ -216,8 +216,8 @@ Everything marked *derived* can be deleted and built again.
 - **Verified fact:** the `cadrum` crate links OCCT 8.0.2 for macOS and Windows and gives operation history. It has one
   main developer, does not use the OCCT assembly document (XCAF) and does not write part names to STEP. FRCDesign needs
   named, nested assemblies.
-- **Verified fact:** on macOS a small `cxx` bridge that we own keeps names and tree in STEP and passes all 36 prototype
-  checks; `cadrum` passes 31 ([phase-1.md](docs/validation/phase-1.md)). Windows is not tested.
+- **Verified fact:** on macOS a small `cxx` bridge that we own keeps names and tree in STEP and passes all 54 prototype
+  checks; `cadrum` passes 45 ([phase-1.md](docs/validation/phase-1.md)). Windows is not tested.
 - **Provisional decision:** our own bridge, with OCCT as shared libraries (D-12). It becomes final after the
   [eight conditions](docs/decisions/0006-occt-binding.md#conditions-for-final-acceptance), which include Windows.
 - Native builds change only approved directories ([build safety](tools/build/README.md)).

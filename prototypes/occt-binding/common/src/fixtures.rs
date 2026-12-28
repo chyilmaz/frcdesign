@@ -63,6 +63,49 @@ pub struct Variant {
     pub references: BTreeMap<String, Expected>,
 }
 
+/// Parts with patterns, mirrored bodies and merged faces
+#[derive(Deserialize)]
+pub struct Case {
+    pub id: String,
+    pub edges: BTreeMap<String, [String; 2]>,
+    pub variants: Vec<CaseVariant>,
+}
+
+#[derive(Deserialize)]
+pub struct CaseVariant {
+    pub id: String,
+    pub steps: Vec<Feature>,
+    #[serde(default)]
+    pub error: bool,
+    #[serde(default)]
+    pub volume: f64,
+    #[serde(default)]
+    pub faces: usize,
+    #[serde(default)]
+    pub references: BTreeMap<String, Expected>,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "do", rename_all = "lowercase")]
+pub enum Feature {
+    /// The first one starts the body
+    Add {
+        name: String,
+        shape: Primitive,
+    },
+    Cut {
+        name: String,
+        shape: Primitive,
+    },
+    /// Joins the body with its mirrored copy
+    Mirror {
+        name: String,
+        at: Vec3,
+        normal: Vec3,
+    },
+    Merge,
+}
+
 #[derive(Deserialize)]
 pub struct Expected {
     pub status: String,
