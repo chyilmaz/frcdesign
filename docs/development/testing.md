@@ -22,6 +22,7 @@ Status: rules for the code that starts in phase 1.
 | Simulation | Fixed step and recorded input; free fall, pendulum, geared arm, drive acceleration | Before merge |
 | Robot code | WPILib example connected through WebSocket | Release candidate |
 | Interface | Start, new robot, edit, save, reopen, export | Before merge |
+| Build safety | Build scripts cannot delete or change an OCCT installation; [tests](../../tools/build/README.md#tests) | Each change in `tools/build` or in native dependencies |
 | Crash | Kill the geometry process and the application during work | Release candidate |
 | Performance | Recorded scenarios on the reference computers | Release candidate, `perf` changes |
 | Security | Secret scan, dependency advisories, damaged and very large input files | Release candidate |
@@ -33,6 +34,10 @@ Status: rules for the code that starts in phase 1.
 | macOS on Apple silicon | Development and release build |
 | Windows 11 x64 | Build, start and essential workflow at each milestone |
 | Linux x64 | Core tests without the window |
+
+A result is valid only for the system on which it was measured. A result from macOS is never used for Windows.
+
+Frame rates count only when the window was visible on a screen. A run without a screen reports them as not measured.
 
 A virtual Windows machine is sufficient for build and function. It is not sufficient for graphics performance.
 
@@ -51,6 +56,7 @@ A virtual Windows machine is sufficient for build and function. It is not suffic
 | Record | Content |
 |---|---|
 | [phase-1.md](../validation/phase-1.md) | FRCDesign, with generated fixtures only |
+| [phase-1-benchmarks.md](../validation/phase-1-benchmarks.md) | Speed and memory of the window prototype |
 | [legacy.md](../validation/legacy.md) | Existing application, with vendor files |
 
 ## Reference models

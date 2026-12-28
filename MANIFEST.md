@@ -3,7 +3,8 @@
 This document defines what FRCDesign is, what it takes from the existing application, how it is built and in which
 order. It is the first document to read and the first one to update when a decision changes.
 
-- Status: **phase 1, foundation prototype**. There is a prototype of the geometry process, but no application yet.
+- Status: **phase 1, foundation prototype**. A prototype window shows the synthetic reference robot on
+  macOS. There is no application yet, and Windows is not tested.
 - Last review: 2026-12-28
 - Next milestone: `v0.1.0-alpha.1` (foundation prototype, see [roadmap](#7-roadmap))
 
@@ -217,7 +218,9 @@ Everything marked *derived* can be deleted and built again.
   named, nested assemblies.
 - **Verified fact:** on macOS a small `cxx` bridge that we own keeps names and tree in STEP and passes all 36 prototype
   checks; `cadrum` passes 31 ([phase-1.md](docs/validation/phase-1.md)). Windows is not tested.
-- **Proposed architecture:** our own bridge, with OCCT as shared libraries (D-12).
+- **Provisional decision:** our own bridge, with OCCT as shared libraries (D-12). It becomes final after the
+  [eight conditions](docs/decisions/0006-occt-binding.md#conditions-for-final-acceptance), which include Windows.
+- Native builds change only approved directories ([build safety](tools/build/README.md)).
 
 ### 3.4 Project format
 
@@ -476,7 +479,7 @@ Rules for contributors are in [CONTRIBUTING.md](CONTRIBUTING.md). Test strategy:
 | Input | Old source and vendor CAD | Shapes that this repository generates |
 | Vendor files | Required | Never required |
 | Record | [legacy.md](docs/validation/legacy.md) | [phase-1.md](docs/validation/phase-1.md) |
-| Status | **Unresolved** (V-01), waits for the vendor files | **In progress**: geometry passed on macOS; window and Windows not run |
+| Status | **Unresolved** (V-01), waits for the vendor files | **In progress**: geometry and window work on macOS; frame rate on the screen not measured; Windows not run |
 | Blocks | Porting of the affected behaviour | Phase 2 |
 
 The two results are reported separately and never combined into one pass or fail.
@@ -596,7 +599,8 @@ Records: [docs/decisions](docs/decisions/README.md).
 
 ### 8.1 Decisions
 
-D-01 to D-05 are **accepted**. All other decisions are **open** and marked **User approval required**. They are taken in this order.
+D-01 to D-05 are **accepted**. D-12 is **provisionally accepted**. All other decisions are **open** and marked **User
+approval required**. They are taken in this order.
 
 | ID | Question | Recommended decision |
 |---|---|---|
@@ -611,7 +615,7 @@ D-01 to D-05 are **accepted**. All other decisions are **open** and marked **Use
 | D-09 | Team sharing | Start with a private Git host; own service only when needed |
 | D-10 | AI providers | API key first, off by default |
 | D-11 | Team and time | Not known; decides the size of every phase |
-| D-12 | OCCT binding | Own `cxx` bridge with shared libraries; `cadrum` has no names or tree in STEP ([proposal](docs/decisions/0006-occt-binding.md)) |
+| D-12 | OCCT binding | **Provisionally accepted:** custom C++ OCCT bridge with shared libraries; Windows validation open ([record](docs/decisions/0006-occt-binding.md)) |
 
 ### 8.2 Risks
 
@@ -619,18 +623,22 @@ D-01 to D-05 are **accepted**. All other decisions are **open** and marked **Use
 |---|---|---|
 | Scope is equal to several products | Nothing is finished | D-01, phases with stop rules |
 | Stable references to edges and faces | Broken models after changes | History from the kernel, visible errors, phase 1 test |
-| Own OCCT bridge needs C++ care and a Windows build | Blocked work | Narrow boundary; the same checks run for every binding; Windows build before phase 2 |
+| Own OCCT bridge needs C++ care and a Windows build | Blocked work | Narrow boundary; the same checks on each system; Windows build before phase 2; D-12 reopens if it fails |
+| A build script deletes or changes files outside its directory | Loss of tools or data | [Build guard](tools/build/README.md) with tests; on Windows it only detects |
 | Vendor CAD without permission | Removal requests, loss of trust | D-06 |
 | OCCT licence (LGPL-2.1 with exception) | Conditions for closed distribution | Separate process with a replaceable library; notices; legal check before release |
 | Web view differences between systems | Defects on one platform only | WebGL 2 as the base; Windows build at every milestone |
 | Wrong check result | Failed inspection or unsafe wiring | Sources, unknown state, fixtures for each rule |
-| Existing code has no licence file | Unclear right to reuse | Author agreed (D-03); written copy before the first public release |
+| Existing code has no licence file, and its authors are not identified | Unclear right to reuse; **blocks every release** | Reported agreement (D-03) needs a document from each author; [checklist](docs/release/provenance.md) |
 | Signing key loss | No more updates | Offline copy, two holders |
 | Paid costs | Blocked release | Apple account (99 USD a year) and Windows signing are separate decisions |
 
 ### 8.3 Unresolved questions
 
-- Do WKWebView and WebView2 reach the frame rate targets with the reference robot?
+- Do WKWebView and WebView2 reach the frame rate targets with the reference robot? The first
+  [benchmark](docs/validation/phase-1-benchmarks.md) ran with a locked screen and cannot answer this.
+- Who are the authors behind `kuzeytoprak` and `tkuzey`, and who owns the copyright of the existing application?
+- On which Windows computer is phase 1 validated? See the [feasibility report](docs/validation/windows-feasibility.md).
 - What are the licence terms of the FIRST field CAD and of FRCDesignLib?
 - Which makers give written permission for CAD distribution?
 - Which Windows computer is the performance reference?

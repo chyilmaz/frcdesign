@@ -14,9 +14,12 @@ in [legacy.md](legacy.md). The two are never combined into one result.
 | Test parts pass booleans, fillet and chamfer | **Passed** with both bindings | 3.1 |
 | Edge references survive a dimension change | **Passed** with both bindings for the generated variants | 3.1 |
 | Killed geometry process recovers without data loss | **Passed** in the prototype; the project there is one dimension, not a document on disk | 3.3 |
-| Mesh transfer from the process | Measured to the Rust host; **not run** to the web view | 3.3 |
-| Tauri window and viewport, frame rate, memory | **Not run** | |
-| Windows build | **Not run**; needs approval for a build machine | 5 |
+| Mesh transfer from the process | Measured to the core and to the page on macOS | 3.3, [benchmark](phase-1-benchmarks.md#3-transfer-of-geometry) |
+| Tauri window with the reference robot, tree, camera and selection | **Passed** on macOS | [Benchmark](phase-1-benchmarks.md#1-checks) |
+| Frame rate, reaction to input, memory during long interaction | **Not measured**: the screen was locked | [Benchmark](phase-1-benchmarks.md#7-open) |
+| Build scripts cannot change an OCCT installation | **Passed** on macOS; other systems only detect | [Build safety](../../tools/build/README.md) |
+| Windows build | **Not run**; needs approval | [Feasibility](windows-feasibility.md) |
+| Package for distribution | **Not run** | |
 
 ## 2. Fixtures
 
@@ -105,7 +108,8 @@ Findings that matter for the decision:
 - **Build script.** If the environment variable `OCCT_ROOT` names a directory without the files that `cadrum` expects, its
   build script deletes that directory and writes its prebuilt files there. This replaced our own OCCT installation during
   the test. The prototype therefore uses `OCCT_SHARED` and clears `OCCT_ROOT`. The script also
-  downloads the prebuilt OCCT without a checksum test.
+  downloads the prebuilt OCCT without a checksum test. Since then all native builds run through the
+  [build guard](../../tools/build/README.md); its tests include the real `cadrum` build with `OCCT_ROOT` set.
 - **Standard output.** OCCT writes statistics to standard output during STEP export. In the geometry process this would
   damage the messages. The own bridge switches it off.
 
@@ -114,7 +118,8 @@ Findings that matter for the decision:
 The own bridge passes all checks. `cadrum` cannot meet the acceptance item for names without additional C++ code for the
 assembly module of OCCT (XCAF). The combination of `cadrum` and such code was not built.
 
-Proposal: [record 0006](../decisions/0006-occt-binding.md), waiting for approval.
+The own bridge is provisionally accepted. The conditions for the final acceptance are in
+[record 0006](../decisions/0006-occt-binding.md#conditions-for-final-acceptance).
 
 ## 5. Build requirements
 
@@ -122,13 +127,15 @@ Proposal: [record 0006](../decisions/0006-occt-binding.md), waiting for approval
 |---|---|
 | Tools | Xcode command line tools, Rust 1.101, CMake 4.5, Ninja 1.13 |
 | Disk space for tools, sources and OCCT | about 1.7 GB |
-| Disk space for build output of the prototype | about 0.5 GB |
+| Disk space for build output, geometry process | about 0.1 GB; 0.5 GB with `cadrum` |
+| Disk space for build output, window | about 0.8 GB |
 
-Windows needs the Microsoft C++ build tools and its own OCCT build. Nothing was installed or tested there.
+Windows needs the Microsoft C++ build tools and its own OCCT build. Nothing was installed or tested there. The
+[feasibility report](windows-feasibility.md) lists the tools, the space and the steps.
 
 ## 6. Next
 
-1. Decide on the binding (D-12).
-2. Tauri window that shows the robot mesh; measure transfer to the web view, frame rate and memory.
-3. Build and start on Windows, after approval of the machine.
+1. Run the benchmark on macOS with the screen on: frame rate, reaction to a click, memory during long interaction.
+2. Choose and approve a Windows computer; build and run all checks there.
+3. Make a package that starts on another computer and lets the user replace OCCT.
 4. More reference cases: patterns, mirror, merged faces.

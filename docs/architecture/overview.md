@@ -1,6 +1,7 @@
 # Architecture overview
 
-Status: proposal. Depends on the decisions in [MANIFEST.md](../../MANIFEST.md#8-decision-tracking).
+Status: proposal. Depends on the decisions in [MANIFEST.md](../../MANIFEST.md#8-decision-tracking). The path from the
+geometry process to the viewport was built as a [prototype](../../prototypes/desktop/README.md) on macOS.
 
 ## Processes
 
@@ -11,6 +12,21 @@ Status: proposal. Depends on the decisions in [MANIFEST.md](../../MANIFEST.md#8-
 | Robot program | Java, C++ or Python by the user | Only during robot code simulation | Simulation pauses with a message |
 
 Physics runs in a thread of the core, with a fixed time step.
+
+## Geometry on its way to the viewport
+
+```
+geometry process ── standard output ──▶ core ── binary answer ──▶ page ── buffers ──▶ graphics processor
+  C++ bridge, OCCT      JSON line, then mesh bytes      JSON header, then mesh bytes     one draw call for each part
+```
+
+- The OCCT bridge is our own (D-12, provisional). OCCT is a set of shared libraries that a user can replace.
+- One request and one answer at a time, as JSON lines. A mesh follows its answer as binary data and never as JSON.
+- Each part is sent once. The answer has the tree and the transform of each instance; the page draws copies. For the
+  reference robot this is 165 kB and not 7 MB.
+- The page calculates only world transforms for the display. Volumes and names come from the geometry process.
+- The core starts the process, sets a time limit and starts it again after a failure. The page keeps the last picture and
+  shows the error.
 
 ## Repository layout
 
