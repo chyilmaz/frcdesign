@@ -1,7 +1,8 @@
 # Phase 1 benchmark: window and viewport
 
-- State: **measured on macOS**. Target raised to 120 fps. Two open points: one 22.5 s stall of unproven cause (section 6),
-  and the true on-screen rate, which needs a rebuild (section 4). Windows is not measured.
+- State: **measured on macOS**. Target 120 fps is **not reached**: the web view delivers frames at 72 fps, half the 144 Hz
+  display, most likely because the SSH-launched window is not focused (section 4). A focused foreground run is the next
+  step; if it still caps at 72 fps, 120 fps needs the Phase 2 native renderer. Windows is not measured.
 - Runs: 2026-12-28, Apple M4 with 16 GB, macOS 27.2.1, display 1920 × 1080
 - Program: [`prototypes/desktop`](../../prototypes/desktop/README.md), release build, canvas 1320 × 900 pixels
 - Model: `robot.json`, synthetic, 550 instances of 12 parts
@@ -68,26 +69,30 @@ to hidden pages; this is not proven. The run with the screen on must show it.
 | | Result | Target |
 |---|---|---|
 | Draw calls for each image | 12 | |
-| Average frame rate on the screen, 120 s | 58.5 | 120 |
-| 1 % low frame rate | 3 | |
-| Frame time P95 on the screen | 15 ms | |
-| Frame time median / P99 / maximum on the screen | 14 / 15 / 22,567 ms | |
-| Frames over 33 ms, of 7,015 | 2 | |
-| Reaction to a click (50 clicks): median, P95, maximum | 27, 28, 29 ms | 100 ms |
+| **Clean screen probe (no synthetic events), true screen rate** | **72.2 fps (frame 14 ms)** | 120 |
+| Average frame rate on the screen, 120 s interaction | 63.9 | 120 |
+| 1 % low frame rate (interaction) | 5.2 | |
+| Frame time median / P95 / maximum on the screen (interaction) | 14 / 15 / 13,531 ms | |
+| Frames over 33 ms, of ~7,000 | 1 | |
+| Reaction to a click (50 clicks): median, P95, maximum | 28, 28, 28 ms | 100 ms |
 | Calculated without the screen, 300 images: median, P95, P99, maximum | 1, 2, 4, 38 ms | |
 
-The target is now **120 fps**. The screen runs at 144 Hz, and one image costs about 0.7 ms off the screen (1,408 fps
-below), so the graphics are not the limit; the frame rate on the screen is set by the display refresh and by the work
-between frames. The 58.5 fps number above is a floor, not the real limit: the measurement loop dispatches a pointer move, a
-wheel event and the orbit maths before **every** frame, and that work locks the run to half of 144 Hz (~72 fps, median
-frame 14 ms). To read the true screen rate without that load, a clean probe (`screen_rate`: draw every frame with only a
-small camera turn, no synthetic events) was added to `measure.py`. It needs a new build to take effect; the current binary
-has the old page built in. **To rebuild and re-measure, the Rust toolchain must be back on the build machine (see below).**
+The target is **120 fps**. Measured, the build does **not** reach it, and the clean probe shows why. The `screen_rate`
+probe draws every frame with only a small camera turn — no pointer, wheel or orbit maths — and still gets **72.2 fps, a
+median frame of 14 ms, exactly half of the 144 Hz display**. So the ceiling is not the graphics (one image costs ~0.7 ms
+off screen, 1,408 fps) and not the measurement load: it is the web view. WKWebView delivers `requestAnimationFrame` at
+half the refresh here, most likely because the window is **not the focused, foreground app** — the benchmark launches it
+over SSH with no person in front of it, and WebKit then throttles the frame callback (and, at times, suspends it; see the
+stall in section 6). 
 
-Clicks answer in 27 ms median, well under the 100 ms target. Of 7,015 frames only **two** pass 33 ms; one of them is a
-22.5 s stall that alone pulls the 1 % low rate to 3 and sets the maximum (section 6). The last calculated row is **not a
-frame rate**: it shows only that one image needs much less than the 8.3 ms that 120 fps allow, and the 6.9 ms that 144 Hz
-allows.
+**Two conclusions.** (1) To learn the true ceiling of this WebView path, the app must run as the focused foreground window
+(a person brings it to front during a run); until then 72 fps is a floor set by the OS throttle, not the engine. (2) If a
+focused window still caps at 72 fps, **120 fps needs the Phase 2 native renderer**, because a WKWebView cannot be driven
+above the compositor rate it chooses. Clicks answer in 28 ms median, well under the 100 ms target. The last calculated row
+is **not a frame rate**: it shows only that one image needs much less than the 8.3 ms that 120 fps allow.
+
+Pixel ratio is capped at 2 in `view.ts`; on this 1080p display the ratio is 1, so it is a no-op here and the memory is
+unchanged (293 MB peak). The cap only helps on a Retina screen.
 
 **Graphics memory.** `view.ts` now caps the drawing buffer at a pixel ratio of 2. On this 1080p display the ratio is 1, so
 the cap changes nothing here; on a Retina screen it keeps the frame buffer from growing four times. The ~250 MB floor is
@@ -114,13 +119,14 @@ is no leak over 120 s. The geometry process drops to 0 MB at the end because its
 An isolated crash of the geometry process recovered fast: the same meshes were available again after **91 ms**, the picture
 stayed, a new process started and the checksums of the meshes before and after are equal.
 
-**Open point: one 22.5 s stall.** The 120 s interaction run has a single frame of 22.5 s (section 4). The memory samples
-show the graphics footprint collapse from ~85 MB to ~18 MB between second 46 and second 66, with the page footprint flat
-over the same window. The crash step above runs **before** the interaction loop, so this stall is **not** the crash
-recovery (that was 91 ms). The most likely cause is the operating system throttling the window: the app is launched over
-SSH, without a person in front of it, so macOS can suspend the web view (App Nap) even though `caffeinate -d` keeps the
-display awake and `document.hidden` stays false. This is **not proven**. The next on-screen run should launch the app in the
-foreground and watch whether the stall returns; if it does with the app in front, it is a real bug for Phase 2.
+**Open point: a multi-second stall that recurs.** Each 120 s interaction run has one very long frame: **22.5 s** in the
+first build, **13.5 s** in the rebuild. The memory samples show the graphics footprint collapse (e.g. ~85 MB to ~18 MB)
+during the stall, with the page footprint flat. The crash step runs **before** the interaction loop, so this is **not** the
+crash recovery (that was 91 ms). The duration changes from run to run, which fits an operating-system throttle rather than a
+fixed bug: the app is launched over SSH with no person in front of it, so WebKit throttles the frame callback and macOS can
+suspend the web view (App Nap), even though `caffeinate -d` keeps the display awake and `document.hidden` stays false. The
+same throttle explains the 72 fps ceiling in section 4. **Not proven.** The test that settles it is a focused foreground
+run; if the stall and the 72 fps cap both clear with the window in front, they were the OS throttle, not the engine.
 
 ## 7. Open
 
