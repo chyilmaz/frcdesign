@@ -28,6 +28,14 @@ pub struct Mesh {
     pub indices: Vec<u32>,
 }
 
+impl Mesh {
+    /// Positions, normals, indices; little-endian, 4 bytes each
+    pub fn write(&self, out: &mut Vec<u8>) {
+        out.extend(self.positions.iter().chain(&self.normals).flat_map(|v| v.to_le_bytes()));
+        out.extend(self.indices.iter().flat_map(|v| v.to_le_bytes()));
+    }
+}
+
 /// One part in a STEP file
 pub struct Leaf {
     /// Instance names from the root, or `None` when the binding cannot read them

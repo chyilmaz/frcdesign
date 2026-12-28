@@ -1,5 +1,5 @@
 use crate::{Boolean, Kernel, Result, Vec3};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -84,7 +84,7 @@ pub struct Product {
     pub children: Vec<Instance>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 pub struct Instance {
     pub name: String,
     pub product: String,
