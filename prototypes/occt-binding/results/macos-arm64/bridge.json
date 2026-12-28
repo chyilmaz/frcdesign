@@ -1,0 +1,323 @@
+{
+  "binding": "bridge",
+  "checks": [
+    {
+      "detail": {
+        "triangles": 12,
+        "volume_error": 0.0
+      },
+      "id": "solid/box",
+      "ms": 2.4,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 140,
+        "volume_error": 4.014416016084768e-14
+      },
+      "id": "solid/cylinder",
+      "ms": 0.7,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 604,
+        "volume_error": 1.3516182035111473e-14
+      },
+      "id": "solid/drilled-plate",
+      "ms": 9.4,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 32,
+        "volume_error": 8.7488053197560435e-16
+      },
+      "id": "solid/tube",
+      "ms": 1.6,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 36,
+        "volume_error": 0.0
+      },
+      "id": "solid/union",
+      "ms": 2.6,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 44,
+        "volume_error": 1.4655191802311013e-13
+      },
+      "id": "solid/common",
+      "ms": 1.9,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 156,
+        "volume_error": 1.29814665345503e-14
+      },
+      "id": "solid/fillet",
+      "ms": 3.3,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "triangles": 28,
+        "volume_error": 0.0
+      },
+      "id": "solid/chamfer",
+      "ms": 1.8,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "reported": "the operation did not finish"
+      },
+      "id": "solid/fillet-too-large",
+      "ms": 1.0,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/start",
+      "ms": 2.1,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/longer",
+      "ms": 2.1,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/shorter",
+      "ms": 2.0,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/hole-moved",
+      "ms": 2.0,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "lost",
+        "side": "kept"
+      },
+      "id": "reference/hole-removed",
+      "ms": 0.9,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "split"
+      },
+      "id": "reference/side-notch",
+      "ms": 4.0,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "lost",
+        "rim": "kept",
+        "side": "kept"
+      },
+      "id": "reference/corner-notch",
+      "ms": 2.8,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "corner": "kept",
+        "rim": "kept",
+        "side": "split"
+      },
+      "id": "reference/longer-and-notch",
+      "ms": 3.9,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "geometries": 3,
+        "instances": 15
+      },
+      "id": "step/import-foreign/geometry",
+      "ms": 6.9,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "paths": 15
+      },
+      "id": "step/import-foreign/names",
+      "ms": 0.0,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "parts": 3
+      },
+      "id": "step/build-parts-assembly",
+      "ms": 0.0,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "bytes": 54752
+      },
+      "id": "step/export-assembly",
+      "ms": 2.3,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "geometries": 3,
+        "instances": 15
+      },
+      "id": "step/round-trip-assembly/geometry",
+      "ms": 4.3,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "paths": 15
+      },
+      "id": "step/round-trip-assembly/names",
+      "ms": 0.0,
+      "result": "pass"
+    },
+    {
+      "detail": "equal except the time in the header",
+      "id": "step/second-export-assembly",
+      "ms": 2.1,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "parts": 12
+      },
+      "id": "step/build-parts-robot",
+      "ms": 25.5,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "bytes": 354907
+      },
+      "id": "step/export-robot",
+      "ms": 11.8,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "geometries": 12,
+        "instances": 550
+      },
+      "id": "step/round-trip-robot/geometry",
+      "ms": 77.7,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "paths": 550
+      },
+      "id": "step/round-trip-robot/names",
+      "ms": 0.0,
+      "result": "pass"
+    },
+    {
+      "detail": "equal except the time in the header",
+      "id": "step/second-export-robot",
+      "ms": 12.4,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "volume": 47915.044407846064
+      },
+      "id": "process/start-and-first-job",
+      "ms": 86.2,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "microseconds_each": 9.0
+      },
+      "id": "process/message-1000",
+      "ms": 9.0,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "volume": 51515.04440784604
+      },
+      "id": "process/dimension-change",
+      "ms": 43.0,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "answer": {
+          "triangles": 192000
+        },
+        "bytes": 6974400
+      },
+      "id": "process/robot-mesh",
+      "ms": 40.9,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "reported": "process stopped",
+        "same_result_after_restart": true
+      },
+      "id": "process/killed-during-job",
+      "ms": 85.6,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "reported": "process stopped",
+        "same_result_after_restart": true
+      },
+      "id": "process/crash-in-kernel",
+      "ms": 86.1,
+      "result": "pass"
+    },
+    {
+      "detail": {
+        "reported": "time limit",
+        "same_result_after_restart": true
+      },
+      "id": "process/time-limit",
+      "ms": 85.1,
+      "result": "pass"
+    }
+  ],
+  "system": "macos-aarch64"
+}

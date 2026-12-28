@@ -1,0 +1,24 @@
+use std::path::PathBuf;
+
+/// `OCCT_SHARED` is an OCCT 8 installation with shared libraries.
+fn main() {
+    let root = PathBuf::from(std::env::var("OCCT_SHARED").expect("set OCCT_SHARED to the OCCT installation"));
+    cxx_build::bridge("src/main.rs")
+        .file("src/bridge.cpp")
+        .std("c++17")
+        .include("src")
+        .include(root.join("include/opencascade"))
+        .flag_if_supported("-Wno-deprecated-declarations")
+        .compile("occt-bridge");
+    println!("cargo:rustc-link-search=native={}", root.join("lib").display());
+    println!("cargo:rustc-link-arg=-Wl,-rpath,{}", root.join("lib").display());
+    let libs = "TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKShHealing TKFillet TKMesh \
+                TKCDF TKLCAF TKXCAF TKXSBase TKDESTEP";
+    for lib in libs.split_whitespace() {
+        println!("cargo:rustc-link-lib=dylib={lib}");
+    }
+    for file in ["src/main.rs", "src/bridge.h", "src/bridge.cpp"] {
+        println!("cargo:rerun-if-changed={file}");
+    }
+    println!("cargo:rerun-if-env-changed=OCCT_SHARED");
+}
