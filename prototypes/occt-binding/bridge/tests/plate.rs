@@ -141,6 +141,21 @@ fn boxes_have_the_requested_size() {
     }
 }
 
+/// Sizes without a short binary form, where the rounding of the mesh to 32 bits shows
+#[test]
+fn many_sizes_pass() {
+    let mut e = engine();
+    let mut bad = vec![];
+    for i in 1..=4000 {
+        let size = [100.0 + i as f64 * 0.01, 7.0 + i as f64 / 3.0, 0.5 + i as f64 * 0.0137];
+        match e.build(&BoxRequest::new(size)) {
+            Ok(g) => assert_box(&g, size, [0.0; 3]),
+            Err(e) => bad.push(format!("{size:?}: {e}")),
+        }
+    }
+    assert!(bad.is_empty(), "{} sizes, for example {:?}", bad.len(), &bad[..bad.len().min(4)]);
+}
+
 #[test]
 fn a_box_starts_at_its_position() {
     let mut e = engine();

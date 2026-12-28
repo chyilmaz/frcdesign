@@ -115,6 +115,16 @@ fn save_and_reopen_preserve_the_document() {
     assert_eq!(loaded.document, doc);
 }
 
+/// Dimensions keep every bit, also when they have no short decimal form
+#[test]
+fn a_file_keeps_exact_dimensions() {
+    for i in 1..=5000 {
+        let before = plate(100.0 + i as f64 * 0.01, 7.0 + i as f64 / 3.0, 0.5 + i as f64 * 0.0137);
+        let after: Plate = serde_json::from_str(&serde_json::to_string(&before).unwrap()).unwrap();
+        assert_eq!(after, before);
+    }
+}
+
 #[test]
 fn a_save_without_a_change_gives_the_same_bytes() {
     let dir = temp_dir();

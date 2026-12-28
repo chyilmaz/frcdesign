@@ -3,7 +3,7 @@
 
 use common::process::Host;
 use common::protocol::{BoxAnswer, BoxRequest};
-use common::rebuild::{Engine, Rebuilder};
+use common::rebuild::{Engine, Rebuilder, Status};
 use frc_model::{Command, Document, History, Plate};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -116,6 +116,7 @@ fn main() {
         history.apply(&mut document, Command::UpdatePlate { id, plate }).unwrap();
         assert_eq!(rebuilder.update(&document, &mut engine), 1);
         change.push(ms(t));
+        assert_eq!(rebuilder.part(id).unwrap().status, Status::Current);
         if i % (count / 5) == 0 {
             let t = Instant::now();
             samples.push(json!({ "rebuilds": i, "geometry": memory(pid), "core": memory(std::process::id()) }));
