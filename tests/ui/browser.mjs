@@ -7,11 +7,11 @@ import { join } from "node:path";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function browser(url, { width = 1500, height = 940, language = "en", dark = false } = {}) {
+export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, flags = [], scale = 2 } = {}) {
   const profile = mkdtempSync(join(tmpdir(), "frc-chrome-"));
   const chrome = spawn(CHROME, [
     "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
-    `--window-size=${width},${height}`, "--use-angle=metal", "--enable-gpu", `--lang=${language}`, "about:blank",
+    `--window-size=${width},${height}`, "--use-angle=metal", "--enable-gpu", `--lang=${language}`, ...flags, "about:blank",
   ], { stdio: ["ignore", "ignore", "pipe"] });
   const address = await new Promise((done, fail) => {
     let text = "";
@@ -46,7 +46,7 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
   });
   await send("Runtime.enable");
   await send("Page.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
+  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
   await send("Emulation.setLocaleOverride", { locale: language }).catch(() => {});
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
   await send("Page.navigate", { url });

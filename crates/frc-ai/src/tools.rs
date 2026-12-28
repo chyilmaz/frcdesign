@@ -61,7 +61,7 @@ pub fn all() -> Vec<Tool> {
             schema: object(json!({ "query": text("words, for example: neo vortex; empty for all"), "category": text("optional: motor, motor_controller, gearbox, wheel, swerve_module, structure, shaft, bearing, fastener, power_transmission, sensor, electronics, power, pneumatics") }), &["query"]),
         },
         Tool { name: "check_robot", description: "Checks the draft against the rules of the season and the wiring rules, and gives mass and size.", schema: object(json!({}), &[]) },
-        Tool { name: "simulate_mechanism", description: "Simulates a mechanism in time: time to the end, currents, hold current, load margin, and the same for other ratios.", schema: object(json!({ "id": text("ID or name of the mechanism") }), &["id"]) },
+        Tool { name: "simulate_mechanism", description: "Simulates a mechanism of the project in time, also a drivetrain: time for its distance, top speed, currents, hold current, load margin, and the same for other ratios. The program knows the data of the motor, so you need only the ID.", schema: object(json!({ "id": text("ID or name of the mechanism") }), &["id"]) },
         Tool {
             name: "create_plate",
             description: "Makes a flat plate with optional round through holes. Its low corner is at the position; width along X, height along Y, thickness along Z.",
@@ -260,8 +260,14 @@ impl Bench<'_> {
                     .step_by(3)
                     .map(|r| json!({ "ratio": round(r.ratio), "time_s": r.time_s.map(round), "hold_a": round(r.hold_a), "load_margin": r.margin.map(round) }))
                     .collect();
+                let task = match &m.kind {
+                    MechanismKind::Drivetrain { .. } => format!("drives {} m from standstill and stops", mechanism::SPRINT_M),
+                    MechanismKind::Elevator { travel_mm, .. } => format!("lifts the load {travel_mm} mm"),
+                    MechanismKind::Arm { from_deg, to_deg, .. } => format!("turns from {from_deg} to {to_deg} degrees"),
+                    MechanismKind::Flywheel { target_rpm, .. } => format!("speeds up to {target_rpm} rpm"),
+                };
                 Ok(json!({
-                    "reached_end": r.reached, "time_s": round(r.time_s), "max_speed": round(r.max_speed), "speed_unit": r.speed_unit,
+                    "task": task, "reached_end": r.reached, "time_for_the_task_s": round(r.time_s), "max_speed": round(r.max_speed), "speed_unit": r.speed_unit,
                     "peak_motor_current_a": round(r.peak_stator_a), "peak_battery_current_a": round(r.peak_supply_a), "lowest_battery_v": round(r.lowest_battery_v),
                     "hold_current_a": round(r.hold_a), "load_margin": r.margin.map(round), "wheels_slip": r.slips, "other_ratios": rows,
                 }))
@@ -329,7 +335,7 @@ impl Bench<'_> {
                 let ids = self.run(command)?;
                 let root = ids.iter().find_map(|id| self.draft.assembly(*id));
                 let made: Vec<&str> = self.draft.mechanisms[before..].iter().map(|m| &*m.name).collect();
-                Ok(json!({ "assembly": root.map(|a| a.id), "instances": root.map(|a| a.instances.len()), "mechanisms": made }))
+                Ok(json!({ "assembly": root.map(|a| a.id), "instances": root.map(|a| a.instances.iter().map(|i| &i.name).collect::<Vec<_>>()), "mechanisms": made }))
             }
             "delete" => {
                 let ids = v["ids"].as_array().ok_or("the field ids is missing")?;
