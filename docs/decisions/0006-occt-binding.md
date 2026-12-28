@@ -1,7 +1,7 @@
 # 0006: Own bridge to OCCT
 
-- Status: **proposed**, waits for approval
-- Date: 2026-12-28
+- Status: **provisionally accepted** — custom C++ OCCT bridge. The Windows validation is open.
+- Date: proposed 2026-12-28, provisionally accepted 2026-12-28
 - Proposal: D-12
 
 ## Context
@@ -20,12 +20,47 @@
 
 ## Decision
 
-Proposed: own bridge. OCCT is linked as shared libraries.
+Own bridge. OCCT is linked as shared libraries.
+
+This is a provisional choice of architecture and not a final validation on all systems. Reasons, measured on macOS:
+
+- 36 of 36 geometry checks passed.
+- STEP keeps the names of parts and the nested tree.
+- Repeated exports are equal, except the time in the header.
+- The import of 550 parts took 78 ms, against 174 ms with `cadrum` (one run).
+- The bridge gives everything that phase 1 needs, without an extension of `cadrum`.
+
+## Conditions for final acceptance
+
+| # | Condition | State on 2026-12-28 |
+|---|---|---|
+| 1 | Bridge builds with OCCT on Windows | **Open**; needs approval ([feasibility](../validation/windows-feasibility.md)) |
+| 2 | Geometry tests pass on Windows | **Open** |
+| 3 | Tauri integration | Works on macOS; frame rate on the screen not measured; Windows open |
+| 4 | Messages between the core and the geometry process | Passed on macOS; Windows open |
+| 5 | Recovery after a crash of the geometry process | Passed on macOS; Windows open |
+| 6 | Named, nested assembly survives STEP import and export | Passed on macOS; Windows open |
+| 7 | Package that can be installed and distributed | **Open** on both systems |
+| 8 | Review of the OCCT licence and distribution | **Open** ([checklist](../release/provenance.md#4-third-party-software)) |
+
+**If the Windows build fails, this decision is reopened.** The failure is examined first. Only then is an alternative
+chosen. `cadrum` is not an automatic replacement.
 
 ## Consequences
 
 - The interface stays small. New functions are added when a feature needs them, each with a generated test shape.
-- The project builds OCCT for macOS and Windows. The build recipe has a fixed version and checksum.
-- The Windows build is a condition: if it fails, this record is examined again before phase 2.
+- We maintain 543 lines: 376 of C++, 143 of Rust and 24 of build script. Changes need a person who knows C++ and OCCT.
+- We build OCCT for each system and processor type. One build took about 5 minutes on an Apple M4 and gives 96 MB. The
+  build recipe [`occt.py`](../../tools/build/occt.py) has a fixed version and checksum.
+- Each new version of OCCT needs a new build and all geometry checks on each system, because OCCT can change results and
+  C++ interfaces.
+- Native builds run through the [build guard](../../tools/build/README.md).
 - C++ exceptions are turned into errors at the bridge. A crash is handled by the process boundary.
 - `cadrum` stays a comparison program in `prototypes` until phase 1 ends.
+
+## History
+
+| Date | Event |
+|---|---|
+| 2026-12-28 | Proposed after the comparison on macOS |
+| 2026-12-28 | Provisionally accepted by the project owner, with the eight conditions above |

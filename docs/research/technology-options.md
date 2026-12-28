@@ -1,7 +1,7 @@
 # Technology options
 
 Review date: 2026-12-28. "Read" means that the primary source was opened. Points that were not confirmed say so.
-Nothing here was benchmarked by us yet; that is the task of phase 1.
+Our own measurements are in [phase-1.md](../validation/phase-1.md) and [phase-1-benchmarks.md](../validation/phase-1-benchmarks.md).
 
 ## CAD kernel
 
@@ -21,6 +21,9 @@ Nothing here was benchmarked by us yet; that is the task of phase 1.
 **Recommendation.** OCCT in its own process. Phase 1 compares two bindings: `cadrum` with a small addition for named
 assemblies, and an own `cxx` bridge. The measure is one real robot: named nested import and export, fillet and boolean
 success, memory, time, and the build on Windows.
+
+**Result.** The own bridge is provisionally accepted ([record 0006](../decisions/0006-occt-binding.md)). The build on Windows
+is open.
 
 ## Sketch solver
 

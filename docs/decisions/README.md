@@ -1,7 +1,8 @@
 # Decisions
 
 One file for each accepted architectural decision: `NNNN-short-title.md`. A decision is not edited after acceptance; a
-new record replaces it.
+new record replaces it. A provisional decision gets updates of its conditions until its final acceptance; its *History*
+lists them.
 
 Format: *Status, Date, Context, Options, Decision, Consequences*.
 
@@ -15,11 +16,11 @@ Format: *Status, Date, Context, Options, Decision, Consequences*.
 | D-04 | OCCT in a separate process | [0004](0004-geometry-process.md) |
 | D-05 | Project as a folder of small JSON files | [0005](0005-project-format.md) |
 
-## Proposed
+## Provisionally accepted
 
-| ID | Proposal | Record |
+| ID | Decision | Record |
 |---|---|---|
-| D-12 | Own bridge to OCCT with shared libraries | [0006](0006-occt-binding.md) |
+| D-12 | Custom C++ OCCT bridge with shared libraries; Windows validation open | [0006](0006-occt-binding.md) |
 
 ## Open
 
