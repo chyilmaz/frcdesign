@@ -1,0 +1,57 @@
+# Rust and Tauri
+target/
+**/src-tauri/gen/schemas/
+
+# Web
+node_modules/
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+
+# Release output
+*.dmg
+*.app/
+*.msi
+*.exe
+*.pdb
+
+# CAD files and meshes; only our own small test shapes are allowed
+*.step
+*.stp
+*.stl
+*.3mf
+*.brep
+*.glb
+*.sldprt
+*.sldasm
+*.f3d
+!tests/fixtures/**
+
+# Asset packs, caches, projects, simulation recordings
+/assets-cache/
+/packs-build/
+*.frcdesign/
+!tests/fixtures/**/*.frcdesign/
+.local/
+*.wpilog
+*.rlog
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.local.json
+*.local.toml
+
+# System and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
