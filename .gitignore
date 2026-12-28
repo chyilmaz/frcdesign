@@ -58,3 +58,8 @@ Thumbs.db
 
 # Prototype results
 /prototypes/*/out/
+/prototypes/desktop/gen/
+
+# Build directory of tools/build
+/.build/
+__pycache__/
