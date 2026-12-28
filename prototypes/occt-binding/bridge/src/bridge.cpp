@@ -1,9 +1,11 @@
 #include "bridge.h"
 #include "with-bridge/src/main.rs.h"
 
+#include <BRepAdaptor_Surface.hxx>
 #include <BRepAlgoAPI_Common.hxx>
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
+#include <BRepBndLib.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepFilletAPI_MakeChamfer.hxx>
@@ -15,11 +17,14 @@
 #include <BRepPrimAPI_MakeCylinder.hxx>
 #include <BRepTools_History.hxx>
 #include <BRep_Tool.hxx>
+#include <Bnd_Box.hxx>
 #include <GProp_GProps.hxx>
+#include <NCollection_IndexedMap.hxx>
 #include <NCollection_Sequence.hxx>
 #include <Message.hxx>
 #include <Message_Messenger.hxx>
 #include <Poly_Triangulation.hxx>
+#include <Precision.hxx>
 #include <STEPCAFControl_Reader.hxx>
 #include <STEPCAFControl_Writer.hxx>
 #include <ShapeUpgrade_UnifySameDomain.hxx>
@@ -30,12 +35,15 @@
 #include <TDataStd_Name.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
+#include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS.hxx>
 #include <XCAFApp_Application.hxx>
 #include <XCAFDoc_DocumentTool.hxx>
 #include <XCAFDoc_ShapeTool.hxx>
 #include <gp_Ax2.hxx>
+#include <gp_Pln.hxx>
 #include <gp_Trsf.hxx>
+#include <cmath>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_set>
@@ -68,6 +76,19 @@ static std::unique_ptr<Shape> make(const TopoDS_Shape& s)
 std::unique_ptr<Shape> cuboid(std::array<double, 3> size, std::array<double, 3> at)
 {
     return guard([&] { return make(BRepPrimAPI_MakeBox(point(at), size[0], size[1], size[2]).Solid()); });
+}
+
+std::unique_ptr<Shape> build_box(std::array<double, 3> size, std::array<double, 3> at)
+{
+    return guard([&] {
+        for (double v : size)
+            if (!std::isfinite(v) || v <= Precision::Confusion()) throw std::runtime_error("the size of the box is not valid");
+        for (double v : at)
+            if (!std::isfinite(v)) throw std::runtime_error("the position of the box is not valid");
+        const TopoDS_Shape solid = BRepPrimAPI_MakeBox(point(at), size[0], size[1], size[2]).Solid();
+        if (!BRepCheck_Analyzer(solid).IsValid()) throw std::runtime_error("the result is not a valid solid");
+        return make(solid);
+    });
 }
 
 std::unique_ptr<Shape> cylinder(double r, double h, std::array<double, 3> at)
@@ -228,6 +249,50 @@ MeshData mesh(const Shape& s, double linear, double angular)
                 if (reversed) std::swap(b, c);
                 for (int v : {a, b, c}) out.indices.push_back(base + v - 1);
             }
+        }
+        return out;
+    });
+}
+
+static size_t count(const TopoDS_Shape& s, TopAbs_ShapeEnum kind)
+{
+    NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> found;
+    TopExp::MapShapes(s, kind, found);
+    return found.Extent();
+}
+
+SolidInfo inspect(const Shape& s)
+{
+    return guard([&] {
+        SolidInfo out;
+        out.solid = s.shape.ShapeType() == TopAbs_SOLID;
+        out.valid = BRepCheck_Analyzer(s.shape).IsValid();
+        out.vertices = count(s.shape, TopAbs_VERTEX);
+        out.edges = count(s.shape, TopAbs_EDGE);
+        const GProp_GProps p = solid_properties(s.shape);
+        out.volume = p.Mass();
+        out.center = array(p.CentreOfMass());
+        GProp_GProps surface;
+        BRepGProp::SurfaceProperties(s.shape, surface);
+        out.area = surface.Mass();
+        Bnd_Box box;
+        BRepBndLib::AddOptimal(s.shape, box, false, false); // the shape itself, without triangles and tolerances
+        out.low = array(box.CornerMin());
+        out.high = array(box.CornerMax());
+        for (TopExp_Explorer ex(s.shape, TopAbs_FACE); ex.More(); ex.Next()) {
+            const TopoDS_Face& face = TopoDS::Face(ex.Current());
+            TopLoc_Location at;
+            Handle(Poly_Triangulation) t = BRep_Tool::Triangulation(face, at);
+            FaceInfo info{false, {0, 0, 0}, uint32_t(t.IsNull() ? 0 : t->NbTriangles())};
+            const BRepAdaptor_Surface a(face);
+            if (a.GetType() == GeomAbs_Plane) {
+                const gp_Pln plane = a.Plane();
+                gp_Dir n = plane.Position().Direction();
+                if ((face.Orientation() == TopAbs_REVERSED) == plane.Position().Direct()) n.Reverse();
+                info.plane = true;
+                info.normal = {n.X(), n.Y(), n.Z()};
+            }
+            out.faces.push_back(info);
         }
         return out;
     });

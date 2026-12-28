@@ -2,8 +2,11 @@
 
 use crate::checks::Report;
 use crate::fixtures::{self, Assembly, load};
+use crate::protocol::{BoxAnswer, BoxRequest, Code, Fault, MeshSize, Milliseconds, VERSION};
 use crate::{Boolean, Kernel, Mesh, Result};
+use serde::Deserialize;
 use serde_json::{Value, json};
+use std::fmt;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -13,28 +16,67 @@ use std::time::{Duration, Instant};
 pub fn worker<K: Kernel>(dir: &Path) -> bool {
     let robot: Assembly = load(&dir.join("robot.json"));
     let mut out = std::io::stdout().lock();
-    for line in std::io::stdin().lock().lines() {
-        let q: Value = serde_json::from_str(&line.unwrap()).unwrap();
+    for line in std::io::stdin().lock().split(b'\n') {
+        let Ok(line) = line else { return false };
         let mut payload = vec![];
-        let result: Result<Value> = match q["op"].as_str().unwrap() {
-            "echo" => Ok(json!(null)),
-            "plate" => plate::<K>(q["length"].as_f64().unwrap(), 1).map(|v| json!(v)),
-            // Long job for the kill test
-            "busy" => plate::<K>(100.0, usize::MAX).map(|v| json!(v)),
-            "crash" => std::process::abort(),
-            "robot-mesh" => robot_mesh::<K>(&robot).map(|m| {
-                m.write(&mut payload);
-                json!({ "triangles": m.indices.len() / 3 })
-            }),
-            "model" => model::<K>(&robot, &mut payload),
-            other => Err(format!("unknown operation {other}")),
+        let (id, result) = match serde_json::from_slice::<Value>(&line) {
+            Ok(q) => (q["id"].clone(), answer::<K>(&robot, &q, &mut payload)),
+            Err(e) => (Value::Null, Err(Fault::new(Code::InvalidRequest, format!("the request is not JSON: {e}")))),
         };
-        let answer = json!({ "id": q["id"], "ok": result.as_ref().ok(), "error": result.as_ref().err(), "bytes": payload.len() });
-        writeln!(out, "{answer}").unwrap();
-        out.write_all(&payload).unwrap();
-        out.flush().unwrap();
+        if result.is_err() {
+            payload.clear();
+        }
+        let (ok, fault) = (result.as_ref().ok(), result.as_ref().err());
+        let answer = json!({ "id": id, "ok": ok, "error": fault.map(|f| &f.message), "code": fault.map(|f| f.code), "bytes": payload.len() });
+        if writeln!(out, "{answer}").and_then(|_| out.write_all(&payload)).and_then(|_| out.flush()).is_err() {
+            return false; // the core is gone
+        }
     }
     true
+}
+
+fn answer<K: Kernel>(robot: &Assembly, q: &Value, payload: &mut Vec<u8>) -> std::result::Result<Value, Fault> {
+    Ok(match q["op"].as_str().unwrap_or_default() {
+        "echo" => json!(null),
+        "build_box" => {
+            let request = BoxRequest::deserialize(&q["request"])
+                .map_err(|e| Fault::new(Code::InvalidRequest, format!("build_box: {e}")))?;
+            json!(build_box::<K>(request, payload)?)
+        }
+        "plate" => {
+            let length = q["length"].as_f64().ok_or_else(|| Fault::new(Code::InvalidRequest, "plate: no length"))?;
+            json!(plate::<K>(length, 1)?)
+        }
+        // Long job for the kill test
+        "busy" => json!(plate::<K>(100.0, usize::MAX)?),
+        "crash" => std::process::abort(),
+        "robot-mesh" => {
+            let m = robot_mesh::<K>(robot)?;
+            m.write(payload);
+            json!({ "triangles": m.indices.len() / 3 })
+        }
+        "model" => model::<K>(robot, payload)?,
+        other => return Err(Fault::new(Code::InvalidRequest, format!("unknown operation {other:?}"))),
+    })
+}
+
+fn build_box<K: Kernel>(request: BoxRequest, payload: &mut Vec<u8>) -> std::result::Result<BoxAnswer, Fault> {
+    request.validate()?;
+    let start = Instant::now();
+    let shape = K::build_box(request.size, request.at)?;
+    let built = Instant::now();
+    let mesh = K::mesh(&shape)?;
+    let solid = K::inspect(&shape)?;
+    let meshed = Instant::now();
+    mesh.write(payload);
+    let ms = |from: Instant, to: Instant| (to - from).as_secs_f64() * 1e3;
+    Ok(BoxAnswer {
+        v: VERSION,
+        request,
+        solid,
+        mesh: MeshSize { vertices: mesh.positions.len() / 3, triangles: mesh.indices.len() / 3 },
+        ms: Milliseconds { solid: ms(start, built), mesh_and_measures: ms(built, meshed), payload: ms(meshed, Instant::now()) },
+    })
 }
 
 /// Plate with 20 holes and four fillets; returns the volume
@@ -93,6 +135,44 @@ fn model<K: Kernel>(doc: &Assembly, payload: &mut Vec<u8>) -> Result<Value> {
     Ok(json!({ "root": doc.root, "parts": parts, "children": children, "ms": ms }))
 }
 
+/// Why there is no answer from the geometry process
+#[derive(Clone, Debug, PartialEq)]
+pub enum Failure {
+    /// The program did not start
+    Start(String),
+    Stopped,
+    TimeLimit,
+    /// The answer belongs to another request
+    WrongAnswer,
+    /// The process works, but it refused the request or the operation failed
+    Operation(Fault),
+    /// The answer does not agree with the request
+    BadGeometry(String),
+}
+
+impl Failure {
+    /// True if the process can take the next request
+    pub fn process_is_usable(&self) -> bool {
+        matches!(self, Failure::Operation(_) | Failure::BadGeometry(_))
+    }
+}
+
+impl fmt::Display for Failure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Failure::Start(e) => write!(f, "process did not start: {e}"),
+            Failure::Stopped => write!(f, "process stopped"),
+            Failure::TimeLimit => write!(f, "time limit"),
+            Failure::WrongAnswer => write!(f, "wrong answer"),
+            Failure::Operation(fault) => write!(f, "{}", fault.message),
+            Failure::BadGeometry(e) => write!(f, "wrong geometry: {e}"),
+        }
+    }
+}
+
+/// Largest mesh that is accepted, so a damaged answer cannot ask for all memory
+const MAX_PAYLOAD: u64 = 1 << 30;
+
 pub struct Host {
     program: PathBuf,
     dir: PathBuf,
@@ -111,7 +191,8 @@ impl Host {
             let mut line = String::new();
             while matches!(output.read_line(&mut line), Ok(n) if n > 0) {
                 let Ok(v) = serde_json::from_str::<Value>(&line) else { break };
-                let mut payload = vec![0; v["bytes"].as_u64().unwrap_or(0) as usize];
+                let Some(bytes) = v["bytes"].as_u64().filter(|&n| n <= MAX_PAYLOAD) else { break };
+                let mut payload = vec![0; bytes as usize];
                 if output.read_exact(&mut payload).is_err() || send.send((v, payload)).is_err() {
                     break;
                 }
@@ -128,19 +209,27 @@ impl Host {
         self.next
     }
 
-    fn wait(&mut self, id: u64, limit: Duration) -> std::result::Result<(Value, Vec<u8>), &'static str> {
+    fn wait(&mut self, id: u64, limit: Duration) -> std::result::Result<(Value, Vec<u8>), Failure> {
         match self.answers.recv_timeout(limit) {
-            Ok((v, _)) if v["id"] != id => Err("wrong answer"),
-            Ok((v, _)) if !v["error"].is_null() => Err("operation failed"),
+            Ok((v, _)) if v["id"] != id => Err(Failure::WrongAnswer),
+            Ok((v, _)) if !v["error"].is_null() => Err(Failure::Operation(Fault {
+                code: Code::deserialize(&v["code"]).unwrap_or(Code::Kernel),
+                message: v["error"].as_str().unwrap_or("operation failed").to_owned(),
+            })),
             Ok((v, p)) => Ok((v["ok"].clone(), p)),
-            Err(RecvTimeoutError::Timeout) => Err("time limit"),
-            Err(RecvTimeoutError::Disconnected) => Err("process stopped"),
+            Err(RecvTimeoutError::Timeout) => Err(Failure::TimeLimit),
+            Err(RecvTimeoutError::Disconnected) => Err(Failure::Stopped),
         }
     }
 
-    pub fn ask(&mut self, q: Value) -> std::result::Result<(Value, Vec<u8>), &'static str> {
+    pub fn ask(&mut self, q: Value) -> std::result::Result<(Value, Vec<u8>), Failure> {
+        self.ask_within(q, Duration::from_secs(60))
+    }
+
+    /// After a time limit the process may still work on the request, so the caller must start a new one
+    pub fn ask_within(&mut self, q: Value, limit: Duration) -> std::result::Result<(Value, Vec<u8>), Failure> {
         let id = self.send(q);
-        self.wait(id, Duration::from_secs(60))
+        self.wait(id, limit)
     }
 
     pub fn restart(&mut self) -> std::io::Result<()> {
@@ -166,7 +255,7 @@ pub fn checks(r: &mut Report, dir: &Path) {
     let t = Instant::now();
     let mut h = Host::start(&std::env::current_exe().unwrap(), dir).unwrap();
     let first = h.ask(project.clone());
-    r.add("process/start-and-first-job", t, first.clone().map(|v| json!({ "volume": v.0 })).map_err(str::to_owned));
+    r.add("process/start-and-first-job", t, first.clone().map(|v| json!({ "volume": v.0 })).map_err(|e| e.to_string()));
     let Ok(first) = first else { return };
 
     let t = Instant::now();
@@ -177,28 +266,28 @@ pub fn checks(r: &mut Report, dir: &Path) {
 
     let t = Instant::now();
     let changed = h.ask(json!({ "op": "plate", "length": 150.0 }));
-    r.add("process/dimension-change", t, changed.map(|v| json!({ "volume": v.0 })).map_err(str::to_owned));
+    r.add("process/dimension-change", t, changed.map(|v| json!({ "volume": v.0 })).map_err(|e| e.to_string()));
 
     let t = Instant::now();
     let mesh = h.ask(json!({ "op": "robot-mesh" }));
-    r.add("process/robot-mesh", t, mesh.map(|(v, p)| json!({ "answer": v, "bytes": p.len() })).map_err(str::to_owned));
+    r.add("process/robot-mesh", t, mesh.map(|(v, p)| json!({ "answer": v, "bytes": p.len() })).map_err(|e| e.to_string()));
 
-    type Break = fn(&mut Host) -> &'static str;
+    type Break = fn(&mut Host) -> std::result::Result<(Value, Vec<u8>), Failure>;
     let ways: [(&str, &str, Break); 3] = [
         ("process/killed-during-job", "process stopped", |h| {
             let id = h.send(json!({ "op": "busy" }));
             std::thread::sleep(Duration::from_millis(200));
             let _ = h.child.kill();
-            h.wait(id, Duration::from_secs(5)).err().unwrap_or("answered")
+            h.wait(id, Duration::from_secs(5))
         }),
-        ("process/crash-in-kernel", "process stopped", |h| h.ask(json!({ "op": "crash" })).err().unwrap_or("answered")),
+        ("process/crash-in-kernel", "process stopped", |h| h.ask(json!({ "op": "crash" }))),
         ("process/time-limit", "time limit", |h| {
             let id = h.send(json!({ "op": "busy" }));
-            h.wait(id, Duration::from_millis(500)).err().unwrap_or("answered")
+            h.wait(id, Duration::from_millis(500))
         }),
     ];
     for (id, want, run) in ways {
-        let seen = run(&mut h);
+        let seen = run(&mut h).map_or_else(|e| e.to_string(), |_| "answered".into());
         let t = Instant::now();
         h.restart().unwrap();
         let again = h.ask(project.clone());

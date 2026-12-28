@@ -3,6 +3,8 @@
 pub mod checks;
 pub mod fixtures;
 pub mod process;
+pub mod protocol;
+pub mod rebuild;
 
 pub type Vec3 = [f64; 3];
 pub type Result<T> = std::result::Result<T, String>;
@@ -34,6 +36,21 @@ impl Mesh {
         out.extend(self.positions.iter().chain(&self.normals).flat_map(|v| v.to_le_bytes()));
         out.extend(self.indices.iter().flat_map(|v| v.to_le_bytes()));
     }
+
+    /// Reverse of [`write`](Mesh::write); `None` if the length does not agree
+    pub fn read(data: &[u8], size: protocol::MeshSize) -> Option<Mesh> {
+        let (words, rest) = data.as_chunks::<4>();
+        let floats = size.vertices.checked_mul(6)?;
+        let total = size.triangles.checked_mul(3)?.checked_add(floats)?;
+        if !rest.is_empty() || words.len() != total {
+            return None;
+        }
+        let (positions, rest) = words.split_at(floats / 2);
+        let (normals, indices) = rest.split_at(floats / 2);
+        let float = |w: &[[u8; 4]]| w.iter().map(|b| f32::from_le_bytes(*b)).collect();
+        let indices = indices.iter().map(|b| u32::from_le_bytes(*b)).collect();
+        Some(Mesh { positions: float(positions), normals: float(normals), indices })
+    }
 }
 
 /// One part in a STEP file
@@ -59,6 +76,14 @@ pub trait Kernel {
 
     fn cuboid(size: Vec3, at: Vec3) -> Self::Shape;
     fn cylinder(r: f64, h: f64, at: Vec3) -> Self::Shape;
+    /// Box from `at` along the axes, with checks of the input and of the result
+    fn build_box(_size: Vec3, _at: Vec3) -> Result<Self::Shape> {
+        Err("this binding has no build_box".into())
+    }
+    /// Exact measures; the faces are in the order of the triangles of [`mesh`](Kernel::mesh), which must run first
+    fn inspect(_shape: &Self::Shape) -> Result<protocol::Solid> {
+        Err("this binding has no inspect".into())
+    }
     fn boolean(op: Boolean, a: &Self::Shape, b: &Self::Shape) -> Result<Self::Shape>;
     fn fillet(shape: &Self::Shape, edges: &[u64], radius: f64) -> Result<Self::Shape>;
     fn chamfer(shape: &Self::Shape, edges: &[u64], distance: f64) -> Result<Self::Shape>;

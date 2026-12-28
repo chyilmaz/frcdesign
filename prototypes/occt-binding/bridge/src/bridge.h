@@ -13,6 +13,7 @@ namespace frc {
 struct EdgeInfo;
 struct LeafInfo;
 struct MeshData;
+struct SolidInfo;
 
 struct Shape {
     TopoDS_Shape shape;
@@ -20,6 +21,8 @@ struct Shape {
 };
 
 std::unique_ptr<Shape> cuboid(std::array<double, 3> size, std::array<double, 3> at);
+/// Box from `at` along +X, +Y and +Z. Checks its input and the finished solid, unlike `cuboid`.
+std::unique_ptr<Shape> build_box(std::array<double, 3> size, std::array<double, 3> at);
 std::unique_ptr<Shape> cylinder(double r, double h, std::array<double, 3> at);
 std::unique_ptr<Shape> boolean(uint8_t op, const Shape& a, const Shape& b);
 std::unique_ptr<Shape> fillet(const Shape& s, rust::Slice<const uint64_t> edges, double radius);
@@ -30,6 +33,8 @@ double volume(const Shape& s);
 rust::Vec<EdgeInfo> edges(const Shape& s);
 rust::Vec<uint64_t> history(const Shape& s);
 MeshData mesh(const Shape& s, double linear, double angular);
+/// Exact measures. The faces are in the order of the triangles that `mesh` gives; call it after `mesh`.
+SolidInfo inspect(const Shape& s);
 
 /// Document with names, tree and shared parts (XCAF)
 struct Document {

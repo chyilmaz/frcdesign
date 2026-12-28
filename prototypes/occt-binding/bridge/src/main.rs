@@ -1,4 +1,5 @@
 use common::fixtures::Assembly;
+use common::protocol::{self, Surface};
 use common::{Boolean, Edge, Face, Kernel, Leaf, Mesh, Result, Vec3};
 use cxx::UniquePtr;
 use std::collections::HashMap;
@@ -29,11 +30,32 @@ mod ffi {
         indices: Vec<u32>,
     }
 
+    struct FaceInfo {
+        plane: bool,
+        /// Outward normal of a plane
+        normal: [f64; 3],
+        triangles: u32,
+    }
+
+    struct SolidInfo {
+        solid: bool,
+        valid: bool,
+        vertices: usize,
+        edges: usize,
+        volume: f64,
+        area: f64,
+        center: [f64; 3],
+        low: [f64; 3],
+        high: [f64; 3],
+        faces: Vec<FaceInfo>,
+    }
+
     unsafe extern "C++" {
         include!("bridge.h");
 
         type Shape;
         fn cuboid(size: [f64; 3], at: [f64; 3]) -> Result<UniquePtr<Shape>>;
+        fn build_box(size: [f64; 3], at: [f64; 3]) -> Result<UniquePtr<Shape>>;
         fn cylinder(r: f64, h: f64, at: [f64; 3]) -> Result<UniquePtr<Shape>>;
         fn boolean(op: u8, a: &Shape, b: &Shape) -> Result<UniquePtr<Shape>>;
         fn fillet(s: &Shape, edges: &[u64], radius: f64) -> Result<UniquePtr<Shape>>;
@@ -44,6 +66,7 @@ mod ffi {
         fn edges(s: &Shape) -> Vec<EdgeInfo>;
         fn history(s: &Shape) -> Vec<u64>;
         fn mesh(s: &Shape, linear: f64, angular: f64) -> Result<MeshData>;
+        fn inspect(s: &Shape) -> Result<SolidInfo>;
 
         type Document;
         fn document() -> Result<UniquePtr<Document>>;
@@ -68,6 +91,30 @@ impl Kernel for Bridge {
 
     fn cuboid(size: Vec3, at: Vec3) -> Self::Shape {
         ffi::cuboid(size, at).unwrap()
+    }
+
+    fn build_box(size: Vec3, at: Vec3) -> Result<Self::Shape> {
+        ffi::build_box(size, at).map_err(text)
+    }
+
+    fn inspect(s: &Self::Shape) -> Result<protocol::Solid> {
+        let i = ffi::inspect(s).map_err(text)?;
+        let face = |f: ffi::FaceInfo| protocol::Face {
+            surface: if f.plane { Surface::Plane { normal: f.normal } } else { Surface::Other },
+            triangles: f.triangles,
+        };
+        Ok(protocol::Solid {
+            solid: i.solid,
+            valid: i.valid,
+            vertices: i.vertices,
+            edges: i.edges,
+            volume: i.volume,
+            area: i.area,
+            center: i.center,
+            low: i.low,
+            high: i.high,
+            faces: i.faces.into_iter().map(face).collect(),
+        })
     }
 
     fn cylinder(r: f64, h: f64, at: Vec3) -> Self::Shape {
@@ -150,4 +197,43 @@ impl Kernel for Bridge {
 
 fn main() {
     common::run::<Bridge>()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The bridge itself refuses bad input, also when the checks of the protocol are missing
+    #[test]
+    fn a_bad_box_is_an_error_and_not_a_crash() {
+        let good = [100.0, 60.0, 5.0];
+        for bad in [0.0, -1.0, 1e-7, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for i in 0..3 {
+                let mut size = good;
+                size[i] = bad;
+                assert!(ffi::build_box(size, [0.0; 3]).is_err(), "{size:?}");
+            }
+        }
+        for bad in [f64::NAN, f64::INFINITY] {
+            assert!(ffi::build_box(good, [0.0, bad, 0.0]).is_err());
+        }
+        assert!(ffi::build_box(good, [0.0; 3]).is_ok());
+    }
+
+    /// Outward normals must also be correct for a mirrored solid, whose faces have the other orientation
+    #[test]
+    fn normals_point_outward() {
+        let shape = Bridge::build_box([10.0, 20.0, 30.0], [1.0, 2.0, 3.0]).unwrap();
+        let mirrored = Bridge::mirror(&shape, [0.0; 3], [1.0, 0.0, 0.0]).unwrap();
+        for s in [&shape, &mirrored] {
+            Bridge::mesh(s).unwrap();
+            let solid = Bridge::inspect(s).unwrap();
+            assert!(solid.solid && solid.valid);
+            for (face, info) in Bridge::faces(s).iter().zip(&solid.faces) {
+                let Surface::Plane { normal } = info.surface else { panic!("a box has only planes") };
+                let out: f64 = (0..3).map(|i| (face.center[i] - solid.center[i]) * normal[i]).sum();
+                assert!(out > 0.0, "{normal:?} at {:?}", face.center);
+            }
+        }
+    }
 }

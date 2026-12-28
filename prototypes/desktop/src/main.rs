@@ -25,7 +25,7 @@ impl Core {
             *host = Some(Host::start(&self.geometry, &self.fixtures).map_err(|e| format!("{}: {e}", self.geometry.display()))?);
         }
         let answer = host.as_mut().unwrap().ask(job);
-        if matches!(answer, Err("process stopped" | "time limit" | "wrong answer")) {
+        if answer.as_ref().is_err_and(|e| !e.process_is_usable()) {
             *host = None;
         }
         answer.map_err(|e| format!("Geometry process: {e}"))
