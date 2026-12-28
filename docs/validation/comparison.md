@@ -10,18 +10,20 @@ No code was copied from the existing application.
 | Rectangular tubes, plates, holes | Yes | Yes | Both |
 | Sketches with constraints, step history, revolve, pattern, mirror, fillet | Yes | No | Only new |
 | Nested assemblies | Yes | No | Only new |
-| Joints and motion | Fixed, rotate, slide, with limits | Also gear, belt, cascade | New: partial |
-| Join by snapping holes, automatic screws, fit suggestions | Face on face only | Yes | New: partial |
-| Library | 125 components, simple shapes, sources, no maker CAD | 640 with maker CAD, no licence field | New: partial |
+| Joints and motion | Fixed, rotate, slide, with limits; a joint can follow another one with a ratio (gear, belt, cascade) | Yes | Both |
+| Join holes, automatic screws | Two holes snap, the part turns until the most holes meet, one command adds screws with nuts | Yes, also while dragging and with fit suggestions | Both, old has more |
+| Library | 202 components, simple shapes, sources, no maker CAD | 640 with maker CAD, no licence field | New: partial |
 | Templates | 4 | 24 and a wizard | New: partial |
 | Weight, size, motor and wiring rules | Seasons 2010 to 2026 as far as the manual gives the number | 2026 in more detail; also FTC | Both, different |
 | Items in the same place | Exact solids | Yes, also in movement positions | Both |
-| Reach and working check | No | Yes | Only old |
+| Reach | Height and extension over all joint positions | Yes, with targets on the field | Both, old has more |
+| "Will it work" check | No | Yes | Only old |
 | Mechanism simulation in time with ratios | Yes | Calculators | Both, different |
 | Driving with physics | Yes, without field objects | Movement by hand-written rules, field and points | Both, different |
 | Wiring | List, breaker, wire size, CAN | Also 3D routes, lengths, clips | New: partial |
 | Strength, lightening | No | Yes | Only old |
-| Drill sheet, build guide | No | Yes | Only old |
+| Drill sheet | Yes, with outline, hole table and scale check | Yes | Both |
+| Build guide | No | Yes | Only old |
 | Parts list | CSV | CSV and documents | Both |
 | Export | STEP, STL, OBJ, 3MF, DXF, SVG | STEP, STL, PNG | Both, new has more |
 | Assistant | Yes | No | Only new |
@@ -38,6 +40,10 @@ Ideas only, with an own implementation.
 | Idea | Reason | Result |
 |---|---|---|
 | Search for items in the same place | Finds errors that a picture hides | `crates/frc-engine/src/overlap.rs`. It found an error in our own swerve template, now corrected |
+| Holes that snap, and screws | The best part of the old application | `holes.rs`, `screws.rs`. Screw and nut sizes come from shop pages and ASME tables, with their source |
+| Drill sheet | A team needs it in the workshop | `sheet.rs`. It warns when a hole is not in the list |
+| Cascade and gear motion | Two-stage elevators | `follows` of a joint in `assembly.rs` |
+| Reach | R105 and R107 also apply while a mechanism moves | `reach` in `checks.rs` |
 | Templates | A beginner starts with a robot and not with an empty window | `crates/frc-engine/src/templates.rs`, four templates |
 | Source for each mass | A team can check the number | Each component has its source and state |
 
@@ -61,8 +67,7 @@ with simple shapes and 258,152 triangles. So these numbers show what a user gets
 
 ## 4. Order for the next functions
 
-1. Join by holes, with screws. This is the best part of the existing application and the largest gap.
-2. More components and more exact own shapes.
-3. Drill sheet and 2D drawing, because a team needs them in the workshop.
-4. Reach check in the positions of the joints.
-5. Wire lengths, strength, lessons.
+1. More components and more exact own shapes. This is now the largest gap.
+2. 2D drawing with dimensions.
+3. Wire routes and lengths, strength, lightening.
+4. Field targets for the reach, lessons, wizard.

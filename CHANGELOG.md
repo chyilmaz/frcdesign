@@ -9,9 +9,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Application for macOS with one window in English and Turkish, light and dark, and a disk image.
 - Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
-- Nested assemblies, joints with limits, face mates, and four templates.
-- Library of 125 components with sources, and seasons from 2010 to 2027.
-- Checks for weight, size, motors, wiring and CAN, and a search for items in the same place.
+- Nested assemblies, joints with limits that can follow each other, mates of faces and holes, and four templates.
+- Screws with nuts for all holes that meet.
+- Drill sheet to print.
+- Library of 202 components with sources, and seasons from 2010 to 2027.
+- Checks for weight, size, motors, wiring and CAN, the reach of all joints, and a search for items in the same place.
 - Simulation of mechanisms with ratios, and a driving simulation with physics.
 - Assistant with local or cloud models, specialists, a preview and undo.
 - Export to STEP, STL, OBJ, 3MF, DXF, SVG and CSV.
