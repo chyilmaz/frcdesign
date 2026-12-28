@@ -1,0 +1,176 @@
+{
+  "answer_bytes": {
+    "json": 709,
+    "mesh": 720
+  },
+  "document_change_to_checked_geometry": {
+    "max": 0.7898,
+    "median": 0.5349,
+    "n": 20000,
+    "p95": 0.5539
+  },
+  "empty_message_round_trip": {
+    "max": 36.1748,
+    "median": 0.0085,
+    "n": 2000,
+    "p95": 0.0101
+  },
+  "geometry_process": {
+    "memory_mb": [
+      {
+        "core": {
+          "now": 3.16,
+          "peak": 3.16
+        },
+        "geometry": {
+          "now": 3.88,
+          "peak": 3.88
+        },
+        "rebuilds": 1
+      },
+      {
+        "core": {
+          "now": 5.26,
+          "peak": 5.26
+        },
+        "geometry": {
+          "now": 4.46,
+          "peak": 4.46
+        },
+        "rebuilds": 4000
+      },
+      {
+        "core": {
+          "now": 6.98,
+          "peak": 6.98
+        },
+        "geometry": {
+          "now": 4.46,
+          "peak": 4.46
+        },
+        "rebuilds": 8000
+      },
+      {
+        "core": {
+          "now": 8.83,
+          "peak": 8.83
+        },
+        "geometry": {
+          "now": 4.46,
+          "peak": 4.46
+        },
+        "rebuilds": 12000
+      },
+      {
+        "core": {
+          "now": 10.47,
+          "peak": 10.47
+        },
+        "geometry": {
+          "now": 4.46,
+          "peak": 4.46
+        },
+        "rebuilds": 16000
+      },
+      {
+        "core": {
+          "now": 12.11,
+          "peak": 12.11
+        },
+        "geometry": {
+          "now": 4.46,
+          "peak": 4.46
+        },
+        "rebuilds": 20000
+      }
+    ],
+    "processor_seconds": 10.420000000000002,
+    "seconds": 10.704594249
+  },
+  "macos": "27.2.1",
+  "new_process": {
+    "first_box_mesh": {
+      "max": 0.569,
+      "median": 0.5339,
+      "n": 20,
+      "p95": 0.5473
+    },
+    "first_box_round_trip": {
+      "max": 1.0812,
+      "median": 0.9454,
+      "n": 20,
+      "p95": 0.9807
+    },
+    "first_box_solid": {
+      "max": 0.3995,
+      "median": 0.3576,
+      "n": 20,
+      "p95": 0.3767
+    },
+    "start_to_first_answer": {
+      "max": 39.4319,
+      "median": 36.2403,
+      "n": 20,
+      "p95": 36.858
+    },
+    "very_first_start": 39.431917
+  },
+  "repeated_box": {
+    "check": {
+      "max": 0.0015,
+      "median": 0.0003,
+      "n": 2000,
+      "p95": 0.0003
+    },
+    "mesh_and_measures": {
+      "max": 0.5308,
+      "median": 0.3413,
+      "n": 2000,
+      "p95": 0.3558
+    },
+    "outside_operation": {
+      "max": 0.0516,
+      "median": 0.0221,
+      "n": 2000,
+      "p95": 0.026
+    },
+    "payload": {
+      "max": 0.0013,
+      "median": 0.0001,
+      "n": 2000,
+      "p95": 0.0002
+    },
+    "read_json": {
+      "max": 0.0038,
+      "median": 0.0015,
+      "n": 2000,
+      "p95": 0.0017
+    },
+    "round_trip": {
+      "max": 0.9413,
+      "median": 0.527,
+      "n": 2000,
+      "p95": 0.5403
+    },
+    "solid": {
+      "max": 0.3578,
+      "median": 0.1585,
+      "n": 2000,
+      "p95": 0.1716
+    },
+    "write_json": {
+      "max": 0.006,
+      "median": 0.0014,
+      "n": 2000,
+      "p95": 0.0015
+    }
+  },
+  "system": "macos-aarch64",
+  "undo_from_cache": {
+    "max": 0.0035,
+    "median": 0.0002,
+    "n": 200,
+    "p95": 0.0004
+  },
+  "unit": "ms"
+}

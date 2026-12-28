@@ -1,0 +1,239 @@
+{
+ "system": {
+  "macos": "27.2.1",
+  "machine": "arm64"
+ },
+ "starts": {
+  "core_ms": {
+   "n": 10,
+   "median": 39.8,
+   "max": 40.05
+  },
+  "first_image_ms": {
+   "n": 10,
+   "median": 315.1,
+   "max": 316.23
+  },
+  "geometry_ms": {
+   "n": 10,
+   "median": 39.6,
+   "max": 39.8
+  },
+  "model_ms": {
+   "n": 10,
+   "median": 300.3,
+   "max": 301.23
+  },
+  "open_model_ms": {
+   "n": 10,
+   "median": 59.0,
+   "max": 59
+  },
+  "page_ms": {
+   "n": 10,
+   "median": 185.3,
+   "max": 187.23
+  },
+  "visible_pixels": {
+   "n": 10,
+   "median": 140607.0,
+   "max": 140607
+  },
+  "window_ready_ms": {
+   "n": 10,
+   "median": 247.3,
+   "max": 248.58
+  }
+ },
+ "scenes_correct": 10,
+ "long_run": {
+  "clicks": {
+   "ms": null,
+   "n": 50,
+   "ok": true,
+   "wrong": []
+  },
+  "crash": {
+   "mesh_sha256": "738f979153fb7295ab4ccea08ac37b92c0a57d55e976be414bc7b15f5a745918",
+   "new_process": true,
+   "ok": true,
+   "picture_stays": true,
+   "recovery_ms": 87,
+   "reported": "Geometry process: process stopped",
+   "same_meshes": true
+  },
+  "environment": {
+   "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+   "canvas": [
+    1320,
+    900
+   ],
+   "gpu": "Apple GPU",
+   "on_screen": false,
+   "pixel_ratio": 1
+  },
+  "errors": [],
+  "interaction": null,
+  "payload": {
+   "bytes": 164728,
+   "draw_calls": 12,
+   "parts": 12,
+   "triangles_drawn": 192000,
+   "triangles_sent": 4288
+  },
+  "scene": {
+   "expected": 550,
+   "instances": 550,
+   "max_distance_mm": 2.6973986212278813e-07,
+   "max_exact_volume_error": 1.0191847366058937e-13,
+   "max_mesh_volume_error": 0.005069249611136528,
+   "ok": true,
+   "wrong_path": 0
+  },
+  "scene_after": {
+   "expected": 550,
+   "instances": 550,
+   "max_distance_mm": 2.6973986212278813e-07,
+   "max_exact_volume_error": 1.0191847366058937e-13,
+   "max_mesh_volume_error": 0.005069249611136528,
+   "ok": true,
+   "wrong_path": 0
+  },
+  "screen_rate": null,
+  "start": {
+   "core_ms": 40.19,
+   "first_image_ms": 313.53,
+   "first_image_on_screen_ms": null,
+   "geometry_ms": 39.95,
+   "model_ms": 298.53,
+   "open_model_ms": 59,
+   "page_ms": 183.53,
+   "visible_pixels": 140607,
+   "window_ready_ms": 246.53
+  },
+  "transfer_merged": {
+   "bytes": 6974456,
+   "core_and_geometry_ms": {
+    "max": 82.39,
+    "median": 36.77,
+    "n": 10,
+    "p95": 82.39,
+    "p99": 82.39
+   },
+   "core_to_window_ms": {
+    "max": 198.33,
+    "median": 6.61,
+    "n": 10,
+    "p95": 198.33,
+    "p99": 198.33
+   },
+   "total_ms": {
+    "max": 235,
+    "median": 46,
+    "n": 10,
+    "p95": 235,
+    "p99": 235
+   }
+  },
+  "transfer_model": {
+   "bytes": 164720,
+   "core_and_geometry_ms": {
+    "max": 83.09,
+    "median": 36.66,
+    "n": 30,
+    "p95": 76.46,
+    "p99": 83.09
+   },
+   "core_to_window_ms": {
+    "max": 184.91,
+    "median": 1.04,
+    "n": 30,
+    "p95": 184.79,
+    "p99": 184.91
+   },
+   "total_ms": {
+    "max": 223,
+    "median": 38,
+    "n": 30,
+    "p95": 221,
+    "p99": 223
+   }
+  },
+  "unlimited": {
+   "fps": 650.8,
+   "frame_ms": {
+    "max": 16,
+    "median": 1,
+    "n": 300,
+    "p95": 2,
+    "p99": 3
+   },
+   "frames": 300
+  }
+ },
+ "memory_mb": {
+  "first": {
+   "second": 1.1,
+   "application": 31.0,
+   "GPU": 95.2,
+   "WebContent": 100.4,
+   "Networking": 7.1,
+   "geometry": 7.3
+  },
+  "last": {
+   "second": 5.7,
+   "application": 45.4,
+   "GPU": 46.9,
+   "WebContent": 137.5,
+   "Networking": 5.9,
+   "geometry": 27.3
+  },
+  "highest_total": 263.0,
+  "samples": [
+   {
+    "second": 0.0,
+    "application": 7.4
+   },
+   {
+    "second": 1.1,
+    "application": 31.0,
+    "GPU": 95.2,
+    "WebContent": 100.4,
+    "Networking": 7.1,
+    "geometry": 7.3
+   },
+   {
+    "second": 2.3,
+    "application": 31.0,
+    "GPU": 53.2,
+    "WebContent": 88.9,
+    "Networking": 6.0,
+    "geometry": 7.3
+   },
+   {
+    "second": 3.5,
+    "application": 31.8,
+    "GPU": 88.2,
+    "WebContent": 93.8,
+    "Networking": 6.0,
+    "geometry": 7.5
+   },
+   {
+    "second": 4.6,
+    "application": 31.8,
+    "GPU": 47.0,
+    "WebContent": 93.2,
+    "Networking": 5.9,
+    "geometry": 7.6
+   },
+   {
+    "second": 5.7,
+    "application": 45.4,
+    "GPU": 46.9,
+    "WebContent": 137.5,
+    "Networking": 5.9,
+    "geometry": 27.3
+   }
+  ]
+ }
+}

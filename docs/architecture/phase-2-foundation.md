@@ -1,6 +1,6 @@
 # Phase 2 foundation: document and command core
 
-- State: **proposal**, start of phase 2. Approved to begin by the project owner (phase 2 kickoff, 2026-12-28).
+- State: **proposal**, start of phase 2. Sections 2 to 10 were corrected after stage E, so they describe the code. Approved to begin by the project owner (phase 2 kickoff, 2026-12-28).
 - Builds on: [overview](overview.md), [D-04](../decisions/0004-geometry-process.md),
   [D-05](../decisions/0005-project-format.md), [D-12](../decisions/0006-occt-binding.md).
 - Scope of milestone 2.1: create a `.frcdesign` project, make one parametric rectangular plate, edit it, rebuild its exact
@@ -14,10 +14,10 @@ an accepted decision. Where it is more specific than the overview, it is a propo
 
 | Part | Location | Phase 2 treatment |
 |---|---|---|
-| Geometry process + own OCCT bridge | `prototypes/occt-binding` | Reused. One new operation is added (build a box); no change to existing ops |
-| Shared geometry checks | `prototypes/occt-binding/common` | Reused and extended with a plate check |
+| Geometry process + own OCCT bridge | `prototypes/occt-binding` | Reused. One new operation is added (`build_box`) and bad requests no longer stop the process; the results of existing operations do not change |
+| Shared geometry checks | `prototypes/occt-binding/common` | Reused. It also has the typed messages (`protocol.rs`) and the rebuild layer (`rebuild.rs`) |
 | Tauri window, viewport, mesh transfer | `prototypes/desktop` | Reused. The window gains document commands; the viewport interface is unchanged |
-| Generated fixtures | `tests/fixtures/geometry` | Reused; a plate fixture is added |
+| Generated fixtures | `tests/fixtures/geometry` | Reused; the expected values of a plate come from its dimensions in the test |
 | Build guard | `tools/build` | Reused and kept as the only way to run native builds |
 
 The phase 1 viewport (three.js) and the geometry process stay. Milestone 2.1 adds a document core **beside** them, not a
@@ -46,7 +46,7 @@ The desktop core (`prototypes/desktop/src/main.rs`, later `app/src-tauri`) is th
 | Layer | Owns | Must not |
 |---|---|---|
 | `frc-model` | Parametric definitions, IDs, history, save format | Call OCCT; know three.js; keep derived geometry |
-| Desktop core | Process lifecycle, rebuild scheduling, cache, command dispatch | Hold engineering truth; compute geometry itself |
+| Rebuild layer (`common::rebuild`), used by the desktop core | Process lifecycle, rebuild, checks of the answer, cache | Hold engineering truth; compute geometry itself |
 | Geometry process | Exact B-Rep, mesh, measurement | Keep project state |
 | Web view | Draw meshes, collect input | Compute mass, legality or geometry |
 
@@ -58,7 +58,7 @@ lean-code rule).
 - A `Document` is created empty or loaded from a `.frcdesign` folder. The Rust core owns it for the whole session.
 - Only a `Command` changes a `Document`. The web view never mutates it; it sends a command and receives the new state.
 - The document is self-contained: parametric definitions are the authority; no mesh, no B-Rep and no cache is stored in
-  it. Derived geometry lives in the desktop core's cache, keyed by the hash of the part definition (section 7).
+  it. Derived geometry lives in the rebuild layer (section 7).
 
 ## 4. Serialisation and schema versioning
 
@@ -66,18 +66,18 @@ Format follows [D-05](../decisions/0005-project-format.md): a folder of small JS
 
 ```
 robot.frcdesign/
-  project.json        { format: 2, units, created, modified, root: <assembly id>, parts: [<id>...] }
+  project.json        { format: 2, units, parts: [<id>...] }
   parts/<id>.json     { id, kind: "plate", name, plate: { width_mm, height_mm, thickness_mm } }
-  .local/             journal and recovery; never shared, safe to delete
+  .local/journal      complete content of a save that is not finished; never shared
 ```
 
 - `format` is an integer. Milestone 2.1 writes and reads `format: 2`. The number lives in `schema.rs`.
-- **Unknown newer format:** a file whose `format` is greater than the application's is opened **read-only** with a clear
-  message. It is never written. This prevents an older application from overwriting a newer project (kickoff requirement).
+- **Unknown newer format:** `load` and `save` refuse a project whose `format` is greater than the application's. This
+  prevents an older application from overwriting a newer project (kickoff requirement). There is no read-only view yet.
 - **Unknown fields:** every struct keeps a `extra: Map<String, Value>` captured with `#[serde(flatten)]`, written back
   unchanged. Unknown user data is never silently dropped (kickoff requirement).
 - **Deterministic bytes:** fields are written in a fixed order with a fixed number format, so a save with no change gives
-  the same bytes (D-05). Floats use a fixed formatting helper.
+  the same bytes (D-05). Numbers are read with `float_roundtrip`, so a dimension keeps every bit.
 
 ## 5. Stable entity IDs
 
@@ -103,15 +103,17 @@ robot.frcdesign/
 - `History` holds an undo stack and a redo stack of `ChangeSet`s. A new command clears the redo stack.
 - Undo restores the exact prior document state (proven by a round-trip test: state → command → undo → equal bytes).
 - **Rebuild lifecycle** (desktop core, not `frc-model`):
-  1. A command changes a plate definition. The core learns which part IDs changed from the change set.
-  2. For each changed part the core computes `key = hash(part definition)`. If the key is cached, it reuses the solid and
-     mesh. Otherwise it asks the geometry process to build the box and mesh it.
-  3. The viewport shows the previous mesh as outdated until the new mesh arrives, and stays usable.
-  4. On success the cache stores solid metadata (volume) and the mesh, keyed by `key`; the viewport swaps in the new mesh.
-  5. **On rebuild failure the previous valid geometry is kept** and the status line shows the error (kickoff requirement).
-     The document (the definition) is unchanged, so the user can edit and retry.
-- Cache invalidation is by key: a definition that returns to a previous value hits the cache; nothing is invalidated by
-  time. Derived data can always be deleted and rebuilt.
+  1. A command, an undo or a redo changes the document. `Rebuilder::plan` compares it with the known geometry.
+  2. The key of a part is the exact bits of its dimensions. It has no name, ID or unknown field, because they do not change
+     the shape. A known key needs no build. Parts with equal keys need one build.
+  3. `Engine::build` asks the geometry process and can wait, so it runs on another thread than the window.
+  4. The answer is checked against the request: valid solid, volume, bounds, and a finite mesh with correct indices, sides
+     and volume. Only then `Rebuilder::finish` replaces the geometry of the parts that still want this key. The revision of
+     the part grows by one.
+  5. **On failure the previous valid geometry is kept** with the status `Failed` (kickoff requirement). The document is
+     unchanged. The build is not repeated by itself (D-04), only after a new change or `retry`.
+  6. A late result for older dimensions goes to the cache and does not replace newer geometry.
+- A definition that returns to a previous value uses the cache (the last 256 results). Nothing is invalidated by time. Derived data can always be deleted and rebuilt.
 
 ## 8. Frontend / backend communication
 
@@ -125,10 +127,11 @@ robot.frcdesign/
 ## 9. Error handling and crash recovery
 
 - Every fallible path returns `Result<T, Error>` with a typed `Error`; no `unwrap` on user input or I/O.
-- **Atomic save:** each file is written to a temporary name, flushed, then renamed over the target. A crash leaves either
-  the old file or the new file, never a half-written one.
-- **Journal:** before a save the core writes the pending change set to `.local/journal`. If the application stops during a
-  save, the next open applies the journal and reports what was recovered, then clears it.
+- **Atomic save:** each file is written to a temporary name, flushed, then renamed over the target.
+- **Journal:** a save first writes its complete content to `.local/journal`. This is the commit point. If the application
+  stops earlier, the project has the old state. If it stops later, the next open finishes the save from the journal and
+  reports it. A mixture of old and new parts is not possible.
+- The undo history is in memory only. It is empty after a project is opened.
 - A crash of the geometry process does not touch the document; the core restarts the process (phase 1 behaviour) and marks
   the running rebuild as failed.
 
@@ -136,9 +139,9 @@ robot.frcdesign/
 
 - `schema.rs` has a `migrate(format, value) -> value` chain, one step per format bump. Milestone 2.1 ships `format: 2`
   with no older format to migrate yet; the hook and its test exist so phase 3 can add step 2→3 safely.
-- A migration **makes a backup first** (`robot.frcdesign.bak-<format>-<date>`), then writes the new files. The original is
+- **Not implemented, because there is no older format yet:** a migration **makes a backup first** (`robot.frcdesign.bak-<format>-<date>`), then writes the new files. The original is
   never edited in place.
-- A newer format is never opened for writing (section 4).
+- A newer format is refused (section 4).
 
 ## 11. Test strategy
 
@@ -148,7 +151,7 @@ All tests use generated data; none need vendor files, a network or an account (t
 |---|---|
 | `id` uniqueness and stability | IDs do not collide and survive save/reopen |
 | schema round-trip, unknown field kept | No silent data loss; deterministic bytes |
-| newer format is read-only | An older app cannot overwrite a newer project |
+| newer format is refused by load and save | An older app cannot overwrite a newer project |
 | create / update / delete command | Each command applies and validates |
 | invalid command leaves document unchanged | Transaction boundary, no partial apply |
 | failed transaction | Validation error returns the document byte-for-byte |

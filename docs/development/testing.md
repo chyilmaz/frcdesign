@@ -57,6 +57,7 @@ A virtual Windows machine is sufficient for build and function. It is not suffic
 |---|---|
 | [phase-1.md](../validation/phase-1.md) | FRCDesign, with generated fixtures only |
 | [phase-1-benchmarks.md](../validation/phase-1-benchmarks.md) | Speed and memory of the window prototype |
+| [phase-2.md](../validation/phase-2.md), [stage E](../validation/phase-2-stage-e.md) | Document core, plates as solids and their rebuild |
 | [legacy.md](../validation/legacy.md) | Existing application, with vendor files |
 
 ## Reference models

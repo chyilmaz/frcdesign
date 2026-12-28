@@ -1,9 +1,7 @@
 # Phase 1 benchmark: window and viewport
 
-- State: **measured on macOS, window focused**. Target 120 fps is **not reachable in this WebView prototype**: WKWebView
-  caps `requestAnimationFrame` at 72 fps, half the 144 Hz display, even with the window focused and no load (section 4).
-  120 fps needs the Phase 2 native renderer. Focusing the window on start **fixed** the multi-second stall (section 6).
-  Windows is not measured.
+- State: **measured on macOS**. The page gets about 72 frames per second on this 144 Hz display, so the target of 120 is
+  **not met**. The cause is not proven (section 4). Windows is not measured.
 - Runs: 2026-12-28, Apple M4 with 16 GB, macOS 27.2.1, display 1920 × 1080
 - Program: [`prototypes/desktop`](../../prototypes/desktop/README.md), release build, canvas 1320 × 900 pixels
 - Model: `robot.json`, synthetic, 550 instances of 12 parts
@@ -37,19 +35,19 @@ Median and maximum of 10 starts, in milliseconds after the start command. The fi
 
 | | Median | Maximum | Target |
 |---|---|---|---|
-| Page starts | 188 | 539 | |
-| Window ready | 246 | 596 | 3,000 |
-| First image of the robot, calculated | 334 | 1,233 | |
-| First image of the robot, on the screen | 365 | 1,256 | |
-| Open the robot: request to calculated image | 63 | 121 | 2,000 |
+| Page starts | 210 | 272 | |
+| Window ready | 274 | 324 | 3,000 |
+| First image of the robot, calculated | 345 | 397 | |
+| Open the robot: request to calculated image | 62 | 72 | 2,000 |
 
-The start column holds the second run (screen on, 10 starts); the first image is now also measured on the screen. Window
-ready was 277 median, 1,118 maximum, still far under the 3,000 ms target.
+These are the 10 starts in `screen-on.json`, with the window in front. Not every start gave a time for the image on the
+screen, so this file has no median for it; the single long run took 363 ms. An earlier run, whose file was replaced, gave
+277 ms for the window and 365 ms for the image on the screen.
 
 ## 3. Transfer of geometry
 
-In milliseconds. *Core and geometry* is the calculation, the mesh and the way to the core. *Core to window* is the way to
-the page.
+In milliseconds, from `screen-locked.json`. *Core and geometry* is the calculation, the mesh and the way to the core. *Core
+to window* is the way to the page.
 
 | | Shared parts | One merged mesh |
 |---|---|---|
@@ -62,8 +60,8 @@ the page.
 
 Shared parts are 42 times smaller. The median time is almost equal, because the calculation takes most of it.
 
-Some transfers took about 170 ms longer. The delay is between core and window. It can be the reduced speed that macOS gives
-to hidden pages; this is not proven. The run with the screen on must show it.
+Some transfers took about 170 ms longer, between core and window. With the screen on this did not occur: the maximum there
+is 1.5 ms for shared parts and 3.1 ms for the merged mesh.
 
 ## 4. Drawing
 
@@ -78,59 +76,41 @@ to hidden pages; this is not proven. The run with the screen on must show it.
 | Reaction to a click (50 clicks): median, P95, maximum | 28, 28, 28 ms | 100 ms |
 | Calculated without the screen, 300 images: median, P95, P99, maximum | 1, 2, 4, 38 ms | |
 
-The target is **120 fps**. The app now brings its window to the front on start (`window.set_focus()` in `main.rs`), and the
-run above is with the window focused. Two things come out of it.
+The target is **120 fps**. The drawing itself is not the limit: one image takes about 1 ms without the screen. A probe that
+only turns the camera, without made events, gets the same 72.3 frames per second. So the page receives a frame about every
+14 ms, which is half the rate of the display.
 
-**The ceiling is 72 fps and it is the web view, proven.** The clean `screen_rate` probe draws every frame with only a small
-camera turn — no pointer, wheel or orbit maths — and with the window **focused** still gets **72.3 fps, a median frame of
-14 ms, exactly half of the 144 Hz display**. The graphics are not the limit (one image costs ~0.7 ms off screen,
-1,408 fps), the measurement load is not the limit, and the window focus is not the limit. WKWebView simply delivers
-`requestAnimationFrame` at half the refresh of this high-refresh display, and no page or Tauri setting lifts it. **To go
-past 72 fps the renderer must stop going through the web view — that is the Phase 2 native (Metal/wgpu) surface.** A
-WKWebView prototype cannot reach 120 fps on this display.
+**Why is not proven.** An earlier version of this document called it a fixed limit of WKWebView that no setting can change,
+and said that only a native renderer can pass it. No setting was tested. WebKit has a preference that keeps page updates
+near 60 frames per second, and half of 144 Hz agrees with it. The next step is to switch this preference off in a small test,
+before any work on a native renderer.
 
-**Focus removed the stall.** Before the focus change the interaction run had one 13–22 s frame (section 6); with the window
-focused the worst frame is **36 ms** and the 1 % low rate rose from 3–5 to **60.3 fps**. So that freeze was the OS throttle
-of an unfocused window, now fixed. Clicks answer in 28 ms median. The last calculated row is **not a frame rate**: it shows
-only that one image needs much less than the 8.3 ms that 120 fps allow.
-
-Pixel ratio is capped at 2 in `view.ts`; on this 1080p display the ratio is 1, so it is a no-op here and the memory is
-unchanged (286 MB peak). The cap only helps on a Retina screen. The ~250 MB floor is the WKWebView itself, which the Phase 2
-native path would also cut.
-
-**Graphics memory.** `view.ts` now caps the drawing buffer at a pixel ratio of 2. On this 1080p display the ratio is 1, so
-the cap changes nothing here; on a Retina screen it keeps the frame buffer from growing four times. The ~250 MB floor is
-the WebKit web view itself (the page process ~120 MB, the graphics process ~85 MB), not the model data, which is small. A
-real cut needs the Phase 2 native renderer, not a setting.
+`view.ts` limits the drawing buffer to a pixel ratio of 2. The ratio of this display is 1, so this changes nothing here.
 
 ## 5. Memory
 
-Physical footprint in MB, during the 120 s interaction run (106 samples, one per ~1.1 s).
+Physical footprint in MB during the 120 s interaction, one sample each 1.2 s, from `screen-on.json`.
 
-| Process | At second 1 | At second 124 |
+| Process | At second 1 | At second 126 |
 |---|---|---|
-| Application | 34 | 44 |
-| Page | 141 | 124 |
-| Graphics | 97 | 85 |
+| Application | 34 | 46 |
+| Page | 122 | 123 |
+| Graphics | 104 | 95 |
 | Network process of the web view | 7 | 6 |
-| Geometry | 7 | 0 |
+| Geometry | 7 | 7 |
 
-The highest total over the run was 307 MB. The total stays near 250–280 MB for the whole run and does not climb, so there
-is no leak over 120 s. The geometry process drops to 0 MB at the end because its crash in section 6 left it stopped.
+The highest total was 286 MB. The total does not grow during the 120 s. Most of it belongs to the web view.
 
-## 6. Recovery
+## 6. Recovery and a long pause
 
-An isolated crash of the geometry process recovered fast: the same meshes were available again after **91 ms**, the picture
-stayed, a new process started and the checksums of the meshes before and after are equal.
+After a stop of the geometry process the same meshes were available again after 84 ms. The picture stayed, a new process
+started, and the checksums of the meshes were equal.
 
-**Resolved: the multi-second stall.** Earlier interaction runs each had one very long frame (22.5 s, then 13.5 s) while the
-app was launched over SSH and left unfocused; the memory samples showed the graphics footprint collapse during the stall.
-It was **not** the crash recovery (that was 91 ms) — the crash step runs before the interaction loop. After the app brings
-its window to the front on start (`window.set_focus()`), the worst frame in a 120 s run is **36 ms** and the 1 % low rate is
-60.3 fps: the stall is gone. So it was macOS throttling / suspending an unfocused web view, now fixed. (The 72 fps ceiling in
-section 4 is separate and did **not** clear with focus; it is the WKWebView frame-callback cap.)
+Earlier runs had one frame of 13 to 22 s. In the two runs after the application began to bring its window to the front (20 s
+and 120 s) this did not occur; the longest frame of the 120 s run was 36 ms. The likely reason is that macOS slows a window that is not in front; this is not
+proven.
 
-## 7. Open
+## 7. Repeat
 
 Run on the same computer with the screen on and unlocked:
 
@@ -138,5 +118,4 @@ Run on the same computer with the screen on and unlocked:
 cd prototypes/desktop && caffeinate -d python3 measure.py 120 10
 ```
 
-It gives the frame rate, the click time, the first image on the screen and the memory during 120 s of orbit, zoom, pan and
-selection. Exit code 0 means that everything was measured.
+Exit code 0 means that everything was measured. Code 2 means that the screen was off or locked and frame values are missing.

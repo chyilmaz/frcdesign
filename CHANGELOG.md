@@ -17,6 +17,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Local macOS package of the prototype with licence texts and replaceable OCCT libraries.
 - Provisional decision for an own OCCT bridge.
 - Provenance checklist and Windows feasibility report.
+- Document core with parametric plates, commands, undo and a project folder that survives an interrupted save.
+- Plates as OCCT solids, rebuilt from the document. The last good geometry stays after a failure. Not in the window yet.
 
 ### Security
 

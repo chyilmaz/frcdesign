@@ -16,7 +16,7 @@ in [legacy.md](legacy.md). The two are never combined into one result.
 | Killed geometry process recovers without data loss | **Passed** in the prototype; the project there is one dimension, not a document on disk | 3.3 |
 | Mesh transfer from the process | Measured to the core and to the page on macOS | 3.3, [benchmark](phase-1-benchmarks.md#3-transfer-of-geometry) |
 | Tauri window with the reference robot, tree, camera and selection | **Passed** on macOS | [Benchmark](phase-1-benchmarks.md#1-checks) |
-| Frame rate, reaction to input, memory during long interaction | **Measured** on macOS, window focused: steady **72 fps** (the WKWebView cap, half the 144 Hz display), click **28 ms**, peak **286 MB**. 120 fps needs the Phase 2 native renderer | [Benchmark](phase-1-benchmarks.md#4-drawing) |
+| Frame rate, reaction to input, memory during long interaction | **Measured** on macOS, window focused: about **72 fps** on a 144 Hz display (target 120 **not met**, cause not proven), click **28 ms**, peak **286 MB** | [Benchmark](phase-1-benchmarks.md#4-drawing) |
 | Build scripts cannot change an OCCT installation | **Passed** on macOS; other systems only detect | [Build safety](../../tools/build/README.md) |
 | Windows build | **Not run**; needs approval | [Feasibility](windows-feasibility.md) |
 | Package for distribution | Local package **passed** on the build computer (macOS). Developer signature, another computer and Windows: **not run** | 3.5 |

@@ -31,3 +31,13 @@ One program alone:
 ../../.build/occt-binding/target/release/with-bridge check ../../tests/fixtures/geometry out    # all checks
 ../../.build/occt-binding/target/release/with-bridge read <assembly.json> <file.step>           # compare a STEP file with a fixture
 ```
+
+Plates from the document to checked geometry, only with the own bridge (`common/src/protocol.rs`, `common/src/rebuild.rs`):
+
+```sh
+run="python3 ../../tools/build/guard.py run occt-binding --"
+$run cargo test --release --locked --offline -p with-bridge
+$run cargo build --release --locked --offline -p with-bridge --example measure_plate
+bin=../../.build/occt-binding/target/release
+$bin/examples/measure_plate $bin/with-bridge ../../tests/fixtures/geometry
+```
