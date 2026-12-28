@@ -18,7 +18,7 @@ mod schema;
 pub mod sketch;
 mod store;
 
-pub use assembly::{Assembly, Electrical, Instance, Joint, JointKind, Source};
+pub use assembly::{Assembly, Electrical, Follow, Instance, Joint, JointKind, Source};
 pub use command::{Command, Placement};
 pub use document::{Document, Units};
 pub use history::History;

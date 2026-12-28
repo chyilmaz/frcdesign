@@ -89,6 +89,13 @@ pub enum JointKind {
     Slider,
 }
 
+/// A gear, a belt or a cascade: the value of the joint is `ratio` times the value of another joint of the assembly
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Follow {
+    pub joint: Id,
+    pub ratio: f64,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Joint {
     #[serde(default)]
@@ -104,8 +111,11 @@ pub struct Joint {
     pub axis: Vec3,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limits: Option<[f64; 2]>,
+    /// Not used while the joint follows another one
     #[serde(default)]
     pub value: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follows: Option<Follow>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -116,7 +126,7 @@ fn up() -> Vec3 {
 
 impl Joint {
     pub fn fixed(parent: Id, child: Id) -> Self {
-        Joint { id: Id::new(), name: "Fixed".into(), kind: JointKind::Fixed, parent, child, origin: [0.0; 3], axis: up(), limits: None, value: 0.0, extra: Map::new() }
+        Joint { id: Id::new(), name: "Fixed".into(), kind: JointKind::Fixed, parent, child, origin: [0.0; 3], axis: up(), limits: None, value: 0.0, follows: None, extra: Map::new() }
     }
 
     pub fn validate(&self) -> Result<()> {
@@ -171,6 +181,17 @@ impl Assembly {
         self.instances.iter().find(|i| i.id == id)
     }
 
+    /// Position of a joint, also of one that follows. `values` replaces stored values.
+    pub fn value(&self, joint: &Joint, values: &HashMap<Id, f64>) -> f64 {
+        let (mut at, mut ratio) = (joint, 1.0);
+        // `validate` refuses circles; the limit is for a document that was not checked
+        for _ in 0..self.joints.len() {
+            let Some((f, next)) = at.follows.and_then(|f| Some((f, self.joints.iter().find(|j| j.id == f.joint)?))) else { break };
+            (at, ratio) = (next, ratio * f.ratio);
+        }
+        ratio * values.get(&at.id).copied().unwrap_or(at.value)
+    }
+
     /// The instance and everything that is joined below it
     pub fn with_children(&self, id: Id) -> Vec<Id> {
         let mut children: HashMap<Id, Vec<Id>> = HashMap::new();
@@ -205,8 +226,7 @@ impl Assembly {
                 let pose = match by_child.get(&id) {
                     Some(j) if done.contains_key(&j.parent) => {
                         let local = rest[&j.parent].inverse().then_local(&rest[&id]);
-                        let value = values.get(&j.id).copied().unwrap_or(j.value);
-                        done[&j.parent].then_local(&j.motion(value)).then_local(&local)
+                        done[&j.parent].then_local(&j.motion(self.value(j, values))).then_local(&local)
                     }
                     _ => rest[&id],
                 };
@@ -239,6 +259,22 @@ impl Assembly {
             if parent_of.insert(j.child, j.parent).is_some() {
                 let name = self.instance(j.child).map_or("", |i| &i.name);
                 return Err(Error::Validation(format!("{name:?} is already joined to another instance")));
+            }
+        }
+        for j in &self.joints {
+            let bad = |text: &str| Err(Error::Validation(format!("joint {:?}: {text}", j.name)));
+            let (mut at, mut steps) = (j, 0);
+            while let Some(f) = at.follows {
+                let Some(next) = self.joints.iter().find(|n| n.id == f.joint && n.kind != JointKind::Fixed) else {
+                    return bad("it follows a joint that does not move");
+                };
+                if !f.ratio.is_finite() || f.ratio == 0.0 || f.ratio.abs() > 1e4 || at.kind == JointKind::Fixed {
+                    return bad("the ratio is not usable");
+                }
+                (at, steps) = (next, steps + 1);
+                if steps > self.joints.len() {
+                    return bad("the joints follow each other in a circle");
+                }
             }
         }
         for &start in parent_of.keys() {
@@ -278,6 +314,31 @@ mod tests {
         assert_eq!(a.with_children(arm).len(), 2);
         let p = a.poses(&HashMap::from([(a.joints[1].id, 180.0)]));
         assert!(length(sub(p[&claw].at, [0.0, 0.0, 0.0])) < 1e-9);
+    }
+
+    #[test]
+    fn a_joint_follows_another_one() {
+        let mut a = Assembly::new("a");
+        a.instances = (0..4).map(|n| at(&n.to_string(), 0.0)).collect();
+        let id: Vec<Id> = a.instances.iter().map(|i| i.id).collect();
+        let slider = |child| Joint { kind: JointKind::Slider, axis: [1.0, 0.0, 0.0], ..Joint::fixed(id[0], child) };
+        a.joints = vec![slider(id[1]), slider(id[2]), slider(id[3])];
+        let joints: Vec<Id> = a.joints.iter().map(|j| j.id).collect();
+        a.joints[0].value = 100.0;
+        a.joints[1].follows = Some(Follow { joint: joints[0], ratio: 0.5 });
+        a.joints[2].follows = Some(Follow { joint: joints[1], ratio: -2.0 });
+        a.validate().unwrap();
+        let x = |values: &[(Id, f64)]| {
+            let p = a.poses(&values.iter().copied().collect());
+            [1, 2, 3].map(|n| p[&id[n]].at[0])
+        };
+        assert_eq!(x(&[]), [100.0, 50.0, -100.0]);
+        // Only the first joint has a value of its own
+        assert_eq!(x(&[(joints[0], 10.0), (joints[1], 99.0)]), [10.0, 5.0, -10.0]);
+        a.joints[0].follows = Some(Follow { joint: joints[2], ratio: 1.0 });
+        assert!(a.validate().unwrap_err().to_string().contains("circle"));
+        a.joints[0].follows = Some(Follow { joint: Id::new(), ratio: 1.0 });
+        assert!(a.validate().is_err());
     }
 
     #[test]

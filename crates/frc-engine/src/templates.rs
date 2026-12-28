@@ -20,7 +20,7 @@ pub enum Template {
         #[serde(default)]
         motor: Option<String>,
     },
-    /// Two fixed rails and a carriage that moves on a slider joint
+    /// Two fixed rails and a carriage that moves on a slider joint. A travel longer than the rails gets a second stage.
     Elevator { height_mm: f64, width_mm: f64, travel_mm: f64, #[serde(default)] base_z_mm: f64, #[serde(default)] x_mm: f64 },
     /// A tube on a turning joint
     Arm { length_mm: f64, pivot_z_mm: f64, #[serde(default)] x_mm: f64, min_deg: f64, max_deg: f64 },
@@ -135,24 +135,39 @@ pub fn build(document: &Document, library: &Library, template: &Template) -> std
         }
         Template::Elevator { height_mm: h, width_mm: w, travel_mm: travel, base_z_mm: z, x_mm: x } => {
             need((200.0..=2000.0).contains(h) && (150.0..=1000.0).contains(w), "height must be from 200 to 2000 mm and width from 150 to 1000 mm")?;
-            need(*travel > 0.0 && travel + 60.0 < *h, "the travel must be shorter than the rails")?;
+            // The overlap of the rails stays 60 mm. Two stages move together, each one half of the travel.
+            let stages = if travel + 60.0 < *h { 1 } else { 2 };
+            need(*travel > 0.0 && travel / 2.0 + 60.0 < *h, "the travel must be shorter than two times the rails")?;
             let mut m = Maker::new("Elevator");
             let rail = m.part(tube("Elevator rail 2x1", 2.0 * IN, IN, IN / 8.0, *h));
             let bar = m.part(tube("Elevator cross bar 1x1", IN, IN, IN / 16.0, w - 2.0 * IN));
             let y = w / 2.0 - IN / 2.0;
-            let base = m.put("Left rail", Source::Part { id: rail }, Transform::translation([*x, y, *z]));
-            let fixed = [
-                m.put("Right rail", Source::Part { id: rail }, Transform::translation([*x, -y, *z])),
-                m.put("Top bar", Source::Part { id: bar }, lay(false, [*x, IN - w / 2.0, z + h - IN / 2.0])),
-                m.put("Bottom bar", Source::Part { id: bar }, lay(false, [*x, IN - w / 2.0, z + IN / 2.0])),
-            ];
-            m.fix(base, &fixed);
+            // The second frame stands in front of the first one
+            let deep = 2.0 * IN + 3.0;
+            let mut frames = vec![];
+            for (n, name) in ["", "Moving "].into_iter().enumerate().take(stages) {
+                let x = x + deep * n as f64;
+                let title = |text: &str| if n == 0 { text.to_owned() } else { format!("{name}{}", text.to_lowercase()) };
+                let left = m.put(&title("Left rail"), Source::Part { id: rail }, Transform::translation([x, y, *z]));
+                let fixed = [
+                    m.put(&title("Right rail"), Source::Part { id: rail }, Transform::translation([x, -y, *z])),
+                    m.put(&title("Top bar"), Source::Part { id: bar }, lay(false, [x, IN - w / 2.0, z + h - IN / 2.0])),
+                    m.put(&title("Bottom bar"), Source::Part { id: bar }, lay(false, [x, IN - w / 2.0, z + IN / 2.0])),
+                ];
+                m.fix(left, &fixed);
+                frames.push(left);
+            }
             let plate = Part::plate("Carriage plate", w - 2.0 * IN - 10.0, 120.0, 6.35);
             let plate = m.part(plate);
             // The plate stands across the robot, in front of the rails
-            let frame = Frame { origin: [x + IN + 3.0, 5.0 + IN - w / 2.0, z + IN + 5.0], z: [1.0, 0.0, 0.0], x: [0.0, 1.0, 0.0] };
+            let front = x + deep * (stages - 1) as f64 + IN + 3.0;
+            let frame = Frame { origin: [front, 5.0 + IN - w / 2.0, z + IN + 5.0], z: [1.0, 0.0, 0.0], x: [0.0, 1.0, 0.0] };
             let carriage = m.put("Carriage", Source::Part { id: plate }, Transform::from_frame(&frame));
-            let joint = Joint { name: "Elevator".into(), kind: JointKind::Slider, axis: [0.0, 0.0, 1.0], limits: Some([0.0, *travel]), ..Joint::fixed(base, carriage) };
+            let slider = |name: &str, child| Joint { name: name.into(), kind: JointKind::Slider, axis: [0.0, 0.0, 1.0], ..Joint::fixed(frames[0], child) };
+            let joint = Joint { limits: Some([0.0, *travel]), ..slider("Elevator", carriage) };
+            if let Some(second) = frames.get(1) {
+                m.assembly.joints.push(Joint { follows: Some(Follow { joint: joint.id, ratio: 0.5 }), ..slider("Second stage", *second) });
+            }
             m.assembly.joints.push(joint);
             Ok(m.done(root, "Add elevator", vec![]))
         }

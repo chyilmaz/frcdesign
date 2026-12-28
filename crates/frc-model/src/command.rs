@@ -303,11 +303,17 @@ impl Command {
                     a.instances.push(Arc::new(new));
                 }
                 // The copies are at the current position, so their joints start at zero
-                let joints: Vec<Joint> = a.joints.iter().filter_map(|j| {
+                let mut new_ids = HashMap::new();
+                let mut joints: Vec<Joint> = a.joints.iter().filter_map(|j| {
                     let (parent, child) = (*copies.get(&j.parent)?, *copies.get(&j.child)?);
                     let limits = j.limits.map(|[low, high]| [low - j.value, high - j.value]);
-                    Some(Joint { id: Id::new(), parent, child, value: 0.0, limits, ..j.clone() })
+                    let new = Joint { id: Id::new(), parent, child, value: 0.0, limits, ..j.clone() };
+                    new_ids.insert(j.id, new.id);
+                    Some(new)
                 }).collect();
+                for j in &mut joints {
+                    j.follows = j.follows.and_then(|f| Some(crate::Follow { joint: *new_ids.get(&f.joint)?, ..f }));
+                }
                 a.joints.extend(joints);
             }
             Command::Batch { commands, .. } => commands.iter().try_for_each(|c| c.run(doc, touched))?,
@@ -363,9 +369,16 @@ fn rename(doc: &mut Document, id: Id, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// A mechanism stays when its joint is deleted; only the link goes
+/// A mechanism and a joint that follows stay when their joint is deleted; only the link goes
 fn release_joints(doc: &mut Document) {
     let joints: HashSet<Id> = doc.assemblies.iter().flat_map(|a| a.joints.iter().map(|j| j.id)).collect();
+    for a in &mut doc.assemblies {
+        if a.joints.iter().any(|j| j.follows.is_some_and(|f| !joints.contains(&f.joint))) {
+            for j in Arc::make_mut(a).joints.iter_mut() {
+                j.follows = j.follows.filter(|f| joints.contains(&f.joint));
+            }
+        }
+    }
     for m in doc.mechanisms.iter_mut().filter(|m| m.joint.is_some_and(|j| !joints.contains(&j))) {
         Arc::make_mut(m).joint = None;
     }

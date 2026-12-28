@@ -263,6 +263,25 @@ test("the arm moves on its joint", async () => {
   await shot("08-joint");
 });
 
+test("a second joint follows the arm", async () => {
+  const before = (await state()).document;
+  await s.call("template", { template: { template: "elevator", height_mm: 700, width_mm: 400, travel_mm: 1200, base_z_mm: 400, x_mm: 900 } });
+  await reload();
+  await b.press("Project", ".left .tabs");
+  await b.js(`[...document.querySelectorAll(".left .leaf")].find((x) => x.textContent.includes("Second stage")).click()`);
+  await b.until(`document.querySelector(".right").textContent.includes("Moves with")`);
+  assert.equal(await b.js(`document.querySelectorAll(".right input[type=range]").length`), 0);
+  await b.js(`[...document.querySelectorAll(".left .leaf")].filter((x) => x.textContent.includes("Elevator")).at(-1).click()`);
+  const count = await b.js(`(() => { const old = Array.from(view.matrices); window.old = old; const e = document.querySelector(".right input[type=range]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, 600); e.dispatchEvent(new Event("input", { bubbles: true })); return old.length / 16; })()`);
+  // The carriage goes 600 mm up and the four items of the second stage 300 mm
+  await b.until(`(() => { const up = []; for (let i = 14; i < ${count} * 16; i += 16) up.push(Math.round(view.matrices[i] - old[i])); return up.filter((v) => v === 300).length === 4 && up.filter((v) => v === 600).length === 1; })()`);
+  await b.js("view.fit([1,-1.3,0.6])");
+  await shot("19-two-stages");
+  await s.call("undo");
+  assert.equal(root((await state()).document).instances.length, root(before).instances.length);
+  await reload();
+});
+
 test("the mechanism simulation gives a result and drawings", async () => {
   await b.press("Simulation", ".bottom");
   await b.until(`document.querySelectorAll(".bottom .chart").length >= 2`);

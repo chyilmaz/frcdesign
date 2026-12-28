@@ -12,7 +12,7 @@ export type Instance = {
 };
 export type Joint = {
   id: string; name: string; kind: "fixed" | "revolute" | "slider"; parent: string; child: string; origin: V3; axis: V3;
-  limits?: V2; value: number;
+  limits?: V2; value: number; follows?: { joint: string; ratio: number };
 };
 export type Assembly = { id: string; name: string; instances: Instance[]; joints: Joint[] };
 export type Mechanism = {

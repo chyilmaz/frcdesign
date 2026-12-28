@@ -183,6 +183,9 @@ function JointPanel({ assembly, joint }: { assembly: Assembly; joint: Joint }) {
   const [low, high] = joint.limits ?? (joint.kind === "slider" ? [-500, 500] : [-180, 180]);
   const unit = joint.kind === "slider" ? "mm" : "deg";
   const name = (id: string) => assembly.instances.find((i) => i.id === id)?.name ?? "";
+  // Joints that do not follow this one, also not through others
+  const under = (j: Joint): boolean => j.id === joint.id || assembly.joints.some((x) => x.id === j.follows?.joint && under(x));
+  const leaders = assembly.joints.filter((j) => j.kind !== "fixed" && !under(j));
   const show = (v: number) => {
     set({ values: { ...s.values, [joint.id]: v } });
     redraw();
@@ -191,18 +194,27 @@ function JointPanel({ assembly, joint }: { assembly: Assembly; joint: Joint }) {
     <section>
       <Row name={t("Name")}><Text value={joint.name} onChange={(n) => put({ name: n })} /></Row>
       <p className="small muted">{name(joint.child)} → {name(joint.parent)}</p>
-      <Row name={t("Position")}><Num value={value} unit={unit} min={low} max={high} onChange={(v) => show(v ?? 0)} /></Row>
-      <input type="range" aria-label={t("Position")} min={low} max={high} step={(high - low) / 200} value={value} onChange={(e) => show(+e.target.value)} />
-      <div className="line">
-        <button className="soft" onClick={() => {
-          const { [joint.id]: _, ...rest } = s.values;
-          set({ values: rest });
-          put({ value });
-        }}>{t("Keep this position")}</button>
-        <button className="soft" onClick={() => show(joint.value)}>{t("Reset")}</button>
-      </div>
-      <Row name={t("From")}><Num value={joint.limits?.[0]} unit={unit} empty max={0} onChange={(v) => put({ limits: v === null ? undefined : [v, high] })} /></Row>
-      <Row name={t("To")}><Num value={joint.limits?.[1]} unit={unit} empty min={0} onChange={(v) => put({ limits: v === null ? undefined : [low, v] })} /></Row>
+      {leaders.length > 0 && (
+        <Row name={t("Moves with")}>
+          <Pick value={joint.follows?.joint ?? ""} onChange={(id) => put({ follows: id ? { joint: id, ratio: joint.follows?.ratio ?? 1 } : undefined })} options={[["", t("itself")], ...leaders.map((j) => [j.id, j.name] as const)]} />
+        </Row>
+      )}
+      {joint.follows ? <Row name={t("Ratio")}><Num value={joint.follows.ratio} onChange={(v) => v && put({ follows: { ...joint.follows!, ratio: v } })} /></Row> : (
+        <>
+          <Row name={t("Position")}><Num value={value} unit={unit} min={low} max={high} onChange={(v) => show(v ?? 0)} /></Row>
+          <input type="range" aria-label={t("Position")} min={low} max={high} step={(high - low) / 200} value={value} onChange={(e) => show(+e.target.value)} />
+          <div className="line">
+            <button className="soft" onClick={() => {
+              const { [joint.id]: _, ...rest } = s.values;
+              set({ values: rest });
+              put({ value });
+            }}>{t("Keep this position")}</button>
+            <button className="soft" onClick={() => show(joint.value)}>{t("Reset")}</button>
+          </div>
+          <Row name={t("From")}><Num value={joint.limits?.[0]} unit={unit} empty max={0} onChange={(v) => put({ limits: v === null ? undefined : [v, high] })} /></Row>
+          <Row name={t("To")}><Num value={joint.limits?.[1]} unit={unit} empty min={0} onChange={(v) => put({ limits: v === null ? undefined : [low, v] })} /></Row>
+        </>
+      )}
       <Axis name={t("Axis")} value={joint.axis} onChange={(axis) => put({ axis })} />
       <Point name={t("Point on the axis")} value={joint.origin} onChange={(origin) => put({ origin })} />
       <button className="soft danger" onClick={() => (set({ joint: null }), run({ do: "delete_joint", assembly: assembly.id, joint: joint.id }))}>{t("Delete joint")}</button>

@@ -296,6 +296,23 @@ fn drilled(app: &Arc<App>, name: &str, size: [f64; 3], holes: Vec<[f64; 2]>, at:
 }
 
 #[test]
+fn a_long_elevator_has_two_stages_that_move_together() {
+    let app = app_in(&folder());
+    call(&app, "template", json!({ "template": { "template": "elevator", "height_mm": 700, "width_mm": 400, "travel_mm": 1200, "base_z_mm": 60, "x_mm": 0 } }));
+    assert_eq!(call(&app, "overlaps", json!({}))["pairs"], json!([]));
+    let state = call(&app, "state", json!({}));
+    let joints = state["document"]["assemblies"].as_array().unwrap().iter().flat_map(|a| a["joints"].as_array().unwrap());
+    let lift = joints.into_iter().find(|j| j["name"] == "Elevator").unwrap()["id"].as_str().unwrap().to_owned();
+    let height = |name: &str, value: f64| {
+        let scene = call(&app, "scene", json!({ "values": { &lift: value } }));
+        scene["leaves"].as_array().unwrap().iter().find(|l| l["name"] == name).unwrap()["matrix"][14].as_f64().unwrap()
+    };
+    for (name, by) in [("Left rail", 0.0), ("Moving left rail", 600.0), ("Moving top bar", 600.0), ("Carriage", 1200.0)] {
+        assert!((height(name, 1200.0) - height(name, 0.0) - by).abs() < 1e-9, "{name}");
+    }
+}
+
+#[test]
 fn a_drill_sheet_has_every_hole() {
     let dir = folder();
     let app = app_in(&dir);
