@@ -222,3 +222,37 @@ fn a_team_adds_its_own_components() {
     // The application did not check these numbers
     assert_eq!((found.as_array().unwrap().len(), &found[0]["status"]), (1, &json!("local")));
 }
+
+#[test]
+fn moves_and_mates_work_through_assemblies() {
+    let app = app_in(&folder());
+    call(&app, "template", chassis());
+    let root = call(&app, "state", json!({}))["document"]["root"].clone();
+    // The chassis stands turned and moved, so its coordinates are not the ones of the robot
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    let find = |name: &str| {
+        let scene = call(&app, "scene", json!({}));
+        scene["leaves"].as_array().unwrap().iter().find(|l| l["name"] == name).unwrap().clone()
+    };
+    let at = |name: &str| [12, 13, 14].map(|i| find(name)["matrix"][i].as_f64().unwrap());
+    let chassis_path = json!([find("Left rail")["path"][0]]);
+    call(&app, "move", json!({ "paths": [chassis_path], "by": { "at": [500, 0, 0], "rotation": [0, 0, half, half] } }));
+    let before = at("Belly pan");
+    call(&app, "move", json!({ "paths": [find("Belly pan")["path"]], "by": { "at": [10, 20, 30], "rotation": [0, 0, 0, 1] } }));
+    let after = at("Belly pan");
+    for (i, d) in [10.0, 20.0, 30.0].into_iter().enumerate() {
+        assert!((after[i] - before[i] - d).abs() < 1e-9, "{before:?} {after:?}");
+    }
+    // A free plate goes onto the pan, which is inside the chassis
+    let part = frc_model::Part::plate("Cover", 100.0, 60.0, 6.0);
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": part, "place": { "assembly": root } } }));
+    let (bottom, top) = (json!({ "origin": [0, 0, 0], "z": [0, 0, -1], "x": [1, 0, 0] }), json!({ "origin": [50, 40, 2], "z": [0, 0, 1], "x": [1, 0, 0] }));
+    call(&app, "mate", json!({ "path": find("Cover")["path"], "frame": bottom, "to_path": find("Belly pan")["path"], "to_frame": top }));
+    let (cover, pan) = (at("Cover"), at("Belly pan"));
+    assert!((cover[2] - pan[2] - 2.0).abs() < 1e-9, "{cover:?} {pan:?}");
+    // Joined: the cover follows the chassis
+    call(&app, "move", json!({ "paths": [chassis_path], "by": { "at": [0, 0, 7], "rotation": [0, 0, 0, 1] } }));
+    assert!((at("Cover")[2] - cover[2] - 7.0).abs() < 1e-9);
+    let same = find("Belly pan")["path"].clone();
+    assert!(error(&app, "mate", json!({ "path": same, "frame": bottom, "to_path": same, "to_frame": top })).contains("two different parts"));
+}

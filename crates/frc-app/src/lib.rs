@@ -3,6 +3,7 @@
 
 mod assistant;
 mod files;
+mod places;
 mod recovery;
 mod secrets;
 mod settings;
@@ -407,6 +408,8 @@ impl App {
             "open" => self.open(&arg::<PathBuf>(args, "path")?),
             "save" => self.save(arg(args, "path")?),
             "run" => self.run(&arg(args, "command")?),
+            "move" => self.move_items(args),
+            "mate" => self.mate_faces(args),
             "undo" => {
                 self.project().history.undo();
                 ok(self.state())

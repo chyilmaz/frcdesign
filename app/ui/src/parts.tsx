@@ -1,0 +1,157 @@
+/** Small controls that all panels use */
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { t } from "./i18n";
+import { useStore } from "./store";
+
+/** Reads a length or a sum: 25.4*2, 1.5in, (3+4)/2 */
+export function calculate(text: string): number | null {
+  const tokens = text.replaceAll(",", ".").match(/\d+\.?\d*|\.\d+|in|"|mm|[-+*/()]|\S/g) ?? [];
+  let i = 0;
+  const atom = (): number => {
+    const x = tokens[i++];
+    let value: number;
+    if (x === "-") return -atom();
+    if (x === "(") {
+      value = sum();
+      if (tokens[i++] !== ")") throw 0;
+    } else value = x !== undefined && /^[\d.]/.test(x) ? parseFloat(x) : NaN;
+    if (tokens[i] === "in" || tokens[i] === '"') [i, value] = [i + 1, value * 25.4];
+    else if (tokens[i] === "mm") i++;
+    return value;
+  };
+  const product = (): number => {
+    let v = atom();
+    while (tokens[i] === "*" || tokens[i] === "/") v = tokens[i++] === "*" ? v * atom() : v / atom();
+    return v;
+  };
+  const sum = (): number => {
+    let v = product();
+    while (tokens[i] === "+" || tokens[i] === "-") v = tokens[i++] === "+" ? v + product() : v - product();
+    return v;
+  };
+  try {
+    const v = sum();
+    return i === tokens.length && Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+const shown = (v: number) => String(Math.round(v * 1e4) / 1e4);
+
+export function Num({ value, onChange, unit, min, max, whole, empty, label }: {
+  value: number | null | undefined; onChange: (v: number | null) => void; unit?: string; min?: number; max?: number; whole?: boolean;
+  /** An empty field is allowed and means no value */
+  empty?: boolean; label?: string;
+}) {
+  const inches = useStore((s) => s.settings?.inches) && unit === "mm";
+  const [text, setText] = useState<string | null>(null);
+  const now = value === null || value === undefined ? "" : shown(value);
+  const next = text === null ? null : calculate(text);
+  const bad = text !== null && !(empty && text.trim() === "") && (next === null || (min !== undefined && next < min) || (max !== undefined && next > max));
+  const commit = () => {
+    if (text === null) return;
+    if (empty && text.trim() === "") value !== null && value !== undefined && onChange(null);
+    else if (!bad && next !== null && next !== value) onChange(whole ? Math.round(next) : next);
+    setText(null);
+  };
+  return (
+    <span className={`num${bad ? " bad" : ""}`}>
+      <input
+        aria-label={label} value={text ?? now} inputMode="decimal" spellCheck={false}
+        onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+          if (e.key === "Escape") setText(null);
+          e.stopPropagation();
+        }}
+      />
+      {unit && <i>{inches && value ? `${(value / 25.4).toFixed(3)} in` : unit}</i>}
+    </span>
+  );
+}
+
+export function Text({ value, onChange, label, area, placeholder }: {
+  value: string; onChange: (v: string) => void; label?: string; area?: boolean; placeholder?: string;
+}) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  const commit = () => text !== value && onChange(text);
+  const all = { "aria-label": label, value: text, placeholder, onBlur: commit };
+  if (area) return <textarea {...all} rows={4} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />;
+  return (
+    <input
+      {...all} spellCheck={false} onChange={(e) => setText(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") setText(value);
+        e.stopPropagation();
+      }}
+    />
+  );
+}
+
+export function Pick<T extends string>({ value, options, onChange, label }: {
+  value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label?: string;
+}) {
+  return (
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
+      {options.map(([v, name]) => (
+        <option key={v} value={v}>{name}</option>
+      ))}
+    </select>
+  );
+}
+
+export const Row = ({ name, children }: { name: string; children: ReactNode }) => (
+  <label className="row">
+    <span>{name}</span>
+    <span className="field">{children}</span>
+  </label>
+);
+
+export const Check = ({ value, onChange, children }: { value: boolean; onChange: (v: boolean) => void; children: ReactNode }) => (
+  <label className="check">
+    <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />
+    <span>{children}</span>
+  </label>
+);
+
+export function Dialog({ title, onClose, children, actions, wide }: {
+  title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+  return (
+    <dialog
+      ref={ref} className={wide ? "wide" : ""} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}
+      onKeyDown={(e) => e.stopPropagation()} onClick={(e) => e.target === ref.current && onClose()}
+    >
+      <header>
+        <h2>{title}</h2>
+        <button className="icon" onClick={onClose} aria-label={t("Close")}><Icon name="x" /></button>
+      </header>
+      <div className="body">{children}</div>
+      {actions && <footer>{actions}</footer>}
+    </dialog>
+  );
+}
+
+const PATHS: Record<string, string> = {
+  x: "M6 6l12 12M18 6L6 18", plus: "M12 5v14M5 12h14", undo: "M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3", redo: "M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3",
+  select: "M5 3l14 8-6 2-3 6z", move: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
+  rotate: "M20 12a8 8 0 11-2.5-5.8M20 3v5h-5", mate: "M3 8h8v8H3zM13 8h8v8h-8zM11 12h2", measure: "M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2",
+  fit: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z",
+  off: "M4 4l16 16M9.5 5.4A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3 3.600M6 7.500A17 17 0 002 12s4 7 10 7a10 10 0 004-.8",
+  cube: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500", group: "M3 7h7l2 2h9v10H3z", bolt: "M13 2L5 14h6l-1 8 9-13h-7z",
+  gear: "M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2", save: "M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7",
+  open: "M3 6h7l2 2h9v3M3 6v13h16l3-8H7l-4 8", send: "M4 12l16-8-6 16-3-7z", stop: "M7 7h10v10H7z", play: "M7 4l13 8-13 8z", car: "M4 14l2-6h12l2 6v4H4zM7 18v2M17 18v2",
+  up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", right: "M9 6l6 6-6 6", trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14", copy: "M8 8h12v12H8zM16 8V4H4v12h4",
+  sketch: "M4 20l1-4L16 5l3 3L8 19zM4 20h16", out: "M12 15V3M8 7l4-4 4 4M4 14v7h16v-7", search: "M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5", dot: "M12 10a2 2 0 100 4 2 2 0 000-4z",
+};
+
+export const Icon = ({ name, size = 16 }: { name: string; size?: number }) => (
+  <svg className="icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden>
+    <path d={PATHS[name]} />
+  </svg>
+);

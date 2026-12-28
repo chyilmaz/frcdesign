@@ -1,0 +1,45 @@
+import tr from "./tr.json";
+
+let turkish = navigator.language.startsWith("tr");
+
+/** Empty means the language of the system */
+export function setLanguage(language: string) {
+  turkish = (language || navigator.language).startsWith("tr");
+  document.documentElement.lang = turkish ? "tr" : "en";
+}
+
+export const isTurkish = () => turkish;
+
+/** Texts that were shown without a translation; the tests look at it */
+export const missing = new Set<string>();
+Object.assign(window, { missing });
+
+/** The English text is the key. `{0}` takes the first value. A text without a translation stays English. */
+export function t(text: string, ...values: (string | number)[]): string {
+  const translated = (tr as Record<string, string>)[text];
+  if (turkish && !translated) missing.add(text);
+  const found = (turkish && translated) || text;
+  return values.reduce<string>((out, v, i) => out.replace(`{${i}}`, String(v)), found);
+}
+
+/** Errors of the core that have names or numbers in them */
+const ERRORS: [RegExp, string][] = [
+  [/^the sketch cannot be solved: (.*)$/, "eskiz çözülemiyor: $1"],
+  [/^(?:sketch: )?the sketch has no closed outline: (.*)$/, "eskizde kapalı çizgi yok: $1"],
+  [/^(.+) must be from (\S+) to (\S+) mm, got (.+)$/, "$1 en az $2, en çok $3 mm olabilir; verilen $4"],
+  [/^(.+) is already joined to another instance$/, "$1 zaten başka bir ögeye bağlı"],
+  [/^part (.+) has no active step$/, "$1 parçasında açık adım yok"],
+  [/^part (.+): the first step must make a solid$/, "$1 parçası: ilk adım bir katı üretmeli"],
+  [/^the motor (.+) has no complete data in the library$/, "$1 motorunun verisi kütüphanede eksik"],
+  [/^(.+): the provider cannot be reached: .*$/, "$1: sağlayıcıya ulaşılamıyor"],
+  [/^the provider cannot be reached: .*$/, "sağlayıcıya ulaşılamıyor"],
+];
+
+export const error = (text: string) => {
+  const found = turkish && !(text in tr) && ERRORS.find(([r]) => r.test(text));
+  if (found) return text.replace(...found);
+  return turkish && !(text in tr) ? text : t(text);
+};
+
+export const number = (v: number, digits = 1) =>
+  v.toLocaleString(turkish ? "tr" : "en", { maximumFractionDigits: digits, minimumFractionDigits: 0 });

@@ -297,7 +297,7 @@ fn wiring(document: &Document, library: &Library, scene: &Scene, season: Option<
     if supply > 0.0 {
         // A breaker takes more than its number for some seconds, so this is advice and not a rule
         let level = if supply > 2.0 * MAIN_BREAKER { Level::Warning } else { Level::Pass };
-        out.push(Finding { value: Some(supply), limit: Some(MAIN_BREAKER), unit: "A", ..finding("current_budget", level) });
+        out.push(Finding { value: Some(supply), unit: "A", ..finding("current_budget", level) });
     }
 }
 

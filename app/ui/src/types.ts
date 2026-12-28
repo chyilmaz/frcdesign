@@ -1,0 +1,89 @@
+export type V3 = [number, number, number];
+export type V2 = [number, number];
+export type Transform = { at: V3; rotation: [number, number, number, number] };
+export type Frame = { origin: V3; z: V3; x: V3 };
+
+export type Feature = { id: string; name: string; enabled?: boolean; type: string; [field: string]: any };
+export type Part = { id: string; name: string; material: string; color?: string; mass_kg?: number; features: Feature[] };
+export type Source = { type: "part"; id: string } | { type: "assembly"; id: string } | { type: "component"; key: string; length?: number };
+export type Electrical = { can_id?: number; can_bus?: string; channel?: number; breaker_a?: number; wire_awg?: number };
+export type Instance = {
+  id: string; name: string; source: Source; transform: Transform; hidden?: boolean; color?: string; electrical?: Electrical;
+};
+export type Joint = {
+  id: string; name: string; kind: "fixed" | "revolute" | "slider"; parent: string; child: string; origin: V3; axis: V3;
+  limits?: V2; value: number;
+};
+export type Assembly = { id: string; name: string; instances: Instance[]; joints: Joint[] };
+export type Mechanism = {
+  id: string; name: string; type: string; motor: string; motors: number; ratio: number; efficiency: number; current_limit_a: number;
+  joint?: string; [field: string]: any;
+};
+export type WireEnd = { instance: string; port: string };
+export type Wire = { id: string; name: string; from: WireEnd; to: WireEnd; awg?: number; breaker_a?: number; length_mm?: number };
+export type Note = { id: string; name: string; text: string; source: string };
+export type Doc = {
+  name: string; season?: number; root: string; parts: Part[]; assemblies: Assembly[]; mechanisms: Mechanism[]; wires: Wire[]; notes: Note[];
+};
+export type State = { document: Doc; path: string | null; dirty: boolean; revision: number; undo: string[]; redo: string[] };
+
+export type Shape = { origin: { part?: string; component?: string; missing?: string }; key: string | null; features: string[] };
+export type Leaf = { path: string[]; name: string; shape: number; matrix: number[]; color: string; hidden: boolean };
+export type SceneData = { shapes: Shape[]; leaves: Leaf[] };
+
+export type Face = {
+  surface: "plane" | "cylinder" | "other"; center: V3; normal: V3; axis: V3; x: V3; radius: number; hole: boolean; area: number; triangles: number;
+};
+export type Edge = { curve: string; start: V3; middle: V3; end: V3; radius?: number; points: number };
+export type Solid = {
+  volume: number; area: number; center: V3; low: V3; high: V3; bodies: number; faces: Face[]; edges: Edge[]; vertices: number;
+  triangles: number; edge_points: number; ms: number;
+};
+export type Body = {
+  solid?: Solid; error?: string; step?: number | null;
+  positions: Float32Array; normals: Float32Array; indices: Uint32Array; edges: Float32Array;
+};
+
+export type Component = {
+  id: string; name: string; manufacturer: string; partNumber?: string; category: string; massKg?: number; envelopeMm?: V3; shape?: any;
+  specs: Record<string, any>; sources: { url: string; what: string; retrieved?: string }[]; verified?: string;
+  status: "verified" | "reference" | "partial" | "local"; cadUrl?: string; description_en: string; description_tr: string;
+};
+export type Finding = {
+  code: string; level: "error" | "warning" | "unknown" | "pass"; rule: string | null; value: number | null; limit: number | null; unit: string;
+  items: string[]; detail: string;
+};
+export type BomLine = {
+  name: string; count: number; manufacturer: string; part_number: string; material: string; mass_kg: number | null; size_mm: V3 | null;
+  made: boolean; url: string;
+};
+export type Analysis = {
+  mass: { mass_kg: number; center: V3; unknown: string[]; mass_without_battery_kg: number };
+  extent: { low: V3; high: V3; frame_perimeter: number; outside: number }; findings: Finding[]; bom: BomLine[]; check_ms: number; parts: number;
+};
+export type Season = { year: number; game: string; source?: string; manual?: string; drawings?: string; notes: string[]; final: boolean };
+export type Provider = { id: string; name: string; kind: "anthropic" | "open_ai_compatible"; base_url: string; model: string; enabled: boolean; local: boolean };
+export type Settings = {
+  language: string; theme: string; welcomed: boolean; inches: boolean; providers: Provider[]; local_only: boolean; task_steps: number;
+  task_tokens: number; memory: string; recent: string[];
+};
+export type AiEvent = {
+  event: "provider" | "fallback" | "text" | "tool"; name?: string; model?: string; reason?: string; who?: string; text?: string; input?: any;
+  failed?: boolean; answer?: string;
+};
+export type Turn = {
+  request: string; answer?: string; error?: string; tokens?: number; model?: string; changes?: string[]; events?: AiEvent[];
+  decision?: "accepted" | "rejected";
+};
+export type Assistant = { busy: boolean; talk: Turn[]; events: AiEvent[]; proposal: { changes: string[]; problems: string[] } | null };
+
+/** A face or a point that the person picked */
+export type Pick = { leaf: number; face: number; point: V3 };
+export type Pose = { at: V3; rotation: [number, number, number, number] };
+export type DriveState = {
+  t: number; robot: Pose; blocks: Pose[]; speed: number; loads: number[]; slipping: boolean[]; supply_a: number; battery_v: number; tipped: boolean;
+  peak_g: number;
+};
+export type DriveStart = {
+  setup: { field: V2; blocks: [V2, number, number][]; frame: V2; mass_kg: number }; state: DriveState; origin_mm: V3; tip_limit_g: V2;
+};

@@ -1,0 +1,476 @@
+import {
+  AmbientLight, AxesHelper, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, GridHelper, Group,
+  InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Line, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Raycaster, Scene, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
+} from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { TransformControls } from "three/addons/controls/TransformControls.js";
+import type { Body, DriveStart, DriveState, Pick, Pose, SceneData, Transform, V3 } from "./types";
+
+const v = (p: V3) => new Vector3(...p);
+type Batch = { mesh: InstancedMesh; lines: LineSegments; leaves: number[]; body: Body };
+
+/** Edges of all instances of a shape in one draw call */
+const edgeMaterial = () =>
+  new ShaderMaterial({
+    uniforms: { color: { value: new Color() } },
+    vertexShader: "attribute mat4 place; void main() { vec4 p = modelViewMatrix * place * vec4(position, 1.0); p.xyz *= 0.9994; gl_Position = projectionMatrix * p; }",
+    fragmentShader: "uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }",
+  });
+
+/** The viewport. Units are millimetres, Z is up. It draws only when something changed. */
+export class View {
+  readonly renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+  readonly camera = new PerspectiveCamera(35, 1, 1, 100000);
+  readonly controls: OrbitControls;
+  readonly gizmo: TransformControls;
+  onClick: (pick: Pick | null, event: MouseEvent) => void = () => {};
+  /** The person moved the selection with the gizmo */
+  onMove: (by: Transform) => void = () => {};
+  /** Before each picture; true asks for another one */
+  onFrame: ((seconds: number) => boolean) | null = null;
+  frames = 0;
+  data: SceneData = { shapes: [], leaves: [] };
+
+  private readonly scene = new Scene();
+  private readonly robot = new Group();
+  private readonly marks = new Group();
+  private readonly field = new Group();
+  private readonly grid = new Group();
+  private readonly geometries = new Map<string, { solid: BufferGeometry; edges: Float32Array }>();
+  private readonly edges = edgeMaterial();
+  private readonly handle = new Object3D();
+  private readonly ray = new Raycaster();
+  private batches: Batch[] = [];
+  private slot: ([Batch, number] | null)[] = [];
+  private selected = new Set<number>();
+  private tint = new Map<number, string>();
+  private moving: { leaves: number[]; start: Matrix4 } | null = null;
+  private blocks: Mesh[] = [];
+  private accent = new Color();
+  private waiting = false;
+  private last = 0;
+  private down = new Vector2();
+
+  constructor(private readonly parent: HTMLElement) {
+    const canvas = this.renderer.domElement;
+    parent.append(canvas);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.scene.add(new AmbientLight(0xffffff, 1.3), this.camera, this.robot, this.marks, this.field, this.grid, this.handle);
+    const light = new DirectionalLight(0xffffff, 2.1);
+    light.position.set(-0.4, 0.6, 1);
+    this.camera.add(light);
+    this.camera.up.set(0, 0, 1);
+    this.camera.position.set(-1100, -1500, 1100);
+    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.target.set(0, 0, 150);
+    this.controls.addEventListener("change", () => this.invalidate());
+    this.gizmo = new TransformControls(this.camera, canvas);
+    this.gizmo.setSize(0.8);
+    this.scene.add(this.gizmo.getHelper());
+    this.gizmo.addEventListener("change", () => this.invalidate());
+    this.gizmo.addEventListener("objectChange", () => this.drag());
+    this.gizmo.addEventListener("dragging-changed", (e) => {
+      this.controls.enabled = !e.value;
+      if (!e.value) this.drop();
+    });
+    const axes = new AxesHelper(120);
+    (axes.material as LineBasicMaterial).depthTest = false;
+    this.marks.add(axes);
+    new ResizeObserver(() => this.resize()).observe(parent);
+    canvas.addEventListener("pointerdown", (e) => this.down.set(e.clientX, e.clientY));
+    canvas.addEventListener("click", (e) => {
+      if (this.down.distanceTo(new Vector2(e.clientX, e.clientY)) < 4 && !this.moved) this.onClick(this.pick(e.clientX, e.clientY), e);
+      this.moved = false;
+    });
+    this.theme();
+    this.resize();
+  }
+  private moved = false;
+
+  /** Takes the colours of the page */
+  theme() {
+    const css = getComputedStyle(document.documentElement);
+    const color = (name: string) => new Color(css.getPropertyValue(name).trim() || "#888");
+    this.scene.background = color("--view");
+    this.edges.uniforms.color!.value = color("--edge");
+    this.accent = color("--select");
+    this.grid.clear();
+    const lines = new GridHelper(4000, 40, color("--grid-strong"), color("--grid"));
+    lines.rotation.x = Math.PI / 2;
+    lines.position.z = -0.5;
+    this.grid.add(lines);
+    this.paint();
+    this.invalidate();
+  }
+
+  invalidate() {
+    if (this.waiting) return;
+    this.waiting = true;
+    requestAnimationFrame((now) => {
+      this.waiting = false;
+      const again = this.onFrame?.(Math.min((now - this.last) / 1000, 0.1)) ?? false;
+      this.last = now;
+      this.draw();
+      if (again) this.invalidate();
+    });
+  }
+
+  draw() {
+    // Near and far follow the distance, so the depth stays exact enough for thin walls
+    const far = this.camera.position.distanceTo(this.controls.target);
+    this.camera.near = Math.max(1, far / 60);
+    this.camera.far = far * 20 + 20000;
+    this.camera.updateProjectionMatrix();
+    this.renderer.render(this.scene, this.camera);
+    this.frames++;
+  }
+
+  /** `tint` colours leaves of a proposal */
+  load(data: SceneData, bodies: Map<string, Body>, tint = new Map<number, string>()) {
+    this.gizmo.detach();
+    this.moving = null;
+    for (const b of this.batches) {
+      this.robot.remove(b.mesh, b.lines);
+      (b.mesh.material as MeshStandardMaterial).dispose();
+      b.mesh.dispose();
+      b.lines.geometry.dispose();
+    }
+    this.data = data;
+    this.tint = tint;
+    this.slot = data.leaves.map(() => null);
+    const users = data.shapes.map((): number[] => []);
+    data.leaves.forEach((l, i) => !l.hidden && users[l.shape]!.push(i));
+    this.batches = [];
+    data.shapes.forEach((s, i) => {
+      const body = s.key ? bodies.get(s.key) : undefined;
+      const leaves = users[i]!;
+      if (!body?.solid || !leaves.length) return;
+      const g = this.geometry(s.key!, body);
+      const mesh = new InstancedMesh(g.solid, new MeshStandardMaterial({ metalness: 0.15, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), leaves.length);
+      const wires = new InstancedBufferGeometry();
+      wires.setAttribute("position", new BufferAttribute(g.edges, 3));
+      wires.setAttribute("place", new InstancedBufferAttribute(mesh.instanceMatrix.array, 16));
+      wires.instanceCount = leaves.length;
+      const lines = new LineSegments(wires, this.edges);
+      lines.frustumCulled = false;
+      const batch = { mesh, lines, leaves, body };
+      leaves.forEach((leaf, k) => (this.slot[leaf] = [batch, k]));
+      this.batches.push(batch);
+      this.robot.add(mesh, lines);
+    });
+    for (const key of this.geometries.keys()) {
+      if (bodies.has(key)) continue;
+      this.geometries.get(key)!.solid.dispose();
+      this.geometries.delete(key);
+    }
+    this.place(new Float32Array(data.leaves.flatMap((l) => l.matrix)));
+    this.selected = new Set([...this.selected].filter((i) => i < data.leaves.length));
+    this.paint();
+  }
+
+  private geometry(key: string, body: Body) {
+    let g = this.geometries.get(key);
+    if (g) return g;
+    const solid = new BufferGeometry();
+    solid.setAttribute("position", new BufferAttribute(body.positions, 3));
+    solid.setAttribute("normal", new BufferAttribute(body.normals, 3));
+    solid.setIndex(new BufferAttribute(body.indices, 1));
+    // The points of each edge are a chain; the graphics card wants pairs
+    const pairs: number[] = [];
+    let at = 0;
+    for (const e of body.solid!.edges) {
+      for (let i = at; i < at + e.points - 1; i++) for (let k = 0; k < 6; k++) pairs.push(body.edges[i * 3 + k]!);
+      at += e.points;
+    }
+    g = { solid, edges: new Float32Array(pairs) };
+    this.geometries.set(key, g);
+    return g;
+  }
+
+  /** Matrices of all leaves in their order */
+  place(matrices: Float32Array) {
+    this.matrices = matrices;
+    const m = new Matrix4();
+    for (const b of this.batches) {
+      b.leaves.forEach((leaf, k) => b.mesh.setMatrixAt(k, m.fromArray(matrices, leaf * 16)));
+      b.mesh.instanceMatrix.needsUpdate = true;
+      (b.lines.geometry.getAttribute("place") as InstancedBufferAttribute).needsUpdate = true;
+      b.mesh.computeBoundingSphere();
+    }
+    this.invalidate();
+  }
+  private matrices: Float32Array = new Float32Array();
+
+  matrix(leaf: number) {
+    return new Matrix4().fromArray(this.matrices, leaf * 16);
+  }
+
+  private paint() {
+    const c = new Color();
+    for (const b of this.batches) {
+      b.leaves.forEach((leaf, k) => {
+        c.set(this.tint.get(leaf) ?? this.data.leaves[leaf]!.color);
+        if (this.selected.has(leaf)) c.lerp(this.accent, 0.72);
+        b.mesh.setColorAt(k, c);
+      });
+      b.mesh.instanceColor!.needsUpdate = true;
+    }
+    this.invalidate();
+  }
+
+  select(leaves: Iterable<number>) {
+    this.selected = new Set(leaves);
+    this.paint();
+  }
+
+  /** `moving` are the leaves that go with the selection */
+  handleOn(mode: "translate" | "rotate" | null, moving: number[] = [], at?: Matrix4) {
+    this.gizmo.detach();
+    this.moving = null;
+    if (mode && at && moving.length) {
+      const [p, q, s] = [new Vector3(), new Quaternion(), new Vector3()];
+      at.decompose(p, q, s);
+      this.handle.position.copy(p);
+      this.handle.quaternion.copy(q);
+      this.handle.updateMatrix();
+      this.moving = { leaves: moving, start: this.handle.matrix.clone() };
+      this.gizmo.setMode(mode);
+      this.gizmo.setSpace("world");
+      this.gizmo.attach(this.handle);
+    }
+    this.invalidate();
+  }
+
+  snap(mm: number | null, degrees: number | null) {
+    this.gizmo.setTranslationSnap(mm);
+    this.gizmo.setRotationSnap(degrees === null ? null : (degrees * Math.PI) / 180);
+  }
+
+  private change() {
+    this.handle.updateMatrix();
+    return this.handle.matrix.clone().multiply(this.moving!.start.clone().invert());
+  }
+
+  private drag() {
+    if (!this.moving) return;
+    const by = this.change();
+    const all = this.matrices.slice();
+    for (const leaf of this.moving.leaves) by.clone().multiply(this.matrix(leaf)).toArray(all, leaf * 16);
+    const keep = this.matrices;
+    this.place(all);
+    this.matrices = keep;
+    this.moved = true;
+  }
+
+  private drop() {
+    if (!this.moving || !this.moved) return;
+    const by = this.change();
+    const [p, q, s] = [new Vector3(), new Quaternion(), new Vector3()];
+    by.decompose(p, q, s);
+    this.onMove({ at: [p.x, p.y, p.z], rotation: [q.x, q.y, q.z, q.w] });
+  }
+
+  private aim(x: number, y: number) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.camera.updateMatrixWorld();
+    this.ray.setFromCamera(new Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), this.camera);
+  }
+
+  /** The point is in the coordinates of the robot */
+  pick(x: number, y: number): Pick | null {
+    this.aim(x, y);
+    const hit = this.ray.intersectObjects(this.batches.map((b) => b.mesh), false)[0];
+    const batch = hit && this.batches.find((b) => b.mesh === hit.object);
+    if (!batch || hit.instanceId === undefined) return null;
+    let [face, left] = [0, hit.faceIndex!];
+    for (const f of batch.body.solid!.faces) {
+      if (left < f.triangles) break;
+      left -= f.triangles;
+      face++;
+    }
+    const p = this.robot.worldToLocal(hit.point.clone());
+    return { leaf: batch.leaves[hit.instanceId]!, face, point: [p.x, p.y, p.z] };
+  }
+
+  /** The nearest edge of one leaf on the screen, at most 10 pixels away */
+  pickEdge(leaf: number, x: number, y: number): number | null {
+    const slot = this.slot[leaf];
+    if (!slot) return null;
+    const { body } = slot[0];
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const m = this.robot.matrixWorld.clone().multiply(this.matrix(leaf));
+    const screen = (i: number) => {
+      const p = new Vector3().fromArray(body.edges, i * 3).applyMatrix4(m);
+      const depth = p.distanceTo(this.camera.position);
+      p.project(this.camera);
+      return { x: ((p.x + 1) / 2) * r.width + r.left, y: ((1 - p.y) / 2) * r.height + r.top, depth };
+    };
+    let [best, score, at] = [null as number | null, Infinity, 0];
+    body.solid!.edges.forEach((e, n) => {
+      for (let i = at; i < at + e.points - 1; i++) {
+        const [a, b] = [screen(i), screen(i + 1)];
+        const [dx, dy] = [b.x - a.x, b.y - a.y];
+        const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        const d = Math.hypot(a.x + k * dx - x, a.y + k * dy - y);
+        // Of two edges at the same place on the screen the near one wins
+        if (d < 10 && d + a.depth / 1e3 < score) [best, score] = [n, d + a.depth / 1e3];
+      }
+      at += e.points;
+    });
+    return best;
+  }
+
+  /** Coloured faces, edges, points and lines over the model, all in the coordinates of the robot */
+  mark(items: { faces?: { leaf: number; face: number }[]; edges?: { leaf: number; edge: number }[]; line?: [V3, V3]; label?: string; point?: V3 }) {
+    for (const o of [...this.marks.children].slice(1)) {
+      this.marks.remove(o);
+      (o as Mesh).geometry?.dispose();
+    }
+    for (const { leaf, face } of items.faces ?? []) {
+      const slot = this.slot[leaf];
+      if (!slot) continue;
+      const { body } = slot[0];
+      const start = body.solid!.faces.slice(0, face).reduce((n, f) => n + f.triangles, 0);
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(body.positions, 3));
+      g.setIndex(new BufferAttribute(body.indices.slice(start * 3, (start + body.solid!.faces[face]!.triangles) * 3), 1));
+      const mesh = new Mesh(g, new MeshBasicMaterial({ color: this.accent, side: DoubleSide, transparent: true, opacity: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      mesh.applyMatrix4(this.matrix(leaf));
+      this.marks.add(mesh);
+    }
+    for (const { leaf, edge } of items.edges ?? []) {
+      const slot = this.slot[leaf];
+      const e = slot?.[0].body.solid!.edges[edge];
+      if (!slot || !e) continue;
+      const start = slot[0].body.solid!.edges.slice(0, edge).reduce((n, x) => n + x.points, 0);
+      const line = this.line(slot[0].body.edges.slice(start * 3, (start + e.points) * 3));
+      line.applyMatrix4(this.matrix(leaf));
+      this.marks.add(line);
+    }
+    if (items.line) {
+      this.marks.add(this.line(new Float32Array(items.line.flat())));
+      if (items.label) this.marks.add(this.label(items.label, v(items.line[0]).add(v(items.line[1])).multiplyScalar(0.5)));
+    }
+    if (items.point) {
+      const m = new Mesh(new BoxGeometry(18, 18, 18), new MeshBasicMaterial({ color: this.accent, depthTest: false, transparent: true, opacity: 0.8 }));
+      m.position.copy(v(items.point));
+      this.marks.add(m);
+    }
+    this.invalidate();
+  }
+
+  private line(points: Float32Array) {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(points, 3));
+    const line = new Line(g, new LineBasicMaterial({ color: this.accent, depthTest: false }));
+    line.renderOrder = 2;
+    return line;
+  }
+
+  private label(text: string, at: Vector3) {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [512, 96];
+    const c = canvas.getContext("2d")!;
+    c.font = "600 52px system-ui";
+    const w = c.measureText(text).width + 48;
+    c.fillStyle = `#${this.accent.getHexString()}`;
+    c.beginPath();
+    c.roundRect((512 - w) / 2, 4, w, 88, 24);
+    c.fill();
+    c.fillStyle = "#fff";
+    c.textAlign = "center";
+    c.fillText(text, 256, 66);
+    const s = new Sprite(new SpriteMaterial({ map: new CanvasTexture(canvas), depthTest: false, sizeAttenuation: false }));
+    s.scale.set(0.2, 0.0375, 1);
+    s.position.copy(at);
+    s.renderOrder = 3;
+    return s;
+  }
+
+  bounds() {
+    const box = new Box3();
+    for (const b of this.batches) box.union(new Box3().setFromObject(b.mesh));
+    return box;
+  }
+
+  /** `from` is the direction to the camera */
+  fit(from?: V3) {
+    const box = this.bounds();
+    if (box.isEmpty()) box.set(new Vector3(-400, -400, 0), new Vector3(400, 400, 400));
+    const size = box.getSize(new Vector3()).length();
+    const way = from ? v(from) : this.camera.position.clone().sub(this.controls.target);
+    box.getCenter(this.controls.target);
+    this.camera.position.copy(this.controls.target).add(way.normalize().multiplyScalar(size * 1.75));
+    this.controls.update();
+    this.invalidate();
+  }
+
+  /** Field, walls and blocks of the driving simulation; null shows the drawing again */
+  drive(start: DriveStart | null) {
+    this.field.clear();
+    this.blocks = [];
+    this.robot.matrix.identity();
+    this.robot.matrixAutoUpdate = false;
+    this.origin = start ? new Matrix4().makeTranslation(-start.origin_mm[0], -start.origin_mm[1], -start.origin_mm[2]) : new Matrix4();
+    this.grid.visible = !start;
+    this.marks.visible = !start;
+    if (start) {
+      const [l, w] = start.setup.field.map((m) => m * 1000) as [number, number];
+      const lines = new GridHelper(20000, 40, 0x7a7a80, 0x7a7a80);
+      (lines.material as LineBasicMaterial).transparent = true;
+      (lines.material as LineBasicMaterial).opacity = 0.35;
+      lines.rotation.x = Math.PI / 2;
+      this.field.add(lines);
+      const wall = (x: number, y: number, dx: number, dy: number) => {
+        const m = new Mesh(new BoxGeometry(dx, dy, 500), new MeshStandardMaterial({ color: this.accent, transparent: true, opacity: 0.35 }));
+        m.position.set(x, y, 250);
+        this.field.add(m);
+      };
+      wall(l / 2 + 25, 0, 50, w + 100);
+      wall(-l / 2 - 25, 0, 50, w + 100);
+      wall(0, w / 2 + 25, l, 50);
+      wall(0, -w / 2 - 25, l, 50);
+      this.blocks = start.setup.blocks.map(([, edge]) => {
+        const m = new Mesh(new BoxGeometry(edge * 1000, edge * 1000, edge * 1000), new MeshStandardMaterial({ color: 0xe0a72e, roughness: 0.8 }));
+        this.field.add(m);
+        return m;
+      });
+      this.driven(start.state);
+      this.controls.target.set(0, 0, 200);
+      this.camera.position.set(-3300, -1500, 2300);
+      this.controls.update();
+    }
+    this.invalidate();
+  }
+  private origin = new Matrix4();
+
+  driven(state: DriveState) {
+    const matrix = (p: Pose) =>
+      new Matrix4().compose(v(p.at).multiplyScalar(1000), new Quaternion(...p.rotation), new Vector3(1, 1, 1));
+    const before = new Vector3().setFromMatrixPosition(this.robot.matrix.clone().multiply(this.origin.clone().invert()));
+    this.robot.matrix.copy(matrix(state.robot)).multiply(this.origin);
+    this.robot.matrixWorldNeedsUpdate = true;
+    // The camera goes with the robot
+    const by = v(state.robot.at).multiplyScalar(1000).sub(before);
+    by.z = 0;
+    this.controls.target.add(by);
+    this.camera.position.add(by);
+    this.controls.update();
+    state.blocks.forEach((p, i) => {
+      const b = this.blocks[i]!;
+      b.position.copy(v(p.at).multiplyScalar(1000));
+      b.quaternion.set(...p.rotation);
+    });
+    this.invalidate();
+  }
+
+  private resize() {
+    const { clientWidth: w, clientHeight: h } = this.parent;
+    if (!w || !h) return;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+    this.draw(); // a new size clears the canvas
+  }
+}

@@ -1,0 +1,20 @@
+/** Pictures while working on the window: look.mjs <directory> */
+import { browser, wait } from "./browser.mjs";
+import { server } from "./server.mjs";
+const s = await server();
+const settings = (await s.call("settings")).settings;
+await s.call("set_settings", { settings: { ...settings, welcomed: true, language: "en" } });
+await s.call("new", { name: "Look", season: 2026 });
+for (const template of [{ template: "swerve_chassis", length_mm: 700, width_mm: 650, module: "sds-mk4i", motor: "wcp-kraken-x60" }, { template: "elevator", height_mm: 650, width_mm: 400, travel_mm: 500, base_z_mm: 62, x_mm: 0 }]) await s.call("template", { template });
+const b = await browser(s.url);
+await b.until("document.documentElement.dataset.ready !== undefined");
+await wait(1200);
+await b.js("view.fit([-1,-1.3,0.9])");
+await wait(300);
+await b.shot(`${process.argv[2]}/a.png`);
+await b.press("Simulation");
+await wait(700);
+await b.shot(`${process.argv[2]}/b.png`);
+console.log(b.problems);
+await b.close();
+s.stop();

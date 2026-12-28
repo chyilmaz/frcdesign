@@ -1,0 +1,340 @@
+import { useSyncExternalStore } from "react";
+import { call, raw } from "./api";
+import { error, setLanguage } from "./i18n";
+import type {
+  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Pick, SceneData, Settings, State, Transform,
+} from "./types";
+import type { View } from "./view";
+
+export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
+export type Tab = "checks" | "bom" | "simulate" | "wiring" | "history" | "log";
+/** The sketch of a feature that is open */
+export type SketchEdit = { part: string; feature: string };
+
+export type Store = {
+  state: State | null;
+  scene: SceneData;
+  bodies: Map<string, Body>;
+  /** Path of the selected instance */
+  selected: string[] | null;
+  /** More instances in the same assembly */
+  also: string[][];
+  feature: string | null;
+  joint: string | null;
+  tool: Tool;
+  picks: Pick[];
+  edges: number[];
+  analysis: Analysis | null;
+  analysing: boolean;
+  library: Map<string, Component>;
+  settings: Settings | null;
+  keys: Record<string, boolean>;
+  assistant: Assistant | null;
+  /** The view shows the proposal and not the project */
+  preview: { document: Doc; scene: SceneData } | null;
+  tab: Tab;
+  sketch: SketchEdit | null;
+  driving: boolean;
+  values: Record<string, number>;
+  message: { text: string; kind: "error" | "info" } | null;
+  busy: number;
+  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "about" | null;
+  snap: boolean;
+};
+
+export let s: Store = {
+  state: null, scene: { shapes: [], leaves: [] }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
+  edges: [], analysis: null, analysing: false, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
+  driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true,
+};
+const listeners = new Set<() => void>();
+
+export function set(change: Partial<Store>) {
+  s = { ...s, ...change };
+  for (const l of listeners) l();
+}
+
+export function useStore<T>(pick: (s: Store) => T): T {
+  return useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => pick(s));
+}
+
+/** Set by the viewport */
+export const viewport: { view: View | null } = { view: null };
+
+let gone = 0;
+export function say(text: string, kind: "error" | "info" = "info") {
+  set({ message: { text, kind } });
+  clearTimeout(gone);
+  gone = window.setTimeout(() => set({ message: null }), kind === "error" ? 9000 : 3500);
+}
+
+/** Runs something and shows an error instead of throwing it */
+export async function attempt<T>(work: () => Promise<T>): Promise<T | undefined> {
+  set({ busy: s.busy + 1 });
+  try {
+    return await work();
+  } catch (e) {
+    say(error(String(e instanceof Error ? e.message : e)), "error");
+  } finally {
+    set({ busy: s.busy - 1 });
+  }
+}
+
+export function unpack(data: ArrayBuffer): Body {
+  const size = new DataView(data).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size)));
+  const none = { positions: new Float32Array(), normals: new Float32Array(), indices: new Uint32Array(), edges: new Float32Array() };
+  if (!head.solid) return { ...head, ...none };
+  const { vertices, triangles, edge_points } = head.solid;
+  let at = 4 + size;
+  const floats = (n: number) => new Float32Array(data, (at += n * 4) - n * 4, n);
+  const positions = floats(vertices * 3);
+  const normals = floats(vertices * 3);
+  const indices = new Uint32Array(data, (at += triangles * 12) - triangles * 12, triangles * 3);
+  return { ...head, positions, normals, indices, edges: floats(edge_points * 3) };
+}
+
+/** Loads the shapes of a scene that are not here yet */
+async function shapes(scene: SceneData): Promise<Map<string, Body>> {
+  const wanted = [...new Set(scene.shapes.map((x) => x.key).filter((k): k is string => !!k))];
+  const bodies = new Map<string, Body>();
+  await Promise.all(wanted.map(async (key) => bodies.set(key, s.bodies.get(key) ?? unpack(await raw("body", { key })))));
+  return bodies;
+}
+
+const GREEN = "#30a46c";
+let turn = 0;
+
+/** Reads the scene again and shows it; only the newest request counts */
+export async function redraw() {
+  const mine = ++turn;
+  const preview = s.preview;
+  const scene = preview ? preview.scene : await call<SceneData>("scene", { values: s.values });
+  const bodies = await shapes(scene);
+  if (mine !== turn) return;
+  // The bodies of the project stay loaded while a proposal is shown
+  if (preview) for (const [k, b] of s.bodies) bodies.has(k) || bodies.set(k, b);
+  const tint = new Map<number, string>();
+  if (preview) {
+    const known = new Map(s.scene.leaves.map((l) => [l.path.join(), l]));
+    scene.leaves.forEach((l, i) => {
+      const old = known.get(l.path.join());
+      const same = old && s.scene.shapes[old.shape]?.key === scene.shapes[l.shape]?.key && old.matrix.every((x, k) => Math.abs(x - l.matrix[k]!) < 1e-6);
+      if (!same) tint.set(i, GREEN);
+    });
+    set({ bodies });
+  } else set({ scene, bodies });
+  viewport.view?.load(scene, bodies, tint);
+  mark();
+}
+
+let later = 0;
+export function analyse() {
+  clearTimeout(later);
+  later = window.setTimeout(async () => {
+    const revision = s.state?.revision;
+    set({ analysing: true });
+    const analysis = await call<Analysis>("analysis").catch(() => null);
+    if (s.state?.revision === revision) set({ analysis, analysing: false });
+  }, 250);
+}
+
+/** Takes a new state of the document */
+export async function take(state: State) {
+  const other = s.state && (s.state.document.root !== state.document.root);
+  set({ state, ...(other ? { selected: null, also: [], values: {}, picks: [], sketch: null, preview: null, analysis: null, joint: null, feature: null } : {}) });
+  const alive = (p: string[]) => !!instanceAt(p);
+  if (s.selected && !alive(s.selected)) set({ selected: null, feature: null, also: [] });
+  set({ also: s.also.filter(alive), picks: [], edges: [] });
+  await redraw();
+  analyse();
+  if (other) viewport.view?.fit();
+}
+
+export async function run(command: object): Promise<string[] | undefined> {
+  return attempt(async () => {
+    const r = await call<{ touched: string[]; state: State }>("run", { command });
+    await take(r.state);
+    return r.touched;
+  });
+}
+
+/** A request that gives a state, with or without more */
+export async function change(name: string, args: object = {}) {
+  return attempt(async () => {
+    const r = await call(name, args);
+    await take(r.state ?? r);
+    return r;
+  });
+}
+
+// ---- reading the document --------------------------------------------------------------------------------------------
+
+export const doc = () => s.state!.document;
+export const assemblyOf = (d: Doc, id: string) => d.assemblies.find((a) => a.id === id);
+
+/** The instance at a path with the assembly that has it */
+export function instanceAt(path: string[], d = s.state?.document): { assembly: Assembly; instance: Instance } | null {
+  let assembly = d && assemblyOf(d, d.root);
+  let found: { assembly: Assembly; instance: Instance } | null = null;
+  for (const id of path) {
+    const instance = assembly?.instances.find((i) => i.id === id);
+    if (!assembly || !instance) return null;
+    found = { assembly, instance };
+    assembly = instance.source.type === "assembly" ? assemblyOf(d!, instance.source.id) : undefined;
+  }
+  return found;
+}
+
+/** Path to an instance by its ID alone; an assembly that is used twice gives the first use */
+export const pathOf = (id: string) => {
+  const leaf = s.scene.leaves.find((l) => l.path.includes(id));
+  return leaf?.path.slice(0, leaf.path.indexOf(id) + 1) ?? null;
+};
+
+const starts = (path: string[], with_: string[]) => with_.every((id, i) => path[i] === id);
+export const leavesUnder = (path: string[]) => s.scene.leaves.flatMap((l, i) => (starts(l.path, path) ? [i] : []));
+
+/** The instance and everything that is joined below it */
+function movesWith(path: string[]): string[][] {
+  const at = instanceAt(path);
+  if (!at) return [];
+  const [out, next] = [new Set<string>(), [path.at(-1)!]];
+  for (let id = next.pop(); id; id = next.pop()) {
+    if (out.has(id)) continue;
+    out.add(id);
+    next.push(...at.assembly.joints.filter((j) => j.parent === id).map((j) => j.child));
+  }
+  return [...out].map((id) => [...path.slice(0, -1), id]);
+}
+
+export const selection = () => (s.selected ? [s.selected, ...s.also] : []);
+
+/** Shows the selection, the picks and the gizmo in the viewport */
+export function mark() {
+  const view = viewport.view;
+  if (!view || s.preview || s.driving) return void view?.handleOn(null);
+  const paths = selection();
+  view.select(paths.flatMap(leavesUnder));
+  const label = measured();
+  view.mark({
+    faces: s.picks.map(({ leaf, face }) => ({ leaf, face })),
+    edges: s.edges.map((edge) => ({ leaf: s.selected ? leavesUnder(s.selected)[0]! : 0, edge })),
+    ...(label && { line: label.line, label: label.text }),
+  });
+  if ((s.tool === "move" || s.tool === "rotate") && s.selected) {
+    const first = leavesUnder(s.selected)[0];
+    if (first === undefined) return view.handleOn(null);
+    const moving = [...new Set(paths.flatMap(movesWith).flatMap(leavesUnder))];
+    view.handleOn(s.tool === "move" ? "translate" : "rotate", moving, view.matrix(first));
+  } else view.handleOn(null);
+}
+
+export function select(path: string[] | null, more = false) {
+  if (more && path && s.selected) {
+    const same = (a: string[], b: string[]) => a.join() === b.join();
+    if (same(path, s.selected)) set({ selected: s.also[0] ?? null, also: s.also.slice(1) });
+    else if (path.length === s.selected.length && starts(path, s.selected.slice(0, -1)))
+      set({ also: s.also.some((p) => same(p, path)) ? s.also.filter((p) => !same(p, path)) : [...s.also, path] });
+  } else set({ selected: path, also: [], feature: null, joint: null, edges: [], picks: [] });
+  mark();
+}
+
+export const bodyOf = (leaf: number): Body | undefined => s.bodies.get(s.scene.shapes[s.scene.leaves[leaf]?.shape ?? -1]?.key ?? "");
+export const faceOf = (p: Pick): Face | undefined => bodyOf(p.leaf)?.solid?.faces[p.face];
+export const edgeOf = (leaf: number, edge: number): Edge | undefined => bodyOf(leaf)?.solid?.edges[edge];
+
+/** Distance between two picks: along the normal for parallel planes, between axes for parallel cylinders */
+export function measured(): { text: string; line: [[number, number, number], [number, number, number]] } | null {
+  if (s.tool !== "measure" || s.picks.length !== 2) return null;
+  const [a, b] = s.picks as [Pick, Pick];
+  const [fa, fb] = [faceOf(a), faceOf(b)];
+  const view = viewport.view!;
+  const place = (p: Pick, q: number[], w: 0 | 1) => {
+    const m = view.matrix(p.leaf).elements;
+    return [0, 1, 2].map((i) => m[i]! * q[0]! + m[i + 4]! * q[1]! + m[i + 8]! * q[2]! + w * m[i + 12]!) as [number, number, number];
+  };
+  const dot = (x: number[], y: number[]) => x[0]! * y[0]! + x[1]! * y[1]! + x[2]! * y[2]!;
+  const sub = (x: number[], y: number[]) => x.map((v, i) => v - y[i]!) as [number, number, number];
+  if (fa?.surface === "plane" && fb?.surface === "plane") {
+    const n = place(a, fa.normal, 0);
+    if (Math.abs(dot(n, place(b, fb.normal, 0))) > 1 - 1e-9) {
+      const d = dot(n, sub(b.point, a.point));
+      return { text: `${Math.abs(d).toFixed(3)} mm`, line: [a.point, [0, 1, 2].map((i) => a.point[i]! + n[i]! * d) as [number, number, number]] };
+    }
+    return { text: `${((Math.acos(Math.min(1, Math.abs(dot(n, place(b, fb.normal, 0))))) * 180) / Math.PI).toFixed(3)}°`, line: [a.point, b.point] };
+  }
+  if (fa?.surface === "cylinder" && fb?.surface === "cylinder") {
+    const [ca, cb, n] = [place(a, fa.center, 1), place(b, fb.center, 1), place(a, fa.axis, 0)];
+    if (Math.abs(dot(n, place(b, fb.axis, 0))) > 1 - 1e-9) {
+      const d = sub(cb, ca);
+      const along = dot(d, n);
+      const end = cb.map((v, i) => v - along * n[i]!) as [number, number, number];
+      return { text: `${Math.hypot(...sub(end, ca)).toFixed(3)} mm`, line: [ca, end] };
+    }
+  }
+  return { text: `${Math.hypot(...sub(b.point, a.point)).toFixed(3)} mm`, line: [a.point, b.point] };
+}
+
+export const moveSelection = (by: Transform) => change("move", { paths: selection(), by });
+
+// ---- assistant and settings ------------------------------------------------------------------------------------------
+
+export async function loadSettings() {
+  const r = await call<{ settings: Settings; keys: Record<string, boolean> }>("settings");
+  applySettings(r.settings);
+  set({ keys: r.keys });
+}
+
+function applySettings(settings: Settings) {
+  setLanguage(settings.language);
+  if (settings.theme) document.documentElement.dataset.theme = settings.theme;
+  else delete document.documentElement.dataset.theme;
+  set({ settings });
+  viewport.view?.theme();
+}
+
+export const saveSettings = (settings: Settings) =>
+  attempt(async () => {
+    await call("set_settings", { settings });
+    applySettings(settings);
+  });
+
+export async function loadLibrary() {
+  const all = await call<Component[]>("library", { text: "" });
+  set({ library: new Map(all.map((c) => [c.id, c])) });
+}
+
+let polling = false;
+/** Follows the assistant until it is ready */
+export async function follow() {
+  if (polling) return;
+  polling = true;
+  try {
+    for (;;) {
+      const assistant = await call<Assistant>("assistant");
+      set({ assistant });
+      if (!assistant.busy) break;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  } finally {
+    polling = false;
+  }
+}
+
+export async function showProposal(on: boolean) {
+  await attempt(async () => {
+    set({ preview: on ? await call("proposal_scene") : null });
+    await redraw();
+  });
+}
+
+export async function decide(name: "accept" | "reject") {
+  await attempt(async () => {
+    const r = await call(name);
+    set({ preview: null });
+    if (name === "accept") await take(r);
+    else await redraw();
+    await follow();
+  });
+}
