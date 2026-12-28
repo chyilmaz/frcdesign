@@ -27,6 +27,7 @@ repository history.
 
 ## Licence
 
-Not decided. Until then, all rights are reserved by the authors and the repository is private.
+[Apache License 2.0](LICENSE). The repository is private until the first public release. Vendor CAD and third-party data are
+not covered by this licence.
 
 FRCDesign is not affiliated with or approved by *FIRST*.

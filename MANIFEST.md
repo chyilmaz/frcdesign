@@ -580,13 +580,13 @@ Records: [docs/decisions](docs/decisions/README.md).
 
 ### 8.1 Decisions
 
-D-01 and D-02 are **accepted**. All other decisions are **open** and marked **User approval required**. They are taken in this order.
+D-01 to D-03 are **accepted**. All other decisions are **open** and marked **User approval required**. They are taken in this order.
 
 | ID | Question | Recommended decision |
 |---|---|---|
 | D-01 | How deep must the CAD part be in the first stable release? | **Accepted:** assembly first, with real sketches and features for custom parts ([record](docs/decisions/0001-cad-depth.md)) |
 | D-02 | How do we build it? | **Accepted:** new Rust core and Tauri shell; keep React and three.js; port proven logic ([record](docs/decisions/0002-application-foundation.md)) |
-| D-03 | Licence and visibility | Private now; open source at the first public release |
+| D-03 | Licence and visibility | **Accepted:** Apache-2.0; private until the first public release ([record](docs/decisions/0003-licence.md)) |
 | D-04 | CAD kernel | Open CASCADE in a separate process, binding chosen by the phase 1 comparison |
 | D-05 | Project format | Folder of small JSON files with stable IDs |
 | D-06 | Vendor CAD | Not redistributed; users add files; ask makers for permission |
@@ -607,7 +607,7 @@ D-01 and D-02 are **accepted**. All other decisions are **open** and marked **Us
 | OCCT licence (LGPL-2.1 with exception) | Conditions for closed distribution | Separate process with a replaceable library; notices; legal check before release |
 | Web view differences between systems | Defects on one platform only | WebGL 2 as the base; Windows build at every milestone |
 | Wrong check result | Failed inspection or unsafe wiring | Sources, unknown state, fixtures for each rule |
-| Existing code has no licence | Unclear right to reuse | Written agreement of the owner, part of D-03 |
+| Existing code has no licence file | Unclear right to reuse | Author agreed (D-03); written copy before the first public release |
 | Signing key loss | No more updates | Offline copy, two holders |
 | Paid costs | Blocked release | Apple account (99 USD a year) and Windows signing are separate decisions |
 
