@@ -1,0 +1,13 @@
+{
+  "productName": "FRCDesign prototype",
+  "version": "0.0.0",
+  "identifier": "org.frcdesign.prototype",
+  "build": { "frontendDist": "../../.build/desktop/ui" },
+  "app": {
+    "windows": [{ "title": "FRCDesign prototype", "width": 1600, "height": 960 }],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'",
+      "capabilities": []
+    }
+  }
+}
