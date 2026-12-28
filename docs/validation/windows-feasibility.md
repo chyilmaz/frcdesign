@@ -1,10 +1,26 @@
 # Windows validation: feasibility
 
-- State: **report only. Nothing was installed, started or changed.** Each step in section 6 needs approval.
+- State: **tools installed on 2026-12-29 with the approval of the project owner. Nothing of this project was built on
+  Windows yet.** Sections 1 to 7 describe the state before.
 - Date: 2026-12-28
 - Candidate: an existing Windows 11 virtual machine
 
 Values are marked *read* (from the machine or a primary source) or *estimate*.
+
+### Installed on 2026-12-29
+
+A second virtual disk `F:` (25 GB) holds the tools. It is outside the storage pool that other machines share.
+
+| Tool | Version |
+|---|---|
+| Microsoft C++ Build Tools 2022, compiler | 19.44.35230, x64 |
+| Windows SDK (on `C:`) | 10.0.26100.0 |
+| CMake, Ninja (part of the Build Tools) | 3.31.6, 1.12.1 |
+| Rust with clippy and rustfmt | 1.101.0 |
+| Node.js, Python | 26.15.1, 3.14.10 |
+
+A C++17 program (CMake and Ninja) and a Rust program were built and started. `F:` has 21 GB free, and the shared pool is
+88.6 % full. The licence case of the Build Tools (section 2) is still the decision of the project owner.
 
 ## 1. State of the machine (read)
 
