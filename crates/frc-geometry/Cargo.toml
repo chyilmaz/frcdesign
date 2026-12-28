@@ -1,0 +1,16 @@
+[package]
+name = "frc-geometry"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Geometry of FRCDesign: outlines, the protocol of the geometry process, its watcher, and mesh and drawing files."
+
+[dependencies]
+frc-model = { path = "../frc-model" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+zip = { version = "6.0.0", default-features = false, features = ["deflate"] }
+
+[lints.rust]
+unsafe_code = "forbid"

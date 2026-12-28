@@ -1,0 +1,58 @@
+#pragma once
+#include "rust/cxx.h"
+#include <TDF_Label.hxx>
+#include <TDocStd_Document.hxx>
+#include <TopoDS_Shape.hxx>
+#include <array>
+#include <memory>
+#include <vector>
+
+namespace frc {
+
+using Point = std::array<double, 3>;
+/// Rows of a 3 x 4 matrix
+using Matrix = std::array<double, 12>;
+
+struct Segment;
+struct SolidData;
+
+struct Shape {
+    TopoDS_Shape shape;
+};
+
+/// Faces from closed outlines. The segments of one wire are consecutive; the first wire of a face is the outer one.
+std::unique_ptr<Shape> faces(rust::Slice<const Segment> segments, Point origin, Point normal);
+std::unique_ptr<Shape> extrude(const Shape& faces, Point direction);
+std::unique_ptr<Shape> revolve(const Shape& faces, Point origin, Point axis, double angle);
+std::unique_ptr<Shape> moved(const Shape& s, Matrix m);
+std::unique_ptr<Shape> mirrored(const Shape& s, Point at, Point normal);
+/// Several shapes as one, without a boolean operation
+std::unique_ptr<Shape> group();
+void add(Shape& group, const Shape& s);
+/// 0 cut, 1 fuse, 2 common. The shapes in the group `tools` are separate arguments.
+std::unique_ptr<Shape> boolean(uint8_t op, const Shape& a, const Shape& tools);
+/// Edges by selector: 0 all, 1 parallel to `points[0]`, 2 through one of the points. Then a round or a chamfer.
+std::unique_ptr<Shape> blend(const Shape& s, bool chamfer, uint8_t selector, rust::Slice<const double> points, double size);
+/// Low and high corner
+std::array<double, 6> bounds(const Shape& s);
+/// An empty text if every shape is a valid solid
+rust::String fault(const Shape& s);
+SolidData mesh(const Shape& s, double linear, double angular);
+std::unique_ptr<Shape> read_step(rust::Slice<const uint8_t> data);
+
+/// STEP document with names, colours, tree and shared parts (XCAF)
+struct Document {
+    Handle(TDocStd_Document) doc;
+    std::vector<TDF_Label> products;
+    Document();
+    ~Document();
+    size_t add_part(rust::Str name, const Shape& s, std::array<double, 3> color);
+    size_t add_assembly(rust::Str name);
+    void add_child(size_t parent, size_t child, rust::Str name, Matrix m);
+    rust::Vec<uint8_t> write_step();
+};
+std::unique_ptr<Document> document();
+/// OCCT writes statistics to stdout, which carries the answers of this process
+void quiet();
+
+} // namespace frc

@@ -1,0 +1,306 @@
+//! Geometry process: reads requests from stdin and writes answers to stdout. See `frc_geometry::protocol`.
+
+mod kernel;
+
+use cxx::UniquePtr;
+use frc_geometry::outline::{Sweep, swept};
+use frc_geometry::protocol::{Curve, Edge, Face, Fault, Request, Solid, Surface};
+use frc_model::math::{Vec3, add, scale, sub, unit};
+use frc_model::sketch::{Region, Segment};
+use frc_model::{Counterbore, EdgeSet, FeatureKind, Frame, Mode, Transform};
+use kernel::{Shape, SolidData};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::{HashMap, VecDeque};
+use std::io::{BufRead, Write};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::Instant;
+
+type Solids = Rc<UniquePtr<Shape>>;
+
+/// Solids after each step, so a change of the last step does not build the earlier ones again
+const STEPS: usize = 600;
+
+struct Worker {
+    assets: PathBuf,
+    known: HashMap<String, Solids>,
+    order: VecDeque<String>,
+}
+
+fn text(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+fn matrix(t: &Transform) -> [f64; 12] {
+    let (x, y, z) = (t.direction([1.0, 0.0, 0.0]), t.direction([0.0, 1.0, 0.0]), t.direction([0.0, 0.0, 1.0]));
+    let row = |i: usize| [x[i], y[i], z[i], t.at[i]];
+    let (a, b, c) = (row(0), row(1), row(2));
+    std::array::from_fn(|i| [a, b, c][i / 4][i % 4])
+}
+
+fn segments(regions: &[Region], frame: &Frame) -> Vec<kernel::Segment> {
+    let (mut out, mut wire) = (vec![], 0);
+    for (face, r) in regions.iter().enumerate() {
+        for outline in std::iter::once(&r.outer).chain(&r.holes) {
+            for s in outline {
+                let (kind, a, mid, b, radius) = match *s {
+                    Segment::Line { from, to } => (0, frame.point(from), [0.0; 3], frame.point(to), 0.0),
+                    Segment::Arc { from, mid, to } => (1, frame.point(from), frame.point(mid), frame.point(to), 0.0),
+                    Segment::Circle { center, radius } => (2, frame.point(center), frame.z, [0.0; 3], radius),
+                };
+                out.push(kernel::Segment { kind, a, mid, b, radius, wire, face: face as u32 });
+            }
+            wire += 1;
+        }
+    }
+    out
+}
+
+fn sweep(regions: &[Region], frame: &Frame, sweep: Sweep) -> Result<UniquePtr<Shape>, String> {
+    let faces = kernel::faces(&segments(regions, frame), frame.origin, frame.z).map_err(text)?;
+    match sweep {
+        Sweep::Along(v) => kernel::extrude(&faces, v),
+        Sweep::Turn(angle) => kernel::revolve(&faces, frame.origin, frame.y(), angle),
+    }
+    .map_err(text)
+}
+
+/// Cylinders for all holes of a step
+fn drills(frame: &Frame, points: &[[f64; 2]], diameter: f64, depth: Option<f64>, wide: Option<Counterbore>, solid: &Shape) -> Result<UniquePtr<Shape>, String> {
+    let b = kernel::bounds(solid).map_err(text)?;
+    let (low, high) = ([b[0], b[1], b[2]], [b[3], b[4], b[5]]);
+    let size = frc_model::math::length(sub(high, low));
+    let far = points.iter().map(|p| frc_model::math::length(sub(frame.point(*p), low))).fold(0.0, f64::max);
+    let through = 2.0 * (size + far);
+    let mut all = kernel::group();
+    for (d, h) in [Some((diameter, depth.unwrap_or(through))), wide.map(|c| (c.diameter, c.depth))].into_iter().flatten() {
+        let regions: Vec<Region> =
+            points.iter().map(|p| Region { outer: vec![Segment::Circle { center: *p, radius: d / 2.0 }], holes: vec![] }).collect();
+        kernel::add(all.pin_mut(), &*sweep(&regions, frame, Sweep::Along(scale(frame.z, -h)))?).map_err(text)?;
+    }
+    Ok(all)
+}
+
+impl Worker {
+    /// The solid that a step adds or removes. `before` is the part at the place of that step.
+    fn tool(&self, kind: &FeatureKind, before: Option<&Shape>) -> Result<(UniquePtr<Shape>, Mode), String> {
+        if let Some(s) = swept(kind) {
+            return Ok((sweep(&s.regions, &s.frame, s.sweep)?, s.mode));
+        }
+        match kind {
+            FeatureKind::Hole { frame, points, diameter, depth, counterbore } => {
+                let solid = before.ok_or("there is no solid for the hole")?;
+                Ok((drills(frame, points, *diameter, *depth, *counterbore, solid)?, Mode::Cut))
+            }
+            FeatureKind::Step { sha256, file_name } => {
+                let path = self.assets.join(format!("{sha256}.step"));
+                let data = std::fs::read(path).map_err(|_| format!("the file {file_name} is not on this computer; import it again"))?;
+                Ok((kernel::read_step(&data).map_err(text)?, Mode::Add))
+            }
+            _ => Err("this step cannot be repeated".into()),
+        }
+    }
+
+    /// Copies of an earlier step for a pattern or a mirror, without the first one
+    fn copies(&self, steps: &[FeatureKind], at: usize, before: &Shape) -> Result<(UniquePtr<Shape>, Mode), String> {
+        let source = steps[at].repeats().and_then(|id| (0..at).find(|&i| frc_model::Id::from_number(i as u128) == id));
+        let (tool, mode) = self.tool(&steps[source.ok_or("the repeated step does not exist")?], Some(before))?;
+        let mut all = kernel::group();
+        let mut put = |t: Transform| -> Result<(), String> {
+            kernel::add(all.pin_mut(), &*kernel::moved(&tool, matrix(&t)).map_err(text)?).map_err(text)
+        };
+        let along = |v: Vec3, distance: f64| scale(unit(v).unwrap_or([1.0, 0.0, 0.0]), distance);
+        match &steps[at] {
+            FeatureKind::LinearPattern { direction, spacing, count, second, .. } => {
+                for j in 0..second.map_or(1, |s| s.count) {
+                    for i in (0..*count).filter(|i| i + j > 0) {
+                        let other = second.map_or([0.0; 3], |s| along(s.direction, s.spacing * j as f64));
+                        put(Transform::translation(add(along(*direction, spacing * i as f64), other)))?;
+                    }
+                }
+            }
+            FeatureKind::CircularPattern { center, axis, count, angle, .. } => {
+                // A full turn has its last copy one step before the first one; an arc ends at its angle
+                let parts = if *angle >= 360.0 { *count } else { count.saturating_sub(1).max(1) };
+                for i in 1..*count {
+                    put(Transform::turn_about(*center, *axis, angle.to_radians() * i as f64 / parts as f64))?;
+                }
+            }
+            FeatureKind::Mirror { center, normal, .. } => {
+                kernel::add(all.pin_mut(), &*kernel::mirrored(&tool, *center, *normal).map_err(text)?).map_err(text)?;
+            }
+            _ => unreachable!("only for steps that repeat"),
+        }
+        Ok((all, mode))
+    }
+
+    fn step(&self, steps: &[FeatureKind], at: usize, before: Option<&Shape>) -> Result<UniquePtr<Shape>, String> {
+        let kind = &steps[at];
+        kind.validate().map_err(|e| e.text())?;
+        let blend = |chamfer, edges: &EdgeSet, size| {
+            let (selector, points) = match edges {
+                EdgeSet::All => (0, vec![]),
+                EdgeSet::Parallel { direction } => (1, direction.to_vec()),
+                EdgeSet::Near { points } => (2, points.concat()),
+            };
+            kernel::blend(before.ok_or("there is no solid")?, chamfer, selector, &points, size).map_err(text)
+        };
+        let ((tool, mode), before) = match (kind, before) {
+            (FeatureKind::Fillet { edges, radius }, _) => return blend(false, edges, *radius),
+            (FeatureKind::Chamfer { edges, distance }, _) => return blend(true, edges, *distance),
+            (_, None) if kind.makes_solid() => return Ok(self.tool(kind, None)?.0),
+            (_, None) => return Err("the first step must make a solid".into()),
+            (_, Some(b)) if matches!(kind, FeatureKind::LinearPattern { count: 1, second: None, .. } | FeatureKind::CircularPattern { count: 1, .. }) => {
+                return kernel::moved(b, matrix(&Transform::default())).map_err(text);
+            }
+            (_, Some(b)) if kind.repeats().is_some() => (self.copies(steps, at, b)?, b),
+            (_, Some(b)) => (self.tool(kind, Some(b))?, b),
+        };
+        let op = match mode {
+            Mode::Cut => 0,
+            Mode::Add => 1,
+            Mode::Intersect => 2,
+        };
+        kernel::boolean(op, before, &tool).map_err(text)
+    }
+
+    fn build(&mut self, steps: &[FeatureKind]) -> Result<Solids, Fault> {
+        let mut keys = Vec::with_capacity(steps.len());
+        let mut key = String::new();
+        for s in steps {
+            key.push_str(&serde_json::to_string(s).map_err(|e| Fault::new(None, text(e)))?);
+            keys.push(key.clone());
+        }
+        let done = (0..steps.len()).rev().find(|&i| self.known.contains_key(&keys[i]));
+        let mut solid = done.map(|i| self.known[&keys[i]].clone());
+        for i in done.map_or(0, |i| i + 1)..steps.len() {
+            let next = self.step(steps, i, solid.as_ref().map(|s| &***s)).map_err(|e| Fault::new(Some(i), e))?;
+            let wrong = kernel::fault(&next).map_err(|e| Fault::new(Some(i), text(e)))?;
+            if !wrong.is_empty() {
+                return Err(Fault::new(Some(i), wrong));
+            }
+            let next = Rc::new(next);
+            self.known.insert(keys[i].clone(), next.clone());
+            self.order.push_back(keys[i].clone());
+            solid = Some(next);
+        }
+        while self.order.len() > STEPS {
+            if let Some(old) = self.order.pop_front() {
+                self.known.remove(&old);
+            }
+        }
+        solid.ok_or_else(|| Fault::new(None, "the part has no active step"))
+    }
+
+    fn answer(&mut self, request: Request, payload: &mut Vec<u8>) -> Result<Value, Fault> {
+        let plain = |e: cxx::Exception| Fault::new(None, text(e));
+        match request {
+            Request::Ready => Ok(Value::Null),
+            Request::Build { steps, fine } => {
+                let start = Instant::now();
+                let shape = self.build(&steps)?;
+                let b = kernel::bounds(&shape).map_err(plain)?;
+                let (low, high) = ([b[0], b[1], b[2]], [b[3], b[4], b[5]]);
+                let size = frc_model::math::length(sub(high, low));
+                // For the window: at most 0.3 mm beside the exact surface; a file is ten times finer
+                let (linear, angular) = if fine { ((size * 1e-4).clamp(0.005, 0.03), 0.1) } else { ((size * 1e-3).clamp(0.02, 0.3), 0.35) };
+                let data = kernel::mesh(&shape, linear, angular).map_err(plain)?;
+                write_mesh(&data, payload);
+                Ok(json!(solid(data, low, high, start)))
+            }
+            Request::Step { products, nodes } => {
+                let mut doc = kernel::document().map_err(plain)?;
+                for p in &products {
+                    let shape = self.build(&p.steps).map_err(|f| Fault::new(None, format!("{}: {}", p.name, f.message)))?;
+                    doc.pin_mut().add_part(&p.name, &shape, p.color).map_err(plain)?;
+                }
+                for n in &nodes {
+                    let id = doc.pin_mut().add_assembly(&n.name).map_err(plain)?;
+                    for c in &n.children {
+                        doc.pin_mut().add_child(id, c.index, &c.name, matrix(&c.transform)).map_err(plain)?;
+                    }
+                }
+                *payload = doc.pin_mut().write_step().map_err(plain)?;
+                Ok(Value::Null)
+            }
+            Request::Crash => std::process::abort(),
+            Request::Hang => loop {
+                std::thread::park();
+            },
+        }
+    }
+}
+
+fn write_mesh(data: &SolidData, out: &mut Vec<u8>) {
+    out.reserve(4 * (data.positions.len() * 2 + data.indices.len() + data.lines.len()));
+    out.extend(data.positions.iter().chain(&data.normals).flat_map(|v| v.to_le_bytes()));
+    out.extend(data.indices.iter().flat_map(|v| v.to_le_bytes()));
+    out.extend(data.lines.iter().flat_map(|v| v.to_le_bytes()));
+}
+
+fn solid(data: SolidData, low: Vec3, high: Vec3, start: Instant) -> Solid {
+    let faces = data.faces.iter().map(|f| Face {
+        surface: match f.kind {
+            1 => Surface::Plane { center: f.origin, normal: f.axis, x: f.x },
+            2 => Surface::Cylinder { center: f.origin, axis: f.axis, x: f.x, radius: f.radius, hole: f.inner },
+            _ => Surface::Other,
+        },
+        area: f.area,
+        triangles: f.triangles,
+    });
+    let edges = data.edges.iter().map(|e| Edge {
+        curve: match e.kind {
+            1 => Curve::Line,
+            2 => Curve::Circle { center: e.center, axis: e.axis, radius: e.radius },
+            _ => Curve::Other,
+        },
+        start: e.start,
+        middle: e.middle,
+        end: e.end,
+        points: e.points,
+    });
+    Solid {
+        volume: data.volume,
+        area: data.area,
+        center: data.center,
+        inertia: data.inertia,
+        low,
+        high,
+        bodies: data.solids,
+        faces: faces.collect(),
+        edges: edges.collect(),
+        vertices: data.positions.len() / 3,
+        triangles: data.indices.len() / 3,
+        edge_points: data.lines.len() / 3,
+        ms: start.elapsed().as_secs_f64() * 1e3,
+    }
+}
+
+fn main() {
+    let Some(assets) = std::env::args_os().nth(1) else {
+        eprintln!("frc-geometry <directory of imported files>: the geometry process of FRCDesign; the application starts it");
+        std::process::exit(2);
+    };
+    kernel::quiet();
+    let mut worker = Worker { assets: assets.into(), known: HashMap::new(), order: VecDeque::new() };
+    let mut out = std::io::stdout().lock();
+    for line in std::io::stdin().lock().split(b'\n') {
+        let Ok(line) = line else { return };
+        let mut payload = vec![];
+        let (id, result) = match serde_json::from_slice::<Value>(&line) {
+            Ok(q) => {
+                let request = Request::deserialize(&q["request"]).map_err(|e| Fault::new(None, format!("wrong request: {e}")));
+                (q["id"].clone(), request.and_then(|r| worker.answer(r, &mut payload)))
+            }
+            Err(e) => (Value::Null, Err(Fault::new(None, format!("the request is not JSON: {e}")))),
+        };
+        if result.is_err() {
+            payload.clear();
+        }
+        let answer = json!({ "id": id, "ok": result.as_ref().ok(), "error": result.as_ref().err(), "bytes": payload.len() });
+        if writeln!(out, "{answer}").and_then(|_| out.write_all(&payload)).and_then(|_| out.flush()).is_err() {
+            return; // the application is gone
+        }
+    }
+}

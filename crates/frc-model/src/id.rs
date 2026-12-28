@@ -23,6 +23,11 @@ impl Id {
         Id(bytes)
     }
 
+    /// A small fixed identifier for data that is not in a document, for example a step of the geometry process
+    pub fn from_number(n: u128) -> Self {
+        Id(n.to_be_bytes())
+    }
+
     /// The 26-character text form.
     fn encode(&self) -> String {
         let mut n = u128::from_be_bytes(self.0);

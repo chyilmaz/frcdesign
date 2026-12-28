@@ -1,0 +1,24 @@
+[package]
+name = "frc-geometry-worker"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Geometry process of FRCDesign. The only program that links OCCT."
+
+[[bin]]
+name = "frc-geometry"
+path = "src/main.rs"
+
+[dependencies]
+cxx = "1.0.194"
+frc-geometry = { path = "../frc-geometry" }
+frc-model = { path = "../frc-model" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+
+[dev-dependencies]
+zip = { version = "6.0.0", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+cxx-build = "1.0.194"
