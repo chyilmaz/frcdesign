@@ -492,7 +492,7 @@ application or its usual CAD this season.
 | Scope | Tauri window, geometry process, mesh transfer, viewport with the reference robot, STEP import and export |
 | Depends on | D-01, D-02, D-03, D-04 |
 | Deliverables | Measured comparison of the two OCCT options; performance report; builds for macOS and Windows |
-| Acceptance | A named, nested assembly survives STEP import and export; a killed geometry process recovers without data loss; targets in 4.1 are measured |
+| Acceptance | A named, nested assembly survives STEP import and export; the test parts pass booleans and fillets, and edge references survive a dimension change; a killed geometry process recovers without data loss; targets in 4.1 are measured |
 | Tests | Geometry fixtures with known volume; round trip; crash test |
 | Risks | OCCT build on Windows; mesh transfer speed; web view differences |
 | Complexity | L |
@@ -580,11 +580,11 @@ Records: [docs/decisions](docs/decisions/README.md).
 
 ### 8.1 Decisions
 
-All decisions are **open** and marked **User approval required**. They are taken in this order.
+D-01 is **accepted**. All other decisions are **open** and marked **User approval required**. They are taken in this order.
 
 | ID | Question | Recommended decision |
 |---|---|---|
-| D-01 | How deep must the CAD part be in the first stable release? | Assembly first, with real sketches and features for custom parts |
+| D-01 | How deep must the CAD part be in the first stable release? | **Accepted:** assembly first, with real sketches and features for custom parts ([record](docs/decisions/0001-cad-depth.md)) |
 | D-02 | How do we build it? | New Rust core and Tauri shell; keep React and three.js; port proven logic |
 | D-03 | Licence and visibility | Private now; open source at the first public release |
 | D-04 | CAD kernel | Open CASCADE in a separate process, binding chosen by the phase 1 comparison |

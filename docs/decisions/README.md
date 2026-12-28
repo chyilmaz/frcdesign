@@ -5,11 +5,18 @@ new record replaces it.
 
 Format: *Status, Date, Context, Options, Decision, Consequences*.
 
-There is no accepted decision yet. The table shows the open proposals in the order in which they block work.
+## Accepted
+
+| ID | Decision | Record |
+|---|---|---|
+| D-01 | Assembly first, with real part design for custom parts | [0001](0001-cad-depth.md) |
+
+## Open
+
+The table shows the open proposals in the order in which they block work.
 
 | ID | Proposal | Options | Main trade-off | Needed for |
 |---|---|---|---|---|
-| D-01 | Assembly first, with sketches and features for custom parts | Assembly tool only · this proposal · full general CAD | More capability costs the simulation and electrical work | Phase 1 |
 | D-02 | New Rust core, Tauri shell, keep React and three.js | Continue the existing application · this proposal · fully native Rust | Reuse of knowledge against graphics control | Phase 1 |
 | D-03 | Private now, open source at first public release | Closed · permissive (MIT, Apache-2.0) · copyleft (GPL) | Help from others against control. All authors must agree | Reuse of existing code |
 | D-04 | OCCT in a separate process | Separate process · linked in the core · WebAssembly | Isolation costs message work | Phase 1 |
