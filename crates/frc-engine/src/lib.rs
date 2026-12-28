@@ -12,6 +12,7 @@ pub mod overlap;
 pub mod scene;
 pub mod screws;
 pub mod season;
+pub mod sheet;
 pub mod templates;
 
 pub use library::{Component, Library};

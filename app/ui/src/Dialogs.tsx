@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { call, chooseFile, confirm } from "./api";
 import { motorsOf } from "./Bottom";
 import { commands } from "./commands";
-import { error, t } from "./i18n";
+import { error, isTurkish, t } from "./i18n";
 import { Check, Dialog, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, loadSettings, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
 import type { Provider, Season, Settings } from "./types";
@@ -120,14 +120,14 @@ function TemplateDialog() {
 
 const FORMATS = [
   ["step", "STEP", "Exact shapes and assemblies, for other CAD programs"], ["3mf", "3MF", "Triangles with names and colours, for 3D printing"], ["stl", "STL", "Triangles only"],
-  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["csv", "CSV", "Parts list as a table"],
+  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["csv", "CSV", "Parts list as a table"],
 ] as const;
 
 function ExportDialog() {
   const selected = useStore((x) => x.selected);
   const [format, setFormat] = useState<(typeof FORMATS)[number][0]>("step");
   const [only, setOnly] = useState(!!selected);
-  const flat = format === "dxf" || format === "svg";
+  const flat = format === "dxf" || format === "svg" || format === "html";
   const go = () => attempt(async () => {
     const d = s.state!.document;
     const path = await chooseFile("save", t("Export"), [{ name: format.toUpperCase(), extensions: [format] }], `${d.name}.${format}`);
@@ -136,14 +136,14 @@ function ExportDialog() {
     const leaf = s.scene.leaves.find((l) => l.path.join().startsWith(paths[0]?.join() ?? "-"));
     const part = leaf && s.scene.shapes[leaf.shape]?.origin.part;
     if (flat && !part) throw t("Choose one part first.");
-    const args = flat ? { part, face: s.picks.find((p) => s.scene.leaves[p.leaf]?.path.join() === leaf?.path.join())?.face } : only && paths.length && format !== "csv" ? { items: paths.map((p) => p.at(-1)) } : {};
+    const args = flat ? { part, turkish: isTurkish(), face: s.picks.find((p) => s.scene.leaves[p.leaf]?.path.join() === leaf?.path.join())?.face } : only && paths.length && format !== "csv" ? { items: paths.map((p) => p.at(-1)) } : {};
     const r = await call<{ path: string; bytes: number }>("export", { format, path, ...args });
     say(t("Written: {0}", r.path));
     close();
   });
   return (
     <Dialog title={t("Export")} onClose={close} actions={<button className="main" onClick={go}>{t("Export")}</button>}>
-      <div className="choices">{FORMATS.map(([k, name, text]) => <button key={k} aria-pressed={k === format} onClick={() => setFormat(k)}><b>{name}</b><span>{t(text)}</span></button>)}</div>
+      <div className="choices">{FORMATS.map(([k, name, text]) => <button key={k} aria-pressed={k === format} onClick={() => setFormat(k)}><b>{t(name)}</b><span>{t(text)}</span></button>)}</div>
       {!flat && format !== "csv" && selected && <Check value={only} onChange={setOnly}>{t("Only the selection")}</Check>}
       {flat && <p className="small muted">{t("Uses the selected part. Click one of its faces first to export another face.")}</p>}
     </Dialog>

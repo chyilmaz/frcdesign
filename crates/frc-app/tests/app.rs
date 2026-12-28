@@ -296,6 +296,38 @@ fn drilled(app: &Arc<App>, name: &str, size: [f64; 3], holes: Vec<[f64; 2]>, at:
 }
 
 #[test]
+fn a_drill_sheet_has_every_hole() {
+    let dir = folder();
+    let app = app_in(&dir);
+    // Low left corner at 0; the sizes are in the page as text
+    drilled(&app, "Side <plate>", [300.0, 120.0, 6.0], vec![[10.0, 10.0], [290.0, 10.0], [150.0, 60.5]], [5.0, 6.0, 7.0], 30.0);
+    let part = call(&app, "state", json!({}))["document"]["parts"][0]["id"].clone();
+    let path = dir.join("sheet.html");
+    for (turkish, texts) in [
+        (false, vec!["<td>A1</td><td>10.00</td><td>10.00</td><td>5.10</td><td>through</td>", "<td>150.00</td><td>60.50</td>", "300.00 × 120.00 × 6.00 mm", "1:2", "Side &lt;plate&gt;", "Aluminium 6061"]),
+        (true, vec!["<td>290,00</td><td>10,00</td><td>5,10</td><td>boydan boya</td>", "Adet"]),
+    ] {
+        call(&app, "export", json!({ "format": "html", "part": part, "path": path, "turkish": turkish }));
+        let page = std::fs::read_to_string(&path).unwrap();
+        for text in texts {
+            assert!(page.contains(text), "{text} is not in {page}");
+        }
+        assert_eq!((page.matches("<tr><td>").count(), page.contains("Attention")), (3, false));
+    }
+    // A hole that is not through is on the side that is shown, or the page warns
+    let step = json!({ "name": "Blind", "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[100, 60]], "diameter": 12.0, "depth": 2.5 });
+    call(&app, "run", json!({ "command": { "do": "put_feature", "part": part, "feature": step } }));
+    let scene = call(&app, "scene", json!({}));
+    let (head, _) = body(&app, &scene["shapes"][0]["key"]);
+    let bottom = head["solid"]["faces"].as_array().unwrap().iter().position(|f| f["normal"][2].as_f64().is_some_and(|z| z < -0.9)).unwrap();
+    for (face, row, warning) in [(Value::Null, true, false), (json!(bottom), false, true)] {
+        call(&app, "export", json!({ "format": "html", "part": part, "path": path, "face": face }));
+        let page = std::fs::read_to_string(&path).unwrap();
+        assert_eq!((page.contains("<td>100.00</td><td>60.00</td><td>12.00</td><td>2.50</td>"), page.contains("Attention: 1 holes")), (row, warning), "{page}");
+    }
+}
+
+#[test]
 fn holes_snap_together_and_get_screws() {
     let app = app_in(&folder());
     // The same pattern of four holes; the second plate is turned by 100 degrees and far away

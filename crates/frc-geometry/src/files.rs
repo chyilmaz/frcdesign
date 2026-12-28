@@ -8,7 +8,7 @@
 //! | DXF, SVG | exact lines and arcs of one flat face | everything outside that face |
 
 use crate::protocol::{Body, Curve, Surface};
-use frc_model::Transform;
+use frc_model::{Frame, Transform};
 use frc_model::math::{Vec3, cross, dot, length, sub};
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -141,8 +141,8 @@ pub enum Line {
     Points(Vec<[f64; 2]>),
 }
 
-/// Exact outline of a flat face; `None` takes the largest one
-pub fn drawing(body: &Body, face: Option<usize>) -> Result<Vec<Line>, String> {
+/// Exact outline of a flat face in the coordinates of the frame; `None` takes the largest one
+pub fn drawing(body: &Body, face: Option<usize>) -> Result<(Frame, Vec<Line>), String> {
     let flat = |i: usize| matches!(body.solid.faces.get(i)?.surface, Surface::Plane { .. }).then_some(i);
     let largest = || (0..body.solid.faces.len()).filter_map(flat).max_by(|a, b| body.solid.faces[*a].area.total_cmp(&body.solid.faces[*b].area));
     let chosen = match face {
@@ -173,7 +173,7 @@ pub fn drawing(body: &Body, face: Option<usize>) -> Result<Vec<Line>, String> {
             Curve::Other => Line::Points(points.iter().map(|p| flatten(p.map(f64::from))).collect()),
         });
     }
-    if out.is_empty() { Err("the face has no outline".into()) } else { Ok(out) }
+    if out.is_empty() { Err("the face has no outline".into()) } else { Ok((Frame { origin: center, z: normal, x }, out)) }
 }
 
 /// DXF R12 in millimetres, which laser, router and waterjet programs read
@@ -205,7 +205,8 @@ pub fn dxf(lines: &[Line]) -> String {
 }
 
 /// SVG at the scale 1:1
-pub fn svg(lines: &[Line]) -> String {
+/// Shapes of SVG, with Y down, and the low and high corner with Y up
+pub fn shapes(lines: &[Line]) -> (String, [f64; 2], [f64; 2]) {
     let (mut low, mut high) = ([f64::MAX; 2], [f64::MIN; 2]);
     let mut grow = |p: [f64; 2]| {
         for i in 0..2 {
@@ -216,7 +217,6 @@ pub fn svg(lines: &[Line]) -> String {
     let polar = |c: &[f64; 2], r: f64, a: f64| [c[0] + r * a.cos(), c[1] + r * a.sin()];
     let mut shapes = String::new();
     for line in lines {
-        // SVG has Y down
         let _ = match line {
             Line::Straight(a, b) => {
                 [*a, *b].into_iter().for_each(&mut grow);
@@ -239,6 +239,12 @@ pub fn svg(lines: &[Line]) -> String {
             }
         };
     }
+    (shapes, low, high)
+}
+
+/// SVG in its real size
+pub fn svg(lines: &[Line]) -> String {
+    let (shapes, low, high) = shapes(lines);
     let (w, h) = (high[0] - low[0] + 2.0, high[1] - low[1] + 2.0);
     format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w:.4}mm\" height=\"{h:.4}mm\" viewBox=\"{:.4} {:.4} {w:.4} {h:.4}\">\n\

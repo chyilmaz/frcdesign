@@ -467,5 +467,7 @@
  "Joined; {0} holes meet.": "Bağlandı; {0} delik karşı karşıya.",
  "Joined at one hole. No other holes meet.": "Tek delikten bağlandı. Başka delik karşı karşıya gelmiyor.",
  "this is not a complete round hole": "bu tam yuvarlak bir delik değil",
- "Put a face or a hole on another one": "Yüzeyi ya da deliği eşle"
+ "Put a face or a hole on another one": "Yüzeyi ya da deliği eşle",
+ "Drill sheet": "Delik çizelgesi",
+ "A page to print, with the place of every hole": "Yazdırılacak sayfa: her deliğin yeri"
 }

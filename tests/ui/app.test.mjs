@@ -1,6 +1,6 @@
 /** Works with the window like a person: mouse, keys and the results in the project. Run: node --test tests/ui/app.test.mjs */
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -300,6 +300,16 @@ test("save, export and open", async () => {
     await b.until(`!document.querySelector("dialog")`, 60000);
     assert.ok(statSync(file).size > 200, format);
   }
+  // The drill sheet of a drilled part, as the browser prints it
+  const sheet = join(out, "sheet.html");
+  const part = await s.call("run", { command: { do: "put_part", part: { name: "Gearbox plate", material: "aluminium_6061", features: [
+    { name: "Plate", type: "box", frame: { origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0] }, size: [180, 100, 6], mode: "add" },
+    { name: "Screws", type: "hole", frame: { origin: [0, 0, 6], z: [0, 0, 1], x: [1, 0, 0] }, points: [[10, 10], [170, 10], [170, 90], [10, 90]], diameter: 5.1, depth: null },
+    { name: "Bearings", type: "hole", frame: { origin: [0, 0, 6], z: [0, 0, 1], x: [1, 0, 0] }, points: [[50, 50], [100, 50]], diameter: 28.58, depth: null },
+    { name: "Pocket", type: "hole", frame: { origin: [0, 0, 6], z: [0, 0, 1], x: [1, 0, 0] }, points: [[140, 50]], diameter: 12, depth: 3 }] } } });
+  await s.call("export", { format: "html", part: part.touched[0], path: sheet });
+  if (shots) copyFileSync(sheet, join(shots, "sheet.html"));
+  await s.call("undo");
   assert.match(readFileSync(join(out, "robot.step"), "latin1").slice(0, 40), /^ISO-10303-21/);
   const saved = (await state()).document;
   await s.call("new", { name: "Other", season: null });

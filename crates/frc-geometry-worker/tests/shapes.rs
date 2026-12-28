@@ -262,7 +262,7 @@ fn mesh_files_have_the_volume_of_the_solid() {
 
 #[test]
 fn a_drawing_has_exact_lines() {
-    let lines = files::drawing(&plate(&engine()), None).unwrap();
+    let (_, lines) = files::drawing(&plate(&engine()), None).unwrap();
     let count = |f: fn(&Line) -> bool| lines.iter().filter(|l| f(l)).count();
     assert_eq!(count(|l| matches!(l, Line::Straight(..))), 4);
     assert_eq!(count(|l| matches!(l, Line::Arc { radius, from, to, .. } if (*radius - 5.0).abs() < 1e-9 && (to - from - PI / 2.0).abs() < 1e-6)), 4);

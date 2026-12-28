@@ -1,8 +1,9 @@
 //! Import and export.
 
 use crate::{Answer, App, Reply, arg, text};
-use frc_engine::scene::{Leaf, Origin};
-use frc_engine::{Scene, bom, materials};
+use frc_engine::scene::{Leaf, Origin, Shape};
+use frc_engine::{Scene, bom, mass, materials, sheet};
+use frc_geometry::Body;
 use frc_geometry::files::{self, Item};
 use frc_geometry::protocol::{Child, Node, Product, Request};
 use frc_model::{Command, Document, Feature, FeatureKind, Id, Part, Placement, Source, Transform};
@@ -70,11 +71,16 @@ impl App {
                     _ => files::three_mf(&items)?,
                 }
             }
-            "dxf" | "svg" => {
+            "dxf" | "svg" | "html" => {
                 let [leaf] = leaves[..] else { return Err("choose one part for a drawing".into()) };
                 let body = self.engine.body(&scene.shapes[leaf.shape].steps).map_err(text)?;
-                let lines = files::drawing(&body, args["face"].as_u64().map(|f| f as usize))?;
-                if format == "dxf" { files::dxf(&lines).into_bytes() } else { files::svg(&lines).into_bytes() }
+                let face = args["face"].as_u64().map(|f| f as usize);
+                if format == "html" {
+                    self.sheet(&document, &body, face, &scene.shapes[leaf.shape], args["turkish"] == true)?.into_bytes()
+                } else {
+                    let (_, lines) = files::drawing(&body, face)?;
+                    if format == "dxf" { files::dxf(&lines).into_bytes() } else { files::svg(&lines).into_bytes() }
+                }
             }
             "csv" => {
                 let bodies = scene.bodies(&self.engine);
@@ -85,6 +91,24 @@ impl App {
         std::fs::write(&path, &data).map_err(|e| format!("{}: {e}", path.display()))?;
         self.note("info", format!("{} written, {} bytes", path.display(), data.len()));
         Ok(Reply::Json(json!({ "path": path, "bytes": data.len() })))
+    }
+
+    /// Drill sheet of a part; the count is the one of the whole robot
+    fn sheet(&self, document: &Document, body: &Body, face: Option<usize>, shape: &Shape, turkish: bool) -> Result<String, String> {
+        let Origin::Part(id) = shape.origin else { return Err("choose one part for a drawing".into()) };
+        let part = document.part(id).ok_or("the part does not exist")?;
+        let library = self.library();
+        let robot = Scene::of(document, &library, &HashMap::new());
+        let count = robot.leaves.iter().filter(|l| robot.shapes[l.shape].origin == shape.origin).count().max(1);
+        let info = sheet::Info {
+            name: &part.name,
+            project: &document.name,
+            material: materials::material_of(&part.material).map_or("?", |m| m.name),
+            count,
+            mass_kg: mass::mass_of(&shape.origin, Some(body), document, &library),
+            turkish,
+        };
+        sheet::html(body, face, &info)
     }
 
     /// The file goes into the data directory under its SHA-256. The project has only the reference, so a file of a
