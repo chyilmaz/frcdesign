@@ -25,3 +25,14 @@ export async function chooseFile(kind: "open" | "save", title: string, filters: 
   if (inApp) return invoke<string | null>("choose_file", { kind, title, filters, name });
   return window.prompt(title, name ? `/tmp/${name}` : "");
 }
+
+export async function confirm(text: string, yes: string, no: string): Promise<boolean> {
+  return inApp ? invoke<boolean>("confirm", { text, yes, no }) : window.confirm(text);
+}
+
+/** Links go to the browser and not into the window of the application */
+if (inApp)
+  addEventListener("click", (e) => {
+    const link = (e.target as Element).closest?.("a[target=_blank]") as HTMLAnchorElement | null;
+    if (link) (e.preventDefault(), invoke("open_link", { url: link.href }));
+  });

@@ -1,0 +1,33 @@
+{
+  "id": "0T0V2V8XD69Q3CDWAEAAGNZY7F",
+  "name": "Elevator cross bar 1x1",
+  "material": "aluminium_6061",
+  "features": [
+    {
+      "id": "1VP047NJTWCHE20W6779ZS573G",
+      "name": "Tube",
+      "type": "tube",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "width": 25.4,
+      "height": 25.4,
+      "wall": 1.5875,
+      "length": 349.2
+    }
+  ]
+}

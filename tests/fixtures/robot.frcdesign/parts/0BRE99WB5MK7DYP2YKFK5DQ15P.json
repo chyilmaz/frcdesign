@@ -1,0 +1,123 @@
+{
+  "id": "0BRE99WB5MK7DYP2YKFK5DQ15P",
+  "name": "Carriage plate",
+  "material": "aluminium_6061",
+  "features": [
+    {
+      "id": "7P0RK3Y0S6HN0R0HDE661ZX698",
+      "name": "Plate",
+      "type": "extrude",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": 1,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "id": 2,
+            "x": 339.2,
+            "y": 0.0
+          },
+          {
+            "id": 3,
+            "x": 339.2,
+            "y": 120.0
+          },
+          {
+            "id": 4,
+            "x": 0.0,
+            "y": 120.0
+          }
+        ],
+        "curves": [
+          {
+            "id": 5,
+            "type": "line",
+            "a": 1,
+            "b": 2
+          },
+          {
+            "id": 6,
+            "type": "line",
+            "a": 2,
+            "b": 3
+          },
+          {
+            "id": 7,
+            "type": "line",
+            "a": 3,
+            "b": 4
+          },
+          {
+            "id": 8,
+            "type": "line",
+            "a": 4,
+            "b": 1
+          }
+        ],
+        "constraints": [
+          {
+            "id": 9,
+            "type": "fixed",
+            "a": 1,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "id": 10,
+            "type": "horizontal",
+            "line": 5
+          },
+          {
+            "id": 11,
+            "type": "horizontal",
+            "line": 7
+          },
+          {
+            "id": 12,
+            "type": "vertical",
+            "line": 6
+          },
+          {
+            "id": 13,
+            "type": "vertical",
+            "line": 8
+          },
+          {
+            "id": 14,
+            "type": "length",
+            "line": 5,
+            "value": 339.2
+          },
+          {
+            "id": 15,
+            "type": "length",
+            "line": 6,
+            "value": 120.0
+          }
+        ]
+      },
+      "depth": 6.35,
+      "symmetric": false,
+      "mode": "add"
+    }
+  ]
+}

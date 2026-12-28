@@ -1,0 +1,341 @@
+{
+  "id": "3AYQMR37PAC4EWPH7FTP7QFST6",
+  "name": "Chassis",
+  "instances": [
+    {
+      "id": "3C4V49VV0138R6306MXAXBPS7E",
+      "name": "Left rail",
+      "source": {
+        "type": "part",
+        "id": "7DR87BSCZC1ZCVNFSC3FED59AX"
+      },
+      "transform": {
+        "at": [
+          -350.0,
+          312.3,
+          85.4
+        ],
+        "rotation": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "6DTRKK5WPZM4J27PDNVHPRW35N",
+      "name": "Right rail",
+      "source": {
+        "type": "part",
+        "id": "7DR87BSCZC1ZCVNFSC3FED59AX"
+      },
+      "transform": {
+        "at": [
+          -350.0,
+          -312.3,
+          85.4
+        ],
+        "rotation": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "1TFWFHZEEW9Q14ZA0S8Z9KPWY1",
+      "name": "Front rail",
+      "source": {
+        "type": "part",
+        "id": "53KMXWSEBZEYEHX272BCYATV6Z"
+      },
+      "transform": {
+        "at": [
+          337.3,
+          -299.6,
+          85.4
+        ],
+        "rotation": [
+          -0.7071067811865475,
+          0.0,
+          0.0,
+          0.7071067811865476
+        ]
+      }
+    },
+    {
+      "id": "2FHY30NZ0984MRGBMNH7QVZRN3",
+      "name": "Back rail",
+      "source": {
+        "type": "part",
+        "id": "53KMXWSEBZEYEHX272BCYATV6Z"
+      },
+      "transform": {
+        "at": [
+          -337.3,
+          -299.6,
+          85.4
+        ],
+        "rotation": [
+          -0.7071067811865475,
+          0.0,
+          0.0,
+          0.7071067811865476
+        ]
+      }
+    },
+    {
+      "id": "1XEQ5J9GNMEP4BZ5JAZ17NSXMX",
+      "name": "Belly pan",
+      "source": {
+        "type": "part",
+        "id": "09SJQYG1892GTGPQQ1Q8VBAR68"
+      },
+      "transform": {
+        "at": [
+          -349.0,
+          -324.0,
+          58.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "3S24A9667H31GR373VV2T307WE",
+      "name": "Front left module",
+      "source": {
+        "type": "component",
+        "key": "sds-mk4i"
+      },
+      "transform": {
+        "at": [
+          229.60500000000002,
+          204.60500000000002,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "0PD5XQZ79NVZYF2J7N9HDNWCD1",
+      "name": "Front right module",
+      "source": {
+        "type": "component",
+        "key": "sds-mk4i"
+      },
+      "transform": {
+        "at": [
+          229.60500000000002,
+          -204.60500000000002,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "1N25VAQBEWYNF50VA9VTYKDAE3",
+      "name": "Back left module",
+      "source": {
+        "type": "component",
+        "key": "sds-mk4i"
+      },
+      "transform": {
+        "at": [
+          -229.60500000000002,
+          204.60500000000002,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "3M7VX85T7F020FFE5WVGN7D7VE",
+      "name": "Back right module",
+      "source": {
+        "type": "component",
+        "key": "sds-mk4i"
+      },
+      "transform": {
+        "at": [
+          -229.60500000000002,
+          -204.60500000000002,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "joints": [
+    {
+      "id": "0HWBT0BKGG2TTW18X8DJ11P8H1",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "3C4V49VV0138R6306MXAXBPS7E",
+      "child": "6DTRKK5WPZM4J27PDNVHPRW35N",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "251JA793D1F4N0M24SB7MPCQV2",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "3C4V49VV0138R6306MXAXBPS7E",
+      "child": "1TFWFHZEEW9Q14ZA0S8Z9KPWY1",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "4WTQWJH8MMYEK1A12N7611YBV0",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "3C4V49VV0138R6306MXAXBPS7E",
+      "child": "2FHY30NZ0984MRGBMNH7QVZRN3",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "0JFAV94ENZJEEJFZYQ83EY13XN",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "3C4V49VV0138R6306MXAXBPS7E",
+      "child": "1XEQ5J9GNMEP4BZ5JAZ17NSXMX",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "11KPW4P07RJKZCBF8PA363C73E",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "3C4V49VV0138R6306MXAXBPS7E",
+      "child": "3S24A9667H31GR373VV2T307WE",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "7Z75N7CVAVN0VNPWWEDFDXDQJW",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "3C4V49VV0138R6306MXAXBPS7E",
+      "child": "0PD5XQZ79NVZYF2J7N9HDNWCD1",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "7DGWGKRA7F50FG5MMKFNBENBM4",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "3C4V49VV0138R6306MXAXBPS7E",
+      "child": "1N25VAQBEWYNF50VA9VTYKDAE3",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "48VFYEJ3MQFGARZ4FHDBR5K3WD",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "3C4V49VV0138R6306MXAXBPS7E",
+      "child": "3M7VX85T7F020FFE5WVGN7D7VE",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    }
+  ]
+}

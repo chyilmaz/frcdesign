@@ -142,13 +142,14 @@ export function analyse() {
 /** Takes a new state of the document */
 export async function take(state: State) {
   const other = s.state && (s.state.document.root !== state.document.root);
+  const empty = !s.scene.leaves.length;
   set({ state, ...(other ? { selected: null, also: [], values: {}, picks: [], sketch: null, preview: null, analysis: null, joint: null, feature: null } : {}) });
   const alive = (p: string[]) => !!instanceAt(p);
   if (s.selected && !alive(s.selected)) set({ selected: null, feature: null, also: [] });
   set({ also: s.also.filter(alive), picks: [], edges: [] });
   await redraw();
   analyse();
-  if (other) viewport.view?.fit();
+  if (other || empty) viewport.view?.fit();
 }
 
 export async function run(command: object): Promise<string[] | undefined> {

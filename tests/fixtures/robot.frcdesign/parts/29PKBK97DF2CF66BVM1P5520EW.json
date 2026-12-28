@@ -1,0 +1,33 @@
+{
+  "id": "29PKBK97DF2CF66BVM1P5520EW",
+  "name": "Elevator rail 2x1",
+  "material": "aluminium_6061",
+  "features": [
+    {
+      "id": "4KJAMH2NF8F2WJWVDBPWS4JVSZ",
+      "name": "Tube",
+      "type": "tube",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "width": 50.8,
+      "height": 25.4,
+      "wall": 3.175,
+      "length": 650.0
+    }
+  ]
+}

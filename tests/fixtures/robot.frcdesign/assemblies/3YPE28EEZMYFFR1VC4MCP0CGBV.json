@@ -1,0 +1,189 @@
+{
+  "id": "3YPE28EEZMYFFR1VC4MCP0CGBV",
+  "name": "Elevator",
+  "instances": [
+    {
+      "id": "34V6C5F1PAH6N71VC4AR3YKBSK",
+      "name": "Left rail",
+      "source": {
+        "type": "part",
+        "id": "29PKBK97DF2CF66BVM1P5520EW"
+      },
+      "transform": {
+        "at": [
+          0.0,
+          187.3,
+          62.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "125XADPG8F83T1J1N8WS8M6PQA",
+      "name": "Right rail",
+      "source": {
+        "type": "part",
+        "id": "29PKBK97DF2CF66BVM1P5520EW"
+      },
+      "transform": {
+        "at": [
+          0.0,
+          -187.3,
+          62.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "389BFMN4X0SCP2RWPXK6WJEY25",
+      "name": "Top bar",
+      "source": {
+        "type": "part",
+        "id": "0T0V2V8XD69Q3CDWAEAAGNZY7F"
+      },
+      "transform": {
+        "at": [
+          0.0,
+          -174.6,
+          699.3
+        ],
+        "rotation": [
+          -0.7071067811865475,
+          0.0,
+          0.0,
+          0.7071067811865476
+        ]
+      }
+    },
+    {
+      "id": "6H9DFC5A71Q60JD9DT29FFB303",
+      "name": "Bottom bar",
+      "source": {
+        "type": "part",
+        "id": "0T0V2V8XD69Q3CDWAEAAGNZY7F"
+      },
+      "transform": {
+        "at": [
+          0.0,
+          -174.6,
+          74.7
+        ],
+        "rotation": [
+          -0.7071067811865475,
+          0.0,
+          0.0,
+          0.7071067811865476
+        ]
+      }
+    },
+    {
+      "id": "38EZ4BWFWVW5NSNYQTVSVKGKE7",
+      "name": "Carriage",
+      "source": {
+        "type": "part",
+        "id": "0BRE99WB5MK7DYP2YKFK5DQ15P"
+      },
+      "transform": {
+        "at": [
+          28.4,
+          -169.6,
+          92.4
+        ],
+        "rotation": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    }
+  ],
+  "joints": [
+    {
+      "id": "6BXS74ZCVV8KSQEYM4PHHVWPSS",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "34V6C5F1PAH6N71VC4AR3YKBSK",
+      "child": "125XADPG8F83T1J1N8WS8M6PQA",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "7J5HF8NZ26MYH1JMM4HYC84BCM",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "34V6C5F1PAH6N71VC4AR3YKBSK",
+      "child": "389BFMN4X0SCP2RWPXK6WJEY25",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "27AZY8806NHFFQ4SDJJ5J175NQ",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "34V6C5F1PAH6N71VC4AR3YKBSK",
+      "child": "6H9DFC5A71Q60JD9DT29FFB303",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "422W009R2X5C0C20RD11KP76C7",
+      "name": "Elevator",
+      "kind": "slider",
+      "parent": "34V6C5F1PAH6N71VC4AR3YKBSK",
+      "child": "38EZ4BWFWVW5NSNYQTVSVKGKE7",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "limits": [
+        0.0,
+        500.0
+      ],
+      "value": 0.0
+    }
+  ]
+}

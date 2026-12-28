@@ -55,6 +55,7 @@ struct LogLine {
 }
 
 pub struct App {
+    born: Instant,
     places: Places,
     engine: Engine,
     library: RwLock<Library>,
@@ -140,6 +141,7 @@ impl App {
             assistant: Default::default(),
             cancel: AtomicBool::new(false),
             log: Default::default(),
+            born: Instant::now(),
             places,
         };
         for (level, text) in notes {
@@ -509,6 +511,12 @@ impl App {
                 ok(self.assistant_state())
             }
             "log" => ok(json!(lock(&self.log).iter().map(|l| json!({ "at": l.at, "level": l.level, "text": l.text })).collect::<Vec<_>>())),
+            "started" => {
+                // The last start, for error reports and for the test of the package. It stays on this computer.
+                let start = json!({ "window": args, "core_ms": self.born.elapsed().as_millis() as u64, "version": env!("CARGO_PKG_VERSION") });
+                std::fs::write(self.places.data.join("start.json"), start.to_string()).map_err(|e| e.to_string())?;
+                ok(Value::Null)
+            }
             "about" => ok(json!({ "version": env!("CARGO_PKG_VERSION"), "format": frc_model::FORMAT, "data": self.places.data })),
             _ => Err(format!("unknown request {name:?}")),
         }

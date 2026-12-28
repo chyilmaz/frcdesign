@@ -1,0 +1,33 @@
+{
+  "id": "6YTDH0FC6R4C12CD9WGJFXK9MN",
+  "name": "Arm post 2x1",
+  "material": "aluminium_6061",
+  "features": [
+    {
+      "id": "6XEDDXSHS5QRB3H2Q33PBBHNJY",
+      "name": "Tube",
+      "type": "tube",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "width": 50.8,
+      "height": 25.4,
+      "wall": 3.175,
+      "length": 445.4
+    }
+  ]
+}

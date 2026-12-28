@@ -1,0 +1,340 @@
+/** Works with the window like a person: mouse, keys and the results in the project. Run: node --test tests/ui/app.test.mjs */
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test as step } from "node:test";
+import { browser, wait } from "./browser.mjs";
+import { server } from "./server.mjs";
+
+const shots = process.env.SHOTS;
+const out = mkdtempSync(join(tmpdir(), "frc-out-"));
+let s, b;
+const state = () => s.call("state");
+const root = (d) => d.assemblies.find((a) => a.id === d.root);
+const shot = async (name) => shots && (await wait(400), await b.shot(join(shots, `${name}.png`)));
+const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+/** Waits until the project passes the test */
+async function becomes(check, what) {
+  for (let i = 0; i < 200; i++) {
+    const now = await state();
+    if (check(now.document, now)) return now.document;
+    await wait(50);
+  }
+  throw new Error(`the project does not get: ${what}`);
+}
+const screen = (p) => b.js(`(() => { const c = view.camera; c.updateMatrixWorld(); const r = view.renderer.domElement.getBoundingClientRect();
+  const V = view.controls.target.constructor, p = new V(...${JSON.stringify(p)}).project(c); return [r.x + (p.x + 1) / 2 * r.width, r.y + (1 - p.y) / 2 * r.height]; })()`);
+const drawn = (n) => b.until(`view.data.leaves.length >= ${n} && [...view.batches].length > 0`);
+const body = async (part) => {
+  const scene = await s.call("scene");
+  const shape = scene.shapes.find((x) => x.origin.part === part);
+  const data = await s.call("body", { key: shape.key });
+  const head = new DataView(data).getUint32(0, true);
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, head)));
+};
+
+/** A failed step shows the message of the window and makes a picture */
+const test = (name, work) => step(name, async () => {
+  try {
+    await work();
+  } catch (e) {
+    e.message += `\n  window: ${await b.js(`document.querySelector(".toast")?.textContent ?? "no message"`)}`;
+    if (shots) await b.shot(join(shots, `FAIL-${name.slice(0, 24).replaceAll(" ", "-")}.png`));
+    throw e;
+  }
+});
+const closed = () => b.until(`!document.querySelector("dialog")`);
+
+before(async () => {
+  s = await server();
+  b = await browser(s.url);
+  await b.until("document.documentElement.dataset.ready !== undefined");
+});
+after(async () => {
+  await b?.close();
+  s?.stop();
+});
+
+const reload = async () => (await b.js("location.reload()"), await wait(300), await b.until("document.documentElement.dataset.ready !== undefined"));
+
+test("the first start shows the welcome window and makes a project", async () => {
+  await shot("01-welcome");
+  await b.press("New project", "dialog");
+  await b.fill("css:.body input:not([type])", "Test robot", "dialog");
+  await b.press("Empty project", "dialog");
+  const d = await becomes((d) => d.name === "Test robot", "a new name");
+  assert.equal(d.season, 2026);
+});
+
+test("a part starts with a sketch that takes a dimension", async () => {
+  await b.press("Part", ".top");
+  await b.find("css:.sketch path.curve");
+  const line = await b.js(`(() => { const e = [...document.querySelectorAll(".sketch path.curve")][0], p = e.getPointAtLength(e.getTotalLength() / 3), m = e.getScreenCTM(); return [p.x * m.a + m.e, p.y * m.d + m.f]; })()`);
+  await b.click(...line);
+  await shot("02-sketch");
+  const offered = await b.js(`[...document.querySelectorAll(".sketch .bar button")].map((x) => x.textContent)`);
+  assert.ok(offered.includes("Delete"), String(offered));
+  await b.press("Select", ".sketch");
+  // The default sketch has a length already; its text opens the value
+  await b.press("css:text", ".sketch svg:not(.icon)").catch(() => {});
+  const label = await b.js(`(() => { const e = [...document.querySelectorAll(".sketch svg:not(.icon) text")].find((x) => /^[0-9.]+$/.test(x.textContent)); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+  await b.click(...label);
+  await b.fill("css:.bar .num input", "120", ".sketch");
+  await wait(300);
+  await b.press("Finish sketch");
+  const d = await becomes((d) => JSON.stringify(d.parts[0]?.features[0]).includes('"value":120'), "a length of 120");
+  const one = await body(d.parts[0].id);
+  assert.ok(one.solid.volume > 0 && one.solid.faces.length === 6, JSON.stringify(one).slice(0, 300));
+});
+
+test("a step is placed on a clicked face and an edge is rounded", async () => {
+  await drawn(1);
+  await b.js("view.fit([-1,-1.3,1.2])");
+  await wait(300);
+  const { solid } = await body((await state()).document.parts[0].id);
+  const top = solid.faces.reduce((a, f) => (f.surface === "plane" && f.normal[2] > a.normal[2] ? f : a));
+  await b.press("css:.leaf .name", ".left");
+  const place = await screen(top.center);
+  await b.click(...place);
+  await b.until(`document.querySelector(".float")?.textContent.startsWith("Flat face")`);
+  await b.press("Hole", ".right .grid");
+  const d = await becomes((d) => d.parts[0].features.length === 2, "a hole step");
+  const holed = await body(d.parts[0].id);
+  assert.ok(!holed.error, holed.error);
+  assert.ok(holed.solid.faces.some((f) => f.hole), "there is a round hole");
+  assert.ok(holed.solid.volume < solid.volume);
+  await b.press("Fillet", ".right .grid");
+  await becomes((d) => d.parts[0].features.length === 3, "a fillet step");
+  await shot("03-part");
+  const round = await body(d.parts[0].id);
+  assert.ok(!round.error, round.error);
+});
+
+test("undo and redo work with the keys", async () => {
+  await b.js("document.activeElement.blur()");
+  await b.key("z", { code: "KeyZ", modifiers: 4 });
+  await becomes((d) => d.parts[0].features.length === 2, "two steps after undo");
+  await b.until(`!document.querySelector("[aria-label=Redo]").disabled`);
+  await b.key("z", { code: "KeyZ", modifiers: 4 + 8 });
+  await becomes((d) => d.parts[0].features.length === 3, "three steps after redo");
+});
+
+test("components come from the library, and one face goes on another", async () => {
+  await b.press("Library", ".tabs");
+  await b.fill("css:.search input", "x60 foc", ".left");
+  await b.press("css:.component", ".left");
+  await shot("04-library");
+  await b.press("Add to robot", ".card");
+  const d = await becomes((d) => root(d).instances.length === 2, "a motor");
+  const [plate, motor] = root(d).instances;
+  assert.equal(motor.source.type, "component");
+  // Away from the plate, so that both can be clicked
+  await b.fill("css:.three label:nth-child(1) input", "250", ".right");
+  await becomes((d) => root(d).instances[1].transform.at[0] === 250, "the motor at 250 mm");
+  await b.until("view.data.leaves.length === 2 && view.matrices.includes(250)");
+  await b.js("view.fit([-0.6,-1.3,1.4])");
+  await wait(300);
+  const faces = async (leaf) => b.js(`(() => { const [batch] = view.slot[${leaf}]; const m = view.matrix(${leaf}); const V = view.controls.target.constructor;
+    return batch.body.solid.faces.map((f, i) => ({ i, surface: f.surface, area: f.area, center: new V(...f.center).applyMatrix4(m).toArray() })); })()`);
+  await b.key("j", { code: "KeyJ" });
+  const visible = async (leaf) => {
+    for (const f of (await faces(leaf)).filter((f) => f.surface === "plane").sort((a, b) => b.area - a.area)) {
+      for (const shift of [0, 0.25]) {
+        const p = await screen(f.center.map((v, k) => v + (k === 0 ? shift * 40 : 0)));
+        const hit = await b.js(`view.pick(${p[0]}, ${p[1]})`);
+        if (hit?.leaf === leaf && hit.face === f.i) return p;
+      }
+    }
+    throw new Error(`no flat face of ${leaf} can be seen`);
+  };
+  const order = await b.js(`view.data.leaves.map((l) => l.path.at(-1))`);
+  await b.click(...(await visible(order.indexOf(motor.id))));
+  await b.until(`document.querySelector(".float")?.textContent.startsWith("Now")`);
+  await b.click(...(await visible(order.indexOf(plate.id))));
+  const joined = await becomes((d) => root(d).joints.length === 1, "a joint");
+  assert.equal(root(joined).joints[0].child, motor.id);
+  await shot("05-mate");
+  await b.key("Escape");
+});
+
+test("the gizmo moves the selection", async () => {
+  const d = (await state()).document;
+  const { id } = root(d).joints[0];
+  await s.call("run", { command: { do: "delete_joint", assembly: d.root, joint: id } });
+  await reload();
+  await drawn(2);
+  await b.press("css:.leaf .name", ".left .scroll > div > div:nth-child(2)");
+  await b.js("view.fit([-0.2,-1,0.5])");
+  await b.key("m", { code: "KeyM" });
+  await wait(300);
+  const from = root(d).instances[1].transform.at;
+  const now = root((await state()).document).instances[1].transform.at;
+  const handle = await b.js("view.handle.position.toArray()");
+  // The arrow is on the X axis and has half of this length
+  const origin = await screen(handle);
+  const size = await b.js("view.handle.position.distanceTo(view.camera.position) * Math.tan(view.camera.fov * Math.PI / 360) * 0.8 / 4 * 1.9");
+  const tip = await screen([handle[0] + size, handle[1], handle[2]]);
+  const grab = [origin[0] + (tip[0] - origin[0]) * 0.4, origin[1] + (tip[1] - origin[1]) * 0.4];
+  await b.drag(grab, [grab[0] + (tip[0] - origin[0]) * 0.8, grab[1] + (tip[1] - origin[1]) * 0.8]);
+  const moved = await becomes((d) => Math.abs(root(d).instances[1].transform.at[0] - now[0]) > 1, `a motor away from ${from}`);
+  const at = root(moved).instances[1].transform.at;
+  near(at[1], now[1]);
+  near(at[2], now[2]);
+  near((at[0] - now[0]) % 1, 0, 1e-6);
+  await b.key("s", { code: "KeyS" });
+});
+
+test("a template makes a robot that is checked against the season", async () => {
+  await b.press("Template", ".top");
+  await shot("06-template");
+  await b.press("Add to robot", "dialog");
+  await becomes((d) => root(d).instances.some((i) => i.name.includes("Chassis")), "a chassis");
+  await closed();
+  await b.press("Template", ".top");
+  await b.press("Arm", "dialog");
+  await b.press("Add to robot", "dialog");
+  await becomes((d) => d.assemblies.flatMap((a) => a.joints).some((j) => j.kind === "revolute"), "an arm with a joint");
+  await closed();
+  await b.until(`[...document.querySelectorAll(".bottom td")].some((x) => x.textContent === "R103")`);
+  const a = await s.call("analysis");
+  assert.ok(a.mass.mass_kg > 10);
+  await b.js("view.fit([-1,-1.3,0.9])");
+  await shot("07-robot");
+  await b.press("Parts list", ".bottom");
+  await b.until(`document.querySelectorAll(".bottom tr").length > 4`);
+});
+
+test("the arm moves on its joint", async () => {
+  await b.press("Project", ".left .tabs");
+  await b.press("css:.leaf[title]", ".left");
+  const before = await b.js("Array.from(view.matrices)");
+  await b.js(`(() => { const e = document.querySelector(".right input[type=range]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, 45); e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await b.until(`(() => { const a = ${JSON.stringify(before)}; return view.matrices.some((v, i) => Math.abs(v - a[i]) > 0.1); })()`);
+  await shot("08-joint");
+});
+
+test("the mechanism simulation gives a result and drawings", async () => {
+  await b.press("Simulation", ".bottom");
+  await b.until(`document.querySelectorAll(".bottom .chart").length >= 2`);
+  const facts = await b.js(`document.querySelector(".bottom .facts").textContent`);
+  assert.match(facts, /\d/);
+  await shot("09-simulation");
+});
+
+test("the robot drives in the physics simulation", async () => {
+  await b.press("Drive", ".bottom");
+  await b.until(`document.querySelector(".driving .facts")`);
+  const start = await b.js("view.robot.matrix.elements.slice(12, 14)");
+  await b.key("w", { code: "KeyW", hold: 1500 });
+  const end = await b.js("view.robot.matrix.elements.slice(12, 14)");
+  await shot("10-driving");
+  assert.ok(Math.hypot(end[0] - start[0], end[1] - start[1]) > 500, `${start} to ${end}`);
+  await b.press("Stop driving");
+  await b.until(`!document.querySelector(".driving")`);
+});
+
+test("save, export and open", async () => {
+  const path = join(out, "robot.frcdesign");
+  b.answer(path);
+  await b.press("Save", ".top");
+  await becomes((_, x) => x.path === path && !x.dirty, "a saved project");
+  assert.ok(existsSync(path));
+  for (const [format, name] of [["STEP", "step"], ["3MF", "3mf"], ["CSV", "csv"]]) {
+    const file = join(out, `robot.${name}`);
+    b.answer(file);
+    await b.js("document.activeElement.blur()");
+    await b.press("Export", ".top");
+    await b.js(`[...document.querySelectorAll("dialog .choices button")].find((x) => x.querySelector("b").textContent === "${format}").click()`);
+    if (name === "step") await shot("11-export");
+    await b.press("Export", "dialog footer");
+    await b.until(`!document.querySelector("dialog")`, 60000);
+    assert.ok(statSync(file).size > 200, format);
+  }
+  assert.match(readFileSync(join(out, "robot.step"), "latin1").slice(0, 40), /^ISO-10303-21/);
+  const saved = (await state()).document;
+  await s.call("new", { name: "Other", season: null });
+  await s.call("open", { path });
+  assert.deepEqual((await state()).document, saved);
+  b.answer(null);
+});
+
+test("the assistant works with a model and the person decides", async () => {
+  // A small model server with fixed answers in the format of OpenAI
+  const asked = [];
+  const model = createServer((q, r) => {
+    let text = "";
+    q.on("data", (d) => (text += d)).on("end", () => {
+      const send = (x) => (r.setHeader("content-type", "application/json"), r.end(JSON.stringify(x)));
+      if (q.url.endsWith("/models")) return send({ data: [{ id: "test-model" }] });
+      const body = JSON.parse(text);
+      asked.push(body);
+      const done = body.messages.some((m) => m.role === "tool");
+      send({
+        choices: [{ message: done ? { role: "assistant", content: "I added a plate of 200 × 100 mm." } : {
+          role: "assistant", content: "", tool_calls: [{ id: "1", type: "function", function: { name: "create_plate", arguments: JSON.stringify({ name: "Sensor plate", width_mm: 200, height_mm: 100, thickness_mm: 5, material: "aluminium_6061" }) } }],
+        } }], usage: { prompt_tokens: 100, completion_tokens: 20 },
+      });
+    });
+  });
+  await new Promise((r) => model.listen(0, "127.0.0.1", r));
+  const { settings } = await s.call("settings");
+  settings.providers = settings.providers.map((p) => (p.id === "ollama" ? { ...p, enabled: true, model: "test-model", base_url: `http://127.0.0.1:${model.address().port}/v1` } : p));
+  await s.call("set_settings", { settings });
+  await reload();
+  await b.press("Assistant", ".tabs");
+  await b.fill("css:.ask textarea", "add a plate for a sensor", ".left");
+  const before = (await state()).document;
+  await b.press("Send", ".ask");
+  await b.until(`document.querySelector(".proposal")`, 30000);
+  assert.deepEqual((await state()).document, before, "the project does not change before the decision");
+  assert.ok(asked[0].tools.length > 8);
+  await b.press("Preview", ".proposal");
+  await shot("12-assistant");
+  await b.press("Accept", ".proposal");
+  await becomes((d) => d.parts.some((p) => p.name === "Sensor plate"), "the plate of the proposal");
+  await b.press("Undo", ".top");
+  await becomes((d) => !d.parts.some((p) => p.name === "Sensor plate"), "no plate after undo");
+  model.close();
+});
+
+test("all texts have a Turkish translation", async () => {
+  const { settings } = await s.call("settings");
+  await s.call("set_settings", { settings: { ...settings, language: "tr", theme: "dark" } });
+  await reload();
+  for (const tab of ["Kontroller", "Parça listesi", "Simülasyon", "Kablolama", "Geçmiş", "Günlük"]) await b.press(tab, ".bottom .tabs"), await wait(150);
+  await b.press("Kontroller", ".bottom .tabs");
+  await b.press("css:.leaf .name", ".left");
+  await b.js("view.fit([-1,-1.3,0.9])");
+  await shot("13-turkish-dark");
+  await b.press("Kütüphane", ".left .tabs");
+  await b.press("css:.component", ".left");
+  for (const d of ["Ayarlar", "Komutlar"]) {
+    await b.press(d, ".top");
+    await b.find("css:dialog[open]");
+    if (d === "Ayarlar") await shot("14-settings");
+    await b.key("Escape");
+    await b.until(`!document.querySelector("dialog")`);
+  }
+  for (const d of ["Şablon", "Dışa aktar"]) (await b.press(d, ".top"), await b.press("Kapat", "dialog header"));
+  assert.deepEqual(await b.js("[...missing]"), []);
+});
+
+test("work that was not saved comes back after a crash", async () => {
+  await s.call("run", { command: { do: "set_project", name: "Before the crash" } });
+  await wait(4500); // the journal is written every 3 s
+  const { data } = s;
+  s.stop("SIGKILL");
+  await wait(300);
+  s = await server(data);
+  await b.send("Page.navigate", { url: s.url });
+  await wait(500);
+  await b.until("document.documentElement.dataset.ready !== undefined");
+  await b.until(`document.querySelector("dialog")?.textContent.includes("Before the crash")`);
+  await shot("15-recovery");
+  await b.press("Aç", "dialog");
+  await becomes((d) => d.name === "Before the crash" && d.parts.length > 3, "the recovered project");
+});
+
+test("the window reports no error", () => assert.deepEqual(b.problems, []));

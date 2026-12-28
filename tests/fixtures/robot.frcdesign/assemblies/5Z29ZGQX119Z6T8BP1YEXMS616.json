@@ -1,0 +1,111 @@
+{
+  "id": "5Z29ZGQX119Z6T8BP1YEXMS616",
+  "name": "Arm",
+  "instances": [
+    {
+      "id": "04WVP1588J466JRNDB17M5HSPA",
+      "name": "Left post",
+      "source": {
+        "type": "part",
+        "id": "6YTDH0FC6R4C12CD9WGJFXK9MN"
+      },
+      "transform": {
+        "at": [
+          -180.0,
+          30.479999999999997,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "6PN8VQKFZ7HF4DG64JW785NY66",
+      "name": "Right post",
+      "source": {
+        "type": "part",
+        "id": "6YTDH0FC6R4C12CD9WGJFXK9MN"
+      },
+      "transform": {
+        "at": [
+          -180.0,
+          -30.479999999999997,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "652CCED3DY9B4X9QJKR4H9VXBS",
+      "name": "Arm",
+      "source": {
+        "type": "part",
+        "id": "6KPY2A06NSTJS6ND58QCRX8BSZ"
+      },
+      "transform": {
+        "at": [
+          -205.4,
+          0.0,
+          420.0
+        ],
+        "rotation": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    }
+  ],
+  "joints": [
+    {
+      "id": "332SXJTK87XCQRHYJYQDZ79PA7",
+      "name": "Fixed",
+      "kind": "fixed",
+      "parent": "04WVP1588J466JRNDB17M5HSPA",
+      "child": "6PN8VQKFZ7HF4DG64JW785NY66",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "value": 0.0
+    },
+    {
+      "id": "3502VCWR01S012QNPXRMTGSBF7",
+      "name": "Shoulder",
+      "kind": "revolute",
+      "parent": "04WVP1588J466JRNDB17M5HSPA",
+      "child": "652CCED3DY9B4X9QJKR4H9VXBS",
+      "origin": [
+        0.0,
+        -30.479999999999997,
+        420.0
+      ],
+      "axis": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "limits": [
+        -20.0,
+        100.0
+      ],
+      "value": 0.0
+    }
+  ]
+}

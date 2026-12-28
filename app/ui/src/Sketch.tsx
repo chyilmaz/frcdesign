@@ -324,7 +324,7 @@ export function SketchEditor({ edit }: { edit: SketchEdit }) {
       </svg>
       <p className="bar small">
         <span className="num">{number(mouse[0], 2)}, {number(mouse[1], 2)} mm</span><span className="grow" />
-        {solved?.open ? <span className="warn">{error(solved.open)}</span> : solved && <span className="ok">{t("{0} closed areas", solved.regions ?? 0)}</span>}
+        {solved?.open ? <span className="warn">{error(solved.open)}</span> : solved && <span className="ok">{t("Closed areas: {0}", solved.regions ?? 0)}</span>}
         {solved && <span className={solved.free.length ? "info" : "ok"}>{solved.free.length ? t("{0} points can still move", solved.free.length) : t("Fully defined")}</span>}
       </p>
     </div>

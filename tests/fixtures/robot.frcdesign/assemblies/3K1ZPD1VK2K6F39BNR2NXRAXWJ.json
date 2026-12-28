@@ -1,0 +1,70 @@
+{
+  "id": "3K1ZPD1VK2K6F39BNR2NXRAXWJ",
+  "name": "Robot",
+  "instances": [
+    {
+      "id": "3DQHRBH34WXW8Y7AP03MD21677",
+      "name": "Chassis",
+      "source": {
+        "type": "assembly",
+        "id": "3AYQMR37PAC4EWPH7FTP7QFST6"
+      },
+      "transform": {
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "3M5A9PWY39MC06C0EK2JVVNCBT",
+      "name": "Elevator",
+      "source": {
+        "type": "assembly",
+        "id": "3YPE28EEZMYFFR1VC4MCP0CGBV"
+      },
+      "transform": {
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "6V3STEVW9EQ0444CCH7S78X46E",
+      "name": "Arm",
+      "source": {
+        "type": "assembly",
+        "id": "5Z29ZGQX119Z6T8BP1YEXMS616"
+      },
+      "transform": {
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "joints": []
+}

@@ -59,7 +59,7 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
   const until = async (expression, limit = 15000) => {
     const end = Date.now() + limit;
     for (;;) {
-      const v = await js(expression).catch(() => null);
+      const v = await js(`(async () => { const v = await (${expression}); return v instanceof Node ? true : v; })()`).catch(() => null);
       if (v) return v;
       if (Date.now() > end) throw new Error(`not in ${limit} ms: ${expression}`);
       await wait(40);
@@ -72,7 +72,7 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
     await mouse("mouseReleased", x, y, more);
   };
   /** Middle of the visible element with this text or selector */
-  const find = async (what, within = "body") => until(`(() => {
+  const look = (what, within) => until(`(() => {
     const roots = [...document.querySelectorAll(${JSON.stringify(within)})];
     const all = roots.flatMap((r) => ${what.startsWith("css:")} ? [...r.querySelectorAll(${JSON.stringify(what.slice(4))})]
       : [...r.querySelectorAll("button, a, label, summary, td, option")].filter((e) => (e.textContent.trim() === ${JSON.stringify(what)} || e.getAttribute("aria-label") === ${JSON.stringify(what)})));
@@ -82,6 +82,15 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
     const b = e.getBoundingClientRect();
     return [b.x + b.width / 2, b.y + b.height / 2];
   })()`).catch(() => { throw new Error(`"${what}" is not in ${within}`); });
+  /** Waits until it stays at the same place */
+  const find = async (what, within = "body") => {
+    for (let last = await look(what, within); ; ) {
+      await wait(60);
+      const now = await look(what, within);
+      if (Math.hypot(now[0] - last[0], now[1] - last[1]) < 0.5) return now;
+      last = now;
+    }
+  };
   return {
     js, until, send, problems, mouse, click, find,
     press: async (what, within) => click(...(await find(what, within))),

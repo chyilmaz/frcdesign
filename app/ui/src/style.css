@@ -129,7 +129,7 @@ dl { display: grid; grid-template-columns: minmax(80px, auto) 1fr; gap: 2px 12px
 
 .right section { padding: 11px 12px; border-bottom: 1px solid var(--line); }
 .features { list-style: none; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
-.features li { display: flex; align-items: center; padding: 0 3px 0 9px; } .features li + li { border-top: 1px solid var(--line); }
+.features li { display: flex; align-items: center; gap: 4px; padding: 0 3px 0 9px; } .features li + li { border-top: 1px solid var(--line); }
 .features li .name { display: flex; flex: 1; justify-content: space-between; gap: 8px; min-width: 0; padding: 4px 0; } .features small { color: var(--muted); white-space: nowrap; }
 .features [aria-current] { background: color-mix(in srgb, var(--accent) 14%, transparent); } .features .broken { background: color-mix(in srgb, var(--err) 22%, transparent); }
 .features .icon { width: 23px; height: 23px; }

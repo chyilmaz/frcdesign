@@ -126,6 +126,13 @@ export class View {
     this.frames++;
   }
 
+  /** What draws the picture, for error reports */
+  about() {
+    const gl = this.renderer.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    return { renderer: String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)), triangles: this.renderer.info.render.triangles };
+  }
+
   /** `tint` colours leaves of a proposal */
   load(data: SceneData, bodies: Map<string, Body>, tint = new Map<number, string>()) {
     this.gizmo.detach();

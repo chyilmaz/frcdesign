@@ -1,0 +1,33 @@
+{
+  "id": "53KMXWSEBZEYEHX272BCYATV6Z",
+  "name": "Cross rail 2x1",
+  "material": "aluminium_6061",
+  "features": [
+    {
+      "id": "6430TV71J1E8E7KYGRVFGFCRVX",
+      "name": "Tube",
+      "type": "tube",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "width": 25.4,
+      "height": 50.8,
+      "wall": 1.5875,
+      "length": 599.2
+    }
+  ]
+}

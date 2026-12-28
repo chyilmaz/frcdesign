@@ -42,7 +42,12 @@ export function write<T>(o: T, path: string, value: unknown): T {
 
 export const BASE: Frame = { origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0] };
 export const onFace = (f: Face): Frame => ({ origin: f.center, z: f.surface === "plane" ? f.normal : f.axis, x: f.x });
-export const newId = () => crypto.randomUUID();
+/** The same form as in the core: 48 bits of time and 80 random bits in base 32 */
+export function newId() {
+  let n = BigInt(Date.now());
+  for (const b of crypto.getRandomValues(new Uint8Array(10))) n = (n << 8n) | BigInt(b);
+  return Array.from({ length: 26 }, (_, i) => "0123456789ABCDEFGHJKMNPQRSTVWXYZ"[Number((n >> BigInt(125 - 5 * i)) & 31n)]).join("");
+}
 
 /** The top of a part, for a step without a chosen face */
 const top = (solid?: Solid): Frame =>

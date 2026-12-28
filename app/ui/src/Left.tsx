@@ -122,10 +122,12 @@ function Library() {
   const [chosen, setChosen] = useState<string | null>(null);
   const found = useMemo(() => {
     const words = text.toLowerCase().split(/\s+/);
+    // A hit in the name comes before a hit in the number or the maker
+    const named = (c: Component) => +words.every((w) => c.name.toLowerCase().includes(w));
     return [...library.values()].filter((c) => {
       const all = `${c.id} ${c.name} ${c.manufacturer} ${c.partNumber ?? ""} ${c.category}`.toLowerCase();
       return (!category || c.category === category) && words.every((w) => all.includes(w));
-    });
+    }).sort((a, b) => named(b) - named(a));
   }, [library, text, category]);
   const one = chosen ? library.get(chosen) : undefined;
   return (
@@ -203,7 +205,7 @@ function Assistant() {
   const [who, setWho] = useState("");
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => void follow(), []);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [a?.talk.length, a?.events.length, a?.busy]);
+  useEffect(() => void end.current?.scrollIntoView({ block: "end" }), [a?.talk.length, a?.events.length, a?.busy]);
   const ready = settings?.providers.some((p) => p.enabled && p.model && (p.local || !settings.local_only));
   const send = () =>
     attempt(async () => {
@@ -272,7 +274,7 @@ function Steps({ events, closed }: { events: AiEvent[]; closed?: boolean }) {
   if (!tools.length) return null;
   return (
     <details open={!closed} className="steps">
-      <summary>{t("{0} steps", tools.length)}</summary>
+      <summary>{t("Steps: {0}", tools.length)}</summary>
       {tools.map((e, i) => e.event === "tool" ? (
         <details key={i}>
           <summary className={e.failed ? "err" : ""}>{e.who !== "lead" && `${e.who}: `}{e.name}</summary>

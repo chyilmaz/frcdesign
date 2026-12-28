@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { call, chooseFile } from "./api";
+import { call, chooseFile, confirm } from "./api";
 import { motorsOf } from "./Bottom";
 import { commands } from "./commands";
 import { error, t } from "./i18n";
@@ -27,7 +27,7 @@ export function Dialogs() {
 
 /** Asks before unsaved work is replaced */
 export async function mayLeave() {
-  return !s.state?.dirty || window.confirm(t("The project has changes that are not saved. Continue without saving?"));
+  return !s.state?.dirty || confirm(t("The project has changes that are not saved. Continue without saving?"), t("Continue"), t("Cancel"));
 }
 
 const LANGUAGES = [["", "System"], ["tr", "Türkçe"], ["en", "English"]] as const;

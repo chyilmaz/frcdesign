@@ -63,3 +63,4 @@ Thumbs.db
 # Build directory of tools/build
 /.build/
 __pycache__/
+/app/src-tauri/gen/

@@ -8,7 +8,7 @@ import { t } from "./i18n";
 import { Left } from "./Left";
 import { Icon, Pick } from "./parts";
 import { MATERIALS, Right } from "./Right";
-import { attempt, loadLibrary, loadSettings, run, set, take, useStore } from "./store";
+import { attempt, loadLibrary, loadSettings, run, s, set, take, useStore, viewport } from "./store";
 import type { Season } from "./types";
 
 async function start() {
@@ -18,6 +18,11 @@ async function start() {
   await take(await call("state"));
   if ((await call<unknown[]>("recovery")).length) set({ dialog: "recovery" });
   document.documentElement.dataset.ready = "";
+  // For projects that are opened from the Finder or the command line
+  Object.assign(window, { openProject: open, readAgain: async () => take(await call("state")) });
+  const { leaves, shapes } = s.scene;
+  viewport.view?.draw();
+  await call("started", { ms: Math.round(performance.now()), items: leaves.length, shapes: shapes.length, picture: viewport.view?.about() });
 }
 
 /** Width or height that the person drags, remembered on this computer */

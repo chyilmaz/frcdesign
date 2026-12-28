@@ -1,0 +1,33 @@
+{
+  "id": "6KPY2A06NSTJS6ND58QCRX8BSZ",
+  "name": "Arm tube 2x1",
+  "material": "aluminium_6061",
+  "features": [
+    {
+      "id": "144YMJGXE9WB68YP6QS14QP5QX",
+      "name": "Tube",
+      "type": "tube",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "width": 25.4,
+      "height": 50.8,
+      "wall": 1.5875,
+      "length": 420.0
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "2FNDGHVG912AK7AJSQQ1J2E9C3",
+  "name": "Drivetrain",
+  "motor": "wcp-kraken-x60",
+  "motors": 4,
+  "ratio": 8.14,
+  "efficiency": 0.9,
+  "current_limit_a": 60.0,
+  "type": "drivetrain",
+  "wheel_diameter_mm": 101.6,
+  "robot_mass_kg": 60.0,
+  "friction": 1.0,
+  "wheel_base_mm": 459.21000000000004,
+  "track_width_mm": 409.21000000000004,
+  "cg_height_mm": 200.0
+}
