@@ -1,7 +1,7 @@
 //! Project format version and the migration chain.
 //!
-//! `FORMAT` is the version this application writes and is the newest it can open for writing. A project with a greater
-//! number is opened read-only (see `store`). `migrate` upgrades an older project one step at a time. Milestone 2.1 ships
+//! `FORMAT` is the version this application writes and the newest it can open. A project with a greater number is refused
+//! (see `store`). `migrate` upgrades an older project one step at a time. Milestone 2.1 ships
 //! `FORMAT = 2` and has no older format to migrate yet; the hook and its test exist so phase 3 can add a step safely.
 
 use crate::{Error, Result};

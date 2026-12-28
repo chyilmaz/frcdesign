@@ -34,7 +34,7 @@ pub enum Error {
     Io(std::io::Error),
     /// A file was not valid JSON for its type.
     Json(serde_json::Error),
-    /// The project was written by a newer application. It is opened read-only and never written.
+    /// The project was written by a newer application. It is neither opened nor overwritten.
     NewerFormat { found: u32, supported: u32 },
     /// A value broke a rule, for example a dimension that is not positive.
     Validation(String),
@@ -50,7 +50,7 @@ impl fmt::Display for Error {
             Error::Io(e) => write!(f, "file error: {e}"),
             Error::Json(e) => write!(f, "json error: {e}"),
             Error::NewerFormat { found, supported } => {
-                write!(f, "project format {found} is newer than the supported format {supported}; opened read-only")
+                write!(f, "project format {found} is newer than the supported format {supported}; it was not opened or changed")
             }
             Error::Validation(m) => write!(f, "invalid value: {m}"),
             Error::NotFound(id) => write!(f, "no part with id {id}"),

@@ -6,6 +6,7 @@
 
 use crate::{Error, Id, Part, Result};
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 use std::collections::HashSet;
 
 /// Display units. The core always stores millimetres; this only changes how numbers are shown and entered.
@@ -23,6 +24,8 @@ pub struct Document {
     pub units: Units,
     /// Parts in display order. References elsewhere use [`Id`], never a position in this list.
     pub parts: Vec<Part>,
+    /// Unknown fields of `project.json`, kept and written back unchanged.
+    pub extra: Map<String, Value>,
 }
 
 impl Document {

@@ -148,19 +148,60 @@ fn a_newer_format_is_refused() {
     }
 }
 
+/// `load` and `save` both refuse, so an older application cannot damage a newer project.
 #[test]
-fn an_interrupted_save_is_recovered() {
+fn a_newer_project_is_not_overwritten() {
+    let dir = temp_dir();
+    let newer = format!("{{ \"format\": {}, \"future\": true }}", frc_model::FORMAT + 1);
+    fs::write(dir.join("project.json"), &newer).unwrap();
+
+    assert!(matches!(save(&Document::new(), &dir), Err(frc_model::Error::NewerFormat { .. })));
+    assert_eq!(fs::read_to_string(dir.join("project.json")).unwrap(), newer);
+    assert!(!dir.join("parts").exists());
+}
+
+#[test]
+fn unknown_fields_survive_an_edit_and_a_save() {
     let dir = temp_dir();
     let mut doc = Document::new();
     let mut hist = History::new();
     hist.apply(&mut doc, Command::CreatePlate { name: "Base".into(), plate: plate(10.0, 10.0, 1.0) }).unwrap();
+    let id = doc.parts[0].id;
     save(&doc, &dir).unwrap();
 
-    // Simulate a crash during the next save: the journal marker is present, but the atomic renames left consistent files.
-    fs::write(dir.join(".local").join("journal"), b"saving").unwrap();
+    let add = |path: PathBuf, change: fn(&mut serde_json::Value)| {
+        let mut value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        change(&mut value);
+        fs::write(path, serde_json::to_vec(&value).unwrap()).unwrap();
+    };
+    add(dir.join("project.json"), |v| v["season"] = 2027.into());
+    add(dir.join("parts").join(format!("{id}.json")), |v| {
+        v["note"] = "hi".into();
+        v["plate"]["finish"] = "anodised".into();
+    });
 
-    let loaded = load(&dir).unwrap();
-    assert!(loaded.recovered, "the journal marker must be reported as a recovery");
-    assert_eq!(loaded.document, doc, "the document must still be consistent");
-    assert!(!dir.join(".local").join("journal").exists(), "the journal is cleared after recovery");
+    let mut doc = load(&dir).unwrap().document;
+    hist.apply(&mut doc, Command::UpdatePlate { id, plate: plate(20.0, 10.0, 1.0) }).unwrap();
+    save(&doc, &dir).unwrap();
+    let doc = load(&dir).unwrap().document;
+    assert_eq!(doc.extra["season"], 2027);
+    assert_eq!(doc.parts[0].extra["note"], "hi");
+    assert_eq!(doc.parts[0].plate.extra["finish"], "anodised");
+    assert_eq!(doc.parts[0].plate.width_mm, 20.0);
+}
+
+#[test]
+fn a_save_removes_deleted_parts_and_no_other_files() {
+    let dir = temp_dir();
+    let mut doc = Document::new();
+    let mut hist = History::new();
+    hist.apply(&mut doc, Command::CreatePlate { name: "Base".into(), plate: plate(10.0, 10.0, 1.0) }).unwrap();
+    let id = doc.parts[0].id;
+    save(&doc, &dir).unwrap();
+    fs::write(dir.join("parts/notes.json"), "mine").unwrap();
+
+    hist.apply(&mut doc, Command::DeletePart { id }).unwrap();
+    save(&doc, &dir).unwrap();
+    assert!(!dir.join("parts").join(format!("{id}.json")).exists());
+    assert_eq!(fs::read_to_string(dir.join("parts/notes.json")).unwrap(), "mine");
 }

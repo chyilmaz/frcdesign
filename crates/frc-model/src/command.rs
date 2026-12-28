@@ -65,7 +65,7 @@ impl ChangeSet {
 pub enum Command {
     /// Add a new plate part at the end of the list.
     CreatePlate { name: String, plate: Plate },
-    /// Replace the dimensions of an existing plate.
+    /// Replace the dimensions of an existing plate. Unknown fields of the plate stay.
     UpdatePlate { id: Id, plate: Plate },
     /// Change the name of a part.
     Rename { id: Id, name: String },
@@ -90,6 +90,8 @@ impl Command {
                 let before = doc.parts[at].clone();
                 let mut after = before.clone();
                 after.plate = plate.clone();
+                after.plate.extra = before.plate.extra.clone();
+                after.plate.extra.extend(plate.extra.clone());
                 after.validate()?;
                 vec![Edit::Replace { at, before, after }]
             }
