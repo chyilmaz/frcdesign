@@ -311,7 +311,6 @@ dependencies = [
 name = "common"
 version = "0.0.0"
 dependencies = [
- "frc-model",
  "serde",
  "serde_json",
 ]
@@ -814,15 +813,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "frc-model"
-version = "0.0.0"
-dependencies = [
- "getrandom 0.2.17",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "futures-channel"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -990,17 +980,6 @@ dependencies = [
  "libc",
  "system-deps 9.0.1",
  "x11",
-]
-
-[[package]]
-name = "getrandom"
-version = "0.2.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
-dependencies = [
- "cfg-if",
- "libc",
- "wasi",
 ]
 
 [[package]]

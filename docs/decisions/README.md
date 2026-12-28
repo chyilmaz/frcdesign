@@ -21,6 +21,7 @@ Format: *Status, Date, Context, Options, Decision, Consequences*.
 | ID | Decision | Record |
 |---|---|---|
 | D-12 | Custom C++ OCCT bridge with shared libraries; Windows validation open | [0006](0006-occt-binding.md) |
+| D-13 | History with shared copies, and project format 3 | [0007](0007-history-snapshots.md) |
 
 ## Open
 

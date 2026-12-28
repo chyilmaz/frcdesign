@@ -7,6 +7,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Application for macOS with one window in English and Turkish, light and dark, and a disk image.
+- Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
+- Nested assemblies, joints with limits, face mates, and four templates.
+- Library of 125 components with sources, and seasons from 2010 to 2027.
+- Checks for weight, size, motors, wiring and CAN, and a search for items in the same place.
+- Simulation of mechanisms with ratios, and a driving simulation with physics.
+- Assistant with local or cloud models, specialists, a preview and undo.
+- Export to STEP, STL, OBJ, 3MF, DXF, SVG and CSV.
+- Autosave and recovery after a crash. Project format 3; format 2 is converted after a backup.
+
 - Project manifest, audit of the existing application, technology and asset source research.
 - Apache-2.0 licence.
 - Architecture proposal, decision records, test strategy and release process.
@@ -18,7 +28,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Provisional decision for an own OCCT bridge.
 - Provenance checklist and Windows feasibility report.
 - Document core with parametric plates, commands, undo and a project folder that survives an interrupted save.
-- Plates as OCCT solids, rebuilt from the document. The last good geometry stays after a failure. Not in the window yet.
+- Plates as OCCT solids, rebuilt from the document. The last good geometry stays after a failure.
 
 ### Security
 

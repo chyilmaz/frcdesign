@@ -3,9 +3,32 @@
 Desktop application for designing, checking, wiring and simulating FRC robots. macOS first, Windows from the same
 code base.
 
-**Status: phase 1, foundation prototype.** There is no application to install yet. The repository contains the audit of
-the existing application, the technology research, the architecture, and prototypes of the geometry process and of the
-window. The prototypes run on macOS; Windows is not tested.
+**Status: version 0.1.0, not released.** The application works on macOS 13.3 or later with Apple silicon. There is no
+Windows program yet. What works, what is partial and what is missing: [comparison](docs/validation/comparison.md).
+
+![Robot with the checks of the season](docs/images/07-robot.png)
+
+## Install on macOS
+
+1. Open `FRCDesign-0.1.0-macos-arm64.dmg`.
+2. Drag **FRCDesign** to **Applications**.
+3. Start it. The file has no Apple signature. If it came through a browser, macOS blocks the first start: open *System
+   Settings → Privacy & Security* and choose *Open Anyway*.
+
+No account and no internet connection are necessary. The assistant needs a model: a local one such as Ollama, or your own
+API key. The key is stored in the keychain.
+
+## Build and test
+
+`OCCT_SHARED` is an OCCT 8.0.2 installation, see [tools/build](tools/build/README.md).
+
+```sh
+tools/release/build.sh                 # programs
+python3 tools/release/macos.py build   # application and disk image
+python3 tools/release/macos.py check   # installs a copy, inspects and starts it
+python3 tools/build/guard.py run core --network -- tools/test.sh   # core tests; build first without --network
+node --test tests/ui/app.test.mjs      # the window in Chrome
+```
 
 ## Read first
 
@@ -17,6 +40,8 @@ window. The prototypes run on macOS; Windows is not tested.
 | [docs/research/asset-sources.md](docs/research/asset-sources.md) | Part libraries and their licences |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | Processes, modules, data flow |
 | [docs/decisions/README.md](docs/decisions/README.md) | Decision records |
+| [docs/validation/v0.1.0.md](docs/validation/v0.1.0.md) | Tests and measurements of version 0.1.0 |
+| [docs/validation/comparison.md](docs/validation/comparison.md) | FRCDesign and the existing application, function by function |
 | [docs/validation/phase-1.md](docs/validation/phase-1.md) | Results of the FRCDesign prototype |
 | [docs/validation/phase-1-benchmarks.md](docs/validation/phase-1-benchmarks.md) | Speed and memory of the window prototype |
 | [docs/validation/windows-feasibility.md](docs/validation/windows-feasibility.md) | What a Windows validation needs |

@@ -66,6 +66,8 @@ These have their own terms. Neither Apache-2.0 nor a permission of the applicati
 | Manufacturer CAD | Most makers forbid redistribution or give no terms ([table](../research/asset-sources.md)) | Not in this repository; stays out |
 | FIRST field CAD, public Onshape documents | Terms not found or case by case | Not used |
 | Part data in the existing application | Has source addresses but no licence | Not ported until each source is examined |
+| `data/library/components.json` | 125 components. Numbers were read on pages and drawings of the makers; each entry has its source, date and state (110 verified, 12 partial, 3 reference). Shapes are our own simple envelopes; no maker CAD | Facts with sources; terms of each page were not reviewed |
+| `data/seasons/seasons.json` | Limits read in the game manuals of FIRST, with the address of the manual. Made by `tools/data/seasons.py`. 2027 has no limits | Facts with sources; no text or picture of a manual |
 | ReCalc data | MIT, copyright 2026 Justin Tervay | Can be used with its notice |
 | Shapes in `tests/fixtures` | Made by a script in this repository | Ours |
 

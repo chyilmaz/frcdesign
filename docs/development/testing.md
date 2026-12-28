@@ -51,6 +51,17 @@ A virtual Windows machine is sufficient for build and function. It is not suffic
 - Without the variable, the test is reported as "not run: vendor files not available" and not as passed. If the variable
   is set and a file is missing, the test fails and names the file.
 
+## Commands
+
+| Command | Tests |
+|---|---|
+| `tools/test.sh` through the [guard](../../tools/build/README.md) | Core, with the real geometry process |
+| `node --test tests/ui/app.test.mjs` | The window in Chrome: mouse, keys and results in the project |
+| `node --test tests/ui/texts.test.mjs` | Turkish texts |
+| `node tests/ui/measure.mjs` | Times with the large robot |
+| `node tests/ui/live_model.mjs` | Tasks with a real local model; needs Ollama. Not a pass condition |
+| `tools/release/macos.py check` | The package, installed from the disk image |
+
 ## Validation records
 
 | Record | Content |
@@ -58,6 +69,8 @@ A virtual Windows machine is sufficient for build and function. It is not suffic
 | [phase-1.md](../validation/phase-1.md) | FRCDesign, with generated fixtures only |
 | [phase-1-benchmarks.md](../validation/phase-1-benchmarks.md) | Speed and memory of the window prototype |
 | [phase-2.md](../validation/phase-2.md), [stage E](../validation/phase-2-stage-e.md) | Document core, plates as solids and their rebuild |
+| [v0.1.0.md](../validation/v0.1.0.md) | Application 0.1.0 |
+| [comparison.md](../validation/comparison.md) | FRCDesign and the existing application |
 | [legacy.md](../validation/legacy.md) | Existing application, with vendor files |
 
 ## Reference models

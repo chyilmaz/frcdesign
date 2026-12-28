@@ -1,6 +1,9 @@
 # Phase 2 foundation: document and command core
 
-- State: **proposal**, start of phase 2. Sections 2 to 10 were corrected after stage E, so they describe the code. Approved to begin by the project owner (phase 2 kickoff, 2026-12-28).
+- State: **replaced in part.** Sections 4, 6, 7 and 8 describe format 2 and the rebuild layer of milestone 2.1. The present
+  code uses [decision 0007](../decisions/0007-history-snapshots.md) and the [overview](overview.md); the rebuild layer is now
+  `crates/frc-geometry` and the prototype no longer has it.
+- Original state: proposal, start of phase 2. Sections 2 to 10 were corrected after stage E, so they describe the code. Approved to begin by the project owner (phase 2 kickoff, 2026-12-28).
 - Builds on: [overview](overview.md), [D-04](../decisions/0004-geometry-process.md),
   [D-05](../decisions/0005-project-format.md), [D-12](../decisions/0006-occt-binding.md).
 - Scope of milestone 2.1: create a `.frcdesign` project, make one parametric rectangular plate, edit it, rebuild its exact

@@ -1,6 +1,21 @@
 # Validation of the existing application
 
-Status: **unresolved**. Subject: "FRC Tasarım" 0.0.1, commit `d4f3e94`. Last run: 2026-12-28.
+Status: **resolved on 2026-12-28**. Subject: "FRC Tasarım" 0.0.1, commit `d4f3e94`.
+
+With the vendor files, all tests pass: **777 of 777 unit tests and 90 of 90 browser tests** (31 files, no repeated tests). So
+every failure and skip in sections 2 and 3 had one cause, the missing vendor files, and no code defect. Source: the ZIP file
+from the shared Drive, 2,386,832,578 bytes, SHA-256
+`8e127dbfac139901d22e27d64bef09b3cfec8df36109b1737b25c1b412fdb899`, 16,112 entries, undamaged. The original was not changed.
+
+The packaged application was also started and used. Measurements are in the [comparison](comparison.md#3-speed-and-memory).
+Defects that were seen:
+
+- The STEP export has one invalid solid for each SPARK MAX (10 of 2,469 solids in a 99-part robot). The vendor file read alone
+  is valid. Cause not found.
+- The robot of the wizard collides with its own bumper in one position. The application reports it.
+- The FRC example robot opens with 9 errors.
+
+Sections 1 to 4 below are the earlier record.
 
 This document is only about the existing application. Results of FRCDesign are in [phase-1.md](phase-1.md). The two are
 never combined into one result.

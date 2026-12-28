@@ -1,7 +1,7 @@
 # Architecture overview
 
-Status: proposal. Depends on the decisions in [MANIFEST.md](../../MANIFEST.md#8-decision-tracking). The path from the
-geometry process to the viewport was built as a [prototype](../../prototypes/desktop/README.md) on macOS.
+Status: built for macOS up to version 0.1.0, except the parts marked *planned*. Depends on the decisions in
+[MANIFEST.md](../../MANIFEST.md#8-decision-tracking).
 
 ## Processes
 
@@ -9,7 +9,7 @@ geometry process to the viewport was built as a [prototype](../../prototypes/des
 |---|---|---|---|
 | Application core and window | Rust, TypeScript | Whole session | Recovery from the journal at next start |
 | Geometry | Rust with OCCT | Started when needed, restarted when it stops | The running job fails; the project is not affected |
-| Robot program | Java, C++ or Python by the user | Only during robot code simulation | Simulation pauses with a message |
+| Robot program (*planned*) | Java, C++ or Python by the user | Only during robot code simulation | Simulation pauses with a message |
 
 Physics runs in a thread of the core, with a fixed time step.
 
@@ -21,7 +21,7 @@ geometry process ── standard output ──▶ core ── binary answer ─�
 ```
 
 - The OCCT bridge is our own (D-12, provisional). OCCT is a set of shared libraries that a user can replace.
-- One request and one answer at a time, as JSON lines. A mesh follows its answer as binary data and never as JSON.
+- One request and one answer at a time for each process, as JSON lines. The core starts up to three processes. A mesh follows its answer as binary data and never as JSON.
 - Each part is sent once. The answer has the tree and the transform of each instance; the page draws copies. For the
   reference robot this is 165 kB and not 7 MB.
 - The page calculates only world transforms for the display. Volumes and names come from the geometry process.
@@ -34,15 +34,19 @@ Folders are created when they get content.
 
 ```
 crates/
-  frc-model/       document, commands, change sets, units, migrations
-  frc-geometry/    geometry process, OCCT boundary
-  frc-checks/      rule engine, wiring graph, routes
-  frc-sim/         physics, motors, battery, WPILib connection
+  frc-model/            document, features, sketches, assemblies, commands, history, project files
+  frc-geometry/         owner of the geometry processes, cache, messages, 3MF, STL, OBJ, DXF and SVG files
+  frc-geometry-worker/  geometry process and the bridge to OCCT
+  frc-engine/           library, mass, checks, overlaps, mechanism and driving simulation, templates
+  frc-ai/               model providers, tools, specialists, proposals
+  frc-app/              all requests of the window, autosave, recovery, settings, secrets
+  frc-devserver/        the same requests over HTTP on this computer, for the browser tests
 app/
-  src-tauri/       window, commands, jobs, update, storage of secrets
-  ui/              React, viewport
-data/              rule packs, own part data, lessons
-tests/fixtures/    small models and projects made by us
+  src-tauri/            window; passes requests to frc-app
+  ui/                   React, viewport
+data/                   component library and seasons
+tests/ui/               browser tests and measurements
+tests/fixtures/         small models and projects made by us
 ```
 
 `frc-model` has no dependency on the window, on OCCT or on the operating system. It can be tested and used from the
@@ -51,13 +55,13 @@ command line.
 ## One change, step by step
 
 1. The user changes a dimension. The interface sends a command to the core.
-2. The core checks it and creates a change set. The change set goes into the journal and the undo list.
-3. The core finds the parts that depend on the change and asks the geometry process to rebuild them.
-4. The interface shows the old mesh as outdated and stays usable.
-5. The geometry process returns the exact result to the cache and meshes to the viewport as binary data.
-6. The checks that use this part run again. The problems panel changes.
+2. The core checks it and makes a new document. The old one becomes an undo step, and the autosave writes the new one.
+3. The window asks for the scene. Each shape has a key made from its steps; only unknown keys are requested.
+4. A geometry process builds the new shape. It keeps the result of each step, so a late change is fast.
+5. The window gets the mesh as binary data and draws it.
+6. The checks run again.
 
-If a newer change arrives, the older job is cancelled.
+If a newer change arrives, the window ignores the older answer.
 
 ## Rules for the boundaries
 

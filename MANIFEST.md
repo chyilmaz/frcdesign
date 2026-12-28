@@ -3,8 +3,8 @@
 This document defines what FRCDesign is, what it takes from the existing application, how it is built and in which
 order. It is the first document to read and the first one to update when a decision changes.
 
-- Status: **phase 1, foundation prototype**. A prototype window shows the synthetic reference robot on
-  macOS. There is no application yet, and Windows is not tested.
+- Status: **0.1.0, not released**. The application works on macOS. It has the main functions of phases 2 and 3 and first
+  versions of phases 4, 5 and 7. Exact state: [comparison](docs/validation/comparison.md). There is no Windows program.
 - Last review: 2026-12-28
 - Next milestone: `v0.1.0-alpha.1` (foundation prototype, see [roadmap](#7-roadmap))
 
