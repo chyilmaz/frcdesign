@@ -40,8 +40,8 @@ This is a provisional choice of architecture and not a final validation on all s
 | 4 | Messages between the core and the geometry process | Passed on macOS; Windows open |
 | 5 | Recovery after a crash of the geometry process | Passed on macOS; Windows open |
 | 6 | Named, nested assembly survives STEP import and export | Passed on macOS; Windows open |
-| 7 | Package that can be installed and distributed | **Open** on both systems |
-| 8 | Review of the OCCT licence and distribution | **Open** ([checklist](../release/provenance.md#4-third-party-software)) |
+| 7 | Package that can be installed and distributed | Local macOS package passed on the build computer, also with replaced OCCT libraries ([results](../validation/phase-1.md#35-package)). **Open:** developer signature, another computer, Windows |
+| 8 | Review of the OCCT licence and distribution | Notices and replaceable libraries are in the macOS package; the review is **open** ([checklist](../release/provenance.md#4-third-party-software)) |
 
 **If the Windows build fails, this decision is reopened.** The failure is examined first. Only then is an alternative
 chosen. `cadrum` is not an automatic replacement.
@@ -65,3 +65,4 @@ chosen. `cadrum` is not an automatic replacement.
 | 2026-12-28 | Proposed after the comparison on macOS |
 | 2026-12-28 | Provisionally accepted by the project owner, with the eight conditions above |
 | 2026-12-28 | 18 checks for patterns, mirror and merged faces added: the bridge passes 54 of 54, `cadrum` 45 of 54 |
+| 2026-12-28 | Local macOS package made and tested; conditions 7 and 8 updated, both stay open |

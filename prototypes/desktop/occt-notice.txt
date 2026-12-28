@@ -1,0 +1,17 @@
+This program uses Open CASCADE Technology {version} (OCCT).
+
+OCCT is licensed under the GNU Lesser General Public License version 2.1 with the Open CASCADE exception. Both texts are in
+this directory, with the notices of other software inside OCCT. You may change OCCT, use your changed version with this
+program, and examine this program to find errors in such changes.
+
+Source: https://github.com/Open-Cascade-SAS/OCCT, tag {tag}
+SHA-256 of the source archive: {sha256}
+OCCT was not changed. The build recipe is tools/build/occt.py in the source of this program.
+
+To use your own OCCT:
+
+1. Build OCCT {series} as shared libraries. The recipe shows the necessary modules.
+2. Copy the application to a directory in which you may write.
+3. Replace the files libTK*.dylib in "Contents/Frameworks". Keep the file names, for example libTKernel.{series}.dylib.
+4. Sign the application again on your computer; macOS starts only signed programs:
+   codesign --force --deep --sign - "FRCDesign prototype.app"

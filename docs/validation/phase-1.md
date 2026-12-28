@@ -19,7 +19,7 @@ in [legacy.md](legacy.md). The two are never combined into one result.
 | Frame rate, reaction to input, memory during long interaction | **Not measured**: the screen was locked | [Benchmark](phase-1-benchmarks.md#7-open) |
 | Build scripts cannot change an OCCT installation | **Passed** on macOS; other systems only detect | [Build safety](../../tools/build/README.md) |
 | Windows build | **Not run**; needs approval | [Feasibility](windows-feasibility.md) |
-| Package for distribution | **Not run** | |
+| Package for distribution | Local package **passed** on the build computer (macOS). Developer signature, another computer and Windows: **not run** | 3.5 |
 
 ## 2. Fixtures
 
@@ -128,6 +128,35 @@ Findings that matter for the decision:
 - **Standard output.** OCCT writes statistics to standard output during STEP export. In the geometry process this would
   damage the messages. The own bridge switches it off.
 
+### 3.5 Package
+
+[`package.py`](../../prototypes/desktop/README.md#package) makes a macOS application with the window, the geometry process, 25
+OCCT libraries and the licence texts. It has 71 MB. The test copy is in a directory whose name has a space and a `Ş`. Its
+programs cannot read the build directories.
+
+| Check | Result |
+|---|---|
+| Programs load only libraries of the package and of macOS | Passed |
+| All programs are marked for macOS 13.3 or older | Passed; they were not started on such a system |
+| No directory of the build computer in a file | Passed |
+| Control: the program from the build directory does not start in the same conditions | Passed |
+| Geometry checks from the package | 54 of 54 |
+| Window with the reference robot, started directly and by macOS | Passed, 550 of 550 instances |
+| All 25 OCCT libraries replaced by a different build of 8.0.2, then a new local signature | 54 of 54, window passed |
+| Control: without one library the geometry process does not start | Passed |
+
+Findings:
+
+- **Signature and replaceable libraries.** Apple needs the *hardened runtime* for programs that it checks. With it, macOS
+  refuses libraries that are not signed by the same team. In a separate test with local signatures, the geometry process
+  did not start with the hardened runtime. There are two ways out, and both worked: the user signs the complete
+  application again, as the notice in the package says, which removes the hardened runtime; or we add the entitlement
+  `com.apple.security.cs.disable-library-validation`. A test with a developer signature is open.
+- **Licence texts.** The package lists 139 Rust and npm packages. All have a licence entry. For 11 packages the download
+  contains no licence text: `alloc-stdlib`, `block2`, `dispatch2` and eight packages of the `objc2` family. Their texts must be
+  added by hand before a release.
+- OCCT contains code of others with its own notices in four source files. The notices are in the package.
+
 ## 4. Result
 
 The own bridge passes all checks. `cadrum` cannot meet the acceptance item for names without additional C++ code for the
@@ -144,6 +173,7 @@ The own bridge is provisionally accepted. The conditions for the final acceptanc
 | Disk space for tools, sources and OCCT | about 1.7 GB |
 | Disk space for build output, geometry process | about 0.1 GB; 0.5 GB with `cadrum` |
 | Disk space for build output, window | about 0.8 GB |
+| Disk space for the package | 71 MB |
 
 Windows needs the Microsoft C++ build tools and its own OCCT build. Nothing was installed or tested there. The
 [feasibility report](windows-feasibility.md) lists the tools, the space and the steps.
@@ -152,4 +182,4 @@ Windows needs the Microsoft C++ build tools and its own OCCT build. Nothing was 
 
 1. Run the benchmark on macOS with the screen on: frame rate, reaction to a click, memory during long interaction.
 2. Choose and approve a Windows computer; build and run all checks there.
-3. Make a package that starts on another computer and lets the user replace OCCT.
+3. Start the package on another Mac. Before a release: developer signature, check by Apple, missing licence texts.
