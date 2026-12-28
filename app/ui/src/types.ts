@@ -82,7 +82,7 @@ export type Turn = {
 export type Assistant = { busy: boolean; talk: Turn[]; events: AiEvent[]; proposal: { changes: string[]; problems: string[] } | null };
 
 /** A face or a point that the person picked */
-export type Pick = { leaf: number; face: number; point: V3 };
+export type Pick = { leaf: number; face: number; point: V3; /** Place of the camera */ eye: V3 };
 export type Pose = { at: V3; rotation: [number, number, number, number] };
 export type DriveState = {
   t: number; robot: Pose; blocks: Pose[]; speed: number; loads: number[]; slipping: boolean[]; supply_a: number; battery_v: number; tipped: boolean;

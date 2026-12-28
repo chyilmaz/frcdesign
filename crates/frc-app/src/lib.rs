@@ -412,6 +412,8 @@ impl App {
             "run" => self.run(&arg(args, "command")?),
             "move" => self.move_items(args),
             "mate" => self.mate_faces(args),
+            "add_screws" => self.add_screws(args),
+            "mate_holes" => self.mate_holes(args),
             "undo" => {
                 self.project().history.undo();
                 ok(self.state())

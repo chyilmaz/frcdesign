@@ -27,6 +27,8 @@ const ERRORS: [RegExp, string][] = [
   [/^the sketch cannot be solved: (.*)$/, "eskiz çözülemiyor: $1"],
   [/^(?:sketch: )?the sketch has no closed outline: (.*)$/, "eskizde kapalı çizgi yok: $1"],
   [/^(.+) must be from (\S+) to (\S+) mm, got (.+)$/, "$1 en az $2, en çok $3 mm olabilir; verilen $4"],
+  [/^no screw of the library has the length for (.+) mm$/, "kütüphanede $1 mm kalınlığa uygun boyda cıvata yok"],
+  [/^no screw of the library fits a hole of (.+) mm$/, "kütüphanede $1 mm deliğe uygun cıvata yok"],
   [/^(.+) is already joined to another instance$/, "$1 zaten başka bir ögeye bağlı"],
   [/^part (.+) has no active step$/, "$1 parçasında açık adım yok"],
   [/^part (.+): the first step must make a solid$/, "$1 parçası: ilk adım bir katı üretmeli"],

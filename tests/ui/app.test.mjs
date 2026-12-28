@@ -211,6 +211,49 @@ test("a template makes a robot that is checked against the season", async () => 
   await b.until(`document.querySelectorAll(".bottom tr").length > 4`);
 });
 
+test("two holes are put together with the mouse, the others meet, and screws go in", async () => {
+  const before = (await state()).document;
+  const holes = [[10, 10], [40, 10], [40, 30], [10, 30]];
+  const plate = (name, at) => s.call("run", { command: { do: "put_part", place: { assembly: before.root, transform: { at, rotation: [0, 0, 0, 1] } }, part: { name, material: "aluminium_6061", features: [
+    { name: "Plate", type: "box", frame: { origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0] }, size: [50, 40, 6], mode: "add" },
+    { name: "Holes", type: "hole", frame: { origin: [0, 0, 6], z: [0, 0, 1], x: [1, 0, 0] }, points: holes, diameter: 5.1, depth: null }] } } });
+  await plate("Lower", [900, 0, 300]);
+  await plate("Upper", [980, 30, 340]);
+  await reload();
+  const leaves = await b.until(`view.data.leaves.length === ${(await s.call("scene")).leaves.length} && view.data.leaves.map((l) => l.name)`);
+  const [lower, upper] = ["Lower", "Upper"].map((n) => leaves.indexOf(n));
+  /** A place on the wall of the hole that the camera sees, near its end */
+  const wall = (leaf, hole) => b.until(`(() => { const m = view.matrix(${leaf}); const V = view.controls.target.constructor; const r = view.renderer.domElement.getBoundingClientRect();
+    const p = new V(${hole.join()}).applyMatrix4(m).project(view.camera); const x = r.x + (p.x + 1) / 2 * r.width, y = r.y + (1 - p.y) / 2 * r.height;
+    for (let d = 0; d < 40; d++) for (let a = 0; a < 16; a++) { const at = [x + d * Math.cos(a * Math.PI / 8), y + d * Math.sin(a * Math.PI / 8)]; const h = view.pick(...at);
+      if (h?.leaf === ${leaf} && view.slot[${leaf}][0].body.solid.faces[h.face].hole) return at; } return false; })()`);
+  const look = async (leaf, from) => {
+    await b.js(`(() => { const m = view.matrix(${leaf}); const V = view.controls.target.constructor; const c = new V(25, 20, 3).applyMatrix4(m); view.controls.target.copy(c); view.camera.position.copy(c.clone().add(new V(${from}))); view.controls.update(); view.camera.updateMatrixWorld(); })()`);
+    await wait(300);
+  };
+  await b.key("j", { code: "KeyJ" });
+  await look(upper, "30, -60, -120");
+  await b.click(...(await wall(upper, [10, 10, 0])));
+  await b.until(`document.querySelector(".float")?.textContent.startsWith("Now")`);
+  await look(lower, "30, -60, 120");
+  await b.click(...(await wall(lower, [10, 10, 6])));
+  await b.until(`document.querySelector(".toast")?.textContent.includes("4 holes meet")`);
+  const at = root((await state()).document).instances.find((i) => i.name === "Upper").transform.at;
+  [900, 0, 306].forEach((v, i) => near(at[i], v));
+  await b.key("Escape");
+  await b.key("s", { code: "KeyS" });
+  await s.call("state");
+  await b.js(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent === "Upper").click()`);
+  await b.press("Put screws in holes", ".right");
+  await b.until(`document.querySelector(".toast")?.textContent.includes("4 screws with nuts")`);
+  await b.until(`view.data.leaves.length === ${leaves.length + 8}`);
+  await look(lower, "60, -110, 100");
+  await shot("17-screws");
+  for (let i = 0; i < 4; i++) await s.call("undo");
+  assert.equal(root((await state()).document).instances.length, root(before).instances.length);
+  await reload();
+});
+
 test("the arm moves on its joint", async () => {
   await b.press("Project", ".left .tabs");
   await b.press("css:.leaf[title]", ".left");

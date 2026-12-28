@@ -38,6 +38,14 @@ async function click(pick: Pick | null, e: MouseEvent) {
     set({ picks: s.picks.length === 2 ? [pick] : [...s.picks, pick] });
     mark();
     if (s.tool === "mate" && s.picks.length === 2) {
+      const [first, second] = s.picks as [Pick, Pick];
+      if ([first, second].every((p) => faceOf(p)!.hole)) {
+        const paths = [first, second].map((p) => s.scene.leaves[p.leaf]!.path);
+        const found = await change("mate_holes", { path: paths[0], point: first.point, eye: first.eye, to_path: paths[1], to_point: second.point, to_eye: second.eye });
+        if (found) say(found.holes > 1 ? t("Joined; {0} holes meet.", found.holes) : t("Joined at one hole. No other holes meet."));
+        set({ picks: [] });
+        return mark();
+      }
       const [a, b] = s.picks.map((p) => {
         const f = faceOf(p)!;
         return { path: s.scene.leaves[p.leaf]!.path, frame: { origin: f.center, z: f.surface === "plane" ? f.normal : f.axis, x: f.x } };
@@ -72,7 +80,7 @@ export function Center() {
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", () => view.theme());
   }, []);
-  const tools: [Tool, string, string][] = [["select", "select", t("Select")], ["move", "move", t("Move")], ["rotate", "rotate", t("Rotate")], ["mate", "mate", t("Put face on face")], ["measure", "measure", t("Measure")]];
+  const tools: [Tool, string, string][] = [["select", "select", t("Select")], ["move", "move", t("Move")], ["rotate", "rotate", t("Rotate")], ["mate", "mate", t("Put a face or a hole on another one")], ["measure", "measure", t("Measure")]];
   const help: Partial<Record<Tool, string>> = {
     mate: picks.length ? t("Now click the face where it goes.") : t("Click a face of the part that moves."),
     measure: t("Click two faces."), edges: t("Click edges of the part."),

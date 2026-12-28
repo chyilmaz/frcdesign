@@ -283,3 +283,49 @@ fn items_in_the_same_place_are_found() {
     assert_eq!((found.len(), found.contains(&pair("A", "B")), found.contains(&pair("A", "Turned in"))), (2, true, true), "{r}");
     assert_eq!((&r["undecided"], &r["pairs"][0]["envelope"]), (&json!(0), &json!(false)));
 }
+
+/// A plate with holes, turned about Z and placed
+fn drilled(app: &Arc<App>, name: &str, size: [f64; 3], holes: Vec<[f64; 2]>, at: [f64; 3], degrees: f64) {
+    use frc_model::*;
+    let root = call(app, "state", json!({}))["document"]["root"].clone();
+    let mut part = Part::plate(name, size[0], size[1], size[2]);
+    let frame = math::Frame { origin: [0.0, 0.0, size[2]], ..Default::default() };
+    part.features.push(Feature::new("Holes", FeatureKind::Hole { frame, points: holes, diameter: 5.1, depth: None, counterbore: None }));
+    let turn = Transform { at, ..Transform::turn([0.0, 0.0, 1.0], degrees.to_radians()) };
+    call(app, "run", json!({ "command": { "do": "put_part", "part": part, "place": { "assembly": root, "transform": turn } } }));
+}
+
+#[test]
+fn holes_snap_together_and_get_screws() {
+    let app = app_in(&folder());
+    // The same pattern of four holes; the second plate is turned by 100 degrees and far away
+    let four = vec![[10.0, 10.0], [40.0, 10.0], [40.0, 30.0], [10.0, 30.0]];
+    drilled(&app, "Base", [100.0, 50.0, 6.0], four.iter().map(|p| [p[0] + 30.0, p[1]]).collect(), [0.0; 3], 0.0);
+    drilled(&app, "Cover", [50.0, 40.0, 3.0], four, [300.0, 200.0, 50.0], 100.0);
+    let leaf = |name: &str| {
+        let scene = call(&app, "scene", json!({}));
+        scene["leaves"].as_array().unwrap().iter().find(|l| l["name"] == name).unwrap().clone()
+    };
+    let world = |name: &str, p: [f64; 3]| {
+        let m: Vec<f64> = leaf(name)["matrix"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+        [0, 1, 2].map(|i| m[i] * p[0] + m[i + 4] * p[1] + m[i + 8] * p[2] + m[i + 12])
+    };
+    // On the walls of the holes; the camera is below the cover and above the base
+    let args = json!({ "path": leaf("Cover")["path"], "point": world("Cover", [12.55, 10.0, 0.2]), "to_path": leaf("Base")["path"], "to_point": world("Base", [42.55, 10.0, 1.0]), "eye": world("Cover", [30.0, 0.0, -300.0]), "to_eye": [0, 0, 500] });
+    assert_eq!(call(&app, "mate_holes", args)["holes"], json!(4));
+    let p = world("Cover", [10.0, 10.0, 0.0]);
+    assert!((p[0] - 40.0).abs() < 1e-6 && (p[1] - 10.0).abs() < 1e-6 && (p[2] - 6.0).abs() < 1e-6, "{p:?}");
+    // A turn by 80 degrees more is smaller than one by -100
+    let q = world("Cover", [40.0, 10.0, 0.0]);
+    assert!([[70.0, 10.0], [10.0, 10.0]].iter().any(|e| (q[0] - e[0]).abs() < 1e-6 && (q[1] - e[1]).abs() < 1e-6), "{q:?}");
+    let r = call(&app, "add_screws", json!({}));
+    assert_eq!((&r["screws"]["added"], &r["screws"]["failed"]), (&json!(4), &json!({})), "{}", r["screws"]);
+    // One step for undo, nothing is in the same place, and a second run adds nothing
+    assert_eq!(call(&app, "scene", json!({}))["leaves"].as_array().unwrap().len(), 2 + 8);
+    assert_eq!(call(&app, "overlaps", json!({}))["pairs"], json!([]));
+    assert_eq!(call(&app, "add_screws", json!({}))["screws"], json!({ "added": 0, "already": 4, "failed": {} }));
+    call(&app, "undo", json!({}));
+    assert_eq!(call(&app, "scene", json!({}))["leaves"].as_array().unwrap().len(), 2);
+    let off = leaf("Base")["path"].clone();
+    assert!(error(&app, "mate_holes", json!({ "path": off, "point": [0, 0, 0], "to_path": off, "to_point": [0, 0, 0], "eye": [0, 0, 9], "to_eye": [0, 0, 9] })).contains("round hole"));
+}

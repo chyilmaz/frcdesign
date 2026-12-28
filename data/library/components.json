@@ -5539,15 +5539,40 @@
   "category": "fastener",
   "massKg": null,
   "envelopeMm": null,
-  "shape": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 12.7,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
   "specs": {
+   "threadDiameterMm": 4.826,
    "threadsPerInch": 32,
-   "lengthMm": 12.7
+   "lengthMm": 12.7,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
   },
   "sources": [
    {
     "url": "https://wcproducts.com/products/wcp-0266",
     "what": "thread, length, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=7",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
     "retrieved": "2026-12-29"
    }
   ],
@@ -5566,15 +5591,40 @@
   "category": "fastener",
   "massKg": null,
   "envelopeMm": null,
-  "shape": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 25.4,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
   "specs": {
+   "threadDiameterMm": 4.826,
    "threadsPerInch": 32,
-   "lengthMm": 25.4
+   "lengthMm": 25.4,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
   },
   "sources": [
    {
     "url": "https://wcproducts.com/products/wcp-0267",
     "what": "thread, length, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=7",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
     "retrieved": "2026-12-29"
    }
   ],
@@ -5593,15 +5643,40 @@
   "category": "fastener",
   "massKg": null,
   "envelopeMm": null,
-  "shape": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 50.8,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
   "specs": {
+   "threadDiameterMm": 4.826,
    "threadsPerInch": 32,
-   "lengthMm": 50.8
+   "lengthMm": 50.8,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
   },
   "sources": [
    {
     "url": "https://wcproducts.com/products/wcp-0269",
     "what": "thread, length, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=7",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
     "retrieved": "2026-12-29"
    }
   ],
@@ -5833,5 +5908,3573 @@
   "cadUrl": "https://www.thethriftybot.com/products/6mm-wide-gt2-timing-belts",
   "description_en": "GT2 2 mm pitch belt, 6 mm wide.",
   "description_tr": "6 mm genişlikte, 2 mm adımlı GT2 kayış."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-0375",
+  "name": "1/4-20 x 0.375 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1520",
+  "category": "fastener",
+  "massKg": 0.003175,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 9.525,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 9.525,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.007 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-0-375-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-0500",
+  "name": "1/4-20 x 0.50 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1039",
+  "category": "fastener",
+  "massKg": 0.004082,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 12.7,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 12.7,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.009 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-0-5-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-0625",
+  "name": "1/4-20 x 0.625 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1681",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 15.875,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 15.875,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-0-625-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-0750",
+  "name": "1/4-20 x 0.75 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1754",
+  "category": "fastener",
+  "massKg": 0.004536,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 19.05,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 19.05,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.01 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/screw-bhcs-1-4-20-x-750-zinc",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-1000",
+  "name": "1/4-20 x 1.00 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1525",
+  "category": "fastener",
+  "massKg": 0.005897,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 25.4,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 25.4,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.013 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-1-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-1250",
+  "name": "1/4-20 x 1.25 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1183",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 31.75,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 31.75,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-1-25-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-1500",
+  "name": "1/4-20 x 1.50 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1118",
+  "category": "fastener",
+  "massKg": 0.008165,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 38.1,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 38.1,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.018 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-1-5-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-1750",
+  "name": "1/4-20 x 1.75 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1420",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 44.45,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 44.45,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-1-75-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-2000",
+  "name": "1/4-20 x 2.00 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1655",
+  "category": "fastener",
+  "massKg": 0.01134,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 50.8,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 50.8,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.025 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-2-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-1-4-20-2500",
+  "name": "1/4-20 x 2.50 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1695",
+  "category": "fastener",
+  "massKg": 0.013154,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 63.5,
+   "headDiameter": 11.1,
+   "headHeight": 3.353
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 63.5,
+   "headDiameterMm": 11.1,
+   "headHeightMm": 3.353,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.029 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-2-5-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 button head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-10-32-0500",
+  "name": "#10-32 x 0.50 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1512",
+  "category": "fastener",
+  "massKg": 0.002268,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 12.7,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 12.7,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.005 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-0-5-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 button head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-10-32-0750",
+  "name": "#10-32 x 0.75 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1524",
+  "category": "fastener",
+  "massKg": 0.002722,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 19.05,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 19.05,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.006 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-0-75-in-hex-drive-button-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 button head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-10-32-1000",
+  "name": "#10-32 x 1.00 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1396",
+  "category": "fastener",
+  "massKg": 0.003629,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 25.4,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 25.4,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.008 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-in-button-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 button head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-10-32-1250",
+  "name": "#10-32 x 1.25 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1260",
+  "category": "fastener",
+  "massKg": 0.004082,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 31.75,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 31.75,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.009 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-25-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 button head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-10-32-1500",
+  "name": "#10-32 x 1.50 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1730",
+  "category": "fastener",
+  "massKg": 0.00499,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 38.1,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 38.1,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.011 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-5-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 button head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-bhcs-10-32-1750",
+  "name": "#10-32 x 1.75 in Button Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1584",
+  "category": "fastener",
+  "massKg": 0.005897,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 44.45,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 44.45,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.013 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-75-in-button-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 button head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 bombe başlı imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-1-4-20-0625",
+  "name": "1/4-20 x 0.625 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1053",
+  "category": "fastener",
+  "massKg": 0.005443,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 15.875,
+   "headDiameter": 9.525,
+   "headHeight": 6.35
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 15.875,
+   "headDiameterMm": 9.525,
+   "headHeightMm": 6.35,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.012 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-0-625-in-hex-drive-socket-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 socket head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-1-4-20-1000",
+  "name": "1/4-20 x 1.00 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1341",
+  "category": "fastener",
+  "massKg": 0.007257,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 25.4,
+   "headDiameter": 9.525,
+   "headHeight": 6.35
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 25.4,
+   "headDiameterMm": 9.525,
+   "headHeightMm": 6.35,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.016 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-1-in-socket-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 socket head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-1-4-20-1500",
+  "name": "1/4-20 x 1.50 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1131",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 38.1,
+   "headDiameter": 9.525,
+   "headHeight": 6.35
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 38.1,
+   "headDiameterMm": 9.525,
+   "headHeightMm": 6.35,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-1-5-in-socket-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 socket head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-1-4-20-1750",
+  "name": "1/4-20 x 1.75 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1058",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 44.45,
+   "headDiameter": 9.525,
+   "headHeight": 6.35
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 44.45,
+   "headDiameterMm": 9.525,
+   "headHeightMm": 6.35,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-1-75-in-hex-drive-socket-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 socket head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-1-4-20-2000",
+  "name": "1/4-20 x 2.00 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1012",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 50.8,
+   "headDiameter": 9.525,
+   "headHeight": 6.35
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 50.8,
+   "headDiameterMm": 9.525,
+   "headHeightMm": 6.35,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-2-in-socket-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 socket head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-1-4-20-2500",
+  "name": "1/4-20 x 2.50 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1031",
+  "category": "fastener",
+  "massKg": 0.016329,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 63.5,
+   "headDiameter": 9.525,
+   "headHeight": 6.35
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 63.5,
+   "headDiameterMm": 9.525,
+   "headHeightMm": 6.35,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.036 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-2-5-in-hex-drive-socket-head-cap-screw",
+  "description_en": "Zinc plated steel 1/4-20 socket head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-1-4-20-3000",
+  "name": "1/4-20 x 3.00 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1030",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 6.35,
+   "length": 76.2,
+   "headDiameter": 9.525,
+   "headHeight": 6.35
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "lengthMm": 76.2,
+   "headDiameterMm": 9.525,
+   "headHeightMm": 6.35,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-x-3-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel 1/4-20 socket head screw.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-0375",
+  "name": "#10-32 x 0.375 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1359",
+  "category": "fastener",
+  "massKg": 0.002268,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 9.525,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 9.525,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.005 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-0-375-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-0500",
+  "name": "#10-32 x 0.50 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1002",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 12.7,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 12.7,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-0-5-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-0625",
+  "name": "#10-32 x 0.625 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1007",
+  "category": "fastener",
+  "massKg": 0.003175,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 15.875,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 15.875,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.007 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-0-625-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-0750",
+  "name": "#10-32 x 0.75 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1047",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 19.05,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 19.05,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-0-75-in-socket-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-0875",
+  "name": "#10-32 x 0.875 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1753",
+  "category": "fastener",
+  "massKg": 0.003629,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 22.225,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 22.225,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.008 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-0-875-in-socket-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-1000",
+  "name": "#10-32 x 1.00 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1056",
+  "category": "fastener",
+  "massKg": 0.004082,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 25.4,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 25.4,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.009 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-1125",
+  "name": "#10-32 x 1.125 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1013",
+  "category": "fastener",
+  "massKg": 0.004536,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 28.575,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 28.575,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.01 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-125-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-1250",
+  "name": "#10-32 x 1.25 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1041",
+  "category": "fastener",
+  "massKg": 0.005443,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 31.75,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 31.75,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.012 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-25-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-1375",
+  "name": "#10-32 x 1.375 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1154",
+  "category": "fastener",
+  "massKg": 0.005443,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 34.925,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 34.925,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.012 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-375-in-socket-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-1500",
+  "name": "#10-32 x 1.50 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1014",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 38.1,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 38.1,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-5-in-socket-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-1750",
+  "name": "#10-32 x 1.75 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1048",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 44.45,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 44.45,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-1-75-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-2000",
+  "name": "#10-32 x 2.00 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1049",
+  "category": "fastener",
+  "massKg": 0.007711,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 50.8,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 50.8,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.017 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-2-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-2250",
+  "name": "#10-32 x 2.25 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1156",
+  "category": "fastener",
+  "massKg": 0.008165,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 57.15,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 57.15,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.018 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-2-25-in-socket-head-cap-screw-2",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-2500",
+  "name": "#10-32 x 2.50 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1024",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 63.5,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 63.5,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-2-5-in-socket-head-cap-screw-1",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-2750",
+  "name": "#10-32 x 2.75 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1397",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 69.85,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 69.85,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-2-75-in-socket-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "andymark-shcs-10-32-3000",
+  "name": "#10-32 x 3.00 in Socket Head Cap Screw",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1522",
+  "category": "fastener",
+  "massKg": 0.010886,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 76.2,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 76.2,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, length, head type, material, finish, weight per screw 0.024 lb (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-x-3-in-socket-head-cap-screw",
+  "description_en": "Zinc plated steel #10-32 socket head screw.",
+  "description_tr": "Çinko kaplı çelik #10-32 imbus cıvata."
+ },
+ {
+  "id": "wcp-bhcs-10-32-0375",
+  "name": "#10-32 x 0.375 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0252",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 9.525,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 9.525,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0252",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-0500",
+  "name": "#10-32 x 0.50 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0253",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 12.7,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 12.7,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0253",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-0625",
+  "name": "#10-32 x 0.625 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-1631",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 15.875,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 15.875,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-1631",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-0750",
+  "name": "#10-32 x 0.75 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0135",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 19.05,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 19.05,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=3",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0135",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-0875",
+  "name": "#10-32 x 0.875 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-1463",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 22.225,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 22.225,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=6",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-1463",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-1000",
+  "name": "#10-32 x 1.00 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0255",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 25.4,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 25.4,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0255",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-1125",
+  "name": "#10-32 x 1.125 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2237",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 28.575,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 28.575,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2237",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-1250",
+  "name": "#10-32 x 1.25 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0256",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 31.75,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 31.75,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0256",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-1375",
+  "name": "#10-32 x 1.375 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2238",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 34.925,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 34.925,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2238",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-1500",
+  "name": "#10-32 x 1.50 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0257",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 38.1,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 38.1,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0257",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-1625",
+  "name": "#10-32 x 1.625 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2239",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 41.275,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 41.275,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2239",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-1750",
+  "name": "#10-32 x 1.75 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0258",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 44.45,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 44.45,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0258",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-1875",
+  "name": "#10-32 x 1.875 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2240",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 47.625,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 47.625,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2240",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-2000",
+  "name": "#10-32 x 2.00 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0259",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 50.8,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 50.8,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0259",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-2250",
+  "name": "#10-32 x 2.25 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0260",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 57.15,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 57.15,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0260",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-2500",
+  "name": "#10-32 x 2.50 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0261",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 63.5,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 63.5,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0261",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-2750",
+  "name": "#10-32 x 2.75 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0262",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 69.85,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 69.85,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0262",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-bhcs-10-32-3000",
+  "name": "#10-32 x 3.00 in Button Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0263",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 76.2,
+   "headDiameter": 9.169,
+   "headHeight": 2.565
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 76.2,
+   "headDiameterMm": 9.169,
+   "headHeightMm": 2.565,
+   "headType": "button"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.fasten.it/en/norms/norm/asme_b18.3_table_3",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0263",
+  "description_en": "Black oxide steel #10-32 button head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 bombe başlı imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-0375",
+  "name": "#10-32 x 0.375 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0265",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 9.525,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 9.525,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0265",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-0625",
+  "name": "#10-32 x 0.625 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2241",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 15.875,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 15.875,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2241",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-0875",
+  "name": "#10-32 x 0.875 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2242",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 22.225,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 22.225,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2242",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-1125",
+  "name": "#10-32 x 1.125 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2077",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 28.575,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 28.575,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2077",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-1250",
+  "name": "#10-32 x 1.25 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2243",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 31.75,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 31.75,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2243",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-1375",
+  "name": "#10-32 x 1.375 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2244",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 34.925,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 34.925,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2244",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-1500",
+  "name": "#10-32 x 1.50 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0268",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 38.1,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 38.1,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=7",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0268",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-1625",
+  "name": "#10-32 x 1.625 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2245",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 41.275,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 41.275,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2245",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-1750",
+  "name": "#10-32 x 1.75 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-1549",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 44.45,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 44.45,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=5",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-1549",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-1875",
+  "name": "#10-32 x 1.875 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2246",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 47.625,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 47.625,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2246",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-2250",
+  "name": "#10-32 x 2.25 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2247",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 57.15,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 57.15,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2247",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-2500",
+  "name": "#10-32 x 2.50 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0270",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 63.5,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 63.5,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=7",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0270",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-2750",
+  "name": "#10-32 x 2.75 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-2248",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 69.85,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 69.85,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=1",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-2248",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "wcp-shcs-10-32-3000",
+  "name": "#10-32 x 3.00 in Socket Head Cap Screw",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0271",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4.826,
+   "length": 76.2,
+   "headDiameter": 7.925,
+   "headHeight": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "lengthMm": 76.2,
+   "headDiameterMm": 7.925,
+   "headHeightMm": 4.826,
+   "headType": "socket"
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, length, material, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "head size, ASME B18.3 maximum",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0271",
+  "description_en": "Black oxide steel #10-32 socket head screw, 50-pack.",
+  "description_tr": "Siyah oksit çelik #10-32 imbus cıvata, 50 adetlik paket."
+ },
+ {
+  "id": "andymark-jam-10-32",
+  "name": "#10-32 Jam Nut",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1612",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "acrossFlatsMm": 9.525,
+   "nutType": "jam"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=4",
+    "what": "part number, thread, across flats (wrench size) (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-jam-nut",
+  "description_en": "Zinc plated steel #10-32 jam nut.",
+  "description_tr": "Çinko kaplı çelik #10-32 ince kontra somun."
+ },
+ {
+  "id": "andymark-nylock-1-4-20",
+  "name": "1/4-20 Nylock Nut",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1015",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "nut",
+   "acrossFlats": 11.113,
+   "height": 8.331,
+   "diameter": 6.35
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "acrossFlatsMm": 11.113,
+   "heightMm": 8.331,
+   "nutType": "nylock"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, across flats (wrench size) (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.jmesales.com/content/docs/Fastenal/NYLK.NE.N2.Z.05.pdf",
+    "what": "nut height (thickness), maximum 0.328 in, Fastenal standard for ASME B18.16.6 NE nut; not stated by AndyMark",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-nylock-nut",
+  "description_en": "Zinc plated steel 1/4-20 nylon insert lock nut.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 naylonlu (fiberli) somun."
+ },
+ {
+  "id": "andymark-nylock-10-32",
+  "name": "#10-32 Nylock Nut",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1042",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "nut",
+   "acrossFlats": 9.525,
+   "height": 6.325,
+   "diameter": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "acrossFlatsMm": 9.525,
+   "heightMm": 6.325,
+   "nutType": "nylock"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, across flats (wrench size), thickness (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-nylock-nut",
+  "description_en": "Zinc plated steel #10-32 nylon insert lock nut.",
+  "description_tr": "Çinko kaplı çelik #10-32 naylonlu (fiberli) somun."
+ },
+ {
+  "id": "andymark-nylock-jam-1-4-20",
+  "name": "1/4-20 Nylock Jam Nut",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1102",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "nut",
+   "acrossFlats": 11.113,
+   "height": 5.537,
+   "diameter": 6.35
+  },
+  "specs": {
+   "threadDiameterMm": 6.35,
+   "threadsPerInch": 20,
+   "acrossFlatsMm": 11.113,
+   "heightMm": 5.537,
+   "nutType": "nylock_jam"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, across flats (wrench size), thickness (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/1-4-20-nylock-jam-nut",
+  "description_en": "Zinc plated steel 1/4-20 thin nylon insert lock nut.",
+  "description_tr": "Çinko kaplı çelik 1/4-20 ince naylonlu (fiberli) somun."
+ },
+ {
+  "id": "andymark-nylock-jam-10-32",
+  "name": "#10-32 Nylock Jam Nut",
+  "manufacturer": "AndyMark",
+  "partNumber": "am-1063",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "nut",
+   "acrossFlats": 9.525,
+   "height": 4.75,
+   "diameter": 4.826
+  },
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32,
+   "acrossFlatsMm": 9.525,
+   "heightMm": 4.75,
+   "nutType": "nylock_jam"
+  },
+  "sources": [
+   {
+    "url": "https://andymark.com/products.json?limit=250&page=3",
+    "what": "part number, thread, across flats (wrench size), thickness (shop catalogue feed, product description)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://andymark.com/products/10-32-nylock-jam-nut",
+  "description_en": "Zinc plated steel #10-32 thin nylon insert lock nut.",
+  "description_tr": "Çinko kaplı çelik #10-32 ince naylonlu (fiberli) somun."
+ },
+ {
+  "id": "wcp-thin-lock-nut-10-32",
+  "name": "#10-32 Thin Lock Nut",
+  "manufacturer": "WestCoast Products",
+  "partNumber": "WCP-0326",
+  "category": "fastener",
+  "massKg": null,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "threadDiameterMm": 4.826,
+   "threadsPerInch": 32
+  },
+  "sources": [
+   {
+    "url": "https://wcproducts.com/products.json?limit=250&page=8",
+    "what": "part number, thread, pack count (shop catalogue feed)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.aftfasteners.com/socket-cap-screws-dimensions-and-mechanical-properties/",
+    "what": "nominal thread diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://wcproducts.com/products/wcp-0326",
+  "description_en": "#10-32 thin lock nut, 100-pack. Size not stated by the shop.",
+  "description_tr": "#10-32 ince kilitli somun, 100 adetlik paket. Mağaza ölçü vermiyor."
  }
 ]

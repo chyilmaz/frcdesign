@@ -19,6 +19,11 @@ pub enum Shape {
         across_flats: f64,
     },
     Wheel { diameter: f64, width: f64, #[serde(default)] bore: Option<f64> },
+    /// The lower side of the head is at Z = 0
+    #[serde(rename_all = "camelCase")]
+    Screw { diameter: f64, length: f64, head_diameter: f64, head_height: f64 },
+    #[serde(rename_all = "camelCase")]
+    Nut { across_flats: f64, height: f64, diameter: f64 },
     Swerve {
         footprint: [f64; 2],
         height: f64,
@@ -120,6 +125,12 @@ impl Component {
             (Some(Shape::Wheel { diameter, width, bore }), _) => {
                 let bore = bore.filter(|b| *b > 0.0 && b < diameter).map_or(Bore::None, |diameter| Bore::Round { diameter });
                 vec![cylinder(at(0.0, 0.0, 0.0), *diameter, *width, bore)]
+            }
+            (Some(Shape::Screw { diameter, length, head_diameter, head_height }), _) => {
+                vec![cylinder(at(0.0, 0.0, 0.0), *head_diameter, *head_height, Bore::None), cylinder(at(0.0, 0.0, -length), *diameter, *length, Bore::None)]
+            }
+            (Some(Shape::Nut { across_flats, height, diameter }), _) => {
+                vec![FeatureKind::HexShaft { frame: Frame::default(), across_flats: *across_flats, length: *height, bore: Bore::Round { diameter: *diameter } }]
             }
             (Some(Shape::Swerve { footprint: [x, y], height, wheel_diameter }), _) => {
                 // The wheel stands on Z = 0. Its width is not documented for every module, so 38 mm is only for the picture.

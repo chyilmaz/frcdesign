@@ -256,7 +256,6 @@
  "Project": "Proje",
  "Project format": "Proje biçimi",
  "Proposal": "Öneri",
- "Put face on face": "Yüzeyi yüzeye koy",
  "Radius": "Yarıçap",
  "Read from the maker": "Üreticinin sayfasından okundu",
  "Recent projects": "Son projeler",
@@ -461,5 +460,12 @@
  "First": "Birinci",
  "Second": "İkinci",
  "Shared volume": "Ortak hacim",
- "simple shape; look at it": "basit şekil; gözle kontrol et"
+ "simple shape; look at it": "basit şekil; gözle kontrol et",
+ "Put screws in holes": "Deliklere cıvata koy",
+ "No holes of two items are on one axis.": "İki parçanın aynı eksende deliği yok.",
+ "{0} screws with nuts added.": "{0} cıvata somunuyla eklendi.",
+ "Joined; {0} holes meet.": "Bağlandı; {0} delik karşı karşıya.",
+ "Joined at one hole. No other holes meet.": "Tek delikten bağlandı. Başka delik karşı karşıya gelmiyor.",
+ "this is not a complete round hole": "bu tam yuvarlak bir delik değil",
+ "Put a face or a hole on another one": "Yüzeyi ya da deliği eşle"
 }

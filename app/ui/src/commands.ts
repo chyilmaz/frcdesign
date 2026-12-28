@@ -2,7 +2,7 @@
 import { call, chooseFile } from "./api";
 import { mayLeave } from "./Dialogs";
 import { BASE, make } from "./features";
-import { t } from "./i18n";
+import { error, t } from "./i18n";
 import { change, loadLibrary, mark, run, s, say, select, selection, set, attempt, instanceAt, type Tool, viewport } from "./store";
 
 export type Command = { id: string; name: string; key?: string; run: () => void; off?: boolean };
@@ -25,6 +25,16 @@ export async function save(as = false) {
     set({ state: await call("save", { path }) });
     say(t("Saved"));
   });
+}
+
+/** In all holes of the selection that continue each other; without a selection in the whole robot */
+async function addScrews() {
+  const r = await change("add_screws", { paths: selection() });
+  if (!r) return;
+  const { added, already, failed } = r.screws as { added: number; already: number; failed: Record<string, number> };
+  const why = Object.entries(failed).map(([text, n]) => `${error(text)} (${n})`);
+  if (!added && !already && !why.length) return say(t("No holes of two items are on one axis."));
+  say([t("{0} screws with nuts added.", added), ...why].join(" "), why.length ? "error" : "info");
 }
 
 export function tool(next: Tool) {
@@ -64,7 +74,8 @@ export function commands(): Command[] {
     { id: "select", name: t("Select"), key: "S", run: () => tool("select") },
     { id: "move", name: t("Move"), key: "M", run: () => tool("move") },
     { id: "rotate", name: t("Rotate"), key: "R", run: () => tool("rotate") },
-    { id: "mate", name: t("Put face on face"), key: "J", run: () => tool("mate") },
+    { id: "mate", name: t("Put a face or a hole on another one"), key: "J", run: () => tool("mate") },
+    { id: "screws", name: t("Put screws in holes"), run: addScrews },
     { id: "measure", name: t("Measure"), key: "D", run: () => tool("measure") },
     { id: "duplicate", name: t("Duplicate"), key: `${cmd}D`, off: !has, run: () => run({ do: "duplicate", assembly: at!.assembly.id, instances: selection().map((p) => p.at(-1)), by: { at: [50, 0, 0], rotation: [0, 0, 0, 1] } }) },
     { id: "delete", name: t("Delete"), key: "⌫", off: !has, run: () => run({ do: "delete", ids: selection().map((p) => p.at(-1)) }) },

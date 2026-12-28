@@ -297,7 +297,8 @@ export class View {
       face++;
     }
     const p = this.robot.worldToLocal(hit.point.clone());
-    return { leaf: batch.leaves[hit.instanceId]!, face, point: [p.x, p.y, p.z] };
+    const eye = this.robot.worldToLocal(this.camera.position.clone());
+    return { leaf: batch.leaves[hit.instanceId]!, face, point: [p.x, p.y, p.z], eye: [eye.x, eye.y, eye.z] };
   }
 
   /** The nearest edge of one leaf on the screen, at most 10 pixels away */
