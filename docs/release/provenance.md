@@ -49,12 +49,13 @@ covered commit.
 
 | Group | Licences found | Condition | State |
 |---|---|---|---|
-| Open CASCADE 8.0.2 | LGPL-2.1 with the [OCCT exception](https://github.com/Open-Cascade-SAS/OCCT/blob/master/OCCT_LGPL_EXCEPTION.txt) | Notice, licence text, access to the source, and a user can replace the library | Review open (D-12) |
-| Rust, geometry process (88 crates) | MIT, Apache-2.0, ISC, Zlib, BSD, Unlicense, Unicode, CC0, CDLA-Permissive-2.0 | Notices | List for the package open |
-| Rust, window (381 crates) | Mostly MIT and Apache-2.0; 5 MPL-2.0; 18 Unicode-3.0; BSD | Notices; source of changed MPL files | List for the package open |
-| Page (npm) | MIT, Apache-2.0, ISC, BSD-3-Clause; 2 MPL-2.0 packages, build tools only | Notices | List for the package open |
+| Open CASCADE 8.0.2 | LGPL-2.1 with the [OCCT exception](https://github.com/Open-Cascade-SAS/OCCT/blob/master/OCCT_LGPL_EXCEPTION.txt) | Notice, licence text, access to the source, and a user can replace the library | In the macOS prototype package; review open (D-12) |
+| Rust, geometry process (88 crates) | MIT, Apache-2.0, ISC, Zlib, BSD, Unlicense, Unicode, CC0, CDLA-Permissive-2.0 | Notices | List made for the macOS prototype package |
+| Rust, window (381 crates) | Mostly MIT and Apache-2.0; 5 MPL-2.0; 18 Unicode-3.0; BSD | Notices; source of changed MPL files | List made; 11 packages have no licence text in their download ([finding](../validation/phase-1.md#35-package)) |
+| Page (npm) | MIT, Apache-2.0, ISC, BSD-3-Clause; 2 MPL-2.0 packages, build tools only | Notices | List made for the macOS prototype package |
 
-The counts come from the package metadata of the prototypes. Licence texts were not compared.
+The counts come from the package metadata of the prototypes and include build tools and other systems. The macOS package
+contains 139 of the Rust and npm packages. The licence texts were collected by a script and not read by a person.
 
 ## 5. CAD and data
 

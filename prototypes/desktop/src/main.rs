@@ -80,9 +80,11 @@ fn finish(app: AppHandle, core: State<Core>, result: Value) -> Result<(), String
 
 fn main() {
     let path = |name| std::env::var_os(name).map(PathBuf::from);
+    // Places in the package
+    let beside = |name| std::env::current_exe().expect("path of the program").with_file_name(name);
     let core = Core {
-        geometry: path("FRC_GEOMETRY").expect("set FRC_GEOMETRY to the geometry program"),
-        fixtures: path("FRC_FIXTURES").expect("set FRC_FIXTURES to the fixture directory"),
+        geometry: path("FRC_GEOMETRY").unwrap_or_else(|| beside("geometry")),
+        fixtures: path("FRC_FIXTURES").unwrap_or_else(|| beside("../Resources/fixtures")),
         result: path("FRC_RESULT"),
         host: Mutex::new(None),
     };

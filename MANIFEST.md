@@ -218,6 +218,8 @@ Everything marked *derived* can be deleted and built again.
   named, nested assemblies.
 - **Verified fact:** on macOS a small `cxx` bridge that we own keeps names and tree in STEP and passes all 54 prototype
   checks; `cadrum` passes 45 ([phase-1.md](docs/validation/phase-1.md)). Windows is not tested.
+- **Verified fact:** a local macOS package starts without the build directories, and its OCCT libraries can be replaced. The
+  user must then sign the application again on their computer. A developer signature is not tested.
 - **Provisional decision:** our own bridge, with OCCT as shared libraries (D-12). It becomes final after the
   [eight conditions](docs/decisions/0006-occt-binding.md#conditions-for-final-acceptance), which include Windows.
 - Native builds change only approved directories ([build safety](tools/build/README.md)).

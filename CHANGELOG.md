@@ -14,6 +14,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Generated geometry fixtures with expected values and checksums, also for patterns, a mirrored body and merged faces.
 - Prototype of the geometry process with two OCCT bindings.
 - Prototype window for macOS that shows the synthetic reference robot, with tree, camera, selection and a benchmark.
+- Local macOS package of the prototype with licence texts and replaceable OCCT libraries.
 - Provisional decision for an own OCCT bridge.
 - Provenance checklist and Windows feasibility report.
 
