@@ -14,16 +14,14 @@ Subject: "FRC Tasarım" 0.0.1, commit `d4f3e94` (27 December 2026). Audit date: 
 
 The shared Drive folder holds the packaged program for macOS and Windows, not the full source: tests, the desktop shell
 and development files are absent. Files were still being uploaded during the audit, so its completeness was not
-confirmed. The files that were compared had the same size as in the bundle.
+confirmed. The 246 files that exist in both have the same SHA-256 as in the bundle.
 
 ### Test failures
 
-All 34 failing unit tests stop because a template needs a vendor part that is not in the library
-(`src/templates/kit.ts:82`). They are in `ground`, `workCheck`, `export`, `edit` and `sim`. Other tests skip themselves in
-the same situation. The suite is therefore not self-contained: a fresh checkout cannot prove that the application works.
-
-Four of the browser failures show the missing part `REV-21-3005`. Three have no proven cause: first-use dialog stays
-open, one save test, one generator test.
+The direct cause of all 34 failed and 275 skipped unit tests and of the 7 failed browser tests is a missing vendor file.
+This does not prove that they pass with the files. The suite is not self-contained: a fresh checkout cannot prove that the
+application works. Classification, evidence and the way to finish: [validation of the existing
+application](../validation/legacy.md).
 
 ## Structure
 
