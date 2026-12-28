@@ -11,7 +11,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Apache-2.0 licence.
 - Architecture proposal, decision records, test strategy and release process.
 - Separate validation records for the existing application and for phase 1.
-- Generated geometry fixtures with expected values and checksums.
+- Generated geometry fixtures with expected values and checksums, also for patterns, a mirrored body and merged faces.
 - Prototype of the geometry process with two OCCT bindings.
 - Prototype window for macOS that shows the synthetic reference robot, with tree, camera, selection and a benchmark.
 - Provisional decision for an own OCCT bridge.

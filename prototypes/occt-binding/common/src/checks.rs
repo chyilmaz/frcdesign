@@ -1,7 +1,7 @@
-use crate::fixtures::{self, Assembly, References, Solid, load};
+use crate::fixtures::{self, Assembly, Case, Feature, Primitive, References, Solid, load};
 use crate::{Boolean, Kernel, Leaf, Result, Vec3, process};
 use serde_json::{Value, json};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::time::Instant;
 
@@ -51,6 +51,13 @@ pub fn all<K: Kernel>(dir: &Path, out: &Path) -> bool {
         let t = Instant::now();
         let result = reference::<K>(&refs, v);
         r.add(format!("reference/{}", v.id), t, result);
+    }
+
+    for case in load::<Vec<Case>>(&dir.join("features.json")) {
+        for v in &case.variants {
+            let t = Instant::now();
+            r.add(format!("{}/{}", case.id, v.id), t, features::<K>(&case, v));
+        }
     }
 
     let small: Assembly = load(&dir.join("assembly.json"));
@@ -121,10 +128,15 @@ fn solid<K: Kernel>(s: &Solid) -> Result<Value> {
     Ok(json!({ "volume_error": (volume - s.volume).abs() / s.volume, "triangles": mesh.indices.len() / 3 }))
 }
 
-/// Face names that follow the history of each operation
-type Names = HashMap<u64, String>;
+/// Face names that follow the history of each operation. A merged face has the names of all its sources.
+type Names = HashMap<u64, BTreeSet<String>>;
 
-fn name_faces<K: Kernel>(shape: &K::Shape, feature: &str, low: Vec3, high: Vec3) -> Names {
+fn name_faces<K: Kernel>(shape: &K::Shape, feature: &str, primitive: &Primitive) -> Names {
+    let none = f64::NAN;
+    let (low, high) = match *primitive {
+        Primitive::Box { size, at } => (at, [at[0] + size[0], at[1] + size[1], at[2] + size[2]]),
+        Primitive::Cylinder { h, at, .. } => ([none, none, at[2]], [none, none, at[2] + h]),
+    };
     let near = |a: f64, b: f64| (a - b).abs() < 1e-7;
     K::faces(shape)
         .into_iter()
@@ -137,14 +149,19 @@ fn name_faces<K: Kernel>(shape: &K::Shape, feature: &str, low: Vec3, high: Vec3)
                     near(f.center[i], high[i]).then(|| format!("{letter}1"))
                 }
             });
-            (f.id, format!("{feature}.{}", axis.unwrap_or("side".into())))
+            (f.id, [format!("{feature}.{}", axis.unwrap_or("side".into()))].into())
         })
         .collect()
 }
 
 fn follow<K: Kernel>(shape: &K::Shape, before: &Names) -> Names {
     let history = K::history(shape);
-    let mut names: Names = history.iter().filter_map(|[new, old]| Some((*new, before.get(old)?.clone()))).collect();
+    let mut names = Names::new();
+    for [new, old] in &history {
+        if let Some(n) = before.get(old) {
+            names.entry(*new).or_default().extend(n.iter().cloned());
+        }
+    }
     for f in K::faces(shape) {
         if let (false, Some(n)) = (names.contains_key(&f.id), before.get(&f.id)) {
             names.insert(f.id, n.clone());
@@ -154,47 +171,44 @@ fn follow<K: Kernel>(shape: &K::Shape, before: &Names) -> Names {
 }
 
 fn find<K: Kernel>(shape: &K::Shape, names: &Names, pair: &[String; 2]) -> Vec<(u64, Vec3)> {
-    let mut on_face: [HashMap<u64, Vec3>; 2] = Default::default();
+    // Edge, face and centre
+    let mut on_face: [Vec<(u64, u64, Vec3)>; 2] = Default::default();
     for f in K::faces(shape) {
         for i in 0..2 {
-            if names.get(&f.id) == Some(&pair[i]) {
-                on_face[i].extend(f.edges.iter().map(|e| (e.id, e.center)));
+            if names.get(&f.id).is_some_and(|n| n.contains(&pair[i])) {
+                on_face[i].extend(f.edges.iter().map(|e| (e.id, f.id, e.center)));
             }
         }
     }
-    let mut both: Vec<_> = on_face[0].iter().filter(|(id, _)| on_face[1].contains_key(id)).map(|(id, c)| (*id, *c)).collect();
+    // Two different faces: after a merge, one face can have both names, and then the edge between them is gone
+    let meets = |a: &&(u64, u64, Vec3)| on_face[1].iter().any(|b| a.0 == b.0 && a.1 != b.1);
+    let mut both: Vec<_> = on_face[0].iter().filter(meets).map(|&(id, _, c)| (id, c)).collect();
     both.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
     both
 }
 
-fn reference<K: Kernel>(refs: &References, v: &fixtures::Variant) -> Result<Value> {
-    let [l, w, t] = v.size;
-    let mut shape = K::cuboid(v.size, [0.0; 3]);
-    let mut names = name_faces::<K>(&shape, "base", [0.0; 3], v.size);
-    let mut tools = vec![];
-    if let Some([x, y, r]) = v.hole {
-        let tool = K::cylinder(r, t, [x, y, 0.0]);
-        tools.push((name_faces::<K>(&tool, "hole", [f64::NAN, f64::NAN, 0.0], [f64::NAN, f64::NAN, t]), tool));
-    }
-    if let Some([[x0, y0], [x1, y1]]) = v.notch {
-        assert!(x1 <= l && y1 <= w);
-        let tool = K::cuboid([x1 - x0, y1 - y0, t], [x0, y0, 0.0]);
-        tools.push((name_faces::<K>(&tool, "notch", [x0, y0, 0.0], [x1, y1, t]), tool));
-    }
-    for (tool_names, tool) in &tools {
-        names.extend(tool_names.clone());
-        let next = K::boolean(Boolean::Cut, &shape, tool)?;
-        names = follow::<K>(&next, &names);
-        shape = next;
-    }
-    if !near(K::volume(&shape), v.volume) {
-        return Err(format!("volume {}, expected {}", K::volume(&shape), v.volume));
-    }
+/// Changes the body with one tool and updates the names
+fn combine<K: Kernel>(shape: &mut K::Shape, names: &mut Names, op: Boolean, name: &str, tool: &Primitive) -> Result<()> {
+    let solid = fixtures::primitive::<K>(tool);
+    names.extend(name_faces::<K>(&solid, name, tool));
+    let next = K::boolean(op, shape, &solid)?;
+    *names = follow::<K>(&next, names);
+    *shape = next;
+    Ok(())
+}
+
+/// Finds all references and compares them with the expected states
+fn states<K: Kernel>(
+    shape: &K::Shape,
+    names: &Names,
+    pairs: &BTreeMap<String, [String; 2]>,
+    expected: &BTreeMap<String, fixtures::Expected>,
+) -> Result<Value> {
     let mut found = serde_json::Map::new();
-    for (name, pair) in &refs.edges {
-        let edges = find::<K>(&shape, &names, pair);
+    for (name, pair) in pairs {
+        let edges = find::<K>(shape, names, pair);
         let status = ["lost", "kept", "split"][edges.len().min(2)];
-        let want = &v.references[name];
+        let want = &expected[name];
         let mut at = want.at.clone();
         at.sort_by(|a, b| a.partial_cmp(b).unwrap());
         if status != want.status || edges.len() != at.len() || !edges.iter().zip(&at).all(|(e, a)| near3(e.1, *a)) {
@@ -206,6 +220,80 @@ fn reference<K: Kernel>(refs: &References, v: &fixtures::Variant) -> Result<Valu
         }
         found.insert(name.clone(), json!(status));
     }
+    Ok(Value::Object(found))
+}
+
+fn body<K: Kernel>(steps: &[Feature]) -> Result<(K::Shape, Names)> {
+    let mut body: Option<(K::Shape, Names)> = None;
+    for step in steps {
+        body = Some(match (step, body) {
+            (Feature::Add { name, shape }, None) => {
+                let solid = fixtures::primitive::<K>(shape);
+                let names = name_faces::<K>(&solid, name, shape);
+                (solid, names)
+            }
+            (Feature::Add { name, shape: tool }, Some((mut shape, mut names))) => {
+                combine::<K>(&mut shape, &mut names, Boolean::Union, name, tool)?;
+                (shape, names)
+            }
+            (Feature::Cut { name, shape: tool }, Some((mut shape, mut names))) => {
+                combine::<K>(&mut shape, &mut names, Boolean::Cut, name, tool)?;
+                (shape, names)
+            }
+            (Feature::Mirror { name, at, normal }, Some((shape, mut names))) => {
+                let copy = K::mirror(&shape, *at, *normal)?;
+                let own = follow::<K>(&copy, &names);
+                names.extend(own.into_iter().map(|(id, n)| (id, n.iter().map(|n| format!("{name}.{n}")).collect())));
+                let next = K::boolean(Boolean::Union, &shape, &copy)?;
+                let names = follow::<K>(&next, &names);
+                (next, names)
+            }
+            (Feature::Merge, Some((shape, names))) => {
+                let next = K::merge(&shape)?;
+                let names = follow::<K>(&next, &names);
+                (next, names)
+            }
+            (_, None) => return Err("no body before the feature".into()),
+        });
+    }
+    body.ok_or("no features".into())
+}
+
+fn features<K: Kernel>(case: &Case, v: &fixtures::CaseVariant) -> Result<Value> {
+    let (shape, names) = match body::<K>(&v.steps) {
+        Err(e) if v.error => return Ok(json!({ "reported": e })),
+        other => other?,
+    };
+    if v.error {
+        return Err(format!("no error was reported, volume {}", K::volume(&shape)));
+    }
+    let (volume, faces) = (K::volume(&shape), K::faces(&shape).len());
+    if !near(volume, v.volume) || faces != v.faces {
+        return Err(format!("volume {volume}, {faces} faces; expected {}, {}", v.volume, v.faces));
+    }
+    states::<K>(&shape, &names, &case.edges, &v.references)
+}
+
+fn reference<K: Kernel>(refs: &References, v: &fixtures::Variant) -> Result<Value> {
+    let [l, w, t] = v.size;
+    let base = Primitive::Box { size: v.size, at: [0.0; 3] };
+    let mut shape = fixtures::primitive::<K>(&base);
+    let mut names = name_faces::<K>(&shape, "base", &base);
+    let mut tools = vec![];
+    if let Some([x, y, r]) = v.hole {
+        tools.push(("hole", Primitive::Cylinder { r, h: t, at: [x, y, 0.0] }));
+    }
+    if let Some([[x0, y0], [x1, y1]]) = v.notch {
+        assert!(x1 <= l && y1 <= w);
+        tools.push(("notch", Primitive::Box { size: [x1 - x0, y1 - y0, t], at: [x0, y0, 0.0] }));
+    }
+    for (name, tool) in &tools {
+        combine::<K>(&mut shape, &mut names, Boolean::Cut, name, tool)?;
+    }
+    if !near(K::volume(&shape), v.volume) {
+        return Err(format!("volume {}, expected {}", K::volume(&shape), v.volume));
+    }
+    let found = states::<K>(&shape, &names, &refs.edges, &v.references)?;
     let ids: Vec<u64> = find::<K>(&shape, &names, &refs.edges[&refs.fillet.edge]).iter().map(|e| e.0).collect();
     if let Some(want) = v.volume_after_fillet {
         let volume = K::volume(&K::fillet(&shape, &ids, refs.fillet.value)?);
@@ -213,7 +301,7 @@ fn reference<K: Kernel>(refs: &References, v: &fixtures::Variant) -> Result<Valu
             return Err(format!("volume after fillet {volume}, expected {want}"));
         }
     }
-    Ok(Value::Object(found))
+    Ok(found)
 }
 
 fn import<K: Kernel>(r: &mut Report, id: &str, doc: &Assembly, data: &[u8]) {

@@ -1,0 +1,1888 @@
+[
+ {
+  "id": "pattern",
+  "edges": {
+   "rim-1": [
+    "hole.1.side",
+    "base.z1"
+   ],
+   "rim-2": [
+    "hole.2.side",
+    "base.z1"
+   ],
+   "rim-3": [
+    "hole.3.side",
+    "base.z1"
+   ],
+   "wall": [
+    "hole.1.side",
+    "hole.2.side"
+   ]
+  },
+  "variants": [
+   {
+    "id": "start",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        200,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.1",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        30,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.2",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        60,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.3",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        90,
+        30,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 68380.885263065,
+    "faces": 9,
+    "references": {
+     "rim-1": {
+      "status": "kept",
+      "at": [
+       [
+        30,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-2": {
+      "status": "kept",
+      "at": [
+       [
+        60,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-3": {
+      "status": "kept",
+      "at": [
+       [
+        90,
+        30,
+        6
+       ]
+      ]
+     },
+     "wall": {
+      "status": "lost",
+      "at": []
+     }
+    }
+   },
+   {
+    "id": "more",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        200,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.1",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        30,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.2",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        60,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.3",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        90,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.4",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        120,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.5",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        150,
+        30,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 65968.142105108,
+    "faces": 11,
+    "references": {
+     "rim-1": {
+      "status": "kept",
+      "at": [
+       [
+        30,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-2": {
+      "status": "kept",
+      "at": [
+       [
+        60,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-3": {
+      "status": "kept",
+      "at": [
+       [
+        90,
+        30,
+        6
+       ]
+      ]
+     },
+     "wall": {
+      "status": "lost",
+      "at": []
+     }
+    }
+   },
+   {
+    "id": "fewer",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        200,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.1",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        30,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.2",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        60,
+        30,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 69587.256842043,
+    "faces": 8,
+    "references": {
+     "rim-1": {
+      "status": "kept",
+      "at": [
+       [
+        30,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-2": {
+      "status": "kept",
+      "at": [
+       [
+        60,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-3": {
+      "status": "lost",
+      "at": []
+     },
+     "wall": {
+      "status": "lost",
+      "at": []
+     }
+    }
+   },
+   {
+    "id": "one-left-out",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        200,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.1",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        30,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.3",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        90,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.4",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        120,
+        30,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 68380.885263065,
+    "faces": 9,
+    "references": {
+     "rim-1": {
+      "status": "kept",
+      "at": [
+       [
+        30,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-2": {
+      "status": "lost",
+      "at": []
+     },
+     "rim-3": {
+      "status": "kept",
+      "at": [
+       [
+        90,
+        30,
+        6
+       ]
+      ]
+     },
+     "wall": {
+      "status": "lost",
+      "at": []
+     }
+    }
+   },
+   {
+    "id": "wider",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        200,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.1",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        30,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.2",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        75,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.3",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        120,
+        30,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 68380.885263065,
+    "faces": 9,
+    "references": {
+     "rim-1": {
+      "status": "kept",
+      "at": [
+       [
+        30,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-2": {
+      "status": "kept",
+      "at": [
+       [
+        75,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-3": {
+      "status": "kept",
+      "at": [
+       [
+        120,
+        30,
+        6
+       ]
+      ]
+     },
+     "wall": {
+      "status": "lost",
+      "at": []
+     }
+    }
+   },
+   {
+    "id": "circle",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        200,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.1",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        120,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.2",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        110,
+        47.320508076,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.3",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        90,
+        47.320508076,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.4",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        80,
+        30.0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.5",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        90.0,
+        12.679491924,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.6",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        110,
+        12.679491924,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 64761.770526129,
+    "faces": 12,
+    "references": {
+     "rim-1": {
+      "status": "kept",
+      "at": [
+       [
+        120,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-2": {
+      "status": "kept",
+      "at": [
+       [
+        110,
+        47.320508076,
+        6
+       ]
+      ]
+     },
+     "rim-3": {
+      "status": "kept",
+      "at": [
+       [
+        90,
+        47.320508076,
+        6
+       ]
+      ]
+     },
+     "wall": {
+      "status": "lost",
+      "at": []
+     }
+    }
+   },
+   {
+    "id": "holes-meet",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        200,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.1",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        30,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.2",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        42,
+        30,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 69761.32855557,
+    "faces": 9,
+    "references": {
+     "rim-1": {
+      "status": "kept",
+      "at": [
+       [
+        27.812396704,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-2": {
+      "status": "split",
+      "at": [
+       [
+        44.187603296,
+        24.21214571,
+        6
+       ],
+       [
+        44.187603296,
+        35.78785429,
+        6
+       ]
+      ]
+     },
+     "rim-3": {
+      "status": "lost",
+      "at": []
+     },
+     "wall": {
+      "status": "split",
+      "at": [
+       [
+        36,
+        24.708497378,
+        3
+       ],
+       [
+        36,
+        35.291502622,
+        3
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "id": "holes-meet-merged",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        200,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.1",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        30,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole.2",
+      "shape": {
+       "type": "cylinder",
+       "r": 8,
+       "h": 6,
+       "at": [
+        42,
+        30,
+        0
+       ]
+      }
+     },
+     {
+      "do": "merge"
+     }
+    ],
+    "volume": 69761.32855557,
+    "faces": 8,
+    "references": {
+     "rim-1": {
+      "status": "kept",
+      "at": [
+       [
+        27.812396704,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-2": {
+      "status": "kept",
+      "at": [
+       [
+        44.187603296,
+        30,
+        6
+       ]
+      ]
+     },
+     "rim-3": {
+      "status": "lost",
+      "at": []
+     },
+     "wall": {
+      "status": "split",
+      "at": [
+       [
+        36,
+        24.708497378,
+        3
+       ],
+       [
+        36,
+        35.291502622,
+        3
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "mirror",
+  "edges": {
+   "corner": [
+    "copy.base.x0",
+    "copy.base.y1"
+   ],
+   "rim": [
+    "hole.side",
+    "base.z1"
+   ],
+   "copy-rim": [
+    "copy.hole.side",
+    "copy.base.z1"
+   ],
+   "seam": [
+    "base.z1",
+    "copy.base.z1"
+   ],
+   "side": [
+    "base.y0",
+    "base.z1"
+   ],
+   "copy-side": [
+    "copy.base.y0",
+    "copy.base.z1"
+   ]
+  },
+  "variants": [
+   {
+    "id": "not-merged",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        50,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole",
+      "shape": {
+       "type": "cylinder",
+       "r": 4,
+       "h": 6,
+       "at": [
+        20,
+        20,
+        0
+       ]
+      }
+     },
+     {
+      "do": "mirror",
+      "name": "copy",
+      "at": [
+       50,
+       0,
+       0
+      ],
+      "normal": [
+       1,
+       0,
+       0
+      ]
+     }
+    ],
+    "volume": 35396.814210511,
+    "faces": 12,
+    "references": {
+     "corner": {
+      "status": "kept",
+      "at": [
+       [
+        100,
+        60,
+        3
+       ]
+      ]
+     },
+     "rim": {
+      "status": "kept",
+      "at": [
+       [
+        20,
+        20,
+        6
+       ]
+      ]
+     },
+     "copy-rim": {
+      "status": "kept",
+      "at": [
+       [
+        80,
+        20,
+        6
+       ]
+      ]
+     },
+     "seam": {
+      "status": "kept",
+      "at": [
+       [
+        50,
+        30,
+        6
+       ]
+      ]
+     },
+     "side": {
+      "status": "kept",
+      "at": [
+       [
+        25,
+        0,
+        6
+       ]
+      ]
+     },
+     "copy-side": {
+      "status": "kept",
+      "at": [
+       [
+        75,
+        0,
+        6
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "id": "merged",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        50,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole",
+      "shape": {
+       "type": "cylinder",
+       "r": 4,
+       "h": 6,
+       "at": [
+        20,
+        20,
+        0
+       ]
+      }
+     },
+     {
+      "do": "mirror",
+      "name": "copy",
+      "at": [
+       50,
+       0,
+       0
+      ],
+      "normal": [
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "do": "merge"
+     }
+    ],
+    "volume": 35396.814210511,
+    "faces": 8,
+    "references": {
+     "corner": {
+      "status": "kept",
+      "at": [
+       [
+        100,
+        60,
+        3
+       ]
+      ]
+     },
+     "rim": {
+      "status": "kept",
+      "at": [
+       [
+        20,
+        20,
+        6
+       ]
+      ]
+     },
+     "copy-rim": {
+      "status": "kept",
+      "at": [
+       [
+        80,
+        20,
+        6
+       ]
+      ]
+     },
+     "seam": {
+      "status": "lost",
+      "at": []
+     },
+     "side": {
+      "status": "kept",
+      "at": [
+       [
+        50,
+        0,
+        6
+       ]
+      ]
+     },
+     "copy-side": {
+      "status": "kept",
+      "at": [
+       [
+        50,
+        0,
+        6
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "id": "longer",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        70,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole",
+      "shape": {
+       "type": "cylinder",
+       "r": 4,
+       "h": 6,
+       "at": [
+        20,
+        20,
+        0
+       ]
+      }
+     },
+     {
+      "do": "mirror",
+      "name": "copy",
+      "at": [
+       70,
+       0,
+       0
+      ],
+      "normal": [
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "do": "merge"
+     }
+    ],
+    "volume": 49796.814210511,
+    "faces": 8,
+    "references": {
+     "corner": {
+      "status": "kept",
+      "at": [
+       [
+        140,
+        60,
+        3
+       ]
+      ]
+     },
+     "rim": {
+      "status": "kept",
+      "at": [
+       [
+        20,
+        20,
+        6
+       ]
+      ]
+     },
+     "copy-rim": {
+      "status": "kept",
+      "at": [
+       [
+        120,
+        20,
+        6
+       ]
+      ]
+     },
+     "seam": {
+      "status": "lost",
+      "at": []
+     },
+     "side": {
+      "status": "kept",
+      "at": [
+       [
+        70,
+        0,
+        6
+       ]
+      ]
+     },
+     "copy-side": {
+      "status": "kept",
+      "at": [
+       [
+        70,
+        0,
+        6
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "id": "hole-moved",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        50,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole",
+      "shape": {
+       "type": "cylinder",
+       "r": 4,
+       "h": 6,
+       "at": [
+        30,
+        40,
+        0
+       ]
+      }
+     },
+     {
+      "do": "mirror",
+      "name": "copy",
+      "at": [
+       50,
+       0,
+       0
+      ],
+      "normal": [
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "do": "merge"
+     }
+    ],
+    "volume": 35396.814210511,
+    "faces": 8,
+    "references": {
+     "corner": {
+      "status": "kept",
+      "at": [
+       [
+        100,
+        60,
+        3
+       ]
+      ]
+     },
+     "rim": {
+      "status": "kept",
+      "at": [
+       [
+        30,
+        40,
+        6
+       ]
+      ]
+     },
+     "copy-rim": {
+      "status": "kept",
+      "at": [
+       [
+        70,
+        40,
+        6
+       ]
+      ]
+     },
+     "seam": {
+      "status": "lost",
+      "at": []
+     },
+     "side": {
+      "status": "kept",
+      "at": [
+       [
+        50,
+        0,
+        6
+       ]
+      ]
+     },
+     "copy-side": {
+      "status": "kept",
+      "at": [
+       [
+        50,
+        0,
+        6
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "id": "two-bodies",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        50,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "cut",
+      "name": "hole",
+      "shape": {
+       "type": "cylinder",
+       "r": 4,
+       "h": 6,
+       "at": [
+        20,
+        20,
+        0
+       ]
+      }
+     },
+     {
+      "do": "mirror",
+      "name": "copy",
+      "at": [
+       55,
+       0,
+       0
+      ],
+      "normal": [
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "do": "merge"
+     }
+    ],
+    "error": true
+   }
+  ]
+ },
+ {
+  "id": "merge",
+  "edges": {
+   "side": [
+    "base.y0",
+    "base.z1"
+   ],
+   "rib-side": [
+    "rib.y0",
+    "rib.z1"
+   ],
+   "end": [
+    "rib.x1",
+    "rib.z1"
+   ],
+   "step": [
+    "rib.x0",
+    "base.z1"
+   ]
+  },
+  "variants": [
+   {
+    "id": "not-merged",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        100,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "add",
+      "name": "rib",
+      "shape": {
+       "type": "box",
+       "size": [
+        40,
+        60,
+        6
+       ],
+       "at": [
+        100,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 50400,
+    "faces": 10,
+    "references": {
+     "side": {
+      "status": "kept",
+      "at": [
+       [
+        50,
+        0,
+        6
+       ]
+      ]
+     },
+     "rib-side": {
+      "status": "kept",
+      "at": [
+       [
+        120,
+        0,
+        6
+       ]
+      ]
+     },
+     "end": {
+      "status": "kept",
+      "at": [
+       [
+        140,
+        30,
+        6
+       ]
+      ]
+     },
+     "step": {
+      "status": "lost",
+      "at": []
+     }
+    }
+   },
+   {
+    "id": "flush",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        100,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "add",
+      "name": "rib",
+      "shape": {
+       "type": "box",
+       "size": [
+        40,
+        60,
+        6
+       ],
+       "at": [
+        100,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "merge"
+     }
+    ],
+    "volume": 50400,
+    "faces": 6,
+    "references": {
+     "side": {
+      "status": "kept",
+      "at": [
+       [
+        70,
+        0,
+        6
+       ]
+      ]
+     },
+     "rib-side": {
+      "status": "kept",
+      "at": [
+       [
+        70,
+        0,
+        6
+       ]
+      ]
+     },
+     "end": {
+      "status": "kept",
+      "at": [
+       [
+        140,
+        30,
+        6
+       ]
+      ]
+     },
+     "step": {
+      "status": "lost",
+      "at": []
+     }
+    }
+   },
+   {
+    "id": "thicker",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        100,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "add",
+      "name": "rib",
+      "shape": {
+       "type": "box",
+       "size": [
+        40,
+        60,
+        10
+       ],
+       "at": [
+        100,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "merge"
+     }
+    ],
+    "volume": 60000,
+    "faces": 8,
+    "references": {
+     "side": {
+      "status": "kept",
+      "at": [
+       [
+        50,
+        0,
+        6
+       ]
+      ]
+     },
+     "rib-side": {
+      "status": "kept",
+      "at": [
+       [
+        120,
+        0,
+        10
+       ]
+      ]
+     },
+     "end": {
+      "status": "kept",
+      "at": [
+       [
+        140,
+        30,
+        10
+       ]
+      ]
+     },
+     "step": {
+      "status": "kept",
+      "at": [
+       [
+        100,
+        30,
+        6
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "id": "flush-slot",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        100,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "add",
+      "name": "rib",
+      "shape": {
+       "type": "box",
+       "size": [
+        40,
+        60,
+        6
+       ],
+       "at": [
+        100,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "merge"
+     },
+     {
+      "do": "cut",
+      "name": "slot",
+      "shape": {
+       "type": "box",
+       "size": [
+        20,
+        10,
+        6
+       ],
+       "at": [
+        60,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 49200,
+    "faces": 10,
+    "references": {
+     "side": {
+      "status": "split",
+      "at": [
+       [
+        30,
+        0,
+        6
+       ],
+       [
+        110,
+        0,
+        6
+       ]
+      ]
+     },
+     "rib-side": {
+      "status": "split",
+      "at": [
+       [
+        30,
+        0,
+        6
+       ],
+       [
+        110,
+        0,
+        6
+       ]
+      ]
+     },
+     "end": {
+      "status": "kept",
+      "at": [
+       [
+        140,
+        30,
+        6
+       ]
+      ]
+     },
+     "step": {
+      "status": "lost",
+      "at": []
+     }
+    }
+   },
+   {
+    "id": "thicker-slot",
+    "steps": [
+     {
+      "do": "add",
+      "name": "base",
+      "shape": {
+       "type": "box",
+       "size": [
+        100,
+        60,
+        6
+       ],
+       "at": [
+        0,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "add",
+      "name": "rib",
+      "shape": {
+       "type": "box",
+       "size": [
+        40,
+        60,
+        10
+       ],
+       "at": [
+        100,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "do": "merge"
+     },
+     {
+      "do": "cut",
+      "name": "slot",
+      "shape": {
+       "type": "box",
+       "size": [
+        20,
+        10,
+        10
+       ],
+       "at": [
+        60,
+        0,
+        0
+       ]
+      }
+     }
+    ],
+    "volume": 58800,
+    "faces": 12,
+    "references": {
+     "side": {
+      "status": "split",
+      "at": [
+       [
+        30,
+        0,
+        6
+       ],
+       [
+        90,
+        0,
+        6
+       ]
+      ]
+     },
+     "rib-side": {
+      "status": "kept",
+      "at": [
+       [
+        120,
+        0,
+        10
+       ]
+      ]
+     },
+     "end": {
+      "status": "kept",
+      "at": [
+       [
+        140,
+        30,
+        10
+       ]
+      ]
+     },
+     "step": {
+      "status": "kept",
+      "at": [
+       [
+        100,
+        30,
+        6
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ }
+]

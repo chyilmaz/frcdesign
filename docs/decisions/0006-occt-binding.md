@@ -49,7 +49,7 @@ chosen. `cadrum` is not an automatic replacement.
 ## Consequences
 
 - The interface stays small. New functions are added when a feature needs them, each with a generated test shape.
-- We maintain 543 lines: 376 of C++, 143 of Rust and 24 of build script. Changes need a person who knows C++ and OCCT.
+- We maintain 587 lines: 410 of C++, 153 of Rust and 24 of build script. Changes need a person who knows C++ and OCCT.
 - We build OCCT for each system and processor type. One build took about 5 minutes on an Apple M4 and gives 96 MB. The
   build recipe [`occt.py`](../../tools/build/occt.py) has a fixed version and checksum.
 - Each new version of OCCT needs a new build and all geometry checks on each system, because OCCT can change results and
@@ -64,3 +64,4 @@ chosen. `cadrum` is not an automatic replacement.
 |---|---|
 | 2026-12-28 | Proposed after the comparison on macOS |
 | 2026-12-28 | Provisionally accepted by the project owner, with the eight conditions above |
+| 2026-12-28 | 18 checks for patterns, mirror and merged faces added: the bridge passes 54 of 54, `cadrum` 45 of 54 |

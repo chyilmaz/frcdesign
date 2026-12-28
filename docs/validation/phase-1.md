@@ -12,7 +12,7 @@ in [legacy.md](legacy.md). The two are never combined into one result.
 |---|---|---|
 | Named, nested assembly survives STEP import and export | **Passed** with the own bridge; **not possible** with `cadrum` 0.9.3 | 3.2 |
 | Test parts pass booleans, fillet and chamfer | **Passed** with both bindings | 3.1 |
-| Edge references survive a dimension change | **Passed** with both bindings for the generated variants | 3.1 |
+| Edge references survive a dimension change | **Passed** with both bindings for the generated variants; after a mirror only with the own bridge | 3.1 |
 | Killed geometry process recovers without data loss | **Passed** in the prototype; the project there is one dimension, not a document on disk | 3.3 |
 | Mesh transfer from the process | Measured to the core and to the page on macOS | 3.3, [benchmark](phase-1-benchmarks.md#3-transfer-of-geometry) |
 | Tauri window with the reference robot, tree, camera and selection | **Passed** on macOS | [Benchmark](phase-1-benchmarks.md#1-checks) |
@@ -30,6 +30,7 @@ volumes, centres and paths come from formulas, so the kernel under test does not
 |---|---|
 | Simple solids, booleans, fillet, chamfer, expected error | `solids.json` |
 | Dimension changes and topological references | `references.json` |
+| Patterns, mirrored bodies and merged faces | `features.json` |
 | Nested assembly, repeated instances, names of parts and instances | `assembly.json` |
 | STEP import of a file that OCCT did not write | `assembly.step` |
 | Scale: 550 instances of 12 parts | `robot.json` |
@@ -44,12 +45,13 @@ directory.
 
 | | `cadrum` | Own bridge |
 |---|---|---|
-| Checks passed | 31 of 36 | 36 of 36 |
-| Failed | 2 | 0 |
+| Checks passed | 45 of 54 | 54 of 54 |
+| Failed | 6 | 0 |
 | Not supported | 3 | 0 |
 
 To test the checks themselves, one volume, one reference state and one instance name were changed in a copy of the
-fixtures. Exactly the three affected checks failed.
+fixtures. Exactly the three affected checks failed. Five changes in a copy of `features.json` were also found: a volume, a
+position, a reference state, a missing merge and a mirror that makes no error.
 
 ### 3.1 Solids and references
 
@@ -57,7 +59,20 @@ fixtures. Exactly the three affected checks failed.
 - A fillet that is too large is reported as an error by both.
 - An edge is stored as the pair of faces that meet there. Faces keep a name through the operation history. Eight variants
   of one part give the expected answer: *kept*, *split* or *lost*. No reference moved to a wrong edge.
-- Limits: one part, three references. Patterns, mirrored features, merged faces and sketches are not covered.
+- 18 variants of three more parts cover patterns, a mirrored body and merged faces. All pass with the own bridge.
+  `cadrum` gives no history for a mirrored copy, so all references to the copy are lost there.
+
+These cases show what the feature model must do:
+
+| Observation | Consequence |
+|---|---|
+| References to a pattern survive when each instance has its own name. They survive a different number, a left-out instance and a move | Instances need stable names, not only positions in a list |
+| When two holes meet, the kernel divides the open wall of one hole at the line where the cylinder starts. Its rim then has two edges, and the reference becomes *split* | Merge faces after such operations; the reference is *kept* again |
+| A merged face has the names of all its sources. The edge between them is *lost* | Correct, and the user must see it |
+| After a merge, two references can find the same, longer edge. A later cut splits both, also where only one source was cut | The pair of face names is not sufficient to find one side of a merged face. The feature model needs an additional rule, for example the nearest piece, or a question to the user |
+
+- Limits: four parts. Sketches, drafts, shells and parts with many features are not covered. The names come from the order
+  and the axes of simple solids; the application needs its own rule for sketch-based features.
 
 ### 3.2 STEP
 
@@ -98,7 +113,7 @@ loading of 25 shared libraries and different compiler options.
 | Build of OCCT | None | 4 min 50 s once; 96 MB installed |
 | Size without symbols | 21 MB, one file | 1 MB, plus 56 MB in 25 libraries |
 | OCCT link | Static | Shared libraries |
-| Code to maintain | 108 lines of Rust | 543 lines, of which 376 are C++ |
+| Code to maintain | 117 lines of Rust | 587 lines, of which 410 are C++ |
 | Dependence | One main developer, frequent breaking changes | OCCT only |
 
 Findings that matter for the decision:
@@ -138,4 +153,3 @@ Windows needs the Microsoft C++ build tools and its own OCCT build. Nothing was 
 1. Run the benchmark on macOS with the screen on: frame rate, reaction to a click, memory during long interaction.
 2. Choose and approve a Windows computer; build and run all checks there.
 3. Make a package that starts on another computer and lets the user replace OCCT.
-4. More reference cases: patterns, mirror, merged faces.

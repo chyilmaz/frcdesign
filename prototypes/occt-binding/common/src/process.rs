@@ -104,8 +104,7 @@ pub struct Host {
 
 impl Host {
     pub fn start(program: &Path, dir: &Path) -> std::io::Result<Host> {
-        let mut child =
-            Command::new(program).arg("worker").arg(dir).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+        let mut child = Command::new(program).arg("worker").arg(dir).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
         let mut output = BufReader::with_capacity(1 << 20, child.stdout.take().unwrap());
         let (send, answers) = channel();
         std::thread::spawn(move || {
