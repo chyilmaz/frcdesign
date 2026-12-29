@@ -186,7 +186,7 @@ fn extremes(body: &Body) -> Vec<[f64; 3]> {
 }
 
 /// `None` if no joint with limits can move. `drawn` is the extent of the robot as it is.
-pub fn reach(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>], drawn: &Extent) -> Option<Reach> {
+pub fn reach(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], drawn: &Extent) -> Option<Reach> {
     let joints: Vec<(&Joint, [f64; 2])> = document
         .assemblies
         .iter()
@@ -207,9 +207,8 @@ pub fn reach(document: &Document, library: &Library, scene: &Scene, bodies: &[Op
     let measure = |at: &[f64]| -> [f64; 2] {
         let values = joints.iter().zip(at).map(|((j, [low, high]), k)| (j.id, low + (high - low) * k)).collect();
         let mut out = [f64::MIN, 0.0f64];
-        // The order of the leaves and shapes does not depend on the positions
-        for l in Scene::of(document, library, &values).leaves.iter().filter(|l| l.moving) {
-            for p in points.get(&l.shape).into_iter().flatten().map(|p| l.transform.point(*p)) {
+        for (l, place) in scene.leaves.iter().zip(Scene::places(document, &values)).filter(|(l, _)| l.moving) {
+            for p in points.get(&l.shape).into_iter().flatten().map(|p| place.point(*p)) {
                 out = [out[0].max(p[2] - drawn.low[2]), out[1].max(outside(&drawn.frame, [p[0], p[1]]))];
             }
         }
@@ -322,7 +321,7 @@ fn robot(document: &Document, library: &Library, scene: &Scene, bodies: &[Option
             }
         }
     }
-    if let Some(r) = reach(document, library, scene, bodies, &e) {
+    if let Some(r) = reach(document, scene, bodies, &e) {
         // The robot program can keep a mechanism inside the limit, so this is not a failure
         let soft = |f: Finding, detail: String| Finding { level: if f.level == Level::Error { Level::Warning } else { f.level }, detail, ..f };
         out.extend(compare("reach_height", r.height, &season.height, "mm").map(|f| soft(f, r.height_at)));
