@@ -4,7 +4,9 @@ export type Transform = { at: V3; rotation: [number, number, number, number] };
 export type Frame = { origin: V3; z: V3; x: V3 };
 
 export type Feature = { id: string; name: string; enabled?: boolean; type: string; [field: string]: any };
-export type Part = { id: string; name: string; material: string; color?: string; mass_kg?: number; features: Feature[] };
+/** The numbers from which a part or an assembly was made */
+export type Made = { id: string; name: string; values: Record<string, unknown> };
+export type Part = { id: string; name: string; material: string; color?: string; mass_kg?: number; features: Feature[]; make?: Made };
 export type Source = { type: "part"; id: string } | { type: "assembly"; id: string } | { type: "component"; key: string; length?: number };
 export type Electrical = { can_id?: number; can_bus?: string; channel?: number; breaker_a?: number; wire_awg?: number };
 export type Instance = {
@@ -14,7 +16,7 @@ export type Joint = {
   id: string; name: string; kind: "fixed" | "revolute" | "slider"; parent: string; child: string; origin: V3; axis: V3;
   limits?: V2; value: number; follows?: { joint: string; ratio: number };
 };
-export type Assembly = { id: string; name: string; instances: Instance[]; joints: Joint[] };
+export type Assembly = { id: string; name: string; instances: Instance[]; joints: Joint[]; make?: Made };
 export type Mechanism = {
   id: string; name: string; type: string; motor: string; motors: number; ratio: number; efficiency: number; current_limit_a: number;
   joint?: string; [field: string]: any;

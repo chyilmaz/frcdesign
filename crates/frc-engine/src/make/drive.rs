@@ -26,8 +26,8 @@ pub(super) fn belt(key: &str) -> (BeltProfile, f64) {
 /// Roller chain in millimetres: ANSI B29.1 numbers of the Tsubaki catalogue
 #[derive(Clone, Copy)]
 pub(super) struct Chain {
-    key: &'static str,
-    name: &'static str,
+    pub key: &'static str,
+    pub name: &'static str,
     pub pitch: f64,
     pub roller: f64,
     /// Between the inner plates

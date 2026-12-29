@@ -10,8 +10,8 @@ const tab = (tab: Tab) => () => set({ tab });
 const joints = () => s.state!.document.assemblies.flatMap((a) => a.joints);
 
 const steps = (): Step[] => [
-  { name: t("Add a chassis"), text: t("Open “Template”, keep “Swerve chassis” and add it to the robot. Every size can be changed later."), done: () => s.state!.document.mechanisms.some((m) => m.type === "drivetrain"), show: () => set({ dialog: "template" }) },
-  { name: t("Add an arm or an elevator"), text: t("Open “Template” again and choose the other one."), done: () => joints().some((j) => j.kind !== "fixed"), show: () => set({ dialog: "template" }) },
+  { name: t("Add a chassis"), text: t("Open “Template”, keep “Swerve drive” and add it to the robot. Every size can be changed later."), done: () => s.state!.document.mechanisms.some((m) => m.type === "drivetrain"), show: () => set({ dialog: "template" }) },
+  { name: t("Add an arm or an elevator"), text: t("Open “Template” again and choose an arm or an elevator."), done: () => joints().some((j) => j.kind !== "fixed"), show: () => set({ dialog: "template" }) },
   { name: t("Move the joint"), text: t("Choose the joint at the lower left and pull its slider on the right side."), done: () => Object.values(s.values).some((v) => v !== 0) },
   { name: t("Read the checks"), text: t("The rules of the season are below the robot. Look at the lines that need attention, then find items in the same place."), done: () => !!s.overlaps && s.overlaps !== "busy", show: tab("checks") },
   { name: t("Drive"), text: t("Choose the drivetrain in “Simulation” and press “Drive”. The keys are shown in the view."), done: () => s.driving, show: tab("simulate") },

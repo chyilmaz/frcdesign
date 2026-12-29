@@ -112,6 +112,9 @@ export function commands(): Command[] {
     { id: "undo", name: t("Undo"), off: !s.state?.undo.length || !!s.sketch, run: () => change("undo") },
     { id: "redo", name: t("Redo"), off: !s.state?.redo.length || !!s.sketch, run: () => change("redo") },
     { id: "template", name: t("Add from a template"), run: () => set({ dialog: "template" }) },
+    { id: "make", name: t("Make a part"), run: () => set({ dialog: "make" }) },
+    { id: "robot", name: t("Robot wizard"), run: () => set({ dialog: "robot" }) },
+    { id: "calculate", name: t("Calculators"), run: () => set({ dialog: "calculate" }) },
     { id: "part", name: t("New part"), run: async () => {
       const f = { ...make("extrude"), frame: BASE };
       f.name = t(f.name);

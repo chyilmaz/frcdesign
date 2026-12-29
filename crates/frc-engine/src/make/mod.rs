@@ -2,6 +2,7 @@
 //! described only here. A result keeps its record and can be made again with other numbers.
 
 mod arms;
+mod calc;
 mod chassis;
 mod draw;
 mod drive;
@@ -118,7 +119,7 @@ pub struct Preset {
 #[derive(Clone, Serialize)]
 pub struct Def {
     pub id: &'static str,
-    /// `part`, `template` or `robot`
+    /// `part`, `template`, `robot`, or `calc` that gives only numbers
     pub class: &'static str,
     pub group: &'static str,
     pub name: &'static str,
@@ -222,6 +223,7 @@ pub fn defs(library: &Library) -> Vec<Def> {
     all.extend(ftc::defs());
     all.extend(robot::defs(library));
     all.extend(ftc::robots());
+    all.extend(calc::defs(library));
     all
 }
 
@@ -235,9 +237,20 @@ pub struct Made {
     pub notes: Vec<&'static str>,
 }
 
+/// Only the results of a maker or a calculator
+pub fn numbers(library: &Library, id: &str, given: &Map<String, Value>) -> Done<(Vec<Info>, Vec<&'static str>)> {
+    let def = def(library, id)?;
+    let mut kit = Kit::new(library, Id::default(), def.name);
+    (def.build)(&mut kit, &Values::of(&def, given)?)?;
+    Ok((kit.info, kit.notes))
+}
+
 /// The command that makes `id` in the assembly of `into`, or makes `old` again
 pub fn make(document: &Document, library: &Library, id: &str, given: &Map<String, Value>, into: Placement, old: Option<Id>) -> Done<Made> {
     let def = def(library, id)?;
+    if def.class == "calc" {
+        return Err("a calculator gives only numbers".into());
+    }
     let values = Values::of(&def, given)?;
     let record = old.map(|o| record_of(document, o).ok_or("this item was not made from numbers")).transpose()?;
     let base = record.and_then(|r| serde_json::from_value(r["base"].clone()).ok()).unwrap_or_default();
@@ -270,13 +283,12 @@ mod tests {
             texts.extend(d.presets.iter().flat_map(|p| [p.name, p.about]).map(str::to_owned));
             for f in &d.fields {
                 texts.extend([f.name.to_owned(), f.help.into()]);
-                if let (Input::Choice { options, .. }, false) = (&f.input, ["module", "motor", "drive"].contains(&f.key)) {
+                if let (Input::Choice { options, .. }, false) = (&f.input, ["module", "motor", "drive", "other"].contains(&f.key)) {
                     texts.extend(options.iter().map(|o| o.name.clone()));
                 }
             }
-            if let Ok(m) = make(&Document::new("T"), &library, d.id, &Map::new(), Placement { assembly: Id::new(), transform: Transform::default() }, None) {
-                texts.extend(m.info.iter().flat_map(|i| [i.name, i.unit]).chain(m.notes).map(str::to_owned));
-            }
+            let (info, notes) = numbers(&library, d.id, &Map::new()).unwrap();
+            texts.extend(info.iter().flat_map(|i| [i.name, i.unit]).chain(notes).map(str::to_owned));
             missing.extend(texts.into_iter().filter(|t| t.chars().filter(|c| c.is_alphabetic()).count() > 2 && !turkish.contains_key(t)));
         }
         assert!(missing.is_empty(), "{} texts without a Turkish one:\n{}", missing.len(), serde_json::to_string_pretty(&missing).unwrap());
@@ -296,6 +308,54 @@ mod tests {
         // A field that is not used is not checked
         assert_eq!(run("gear", json!({ "bore_mm": -5 })), "");
         assert!(run("nothing", json!({})).contains("no maker"));
+    }
+
+    #[test]
+    fn the_calculators_give_known_numbers() {
+        let library = Library::builtin();
+        let run = |id: &str, v: Value| numbers(&library, id, v.as_object().unwrap()).unwrap().0;
+        let of = |info: &[Info], name: &str| info.iter().find(|i| i.name == name).unwrap_or_else(|| panic!("{name}: {info:?}")).value;
+        let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-3 * b.abs().max(1.0), "{a} is not {b}");
+        let r = run("calc_ratio", json!({ "pairs": "12:60, 18:48", "loss": 100 }));
+        near(of(&r, "Ratio"), 40.0 / 3.0);
+        near(of(&run("calc_gears", json!({ "teeth_a": 14, "teeth_b": 50, "extra": 0 })), "Distance of the shafts"), 40.64);
+        // Equal pulleys: the belt is twice the distance and one pulley around
+        let r = run("calc_belt", json!({ "teeth_a": 24, "teeth_b": 24, "distance": 201, "step": 5 }));
+        near(of(&r, "Distance of the shafts"), (of(&r, "Teeth of the belt") - 24.0) * 2.5);
+        let r = run("calc_chain", json!({ "teeth_a": 16, "teeth_b": 16, "distance": 250 }));
+        assert_eq!(of(&r, "Links of the chain") % 2.0, 0.0);
+        near(of(&r, "Pitch diameter of the first"), 6.35 / (std::f64::consts::PI / 16.0).sin());
+        // 45° from the floor: the way is v²/g
+        let r = run("calc_path", json!({ "speed": 9.80665, "angle": 45, "from": 0, "away": 9806.65, "target": 0 }));
+        near(of(&r, "Above the target"), 0.0);
+        near(of(&r, "Speed that hits the target"), 9.80665);
+        near(of(&r, "Angle at the target"), -45.0);
+        // Very heavy wheels lose nothing, and a hood gives half
+        let heavy = |kind: &str| run("calc_exit", json!({ "d": 100, "rpm": 6000, "mass": 0.001, "inertia": 1000, "kind": kind }));
+        near(of(&heavy("both"), "Speed of the game piece"), 31.4159);
+        near(of(&heavy("hood"), "Speed of the game piece"), 15.708);
+        near(of(&run("calc_intake", json!({ "ratio": 1, "load": 100, "robot": 0 })), "Speed of its outside"), of(&run("calc_intake", json!({ "ratio": 1, "load": 100 })), "Speed of the roller") / 60.0 * 0.0508 * std::f64::consts::PI);
+        near(of(&run("calc_current", json!({ "drive": 4, "drive_a": 40, "other": 0, "rest": 0, "mohm": 20, "volt": 12.6 })), "Voltage that is left"), 9.4);
+        // 1 in bore at 60 psi: 47.1 pounds
+        near(of(&run("calc_air", json!({ "bore": 25.4, "rod": 6 })), "Force out, each"), 47.1239 * 4.448222);
+        for (v, unit, sign, result) in [(1.0, "in", "mm", 25.4), (1.0, "lb", "oz", 16.0), (1.0, "hp", "W", 745.6999), (1.0, "bar", "psi", 14.50377), (60.0, "rpm", "rad/s", 6.283185), (36.0, "kmh", "m/s", 10.0), (1.0, "lbfin", "Nm", 0.112985)] {
+            let r = run("calc_units", json!({ "value": v, "unit": unit }));
+            near(r.iter().find(|i| i.unit == sign).unwrap().value, result);
+        }
+        assert_eq!(run("calc_motors", json!({})).len(), 12);
+        for d in defs(&library).iter().filter(|d| d.class == "calc") {
+            for f in &d.fields {
+                if let Input::Number { low, high, .. } = f.input {
+                    for v in [low, high] {
+                        if let Ok((info, _)) = numbers(&library, d.id, json!({ f.key: v }).as_object().unwrap()) {
+                            assert!(info.iter().all(|i| i.value.is_finite()), "{} {} {v}: {info:?}", d.id, f.key);
+                        }
+                    }
+                }
+            }
+            let (document, into) = (Document::new("T"), Placement { assembly: Id::new(), transform: Transform::default() });
+            assert!(make(&document, &library, d.id, &Map::new(), into, None).is_err());
+        }
     }
 
     #[test]

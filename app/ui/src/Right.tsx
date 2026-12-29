@@ -5,6 +5,7 @@ import { commands } from "./commands";
 import { BASE, KINDS, type FieldSpec, make, onFace, read, write } from "./features";
 import { error, number, t } from "./i18n";
 import { ComponentCard } from "./Left";
+import { changeNumbers } from "./Make";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
 import { Who } from "./Team";
 import {
@@ -79,6 +80,8 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
   const part = source.type === "part" ? d.parts.find((p) => p.id === source.id) : undefined;
   const component = source.type === "component" ? library.get(source.key) : undefined;
   const fixed = assembly.joints.find((j) => j.child === instance.id);
+  // The nearest thing that has it, from the item up to the whole
+  const made = path.map((_, i) => instanceAt(path.slice(0, path.length - i), d)!.instance).map(({ source: x }) => (x.type === "part" ? d.parts : x.type === "assembly" ? d.assemblies : []).find((y) => x.type !== "component" && y.id === x.id)).find((x) => x?.make);
   const at = useStore((x) => x.scene.places[instance.id] ?? instance.transform).at;
   const move = (by: Transform) => run({ do: "move", assembly: assembly.id, instances: [instance.id], by, values: s.values });
   return (
@@ -115,6 +118,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
             <button className="link" onClick={() => run({ do: "delete_joint", assembly: assembly.id, joint: fixed.id })}>{t("Release")}</button></p>
         )}
         <NewJoint assembly={assembly} instance={instance} has={!!fixed} />
+        {made && <button className="soft" title={made.name} onClick={() => changeNumbers(made.name, made.id, made.make!)}><Icon name="gear" />{t("Change the numbers")}</button>}
         {instance.source.type !== "component" && <button className="soft" onClick={commands().find((c) => c.id === "screws")!.run}>{t("Put screws in holes")}</button>}
       </section>
       <Who ids={[instance.id, ...(part ? [part.id] : []), ...(fixed ? [fixed.id] : [])]} />
@@ -243,7 +247,7 @@ function JointPanel({ assembly, joint }: { assembly: Assembly; joint: Joint }) {
 
 // ---- part ------------------------------------------------------------------------------------------------------------
 
-const NEW = ["extrude", "hole", "box", "cylinder", "tube", "revolve", "fillet", "chamfer", "linear_pattern", "circular_pattern", "mirror", "gear", "sprocket", "hex_shaft"];
+const NEW = ["extrude", "hole", "box", "cylinder", "tube", "revolve", "fillet", "chamfer", "linear_pattern", "circular_pattern", "mirror", "gear", "pulley", "sprocket", "hex_shaft", "text"];
 
 type Bend = { height_mm: number; stress_mpa: number; deflection_mm: number; safety: number };
 
@@ -375,6 +379,8 @@ function Field({ f, part, feature, leaf, put }: { f: FieldSpec; part: Part; feat
           <Num label={name} value={value} min={f.min} max={f.max} empty={f.empty} whole={f.kind === "count"} unit={f.kind === "mm" ? "mm" : f.kind === "deg" ? "deg" : undefined} onChange={(v) => put(f.at, v)} />
         </Row>
       );
+    case "text": return <Row name={name}><Text label={name} value={value} onChange={(v) => put(f.at, v)} /></Row>;
+    case "choice": return <Row name={name}><Pick label={name} value={value} onChange={(v) => put(f.at, v)} options={f.options.map(([k, n]) => [k, t(n)] as const)} /></Row>;
     case "flag": return <Check value={!!value} onChange={(v) => put(f.at, v)}>{name}</Check>;
     case "mode": return <Row name={name}><Pick value={value ?? "add"} onChange={(v) => put(f.at, v)} options={[["add", t("Add")], ["cut", t("Cut")], ["intersect", t("Common part")]]} /></Row>;
     case "bore": return (

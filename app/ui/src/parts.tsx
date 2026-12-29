@@ -126,7 +126,7 @@ export const Check = ({ value, onChange, children }: { value: boolean; onChange:
 );
 
 export function Dialog({ title, onClose, children, actions, wide, big }: {
-  title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean | "settings"; big?: boolean;
+  title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean | "settings" | "make"; big?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);

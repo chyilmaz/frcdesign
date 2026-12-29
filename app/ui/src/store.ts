@@ -44,7 +44,9 @@ export type Store = {
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | null;
+  /** Numbers of something that was made and is made again */
+  making: { id: string; name: string; old: string; values: Record<string, number | string | boolean> } | null;
+  dialog: "make" | "robot" | "calculate" | "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | null;
   /** Page of the settings */
   page: string;
   section: Section | null;
@@ -58,7 +60,7 @@ export type Store = {
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
-  driving: false, values: {}, message: null, busy: 0, dialog: null, page: "general", section: null, imported: [], snap: true, lesson: false,
+  driving: false, values: {}, message: null, busy: 0, making: null, dialog: null, page: "general", section: null, imported: [], snap: true, lesson: false,
 };
 const listeners = new Set<() => void>();
 
@@ -110,10 +112,10 @@ export function unpack(data: ArrayBuffer): Body {
 }
 
 /** Loads the shapes of a scene that are not here yet. A failed one is asked again, because a missing file can be there now. */
-export async function shapes(scene: SceneData): Promise<Map<string, Body>> {
+export async function shapes(scene: SceneData, known = s.bodies): Promise<Map<string, Body>> {
   const wanted = [...new Set(scene.shapes.map((x) => x.key).filter((k): k is string => !!k))];
   const bodies = new Map<string, Body>();
-  await Promise.all(wanted.map(async (key) => bodies.set(key, (s.bodies.get(key)?.solid ? s.bodies.get(key)! : unpack(await raw("body", { key }))))));
+  await Promise.all(wanted.map(async (key) => bodies.set(key, (known.get(key)?.solid ? known.get(key)! : unpack(await raw("body", { key }))))));
   return bodies;
 }
 

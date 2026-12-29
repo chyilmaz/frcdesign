@@ -34,6 +34,10 @@ impl App {
                 let moves = !values.is_empty();
                 ok(json!({ "scene": self.scene_of(&draft, &values), "info": made.info, "notes": made.notes, "moves": moves }))
             }
+            "calculate" => {
+                let (info, notes) = make::numbers(&self.library(), args["id"].as_str().unwrap_or_default(), &given(args))?;
+                ok(json!({ "info": info, "notes": notes }))
+            }
             // Needs all exact shapes, so the window asks for it after the picture
             "make_facts" => {
                 let (draft, values, _) = self.draft(args)?;

@@ -27,8 +27,8 @@ fn call(app: &Arc<App>, name: &str, args: Value) -> Value {
 /// Difference to the volume there, as a part of it, and why
 fn allowed(part: &Value) -> f64 {
     match part["maker"].as_str() {
-        // The curve of a tooth is made of other points
-        Some("disli") => 0.006,
+        // The root of a tooth has another curve: here it is the exact path of the cutter
+        Some("disli") => 0.007,
         Some("silindir") => 0.002,
         // The teeth are not drawn, and the window says so
         Some("kasnak") => 0.14,

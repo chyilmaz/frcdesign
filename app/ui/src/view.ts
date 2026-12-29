@@ -96,7 +96,7 @@ export class View {
     const axes = new AxesHelper(120);
     (axes.material as LineBasicMaterial).depthTest = false;
     this.marks.add(axes);
-    new ResizeObserver(() => this.resize()).observe(parent);
+    this.watch.observe(parent);
     canvas.addEventListener("pointerdown", (e) => this.down.set(e.clientX, e.clientY));
     canvas.addEventListener("click", (e) => {
       if (this.down.distanceTo(new Vector2(e.clientX, e.clientY)) < 4 && !this.moved) this.onClick(this.pick(e.clientX, e.clientY), e);
@@ -106,6 +106,20 @@ export class View {
     this.resize();
   }
   private moved = false;
+  private readonly watch = new ResizeObserver(() => this.resize());
+
+  /** Gives the graphics memory back; a page can have only some of these */
+  dispose() {
+    this.watch.disconnect();
+    this.waiting = true;
+    clearTimeout(this.rest);
+    this.load({ shapes: [], leaves: [], places: {} }, new Map());
+    this.controls.dispose();
+    this.gizmo.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+  }
 
   /** Takes the colours of the page */
   theme() {

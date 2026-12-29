@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { call, chooseFile, confirm } from "./api";
-import { motorsOf } from "./Bottom";
 import { startBuilding } from "./Building";
 import { commands } from "./commands";
 import { ExercisesDialog } from "./Exercises";
@@ -9,8 +8,9 @@ import { Backups } from "./Backup";
 import { isTurkish, t } from "./i18n";
 import { ImportedDialog } from "./Imported";
 import { LANGUAGES, SettingsDialog } from "./Settings";
-import { Check, Dialog, Num, Pick, Row } from "./parts";
-import { attempt, change, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
+import { MakeDialog } from "./Make";
+import { Check, Dialog, Pick, Row } from "./parts";
+import { attempt, change, s, saveSettings, say, selection, set, useStore } from "./store";
 import { TeamDialog } from "./Team";
 import type { Season, Settings } from "./types";
 import { Merge, Versions } from "./Versions";
@@ -25,7 +25,10 @@ export function Dialogs() {
     case "new": return <NewProject />;
     case "settings": return <SettingsDialog />;
     case "palette": return <Palette />;
-    case "template": return <TemplateDialog />;
+    case "make": return <MakeDialog kind="part" />;
+    case "template": return <MakeDialog kind="template" />;
+    case "robot": return <MakeDialog kind="robot" />;
+    case "calculate": return <MakeDialog kind="calc" />;
     case "export": return <ExportDialog />;
     case "recovery": return <RecoveryDialog />;
     case "parts": return <PartsFolder />;
@@ -70,13 +73,13 @@ function NewProject() {
   const [name, setName] = useState(t("Robot"));
   const [year, setYear] = useState("");
   useEffect(() => void call<Season[]>("seasons").then((all) => (setSeasons(all), setYear(String(all.find((x) => x.final)?.year ?? "")))), []);
-  const make = async (template: boolean) => {
+  const make = async (dialog: "robot" | null) => {
     if (!(await mayLeave())) return;
-    if (await change("new", { name, season: year ? +year : null })) set({ dialog: template ? "template" : null });
+    if (await change("new", { name, season: year ? +year : null })) set({ dialog });
   };
   return (
     <Dialog title={t("New project")} onClose={close} actions={
-      <><button className="soft" onClick={() => make(true)}>{t("Start from a template")}</button><button className="main" onClick={() => make(false)}>{t("Empty project")}</button></>
+      <><button className="soft" onClick={() => make("robot")}>{t("Robot wizard")}</button><button className="main" onClick={() => make(null)}>{t("Empty project")}</button></>
     }>
       <Row name={t("Name")}><input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Row>
       <Row name={t("Season")}><Pick value={year} onChange={setYear} options={[["", t("none")], ...seasons.map((x) => [String(x.year), `${x.year} ${x.game}`] as const)]} /></Row>
@@ -92,44 +95,6 @@ export function SeasonNotes({ season }: { season?: Season }) {
       {!season.final && <p className="warn">{t("The manual of this season is not published. There are no limits to check yet.")}</p>}
       {season.manual && <p><a href={season.manual} target="_blank" rel="noreferrer">{t("Game manual")}</a>{season.drawings && <> · <a href={season.drawings} target="_blank" rel="noreferrer">{t("Field drawings")}</a></>}</p>}
     </div>
-  );
-}
-
-const TEMPLATES = {
-  swerve_chassis: { name: "Swerve chassis", fields: [["length_mm", "Length", 700], ["width_mm", "Width", 650]] },
-  elevator: { name: "Elevator", fields: [["height_mm", "Height", 700], ["width_mm", "Width", 400], ["travel_mm", "Travel", 500], ["base_z_mm", "Lower end above the floor", 62], ["x_mm", "Forward of the middle", 0]] },
-  arm: { name: "Arm", fields: [["length_mm", "Length", 500], ["pivot_z_mm", "Height of the axis", 450], ["x_mm", "Forward of the middle", 0], ["min_deg", "Lowest angle", -30], ["max_deg", "Highest angle", 90]] },
-  gearbox: { name: "Gearbox plates", fields: [["width_mm", "Width", 180], ["height_mm", "Height", 100], ["spacing_mm", "Space between the plates", 50], ["thickness_mm", "Plate thickness", 6.35]] },
-} as const;
-type TemplateKey = keyof typeof TEMPLATES;
-
-function TemplateDialog() {
-  const library = useStore((x) => x.library);
-  const [key, setKey] = useState<TemplateKey>("swerve_chassis");
-  const [values, setValues] = useState<Record<string, number>>({});
-  const [module, setModule] = useState("sds-mk4i");
-  const [motor, setMotor] = useState("wcp-kraken-x60");
-  const one = TEMPLATES[key];
-  const get = (k: string, start: number) => values[`${key}.${k}`] ?? start;
-  const make = async () => {
-    const template = { template: key, ...Object.fromEntries(one.fields.map(([k, , v]) => [k, get(k, v)])), ...(key === "swerve_chassis" && { module, motor }) };
-    if (await change("template", { template })) {
-      close();
-      viewport.view?.fit();
-    }
-  };
-  return (
-    <Dialog title={t("Add from a template")} onClose={close} actions={<button className="main" onClick={make}>{t("Add to robot")}</button>}>
-      <div className="line">{(Object.keys(TEMPLATES) as TemplateKey[]).map((k) => <button key={k} className="soft" aria-pressed={k === key} onClick={() => setKey(k)}>{t(TEMPLATES[k].name)}</button>)}</div>
-      {one.fields.map(([k, name, start]) => <Row key={`${key}${k}`} name={t(name)}><Num value={get(k, start)} unit={k.endsWith("deg") ? "deg" : "mm"} onChange={(v) => setValues({ ...values, [`${key}.${k}`]: v ?? 0 })} /></Row>)}
-      {key === "swerve_chassis" && (
-        <>
-          <Row name={t("Module")}><Pick value={module} onChange={setModule} options={[...library.values()].filter((c) => c.shape?.kind === "swerve").map((c) => [c.id, `${c.manufacturer} ${c.name}`] as const)} /></Row>
-          <Row name={t("Drive motor")}><Pick value={motor} onChange={setMotor} options={motorsOf(library)} /></Row>
-        </>
-      )}
-      <p className="small muted">{t("Everything can be changed later. Vendor parts are simple shapes with the documented size.")}</p>
-    </Dialog>
   );
 }
 
