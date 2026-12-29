@@ -118,9 +118,11 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
             <button className="link" onClick={() => run({ do: "delete_joint", assembly: assembly.id, joint: fixed.id })}>{t("Release")}</button></p>
         )}
         <NewJoint assembly={assembly} instance={instance} has={!!fixed} />
-        {made && <button className="soft" title={made.name} onClick={() => changeNumbers(made.name, made.id, made.make!)}><Icon name="gear" />{t("Change the numbers")}</button>}
-        <button className="soft" onClick={() => set({ tab: "fits" })}>{t("What fits here")}</button>{" "}
-        {instance.source.type !== "component" && <button className="soft" onClick={commands().find((c) => c.id === "screws")!.run}>{t("Put screws in holes")}</button>}
+        <div className="line">
+          {made && <button className="soft" title={made.name} onClick={() => changeNumbers(made.name, made.id, made.make!)}><Icon name="gear" />{t("Change the numbers")}</button>}
+          <button className="soft" onClick={() => set({ tab: "fits" })}>{t("What fits here")}</button>
+          {instance.source.type !== "component" && <button className="soft" onClick={commands().find((c) => c.id === "screws")!.run}>{t("Put screws in holes")}</button>}
+        </div>
       </section>
       <Who ids={[instance.id, ...(part ? [part.id] : []), ...(fixed ? [fixed.id] : [])]} />
       {part && <PartPanel part={part} path={path} />}

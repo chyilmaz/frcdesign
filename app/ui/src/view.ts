@@ -441,7 +441,7 @@ export class View {
       b.leaves.forEach((leaf, k) => {
         const green = this.tint.get(leaf);
         const chosen = this.selected.has(leaf);
-        b.paint(k, base.set(this.data.leaves[leaf]!.color), tint.set(chosen ? this.accent : (green ?? 0)), chosen ? 0.5 : green ? 0.85 : 0);
+        b.paint(k, base.set(this.data.leaves[leaf]!.color), tint.set(chosen ? this.accent : (green ?? 0)), chosen ? (this.selected.size > 12 ? 0.2 : 0.5) : green ? 0.85 : 0);
       });
     }
     this.solid.clear();
