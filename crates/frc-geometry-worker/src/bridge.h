@@ -33,6 +33,8 @@ std::unique_ptr<Shape> mirrored(const Shape& s, Point at, Point normal);
 /// Several shapes as one, without a boolean operation
 std::unique_ptr<Shape> group();
 void add(Shape& group, const Shape& s);
+/// The same, and every face of `s` gets the colour. All shapes of a group must come this way.
+void add_colored(Shape& group, const Shape& s, uint32_t color);
 /// 0 cut, 1 fuse, 2 common. The shapes in the group `tools` are separate arguments.
 std::unique_ptr<Shape> boolean(uint8_t op, const Shape& a, const Shape& tools);
 /// Volume that both shapes have

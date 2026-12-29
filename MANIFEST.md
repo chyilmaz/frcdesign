@@ -3,9 +3,8 @@
 This document defines what FRCDesign is, what it takes from the existing application, how it is built and in which
 order. It is the first document to read and the first one to update when a decision changes.
 
-- Status: **0.1.0, not released**. The application works on macOS. It has the main functions of phases 2 and 3 and first
-  versions of phases 4, 5 and 7. Exact state: [comparison](docs/validation/comparison.md). There is no Windows program.
-- Last review: 2026-12-28
+- Status: **0.1.0, not released**. Exact state: [comparison](docs/validation/comparison.md) and [progress](OVERNIGHT_PROGRESS.md).
+- Last review: 2026-12-29
 - Next milestone: `v0.1.0-alpha.1` (foundation prototype, see [roadmap](#7-roadmap))
 
 Every important statement carries one of these labels:
@@ -498,6 +497,21 @@ S, M, L, XL. There are no calendar dates, because the available team time is an 
 
 **The 2027 season starts on 9 January 2027. FRCDesign will not be ready for it.** The team should use the existing
 application or its usual CAD this season.
+
+### State of the phases on 2026-12-29
+
+The owner did not accept a phase yet, and nothing was used for a real robot.
+
+| Phase | Built | Open |
+|---|---|---|
+| 1 Foundation | macOS complete | Frame rate on a screen; Windows: see [progress](OVERNIGHT_PROGRESS.md) |
+| 2 Parts | Sketch, steps, undo, recovery, settings | 100 forced stops were not run |
+| 3 Robot assembly | Assemblies, joints, library, makers, templates, wizard, parts list, import of old projects | Closed chains |
+| 4 Rules and electrical | Seasons, checks, automatic wires in 3D, drawing | 2027 manual; tolerances and sections in the drawing |
+| 5 Simulation | Physics, field of 2026, game pieces, WPILib program, recording | Motors of CTR Electronics and REV from the program; comparison with a real robot |
+| 6 Teams and backup | Accounts, roles, versions, merge, server, backup folder | Server not installed; Google not tested with a real account; signed updates |
+| 7 Learning and assistant | Simple window, guide, robot item by item, exercises, assistant, MCP | Test with students |
+| 8 Stabilisation | Not started | All |
 
 ### Phase 0: Discovery (complete)
 

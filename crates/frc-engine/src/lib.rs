@@ -3,6 +3,7 @@
 pub mod beam;
 pub mod bom;
 pub mod checks;
+pub mod detail;
 pub mod drawing;
 pub mod frame;
 pub mod guide;

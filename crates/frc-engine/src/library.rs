@@ -184,13 +184,16 @@ impl Component {
         self.specs.get("canDevice").and_then(Value::as_bool).unwrap_or(false)
     }
 
-    /// The file of the maker if the team has it, else the envelope; `None` if no dimension is documented. The mounting side
+    /// The file of the maker if the team has it, else a picture inside of the envelope; `None` if no dimension is documented. The mounting side
     /// of a motor is at Z = 0 and its body above it. Wheels, gears and bearings turn about the Z axis and start at Z = 0. A
     /// swerve module stands with its wheel on the origin and is made for the front left corner. Other parts stand on Z = 0, centred on the Z axis.
     pub fn features(&self, length: Option<f64>) -> Option<Vec<Feature>> {
         if let Some(cad) = self.cad.as_ref().filter(|_| !self.has_length()) {
             let kind = FeatureKind::Step { sha256: cad.sha256.clone(), file_name: cad.file_name.clone(), place: Some(cad.place) };
             return Some(vec![Feature::new("Maker file", kind)]);
+        }
+        if let Some(kinds) = crate::detail::of(self, self.bore(), &self.holes()) {
+            return Some(kinds.into_iter().map(|k| Feature::new("Picture", k)).collect());
         }
         self.envelope(length)
     }
@@ -265,6 +268,13 @@ impl Component {
             }
             _ => return None,
         };
+        kinds.extend(self.holes());
+        Some(kinds.into_iter().map(|k| Feature::new("Envelope", k)).collect())
+    }
+
+    /// Socket and screw holes
+    fn holes(&self) -> Vec<FeatureKind> {
+        let mut kinds = vec![];
         if let Some((across, depth)) = self.number("boreHexMm").zip(self.number("socketDepthMm")) {
             // The socket turns with its shaft, so it is drawn round
             let frame = Frame { z: [0.0, 0.0, -1.0], ..Frame::default() };
@@ -277,7 +287,7 @@ impl Component {
             let points = m.points().into_iter().map(|[x, y]| [x, -y]).collect();
             kinds.push(FeatureKind::Hole { frame, points, diameter: m.thread_diameter_mm, depth, counterbore: None });
         }
-        Some(kinds.into_iter().map(|k| Feature::new("Envelope", k)).collect())
+        kinds
     }
 }
 

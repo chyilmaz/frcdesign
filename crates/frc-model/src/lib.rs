@@ -16,7 +16,7 @@ mod id;
 pub mod math;
 pub mod merge;
 mod mechanism;
-mod part;
+pub mod part;
 mod schema;
 pub mod sketch;
 mod store;

@@ -256,6 +256,16 @@ pub enum FeatureKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         place: Option<Transform>,
     },
+    /// Several solids that are not joined, each with its own steps and colour. They do not share a volume.
+    Bodies { bodies: Vec<Body> },
+}
+
+/// One solid of [`FeatureKind::Bodies`]. A step that repeats another one has the number of that step as its ID.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Body {
+    /// `#rrggbb`
+    pub color: String,
+    pub steps: Vec<FeatureKind>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -341,7 +351,7 @@ impl FeatureKind {
         use FeatureKind::*;
         match self {
             Box { mode, .. } | Cylinder { mode, .. } | Extrude { mode, .. } | Revolve { mode, .. } | Text { mode, .. } => *mode == Mode::Add,
-            Tube { .. } | HexShaft { .. } | Gear { .. } | Pulley { .. } | Sprocket { .. } | Step { .. } => true,
+            Tube { .. } | HexShaft { .. } | Gear { .. } | Pulley { .. } | Sprocket { .. } | Step { .. } | Bodies { .. } => true,
             _ => false,
         }
     }
@@ -356,7 +366,7 @@ impl FeatureKind {
 
     /// True for a step that a pattern can repeat
     fn is_tool(&self) -> bool {
-        !matches!(self, FeatureKind::Fillet { .. } | FeatureKind::Chamfer { .. }) && self.repeats().is_none()
+        !matches!(self, FeatureKind::Fillet { .. } | FeatureKind::Chamfer { .. } | FeatureKind::Bodies { .. }) && self.repeats().is_none()
     }
 
     pub fn sketch_mut(&mut self) -> Option<&mut Sketch> {
@@ -497,6 +507,19 @@ impl FeatureKind {
             }
             Step { sha256, .. } if sha256.len() == 64 && sha256.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) => Ok(()),
             Step { .. } => Err(Error::Validation("the reference to the STEP file is damaged".into())),
+            Bodies { bodies } => {
+                if bodies.is_empty() || bodies.len() > 200 {
+                    return Err(Error::Validation("a step can have 1 to 200 solids".into()));
+                }
+                for b in bodies {
+                    check_color(&Some(b.color.clone()))?;
+                    if !b.steps.first().is_some_and(FeatureKind::makes_solid) || b.steps.iter().any(|s| matches!(s, Bodies { .. } | Step { .. })) {
+                        return Err(Error::Validation("a solid needs a first step that makes it, and it cannot have other solids".into()));
+                    }
+                    b.steps.iter().try_for_each(FeatureKind::validate)?;
+                }
+                Ok(())
+            }
         }
     }
 }
