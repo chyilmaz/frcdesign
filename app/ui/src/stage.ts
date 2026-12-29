@@ -9,17 +9,20 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { MeshBVH } from "three-mesh-bvh";
 import type { Body } from "./types";
 
-/** Error on the screen that nobody sees, in pixels of the display: at rest and while the camera moves */
-const REST = 0.35, MOTION = 1.6;
+/** Error on the screen that nobody sees, in pixels of the display. The same at rest and in motion, so nothing jumps. */
+const FINE = 0.6;
 /** For a computer that is too slow for that: what is smaller than this is not drawn */
 const COARSE = 5;
 
 /** The cut of the section view: the colour of the inside, and 1 while there is a cut */
 export const cut = { on: { value: 0 }, color: { value: new Color() } };
 
+/** Clear plastic */
+export const GLASS = 0.32;
+
 /** `paint` has the colour of the file of the maker, with alpha 0 where the colour of the item counts. `tint` is mixed over both. */
-export const surface = () => {
-  const m = new MeshStandardMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+export const surface = (glass = false) => {
+  const m = new MeshStandardMaterial({ ...(glass && { transparent: true, opacity: GLASS, depthWrite: false }), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   m.onBeforeCompile = (s) => {
     s.uniforms.cutOn = cut.on;
     s.uniforms.cutColor = cut.color;
@@ -37,7 +40,7 @@ export const surface = () => {
       .replace("#include <dithering_fragment>", `#include <dithering_fragment>
         if (cutOn > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(cutColor * (mod(gl_FragCoord.x + gl_FragCoord.y, 12.0) < 1.6 ? 0.72 : 1.0), 1.0);`)
       .replace("#include <color_fragment>", "diffuseColor.rgb = vPaint;")
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.5, 0.36, vMetal);")
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.78, 0.36, vMetal);")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = 0.75 * vMetal;");
   };
   return m;
@@ -129,7 +132,7 @@ export class Batch {
       const mesh = new InstancedMesh(own, material, n);
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.frustumCulled = false; // each use is tested alone
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.castShadow = mesh.receiveShadow = !material.transparent;
       mesh.count = 0;
       mesh.visible = false;
       return { mesh, tint, base, error };
@@ -226,7 +229,7 @@ export class Batch {
 
 /** Light, ground shadow and the better picture when nothing moves */
 export class Stage {
-  readonly sun = new DirectionalLight(0xffffff, 2.4);
+  readonly sun = new DirectionalLight(0xffffff, 1.9);
   readonly ground = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.22 }));
   private occlusion: Occlusion | null = null;
 
@@ -234,7 +237,7 @@ export class Stage {
     const light = new PMREMGenerator(renderer);
     scene.environment = light.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentRotation.set(Math.PI / 2, 0, 0); // Z is up here
-    scene.environmentIntensity = 1.05;
+    scene.environmentIntensity = 0.72;
     light.dispose();
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
@@ -357,4 +360,4 @@ class Occlusion {
   }
 }
 
-export { COARSE, MOTION, REST };
+export { COARSE, FINE };

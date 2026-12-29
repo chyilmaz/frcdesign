@@ -5,7 +5,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
-import { Batch, cut, dispose, edgeMaterial, COARSE, geometry, MOTION, REST, Stage, surface } from "./stage";
+import { Batch, cut, dispose, edgeMaterial, COARSE, FINE, geometry, GLASS, Stage, surface } from "./stage";
 import { WireLayer } from "./wires";
 import type { Body, Look, Pick, SceneData, Section, Transform, V3 } from "./types";
 
@@ -55,6 +55,7 @@ export class View {
   private readonly grid = new Group();
   private readonly geometries = new Map<string, ReturnType<typeof geometry>>();
   private readonly material = surface();
+  private readonly glass = surface(true);
   private readonly stage: Stage;
   private readonly edges = edgeMaterial();
   /** Lines of bought parts are weak, because they have many */
@@ -179,6 +180,7 @@ export class View {
     if (this.material.transparent !== clear) {
       Object.assign(this.material, { transparent: clear, opacity: clear ? 0.16 : 1, depthWrite: !clear });
       this.material.needsUpdate = true;
+      this.glass.opacity = clear ? 0.16 : GLASS;
     }
     const simple = look.quality === "fast" || (!look.quality && this.weak);
     this.simple = simple;
@@ -187,6 +189,8 @@ export class View {
     this.full = simple ? 1 : Math.min(window.devicePixelRatio, 2);
     this.light = this.full;
     this.rough = simple;
+    this.bare = false;
+    this.fine.visible = !simple;
     this.ratio(this.full);
     this.lens(look.flat);
     this.paint();
@@ -196,8 +200,10 @@ export class View {
   /** Pixels for one point of the window: at rest, and while something moves on a slow computer */
   private full = Math.min(window.devicePixelRatio, 2);
   private light = this.full;
-  /** Coarse meshes while something moves */
+  /** Coarse meshes, only when the person wants a fast picture */
   private rough = false;
+  /** Without dark corners on a computer that is too slow for them */
+  private bare = false;
   private pace = 16;
 
   private ratio(r: number) {
@@ -229,12 +235,10 @@ export class View {
       this.plane = new Plane(n, cutAt.flip ? -at : at);
     }
     const planes = this.plane ? [this.plane] : null;
-    for (const m of [this.edges, this.fine, this.material, this.chosen]) m.clippingPlanes = planes;
+    for (const m of [this.edges, this.fine, this.material, this.glass, this.chosen]) m.clippingPlanes = planes;
     const side = this.plane ? DoubleSide : FrontSide;
-    if (this.material.side !== side) {
-      this.material.side = side;
-      this.material.needsUpdate = true;
-    }
+    for (const m of [this.material, this.glass])
+      if (m.side !== side) Object.assign(m, { side, needsUpdate: true });
     cut.on.value = +!!this.plane;
     this.invalidate();
     return [low, high];
@@ -256,17 +260,19 @@ export class View {
       if (!this.look?.quality) {
         this.pace += (Math.min(performance.now() - asked, 200) - this.pace) * 0.15;
         if (this.pace > 32) {
-          if (!this.rough) this.rough = true;
-          else this.light = Math.max(0.5, this.light * 0.75);
+          if (!this.bare) this.bare = true;
+          else this.light = Math.max(Math.min(1, this.full), this.light * 0.75);
+          this.pace = 20;
+        } else if (this.pace < 12 && this.light < this.full) {
+          this.light = Math.min(this.full, this.light * 1.15);
           this.pace = 20;
         }
       }
       this.ratio(this.light);
-      this.fine.visible = !this.rough;
-      this.draw(this.rough ? COARSE : MOTION);
+      this.show();
       if (again || goes) this.invalidate();
       clearTimeout(this.rest);
-      this.rest = window.setTimeout(() => this.waiting || this.finish(), 160);
+      if (this.light < this.full) this.rest = window.setTimeout(() => this.waiting || (this.ratio(this.full), this.show()), 160);
     });
   }
   /** Another shape in the picture, so its shadow is another one too */
@@ -277,12 +283,10 @@ export class View {
   private rest = 0;
   private triangles = 0;
 
-  /** The better picture, when nothing moves any more */
-  private finish() {
-    this.ratio(this.full);
-    this.fine.visible = true;
-    this.draw(REST);
-    const plain = this.simple || !this.look?.corners || this.plane || this.material.transparent || !this.style.faces;
+  /** The same picture at rest and in motion */
+  private show() {
+    this.draw(this.rough ? COARSE : FINE);
+    const plain = this.simple || this.bare || !this.look?.corners || this.plane || this.material.transparent || !this.style.faces;
     if (this.batches.length && !plain) this.stage.corners([this.grid, this.marks, this.gizmo.getHelper(), this.stage.ground, ...this.batches.map((b) => b.lines)], this.size * 0.045);
   }
   private size = 1000;
@@ -331,7 +335,7 @@ export class View {
     this.invalidate();
   }
 
-  draw(limit = MOTION) {
+  draw(limit = FINE) {
     // Near and far follow the distance, so the depth stays exact enough for thin walls
     const far = this.camera.position.distanceTo(this.controls.target);
     this.camera.near = this.camera.fov === FLAT ? Math.max(far / 60, far - Math.max(6000, this.size * 3)) : Math.max(1, far / 60);
@@ -377,7 +381,7 @@ export class View {
       if (!body?.solid || !leaves.length) return;
       let g = this.geometries.get(s.key!);
       if (!g) this.geometries.set(s.key!, (g = geometry(body)));
-      const batch = new Batch(body, g, leaves, this.material, g.bought ? this.fine : this.edges, this.style);
+      const batch = new Batch(body, g, leaves, s.glass ? this.glass : this.material, g.bought ? this.fine : this.edges, this.style);
       leaves.forEach((leaf, k) => (this.slot[leaf] = [batch, k]));
       this.batches.push(batch);
       this.robot.add(...batch.objects());
@@ -682,7 +686,8 @@ export class View {
     const full = this.full;
     this.full = 1;
     renderer.setSize(width, height, false);
-    this.finish();
+    this.ratio(this.full);
+    this.show();
     this.full = full;
     const png = renderer.domElement.toDataURL("image/png").split(",")[1]!;
     camera.position.copy(old.place);

@@ -78,7 +78,7 @@ fn category_color(category: &str) -> &'static str {
         "motor_controller" | "electronics" | "sensor" => "#23262b",
         "power" => "#b3433a",
         "wheel" => "#3d434b",
-        "swerve_module" => "#6d7682",
+        "swerve_module" => "#33373d",
         "structure" => "#c3c8ce",
         "shaft" | "bearing" | "fastener" => "#9aa1aa",
         "gearbox" | "power_transmission" => "#7f8893",

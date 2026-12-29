@@ -398,7 +398,8 @@ impl App {
                     known.entry(key.clone()).or_insert_with(|| s.steps.clone());
                     key
                 });
-                json!({ "origin": origin, "key": key, "features": s.features })
+                let glass = |id| document.part(id).is_some_and(|p| p.material == "polycarbonate");
+                json!({ "origin": origin, "key": key, "features": s.features, "glass": matches!(s.origin, frc_engine::scene::Origin::Part(id) if glass(id)) })
             })
             .collect();
         let leaves: Vec<Value> = scene

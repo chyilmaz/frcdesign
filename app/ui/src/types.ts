@@ -36,7 +36,7 @@ export type State = {
   project: number; undo: string[]; redo: string[];
 };
 
-export type Shape = { origin: { part?: string; component?: string; missing?: string }; key: string | null; features: string[] };
+export type Shape = { origin: { part?: string; component?: string; missing?: string }; key: string | null; features: string[]; glass?: boolean };
 export type Leaf = { path: string[]; name: string; shape: number; matrix: number[]; color: string; hidden: boolean };
 export type SceneData = {
   shapes: Shape[]; leaves: Leaf[];
