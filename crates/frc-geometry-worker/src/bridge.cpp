@@ -26,12 +26,14 @@
 #include <Bnd_Box.hxx>
 #include <BRepLib.hxx>
 #include <GC_MakeArcOfCircle.hxx>
+#include <Geom_BezierCurve.hxx>
 #include <GProp_GProps.hxx>
 #include <HLRAlgo_Projector.hxx>
 #include <HLRBRep_Algo.hxx>
 #include <HLRBRep_HLRToShape.hxx>
 #include <Message.hxx>
 #include <Message_Messenger.hxx>
+#include <NCollection_Array1.hxx>
 #include <NCollection_IndexedDataMap.hxx>
 #include <NCollection_IndexedMap.hxx>
 #include <NCollection_List.hxx>
@@ -127,6 +129,11 @@ static TopoDS_Edge edge(const Segment& s)
 {
     if (s.kind == 0) return BRepBuilderAPI_MakeEdge(point(s.a), point(s.b)).Edge();
     if (s.kind == 1) return BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(point(s.a), point(s.mid), point(s.b)).Value()).Edge();
+    if (s.kind == 3) {
+        NCollection_Array1<gp_Pnt> poles(1, 4);
+        poles(1) = point(s.a), poles(2) = point(s.mid), poles(3) = point(s.mid2), poles(4) = point(s.b);
+        return BRepBuilderAPI_MakeEdge(Handle(Geom_BezierCurve)(new Geom_BezierCurve(poles))).Edge();
+    }
     return BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(point(s.a), direction(s.mid)), s.radius)).Edge();
 }
 

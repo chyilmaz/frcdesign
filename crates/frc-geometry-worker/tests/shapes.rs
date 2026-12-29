@@ -93,7 +93,7 @@ fn gears_and_sprockets_are_solids() {
     let e = engine();
     for teeth in [14, 60] {
         let b = body(&e, vec![FeatureKind::Gear {
-            frame: Frame::default(), teeth, module_mm: 1.27, width: 12.7, pressure_angle: 14.5, bore: Bore::Hex { across_flats: 12.7 / 2.0 },
+            frame: Frame::default(), teeth, module_mm: 1.27, width: 12.7, pressure_angle: 14.5, backlash: 0.0, bore: Bore::Hex { across_flats: 12.7 / 2.0 },
         }]);
         near(b.solid.high[0], 1.27 * (teeth as f64 / 2.0 + 1.0), 1e-3);
         // Teeth and gaps are nearly equal, so the area is near the one of the pitch circle
@@ -103,6 +103,27 @@ fn gears_and_sprockets_are_solids() {
     }
     let b = body(&e, vec![FeatureKind::Sprocket { frame: Frame::default(), teeth: 22, pitch: 6.35, roller: 3.302, width: 2.8, bore: Bore::None }]);
     assert_eq!(b.solid.bodies, 1);
+}
+
+#[test]
+fn pulleys_and_letters_are_exact_solids() {
+    let e = engine();
+    for profile in [BeltProfile::Htd5m, BeltProfile::Htd3m, BeltProfile::Gt2_3m, BeltProfile::Gt2_2m] {
+        let b = body(&e, vec![FeatureKind::Pulley { frame: Frame::default(), teeth: 24, profile, width: 10.0, clearance: 0.0, bore: Bore::Round { diameter: 5.0 } }]);
+        // A tooth is not exactly on the X axis, so the box can be a little smaller than the circle
+        near(b.solid.high[0].max(b.solid.high[1]), profile.outside(24), 0.2);
+        let (high, low) = (profile.outside(24), profile.outside(24) - profile.groove().depth);
+        assert!(b.solid.volume < PI * (high * high - 6.25) * 10.0 && b.solid.volume > PI * (low * low - 6.25) * 10.0);
+        assert_eq!(b.solid.bodies, 1);
+    }
+    let text = |text: &str, mode, z| FeatureKind::Text { frame: Frame { origin: [50.0, 15.0, z], ..Frame::default() }, text: text.into(), height: 12.0, depth: 1.0, mode };
+    let area = |t: &str| frc_model::text::regions(t, 12.0).iter()
+        .map(|r| frc_model::sketch::area(&frc_model::sketch::flatten(&r.outer)).abs() - r.holes.iter().map(|h| frc_model::sketch::area(&frc_model::sketch::flatten(h)).abs()).sum::<f64>()).sum::<f64>();
+    let sign = body(&e, vec![block([100.0, 30.0, 3.0], Mode::Add), text("Ağrı 8", Mode::Add, 3.0)]);
+    near(sign.solid.volume, 9000.0 + area("Ağrı 8"), 0.01 * area("Ağrı 8"));
+    let cut = body(&e, vec![block([100.0, 30.0, 3.0], Mode::Add), text("Ağrı 8", Mode::Cut, 2.0)]);
+    near(cut.solid.volume + sign.solid.volume, 18000.0, 1e-3);
+    assert_eq!(sign.solid.bodies, 1);
 }
 
 #[test]

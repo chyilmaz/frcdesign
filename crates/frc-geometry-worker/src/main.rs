@@ -44,12 +44,13 @@ fn segments(regions: &[Region], frame: &Frame) -> Vec<kernel::Segment> {
     for (face, r) in regions.iter().enumerate() {
         for outline in std::iter::once(&r.outer).chain(&r.holes) {
             for s in outline {
-                let (kind, a, mid, b, radius) = match *s {
-                    Segment::Line { from, to } => (0, frame.point(from), [0.0; 3], frame.point(to), 0.0),
-                    Segment::Arc { from, mid, to } => (1, frame.point(from), frame.point(mid), frame.point(to), 0.0),
-                    Segment::Circle { center, radius } => (2, frame.point(center), frame.z, [0.0; 3], radius),
+                let (kind, a, mid, mid2, b, radius) = match *s {
+                    Segment::Line { from, to } => (0, frame.point(from), [0.0; 3], [0.0; 3], frame.point(to), 0.0),
+                    Segment::Arc { from, mid, to } => (1, frame.point(from), frame.point(mid), [0.0; 3], frame.point(to), 0.0),
+                    Segment::Circle { center, radius } => (2, frame.point(center), frame.z, [0.0; 3], [0.0; 3], radius),
+                    Segment::Bezier { from, c1, c2, to } => (3, frame.point(from), frame.point(c1), frame.point(c2), frame.point(to), 0.0),
                 };
-                out.push(kernel::Segment { kind, a, mid, b, radius, wire, face: face as u32 });
+                out.push(kernel::Segment { kind, a, mid, mid2, b, radius, wire, face: face as u32 });
             }
             wire += 1;
         }
