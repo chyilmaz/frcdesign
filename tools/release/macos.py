@@ -77,6 +77,14 @@ def info():
     }
 
 
+def window(guard):
+    """Stops if the program has an older window than the last build of it"""
+    scripts = [p.name for p in (guard.root / "app/ui/assets").glob("index-*.js")]
+    program = (guard.root / "app/target/release/frcdesign").read_bytes()
+    if not scripts or any(name.encode() not in program for name in scripts):
+        raise SystemExit("the program has an old window; run tools/release/build.sh first")
+
+
 def build(guard):
     source = Path(os.environ["OCCT_SHARED"])
     out = guard.directory("release")
@@ -87,6 +95,7 @@ def build(guard):
     for directory in (programs, frameworks, licences / "OCCT"):
         directory.mkdir(parents=True)
     geometry = programs / "frc-geometry"
+    window(guard)
     shutil.copy2(guard.root / "app/target/release/frcdesign", programs / "frcdesign")
     shutil.copy2(guard.root / "core/target/release/frc-geometry", geometry)
     subprocess.run(["strip", "-x", str(geometry)], check=True, stderr=subprocess.DEVNULL)
