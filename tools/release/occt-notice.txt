@@ -12,6 +12,7 @@ To use your own OCCT:
 
 1. Build OCCT {series} as shared libraries. The recipe shows the necessary modules.
 2. Copy the application to a directory in which you may write.
-3. Replace the files libTK*.dylib in "Contents/Frameworks". Keep the file names, for example libTKernel.{series}.dylib.
-4. Sign the application again on your computer; macOS starts only signed programs:
+3. macOS: replace the files libTK*.dylib in "Contents/Frameworks". Keep the file names, for example libTKernel.{series}.dylib.
+   Then sign the application again on your computer; macOS starts only signed programs:
    codesign --force --deep --sign - "FRCDesign.app"
+   Windows: replace the files TK*.dll beside frcdesign.exe. Keep the file names.
