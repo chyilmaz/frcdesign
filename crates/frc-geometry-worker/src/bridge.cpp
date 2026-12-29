@@ -43,6 +43,7 @@
 #include <NCollection_Sequence.hxx>
 #include <Poly_PolygonOnTriangulation.hxx>
 #include <Poly_Triangulation.hxx>
+#include <IMeshTools_Parameters.hxx>
 #include <Quantity_Color.hxx>
 #include <STEPCAFControl_Reader.hxx>
 #include <STEPCAFControl_Writer.hxx>
@@ -227,6 +228,12 @@ std::unique_ptr<Shape> group()
 
 void add(Shape& g, const Shape& s) { guard([&] { BRep_Builder().Add(g.shape, s.shape); }); }
 
+void add_colored(Shape& g, const Shape& s, uint32_t color)
+{
+    add(g, s);
+    g.colors.resize(g.colors.size() + parts(s.shape, TopAbs_FACE).size(), color);
+}
+
 template <class Operation>
 static TopoDS_Shape run(const TopoDS_Shape& a, const TopoDS_Shape& tools)
 {
@@ -391,10 +398,26 @@ static FaceData describe(const TopoDS_Face& face)
     return out;
 }
 
+static void triangulate(const TopoDS_Shape& s, double linear, double angular)
+{
+    IMeshTools_Parameters p;
+    p.Deflection = linear;
+    p.Angle = angular;
+    p.InParallel = true;
+    // The edges of an extruded curve already have its points. The control of the surface puts thousands more on the flank of
+    // each gear tooth without a smaller error.
+    p.ControlSurfaceDeflection = false;
+    for (const auto& f : parts(s, TopAbs_FACE)) {
+        const auto kind = BRepAdaptor_Surface(TopoDS::Face(f)).GetType();
+        if (kind == GeomAbs_BSplineSurface || kind == GeomAbs_BezierSurface || kind == GeomAbs_SurfaceOfRevolution || kind == GeomAbs_OffsetSurface || kind == GeomAbs_OtherSurface) p.ControlSurfaceDeflection = true;
+    }
+    BRepMesh_IncrementalMesh(s, p);
+}
+
 SolidData mesh(const Shape& s, double linear, double angular, double shortest, bool loose)
 {
     return guard([&] {
-        if (linear > 0) BRepMesh_IncrementalMesh(s.shape, linear, false, angular, true);
+        if (linear > 0) triangulate(s.shape, linear, angular);
         SolidData out{};
         const auto all = parts(s.shape, TopAbs_FACE);
         const bool colored = s.colors.size() == all.size();

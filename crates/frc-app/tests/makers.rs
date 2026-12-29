@@ -211,3 +211,47 @@ fn the_example_robots_pass_their_season() {
         }
     }
 }
+
+/// The picture of a component stays inside of its documented envelope, and its solids do not share a volume
+#[test]
+fn pictures_of_components_are_exact() {
+    let engine = Engine::new(geometry(), folder(), 4, Duration::from_secs(120));
+    let library = Library::builtin();
+    let all: Vec<_> = library.all().collect();
+    let (next, wrong) = (AtomicUsize::new(0), std::sync::Mutex::new(vec![]));
+    let look = |c: &frc_engine::Component| -> Result<(), String> {
+        let steps = |f: Option<Vec<frc_model::Feature>>| f.map(|f| frc_geometry::canonical(&f).0);
+        let (Some(picture), Some(envelope)) = (steps(c.features(None)), steps(c.envelope(None))) else { return Ok(()) };
+        let body = engine.body(&picture).map_err(|e| e.to_string())?;
+        let space = engine.body(&envelope).map_err(|e| e.to_string())?;
+        let outside = (0..3).any(|i| body.solid.low[i] < space.solid.low[i] - 0.01 || body.solid.high[i] > space.solid.high[i] + 0.01);
+        if outside {
+            return Err(format!("{:?} {:?} is outside of {:?} {:?}", body.solid.low, body.solid.high, space.solid.low, space.solid.high));
+        }
+        let [FeatureKind::Bodies { bodies }] = &picture[..] else { return Ok(()) };
+        let one: Vec<_> = bodies.iter().map(|b| vec![FeatureKind::Bodies { bodies: vec![b.clone()] }]).collect();
+        let solids = one.iter().map(|s| engine.body(s).map_err(|e| e.to_string())).collect::<Result<Vec<_>, _>>()?;
+        for (i, a) in solids.iter().enumerate() {
+            for (j, b) in solids.iter().enumerate().skip(i + 1) {
+                if (0..3).all(|k| a.solid.low[k] < b.solid.high[k] - 0.01 && b.solid.low[k] < a.solid.high[k] - 0.01) {
+                    let v = engine.overlap(&one[i], &one[j], Transform::default()).map_err(|e| e.to_string())?;
+                    if v > 0.5 {
+                        return Err(format!("solids {} and {} of {} share {v:.1} mm³", i + 1, j + 1, solids.len()));
+                    }
+                }
+            }
+        }
+        Ok(())
+    };
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| while let Some(c) = all.get(next.fetch_add(1, Ordering::Relaxed)) {
+                if let Err(e) = look(c) {
+                    wrong.lock().unwrap().push(format!("{}: {e}", c.id));
+                }
+            });
+        }
+    });
+    let wrong = wrong.into_inner().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

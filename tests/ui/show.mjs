@@ -1,4 +1,5 @@
-// Pictures of components with the files of makers: node tests/ui/show.mjs <data directory> <picture directory> [part of id ...]
+// Pictures of components with the files of makers: node tests/ui/show.mjs <data directory or -> <picture directory> [part of id ...]
+// With - they are the ones that the application draws itself.
 import { cpSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { browser, temporary, wait } from "./browser.mjs";
@@ -6,12 +7,15 @@ import { server } from "./server.mjs";
 
 const [parts, out, ...wanted] = process.argv.slice(2);
 const data = temporary("frc-show-");
-cpSync(join(parts, "parts.json"), join(data, "parts.json"));
-symlinkSync(join(parts, "assets"), join(data, "assets"));
+const own = parts === "-";
+if (!own) {
+  cpSync(join(parts, "parts.json"), join(data, "parts.json"));
+  symlinkSync(join(parts, "assets"), join(data, "assets"));
+}
 const s = await server(data);
 await s.call("set_settings", { settings: { ...(await s.call("settings")).settings, welcomed: true, language: "en" } });
 await s.call("new", { name: "Parts", season: 2026 });
-const all = (await s.call("library")).filter((c) => c.cad && (!wanted.length || wanted.some((w) => c.id.toLowerCase().includes(w.toLowerCase()))));
+const all = (await s.call("library")).filter((c) => (own ? c.shape : c.cad) && (!wanted.length || wanted.some((w) => c.id.toLowerCase().includes(w.toLowerCase()))));
 const root = (await s.call("state")).document.root;
 const columns = Math.ceil(Math.sqrt(all.length * 1.6));
 const step = Number(process.env.STEP ?? 220);

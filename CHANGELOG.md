@@ -14,6 +14,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   gearbox plates, gussets, boxes and text; a relief from a picture as a mesh.
 - 22 templates for drive bases, intakes, elevators, arms, shooters, a turret, a conveyor, a climber and FTC, with joints,
   mechanisms and screws; a robot wizard for FRC and FTC with electronics and wires; 11 calculators.
+- Bought parts are drawn with details and colours also without the files of their makers: motors, swerve modules, wheels,
+  omni and mecanum wheels, gearboxes, bearings, batteries and electronics. The outer dimensions are the documented ones.
 - Screws with nuts for all holes that meet.
 - "What fits": parts of the library and the project for a hole pattern, a bore or a shaft, with a preview and one click to add them.
 - A dragged part snaps to holes, shafts and faces.

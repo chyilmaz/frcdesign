@@ -120,6 +120,19 @@ impl Worker {
                 let solid = self.file(sha256, file_name, place.is_some())?;
                 Ok((if let Some(t) = place { kernel::moved(&solid, matrix(t)).map_err(text)? } else { solid }, Mode::Add))
             }
+            FeatureKind::Bodies { bodies } => {
+                let mut all = kernel::group();
+                for (n, b) in bodies.iter().enumerate() {
+                    let wrong = |e: String| format!("solid {}: {e}", n + 1);
+                    let mut solid = self.step(&b.steps, 0, None).map_err(wrong)?;
+                    for i in 1..b.steps.len() {
+                        solid = self.step(&b.steps, i, Some(&solid)).map_err(wrong)?;
+                    }
+                    let color = u32::from_str_radix(&b.color[1..], 16).map_err(text)?;
+                    kernel::add_colored(all.pin_mut(), &solid, 1 << 24 | color).map_err(text)?;
+                }
+                Ok((all, Mode::Add))
+            }
             _ => Err("this step cannot be repeated".into()),
         }
     }

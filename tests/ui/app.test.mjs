@@ -129,6 +129,8 @@ test("components come from the library, and one face goes on another", async () 
   const d = await becomes((d) => root(d).instances.length === 2, "a motor");
   const [plate, motor] = root(d).instances;
   assert.equal(motor.source.type, "component");
+  // The panel gets more rows when the shape is there
+  await b.until("view.batches.length === 2");
   // Away from the plate, so that both can be clicked
   // An inch after a fraction is for the whole fraction
   await b.fill("css:.three label:nth-child(1) input", '3/16"', ".right");
@@ -139,7 +141,7 @@ test("components come from the library, and one face goes on another", async () 
   await b.js("view.fit([-0.6,-1.3,1.4])");
   await wait(300);
   const faces = async (leaf) => b.js(`(() => { const [batch] = view.slot[${leaf}]; const m = view.matrix(${leaf}); const V = view.controls.target.constructor;
-    return batch.body.solid.faces.map((f, i) => ({ i, surface: f.surface, area: f.area, center: new V(...f.center).applyMatrix4(m).toArray() })); })()`);
+    return batch.body.solid.faces.map((f, i) => ({ i, surface: f.surface, area: f.area, center: f.center && new V(...f.center).applyMatrix4(m).toArray() })); })()`);
   await b.key("j", { code: "KeyJ" });
   const visible = async (leaf) => {
     for (const f of (await faces(leaf)).filter((f) => f.surface === "plane").sort((a, b) => b.area - a.area)) {
