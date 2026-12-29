@@ -37,7 +37,7 @@ export type State = {
 };
 
 export type Shape = { origin: { part?: string; component?: string; missing?: string }; key: string | null; features: string[]; glass?: boolean };
-export type Leaf = { path: string[]; name: string; shape: number; matrix: number[]; color: string; hidden: boolean };
+export type Leaf = { path: string[]; name: string; shape: number; matrix: number[]; color: string; hidden: boolean; bumper: boolean };
 export type SceneData = {
   shapes: Shape[]; leaves: Leaf[];
   /** Place of each instance in its assembly, with the joints as shown */
@@ -167,7 +167,9 @@ export type SimState = {
   first: Alliance | null; way: number; warnings: string[]; events?: { t: number; name: string; value: number }[]; linked?: boolean;
 };
 export type SimPoint = { x: number; y: number; yaw?: number | null; act: "none" | "stop" | "intake" | "shoot" };
-export type SimStart = { field: SimField; robot: SimRobot; state: SimState; origin_mm: V3; range: V2 | null; bumpers: boolean; drawn: boolean; lent: SimRole[] };
+export type SimStart = { field: SimField; robot: SimRobot; state: SimState; origin_mm: V3; range: V2 | null; bumpers: boolean; drawn: boolean; lent: SimRole[];
+  /** The joint of the drawing that each mechanism moves, and if it only spins */
+  joints: Record<string, [string, boolean]> };
 export type SimOut = { device: string; key: string; invert: boolean };
 export type SimIn = { device: string; key: string; per_turn: number; invert: boolean };
 export type SimPair = { motor: SimOut | null; sensor: SimIn | null };

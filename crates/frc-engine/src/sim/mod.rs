@@ -278,6 +278,8 @@ pub struct Sim {
     aim: Aim,
     /// Direction and shot into the own goal from here
     target: Option<(f64, shot::Shot)>,
+    /// Flights from the heights that the shooter had
+    flights: Vec<shot::Table>,
     next_shot: f64,
     next_take: f64,
     next_feed: f64,
@@ -367,7 +369,7 @@ impl Sim {
         let mut sim = Sim {
             train, steps, mechanisms, drag: 0.0, world, bots: vec![], pieces: vec![], held: vec![], chutes: field.feeders.iter().map(|_| VecDeque::new()).collect(),
             t: 0.0, left_over: 0.0, ticks: 0, supply: 0.0, battery: BATTERY.voltage, lowest: BATTERY.voltage, energy: 0.0, brownout: false, peak_g: 0.0, acceleration: 0.0,
-            score: [0; 2], in_auto: [0; 2], climbed: 0, first: None, counts: Counts::default(), aim: Aim::default(), target: None, next_shot: 0.0, next_take: 0.0, next_feed: 0.0,
+            score: [0; 2], in_auto: [0; 2], climbed: 0, first: None, counts: Counts::default(), aim: Aim::default(), target: None, flights: vec![], next_shot: 0.0, next_take: 0.0, next_feed: 0.0,
             hanging: None, hook_before: 0.0, stuck: 0.0, outside_zone: -10.0, way: 0, waited: 0.0, program: None, events: vec![], record: Recording::default(), field, setup,
         };
         let own = sim.field.start(sim.setup.alliance, sim.setup.start);
@@ -598,14 +600,14 @@ impl Sim {
             None => [s.angle; 2],
         };
         let most = self.fastest();
+        let flights = shot::Table::of(&mut self.flights, self.drag, goal.rim - from.z, angles, most, goal.across / 2.0, radius);
         // The piece keeps the speed of the robot, so it is aimed at the place where the goal seems to be after the flight
         let (mut time, mut found) = (0.0, None);
         for _ in 0..3 {
             let (dx, dy) = (goal.at[0] - v.x * time - from.x, goal.at[1] - v.y * time - from.y);
             let distance = dx.hypot(dy);
             self.aim.distance = distance;
-            let shot = shot::best(self.drag, distance, goal.rim - from.z, angles, most, goal.across / 2.0, radius);
-            let shot = shot?;
+            let shot = flights.best(distance)?;
             time = shot.time;
             found = Some((dy.atan2(dx), shot));
             if v.length() < 0.05 {
@@ -625,8 +627,8 @@ impl Sim {
             Some(i) => [self.mechanisms[i].spec.from, self.mechanisms[i].spec.to],
             None => [s.angle; 2],
         };
-        let good: Vec<f64> =
-            (5..=160).map(|i| i as f64 * 0.1).filter(|d| shot::best(self.drag, *d, goal.rim - s.exit[2], angles, self.fastest(), goal.across / 2.0, radius).is_some()).collect();
+        let flights = shot::Table::new(self.drag, goal.rim - s.exit[2], angles, self.fastest(), goal.across / 2.0, radius);
+        let good: Vec<f64> = (5..=160).map(|i| i as f64 * 0.1).filter(|d| flights.best(*d).is_some()).collect();
         Some([*good.first()?, *good.last()?])
     }
 
@@ -736,9 +738,20 @@ impl Sim {
 
     /// Turn input that points the shot at the goal
     fn turn_to_goal(&mut self) -> Option<f64> {
-        let (to, shot) = self.target?;
         let (yaw, _) = self.barrel()?;
-        let error = turned(to - self.pose(0).2 - yaw);
+        let (at, _, own) = self.pose(0);
+        let v = self.world.bodies[self.bots[0].body].linvel();
+        let goal = self.field.goals.iter().find(|g| g.alliance == self.setup.alliance)?.at;
+        let (dx, dy) = (goal[0] - at.x, goal[1] - at.y);
+        // Speed of the turn that keeps the goal ahead while the robot drives past
+        let [cx, cy] = self.train.corners[0];
+        let past = (dy * v.x - dx * v.y) / (dx * dx + dy * dy).max(0.25) * cx.hypot(cy) / self.train.free();
+        let spinning = self.world.bodies[self.bots[0].body].angvel().z;
+        let Some((to, shot)) = self.target else {
+            // Too far or too near for a shot, but it already turns there
+            return Some(limit(2.2 * turned(dy.atan2(dx) - own - yaw) - 0.12 * spinning + past));
+        };
+        let error = turned(to - own - yaw);
         let near = (self.field.goals[0].across * 0.25 / self.aim.distance).atan();
         let spin = self.mechanism(Role::Shooter).map(|i| &self.mechanisms[i]);
         let s = self.setup.robot.shooter.as_ref()?;
@@ -753,8 +766,7 @@ impl Sim {
                 return Some(0.0);
             }
         }
-        let v = self.world.bodies[self.bots[0].body].angvel().z;
-        Some(limit(2.2 * error - 0.12 * v))
+        Some(limit(2.2 * error - 0.12 * spinning + past))
     }
 
     fn driving(&mut self, input: &Input, on: bool) -> [Wish; 4] {

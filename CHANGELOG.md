@@ -11,6 +11,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Window in the order of FRC Tasarım: red bar, one row of large tools, library with pictures, robot card and one status line.
   "Basic" shows only what is needed to draw a robot, "Full" shows all tools and numbers.
 - One click on a library part puts it next to the robot.
+- Sample robot for the game of 2026 in the start menu. It drives, collects, aims and shoots with its own motors.
+- The simulation reads the motors of a drawing from its joints, so an opened project of FRC Tasarım drives and shoots without
+  typing mechanisms. The loads are usual values, because a drawing does not say them.
+- Aim works in projects without a season, and it turns to the goal also when the distance is too large for a shot.
+- The picture of the simulation stays smooth with large robots: fewer triangles on the field, no shadows of small items, and a
+  lower resolution when the graphics card is too slow. While aiming, one step of a picture needs 0.2 ms instead of 26 ms.
 - Application for macOS with one window in English and Turkish, light and dark, and a disk image.
 - Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
 - Nested assemblies, joints with limits that can follow each other, mates of faces and holes.

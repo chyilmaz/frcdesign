@@ -5,6 +5,7 @@ mod about;
 mod assistant;
 mod cad;
 mod building;
+mod drives;
 mod exercises;
 mod files;
 mod fitting;
@@ -343,9 +344,10 @@ impl App {
             lock(&known).insert(key.into(), found.clone());
             found
         };
-        let import = legacy::read(&files::read(file)?, &library, &rims)?;
+        let mut import = legacy::read(&files::read(file)?, &library, &rims)?;
+        drives::forward(&mut import.document);
         self.note("info", format!("{} was opened as a new project", file.display()));
-        self.open_document(import.document, None, u64::MAX);
+        self.open_document(self.driven(import.document), None, u64::MAX);
         let notes: Vec<Value> = import.notes.iter().map(|(what, left)| json!({ "what": what, "count": left.count, "names": left.names })).collect();
         *lock(&self.imported) = json!(notes);
         Ok(Reply::Json(json!({ "legacy": { "notes": notes, "places": import.places, "moves": import.moves }, "state": self.state() })))
@@ -406,7 +408,7 @@ impl App {
         let leaves: Vec<Value> = scene
             .leaves
             .iter()
-            .map(|l| json!({ "path": l.path, "name": l.name, "shape": l.shape, "matrix": matrix(&l.transform), "color": l.color, "hidden": l.hidden }))
+            .map(|l| json!({ "path": l.path, "name": l.name, "shape": l.shape, "matrix": matrix(&l.transform), "color": l.color, "hidden": l.hidden, "bumper": l.aside == Some(frc_engine::scene::Aside::Bumper) }))
             .collect();
         // Places in the assembly of each instance, with the joints where the person sees them
         let places: HashMap<Id, Transform> = document.assemblies.iter().flat_map(|a| a.poses(values)).collect();
@@ -490,6 +492,13 @@ impl App {
                 document.season = args["season"].as_u64().and_then(|y| u16::try_from(y).ok());
                 document.validate().map_err(text)?;
                 self.open_document(document, None, 0);
+                ok(self.state())
+            }
+            // The robot of the team for the game of 2026, which the older application also shows as an example
+            "example" => {
+                let document: Document = serde_json::from_str(include_str!("../../../data/samples/rebuilt-2026.json")).map_err(text)?;
+                document.validate().map_err(text)?;
+                self.open_document(document, None, u64::MAX);
                 ok(self.state())
             }
             "open" => self.open(&arg::<PathBuf>(args, "path")?),

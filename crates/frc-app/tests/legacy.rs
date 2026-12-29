@@ -63,11 +63,14 @@ fn every_kind_of_part_has_the_same_size_and_volume() {
             continue;
         }
         let m: Vec<f64> = leaf["matrix"].as_array().unwrap().iter().map(number).collect();
+        // The front of the old robots is at -Y and here at +X
+        let [min, max] = ["min", "max"].map(|e| [0, 1, 2].map(|k| number(&solid[e][k])));
+        let (min, max) = ([-max[1], min[0], min[2]], [-min[1], max[0], max[2]]);
         for k in 0..3 {
             let ends = [0, 1, 2].map(|c| [number(&body["low"][c]) * m[4 * c + k], number(&body["high"][c]) * m[4 * c + k]]);
             let low: f64 = m[12 + k] + ends.iter().map(|e| e[0].min(e[1])).sum::<f64>();
             let high: f64 = m[12 + k] + ends.iter().map(|e| e[0].max(e[1])).sum::<f64>();
-            assert!((low - number(&solid["min"][k])).abs() < 0.02 && (high - number(&solid["max"][k])).abs() < 0.02, "{name}: axis {k} is {low} to {high}, not {solid}");
+            assert!((low - min[k]).abs() < 0.02 && (high - max[k]).abs() < 0.02, "{name}: axis {k} is {low} to {high}, not {solid}");
         }
     }
     std::fs::remove_dir_all(dir).unwrap();

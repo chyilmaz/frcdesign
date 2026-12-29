@@ -7,6 +7,7 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { tag } from "./tags";
+import { coarse } from "./coarse";
 import type { Alliance, Body, SceneData, SimField, SimPoint, SimRobot, SimRole, SimSolid, SimStart, SimState } from "./types";
 
 export type CameraMode = "free" | "follow" | "station" | "top";
@@ -169,6 +170,9 @@ export class SimView {
   /** Glass and posts over the alliance walls; they are hidden while the camera is behind them */
   private walls: { x: number; upper: Mesh[] }[] = [];
   private down = new Vector2();
+  /** Usual time of a picture in seconds, and the pictures since the last change of the resolution */
+  private slow = 0.016;
+  private since = 0;
   private watch: ResizeObserver;
 
   constructor(private readonly parent: HTMLElement) {
@@ -367,13 +371,18 @@ export class SimView {
         const body = bodies.get(shape.key ?? "");
         if (!body?.solid || !leaves.length) return;
         const g = new BufferGeometry();
-        g.setAttribute("position", new BufferAttribute(body.positions, 3));
-        g.setAttribute("normal", new BufferAttribute(body.normals, 3));
-        g.setIndex(new BufferAttribute(body.indices, 1));
+        const { low, high } = body.solid;
+        const radius = Math.hypot(...low.map((v, k) => high[k]! - v)) / 2;
+        const { positions, normals, indices } = coarse(body, radius);
+        g.setAttribute("position", new BufferAttribute(positions, 3));
+        g.setAttribute("normal", new BufferAttribute(normals, 3));
+        g.setIndex(new BufferAttribute(indices, 1));
         const mesh = new InstancedMesh(g, surface(0xffffff, 0.45, 0.25), leaves.length);
-        mesh.castShadow = mesh.receiveShadow = true;
+        // The shadows of screws and other small items cannot be seen on the field, and each one is drawn a second time
+        mesh.castShadow = radius > 40;
+        mesh.receiveShadow = true;
         mesh.frustumCulled = false;
-        leaves.forEach((k, n) => (mesh.setMatrixAt(n, new Matrix4().fromArray(data.leaves[k]!.matrix)), mesh.setColorAt(n, new Color(data.leaves[k]!.color))));
+        leaves.forEach((k, n) => (mesh.setMatrixAt(n, new Matrix4().fromArray(data.leaves[k]!.matrix)), mesh.setColorAt(n, new Color(data.leaves[k]!.bumper ? TEAM[side] : data.leaves[k]!.color))));
         inner.add(mesh);
         this.batches.push({ mesh, leaves });
       });
@@ -575,6 +584,7 @@ export class SimView {
 
   /** Moves the camera and draws. `seconds` since the last picture. */
   draw(seconds: number) {
+    this.keepUp(seconds);
     const [f, bot] = [this.field, this.bots[0]];
     if (f && bot) {
       const at = bot.group.position;
@@ -618,6 +628,15 @@ export class SimView {
     for (const { x, upper } of this.walls) for (const m of upper) m.visible = x < 1 ? this.camera.position.x > x + 0.1 : this.camera.position.x < x - 0.1;
     this.frames++;
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Fewer pixels when the graphics card does not reach a smooth picture; a slow picture is worse than a soft one */
+  private keepUp(seconds: number) {
+    this.slow += (seconds - this.slow) * 0.03;
+    const ratio = this.renderer.getPixelRatio();
+    if (++this.since < 90 || this.slow < 0.0185 || ratio <= 1) return;
+    [this.since, this.slow] = [0, 0.016];
+    this.renderer.setPixelRatio(Math.max(1, ratio - 0.25));
   }
 
   private resize() {

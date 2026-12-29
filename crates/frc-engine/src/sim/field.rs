@@ -223,6 +223,9 @@ pub fn all() -> Vec<Field> {
     FILES.iter().map(|f| Field::read(&serde_json::from_str(f).expect("a field file is wrong"))).collect()
 }
 
+/// Season of the newest field here
+pub const NEWEST: u16 = 2026;
+
 /// The field of a season, or the practice field
 pub fn of_season(year: Option<u16>) -> Field {
     let mut all = all();

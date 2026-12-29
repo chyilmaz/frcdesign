@@ -180,11 +180,11 @@ export function Simulation() {
     /** Joints of the drawing go with the mechanisms */
     const move = async (state: SimState) => {
       if (posing) return;
-      const d = s.state!.document;
+      const joints = now.current.start?.joints ?? {};
       const values: Record<string, number> = {};
       for (const m of state.mechanisms) {
-        const own = d.mechanisms.find((x) => x.id === m.id);
-        if (own?.joint) values[own.joint] = own.type === "flywheel" ? ((m.at * 180) / Math.PI) % 360 : Math.round(m.shown * 100) / 100;
+        const own = joints[m.id];
+        if (own) values[own[0]] = own[1] ? ((m.at * 180) / Math.PI) % 360 : Math.round(m.shown * 100) / 100;
       }
       const key = JSON.stringify(values);
       if (key === before || key === "{}") return;

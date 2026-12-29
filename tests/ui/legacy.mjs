@@ -23,6 +23,8 @@ const at = (m, [x, y, z]) => [0, 1, 2].map((i) => m[i] * x + m[4 + i] * y + m[8 
 /** From the coordinates of the robot to the ones of the matrix */
 const back = (m, p) => [0, 1, 2].map((i) => [0, 1, 2].reduce((v, k) => v + m[4 * i + k] * (p[k] - m[12 + k]), 0));
 const corners = ({ low, high }) => [...Array(8).keys()].map((i) => [0, 1, 2].map((k) => ((i >> k) & 1 ? high[k] : low[k])));
+/** The front of an opened old robot is at +X; here it goes back to -Y */
+const old_way = (l) => ({ ...l, matrix: l.matrix.map((v, i, m) => (i % 4 === 0 ? m[i + 1] : i % 4 === 1 ? -m[i - 1] : v)) });
 const boxOf = (points) => ({ min: [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k]))), max: [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k]))) });
 const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 const boxError = (a, b) => Math.max(...[...a.min, ...a.max].map((v, i) => Math.abs(v - [...b.min, ...b.max][i])));
@@ -61,7 +63,7 @@ for (const n of names) {
   const ms = performance.now() - started;
   const { places, moves, notes } = opened.legacy;
   const scene = await s.call("scene");
-  const leaves = new Map(scene.leaves.map((l) => [l.path.join(), l]));
+  const leaves = new Map(scene.leaves.map((l) => [l.path.join(), old_way(l)]));
   const masses = [], library = new Map((await s.call("library")).map((c) => [c.id, c])), density = new Map((await s.call("materials")).map((m) => [m.key, m.density]));
   const madeOf = new Map(opened.state.document.parts.map((p) => [p.id, p]));
   let grams = 0;
@@ -88,7 +90,7 @@ for (const n of names) {
   const all = boxOf(ours.flatMap((b) => [b.min, b.max]));
   const oldAll = boxOf(old.parts.flatMap((p) => [p.box.min, p.box.max]));
   const mass = (await s.call("analysis")).mass;
-  const others = scene.leaves.filter((l) => !known.has(l));
+  const others = [...leaves.values()].filter((l) => !known.has(l));
   console.log(`\n${n}: ${old.parts.length} parts there, ${known.size} here, opened in ${ms.toFixed(0)} ms, scene ${scene.leaves.length} items of ${scene.shapes.length} shapes`);
   console.log(`  box there ${[...oldAll.min, ...oldAll.max].map(one)}\n  box here  ${[...all.min, ...all.max].map(one)}`);
   console.log(`  mass there ${one(old.mass.grams / 1000)} kg (parts ${one(old.mass.parts / 1000)}, screws ${one(old.mass.fasteners / 1000)}, unknown ${old.mass.unknown.length}), here ${one(mass.mass_kg)} kg, unknown ${mass.unknown.length}`);
@@ -116,7 +118,7 @@ for (const n of names) {
   console.log(`  movements there ${old.motions}, here ${Object.keys(moves).length}, closed loops there ${old.loops.length}`);
   if (old.moved && old.motions) {
     const values = Object.fromEntries(Object.entries(old.vars).filter(([k]) => moves[k]).map(([k, v]) => [moves[k], v]));
-    const moved = new Map((await s.call("scene", { values })).leaves.map((l) => [l.path.join(), l]));
+    const moved = new Map((await s.call("scene", { values })).leaves.map((l) => [l.path.join(), old_way(l)]));
     const wrong = [];
     let most = 0;
     for (const p of old.parts) {
@@ -138,7 +140,7 @@ if (existsSync(join(from, "kinds.solids.json")) && (!wanted.length || wanted.inc
   const old = read("kinds.solids.json");
   const { legacy } = await s.call("open", { path: resolve(from, "kinds.json") });
   const scene = await s.call("scene");
-  const leaves = new Map(scene.leaves.map((l) => [l.path.join(), l]));
+  const leaves = new Map(scene.leaves.map((l) => [l.path.join(), old_way(l)]));
   console.log(`\none part of each kind: ${old.length}`);
   for (const p of old) {
     const leaf = leaves.get(legacy.places[p.id]?.join());

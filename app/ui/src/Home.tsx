@@ -104,6 +104,7 @@ function Projects() {
       </header>
       <div className="shelf">
         <button className="fresh" onClick={() => set({ home: "new" })}><Icon name="plus" size={30} /><b>{t("New robot")}</b></button>
+        <button className="fresh" onClick={() => void example()}><Icon name="car" size={30} /><b>{t("Sample robot")}</b></button>
         {found.map((p) => (
           <div key={p.path} className={`book${p.there ? "" : " faint"}`} data-name={p.name}>
             <button className="cover" aria-label={t("Open {0}", p.name)} title={p.path} disabled={!p.there} onClick={() => start(p)}>
@@ -131,6 +132,10 @@ function Projects() {
   );
 }
 
+async function example() {
+  if ((await mayLeave()) && (await change("example", {}))) set({ home: null });
+}
+
 function NewRobot() {
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [name, setName] = useState(t("Robot"));
@@ -143,6 +148,7 @@ function NewRobot() {
   const ways: [string, string, string, () => void][] = [
     ["wand", t("Robot wizard"), t("Choose the size and the mechanisms, and get a whole robot"), () => make("robot")],
     ["group", t("Start from a template"), t("A chassis, an arm, an elevator or an intake"), () => make("template")],
+    ["car", t("Sample robot"), t("A complete robot for the game of 2026, ready to drive and shoot"), () => void example()],
     ["cube", t("Empty project"), t("Build it yourself from the library"), () => make(null)],
   ];
   return (

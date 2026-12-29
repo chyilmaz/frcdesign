@@ -59,9 +59,9 @@ fn role_of(m: &Mechanism) -> Role {
         MechanismKind::Flywheel { target_rpm, .. } => {
             if has(&["shoot", "fly", "launch", "atıcı", "volan"]) {
                 Role::Shooter
-            } else if has(&["feed", "index", "hopper", "kicker", "spindex", "convey", "transfer", "tower", "besle"]) {
+            } else if has(&["feed", "index", "hopper", "kicker", "spindex", "convey", "transfer", "tower", "floor", "besle", "zemin"]) {
                 Role::Feeder
-            } else if has(&["intake", "roller", "pickup", "alım", "alıcı", "toplay"]) {
+            } else if has(&["intake", "roller", "pickup", "alım", "alıcı", "topla"]) {
                 Role::Intake
             } else if target_rpm >= 1500.0 {
                 Role::Shooter
@@ -144,9 +144,9 @@ fn example(motor: Motor) -> Vec<MechanismSpec> {
     ]
 }
 
-/// The field that the person chose, or the one of the season
+/// The field that the person chose, or the one of the season. Without a season it is the newest game, because an empty field has no goal.
 fn chosen(args: &Value, season: Option<u16>) -> Field {
-    field::all().into_iter().find(|f| args["field"] == f.id.as_str()).unwrap_or_else(|| field::of_season(season))
+    field::all().into_iter().find(|f| args["field"] == f.id.as_str()).unwrap_or_else(|| field::of_season(season.or(Some(field::NEWEST))))
 }
 
 impl App {
@@ -229,7 +229,7 @@ impl App {
         let [fx, fy] = [size[0] / 2.0, size[1] / 2.0];
         let bumper = if bumpers { 0.0 } else { BUMPER };
         let intake = have(Role::Intake).then(|| {
-            let seen = around(&scene, &bodies, &["intake", "alım", "alıcı"]).map(|b| b.map(local));
+            let seen = around(&scene, &bodies, &["intake", "alım", "alıcı", "toplama"]).map(|b| b.map(local));
             let side = seen.map_or(Side::Front, |[a, b]| {
                 let out = [(Side::Front, b[0] - fx), (Side::Back, -a[0] - fx), (Side::Left, b[1] - fy), (Side::Right, -a[1] - fy)];
                 let far = |s: &(Side, f64)| (s.1 * 1e6) as i64;
@@ -242,7 +242,7 @@ impl App {
             Intake { side, width: o.intake_width_mm.map_or(width, |v| v / 1000.0), reach: o.intake_reach_mm.unwrap_or(150.0) / 1000.0, rate: o.intake_rate.unwrap_or(15.0) }
         });
         let shooter = have(Role::Shooter).then(|| {
-            let seen = around(&scene, &bodies, &["shoot", "flywheel", "launch", "hood", "atıcı"]).map(|b| b.map(local));
+            let seen = around(&scene, &bodies, &["shoot", "flywheel", "launch", "hood", "atıcı", "volan"]).map(|b| b.map(local));
             let exit = seen.map_or([0.0, 0.0, size[2]], |[a, b]| [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, b[2]]);
             Shooter {
                 exit: o.exit_mm.map_or(exit, |v| v.map(|v| v / 1000.0)), yaw: o.shot_yaw_deg.unwrap_or(0.0).to_radians(), angle: o.shot_angle_deg.unwrap_or(65.0).to_radians(),
@@ -265,7 +265,7 @@ impl App {
 
     /// What the panel shows about the robot before the start
     fn sim_robot(&self, args: &Value) -> Answer {
-        let made = self.robot_of(&self.document(), args["borrow"].as_bool().unwrap_or(false))?;
+        let made = self.robot_of(&self.driven(self.document()), args["borrow"].as_bool().unwrap_or(false))?;
         let field = chosen(args, self.document().season);
         let r = &made.robot;
         let sim = Sim::new(field.clone(), Setup { robot: r.clone(), alliance: Alliance::Blue, start: 0, timed: false, opponent: Opponent::None, preload: 0, auto: vec![], drive_path: false })?;
@@ -281,7 +281,7 @@ impl App {
     }
 
     fn sim_start(&self, args: &Value) -> Answer {
-        let document = self.document();
+        let document = self.driven(self.document());
         let made = self.robot_of(&document, args["borrow"].as_bool().unwrap_or(false))?;
         let field = chosen(args, document.season);
         let or = |key: &str, v: Value| if args[key].is_null() { v } else { args[key].clone() };
@@ -291,7 +291,8 @@ impl App {
             auto: Vec::<Point>::deserialize(or("auto", json!([]))).map_err(text)?, drive_path: args["drive_path"].as_bool().unwrap_or(false), robot: made.robot,
         };
         let sim = Sim::new(field, setup)?;
-        let answer = json!({ "field": sim.field, "robot": sim.setup.robot, "state": sim.state(), "origin_mm": made.origin_mm, "range": sim.range(), "bumpers": made.bumpers, "drawn": made.drive.is_some(), "lent": made.lent });
+        let answer = json!({ "field": sim.field, "robot": sim.setup.robot, "state": sim.state(), "origin_mm": made.origin_mm, "range": sim.range(), "bumpers": made.bumpers, "drawn": made.drive.is_some(), "lent": made.lent,
+            "joints": document.mechanisms.iter().filter_map(|m| Some((m.id.to_string(), json!([m.joint?, matches!(m.kind, MechanismKind::Flywheel { .. })])))).collect::<serde_json::Map<_, _>>() });
         // The connection to a robot program stays when the person starts again
         let old = lock(&self.sim).take();
         let address = old.as_ref().and_then(|r| r.link.address());

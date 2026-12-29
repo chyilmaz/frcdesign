@@ -51,3 +51,15 @@ test("one click adds a part next to the robot, without a movement of the camera"
   assert.equal(await b.js("flew"), 0);
   assert.match(await b.js(`document.querySelector("footer.status").textContent`), /Parts: 2/);
 });
+
+test("the sample robot opens from the start menu and is ready for the simulation", async () => {
+  await b.press("Start menu", "header");
+  // The parts of the tests before are not saved
+  await b.js("window.confirm = () => true; 0");
+  await b.press("Sample robot", ".home");
+  for (let i = 0; i < 200 && (await items()).length < 200; i++) await wait(50);
+  const { document } = await s.call("state");
+  assert.equal(document.name, "2026 REBUILT robotu");
+  assert.equal(document.mechanisms.filter((m) => m.type === "drivetrain").length, 1);
+  if (process.env.SHOTS) await wait(4000), await b.shot(`${process.env.SHOTS}/design.png`);
+});

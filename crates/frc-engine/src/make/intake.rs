@@ -102,7 +102,7 @@ pub fn pivot(shop: &mut Shop, deck: &Deck, i: &Pivot) -> Done {
     let joint = shop.joint("Intake", JointKind::Revolute, base, axle.group, [at[0], 0.0, at[1]], super::arms::LIFT, Some(range));
     shop.moves[joint].value = i.up;
     let spin = shop.joint("Intake roller", JointKind::Revolute, axle.group, turning, [roller[0], 0.0, roller[1]], Y, None);
-    shop.power("Intake pivot", i.motor, 1, axle.ratio, 40.0, Some(joint), MechanismKind::Arm { cg_distance_mm: 0.8 * far(at, motor), load_kg: 3.0, from_deg: 0.0, to_deg: i.up });
+    shop.power("Intake pivot", i.motor, 1, axle.ratio, 40.0, Some(joint), MechanismKind::Arm { cg_distance_mm: 0.8 * far(at, motor), load_kg: 3.0, from_deg: i.up, to_deg: 0.0 });
     let inertia = i.wheels as f64 * mass * (WHEEL_R / 1000.0).powi(2) / 2.0;
     let ratio = teeth[1] as f64 / teeth[0] as f64;
     shop.power("Intake roller", i.motor, 1, ratio, 40.0, Some(spin), MechanismKind::Flywheel { inertia_kg_m2: inertia, target_rpm: 3000.0 });

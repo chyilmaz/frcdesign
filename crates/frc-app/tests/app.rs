@@ -952,6 +952,39 @@ fn simulation(app: &Arc<App>) {
     assert!(error(app, "sim_step", json!({ "input": {}, "seconds": 0.01 })).contains("not running"));
 }
 
+/// The motors of the sample are read from its joints, and it hits without lent mechanisms
+#[test]
+fn the_sample_robot_drives_turns_and_shoots() {
+    let app = app_in(&folder());
+    let state = call(&app, "example", json!({}));
+    let roles: Vec<&str> = state["document"]["mechanisms"].as_array().unwrap().iter().map(|m| m["type"].as_str().unwrap()).collect();
+    assert_eq!(roles.iter().filter(|r| **r == "drivetrain").count(), 1, "{roles:?}");
+    let start = call(&app, "sim_start", json!({}));
+    assert_eq!((start["lent"].as_array().unwrap().len(), start["field"]["id"].as_str()), (0, Some("rebuilt-2026")));
+    assert_eq!(start["joints"].as_object().unwrap().len(), roles.len() - 1);
+    let mut state = Value::Null;
+    for i in 0..420 {
+        // It drives sideways during the shots
+        let left = 0.25 * (i as f64 / 40.0).sin();
+        state = picture(&app, "sim_step", json!({ "input": { "aim": true, "shoot": true, "left": left, "field_relative": true }, "seconds": 1.0 / 60.0 })).0;
+    }
+    assert!(state["counts"]["scored"].as_u64().unwrap() >= 6, "{state}");
+}
+
+/// An empty field has no goal, so nothing could be aimed there
+#[test]
+fn a_project_without_a_season_has_a_goal_too() {
+    let app = app_in(&folder());
+    call(&app, "new", json!({ "name": "Own" }));
+    let start = call(&app, "sim_start", json!({ "borrow": true }));
+    assert_eq!(start["field"]["id"], "rebuilt-2026");
+    let mut state = Value::Null;
+    for _ in 0..600 {
+        state = picture(&app, "sim_step", json!({ "input": { "aim": true, "shoot": true }, "seconds": 1.0 / 60.0 })).0;
+    }
+    assert!(state["counts"]["scored"].as_u64().unwrap() >= 7, "{state}");
+}
+
 /// A server that speaks the documented protocol like a robot program of 2026: it drives with half of the voltage and reads
 /// its encoders. The test with a real WPILib program is `tests/wpilib`.
 fn program(app: &Arc<App>) {
