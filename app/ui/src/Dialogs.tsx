@@ -12,6 +12,7 @@ import { LANGUAGES, SettingsDialog } from "./Settings";
 import { Check, Dialog, Num, Pick, Row } from "./parts";
 import { attempt, change, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
 import { TeamDialog } from "./Team";
+import { OnshapeDialog } from "./Onshape";
 import type { Season, Settings } from "./types";
 import { Merge, Versions } from "./Versions";
 
@@ -35,6 +36,7 @@ export function Dialogs() {
     case "merge": return <Merge />;
     case "team": return <TeamDialog />;
     case "backups": return <Backups />;
+    case "onshape": return <OnshapeDialog />;
     case "imported": return <ImportedDialog />;
     default: return null;
   }

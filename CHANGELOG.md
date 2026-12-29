@@ -26,6 +26,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Simulation of mechanisms with ratios, and a driving simulation with physics.
 - Assistant with local or cloud models, specialists, a preview and undo.
 - Connection for Claude and other MCP programs, with changes at once or as a proposal ([guide](docs/guide/claude.md)).
+- Transfer of parts and robots from and to Onshape with the API key of the person ([docs/onshape.md](docs/onshape.md)); not yet
+  tested with a real account. A STEP assembly keeps its tree, names, colours and places.
 - Export to STEP, STL, OBJ, 3MF, DXF, SVG and CSV.
 - Versions of a project with notes, a comparison in words and in 3D, and a merge of two versions.
 - Server for a team (`frc-server`) with accounts, invitations, roles and the history of shared projects; work without a

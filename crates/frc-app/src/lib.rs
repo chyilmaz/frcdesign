@@ -11,6 +11,7 @@ mod legacy;
 mod lighter;
 pub mod mcp;
 mod moving;
+mod onshape;
 mod places;
 mod recovery;
 mod secrets;
@@ -19,6 +20,7 @@ mod strong;
 mod together;
 mod working;
 
+pub use onshape::use_onshape_at;
 pub use secrets::keep_in_memory as keep_secrets_in_memory;
 pub use settings::Settings;
 pub use together::use_drive_at;
@@ -99,6 +101,7 @@ pub struct App {
     together: together::Together,
     cancel: AtomicBool,
     mcp: mcp::Mcp,
+    onshape: onshape::Onshape,
     log: Mutex<VecDeque<LogLine>>,
 }
 
@@ -194,6 +197,7 @@ impl App {
             disk: Default::default(),
             shapes: Default::default(),
             drive: Default::default(),
+            onshape: Default::default(),
             settings: Mutex::new(settings),
             imported: Mutex::default(),
             recovery: recovery::Recovery::new(&places.data),
@@ -609,6 +613,12 @@ impl App {
             }
             "export" => self.export(args),
             "import_step" => self.import_step(&arg::<PathBuf>(args, "path")?),
+            "onshape" => ok(self.onshape()),
+            "onshape_key" => self.onshape_key(args),
+            "onshape_open" => self.onshape_open(args),
+            "onshape_import" => self.onshape_import(args),
+            "onshape_export" => self.onshape_export(args),
+            "onshape_stop" => ok(self.onshape_stop()),
             "import_library" => self.import_library(&arg::<PathBuf>(args, "path")?),
             "connect_parts" => self.connect_parts(args),
             "parts_state" => ok(self.parts_state()),

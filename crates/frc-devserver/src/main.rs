@@ -85,6 +85,9 @@ fn main() {
     if let Ok(address) = std::env::var("FRC_DRIVE") {
         frc_app::use_drive_at(&address);
     }
+    if let Ok(address) = std::env::var("FRC_ONSHAPE") {
+        frc_app::use_onshape_at(&address);
+    }
     let app = Arc::new(App::new(Places { geometry: geometry.into(), data: data.into() }).expect("the data directory can be used"));
     app.start();
     // The hasher of the standard library starts with random numbers of the system

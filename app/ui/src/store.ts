@@ -44,7 +44,7 @@ export type Store = {
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | null;
+  dialog: "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | "onshape" | null;
   /** Page of the settings */
   page: string;
   section: Section | null;

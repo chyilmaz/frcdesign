@@ -68,6 +68,27 @@ mod ffi {
         hidden: Vec<bool>,
     }
 
+    struct TreeProduct {
+        name: String,
+        assembly: bool,
+        /// 0 without a colour, else 0x1rrggbb
+        color: u32,
+    }
+
+    struct TreeUse {
+        /// Place in the products; the first ones without a parent have the largest number
+        parent: u32,
+        child: u32,
+        name: String,
+        place: [f64; 12],
+        color: u32,
+    }
+
+    struct Tree {
+        products: Vec<TreeProduct>,
+        uses: Vec<TreeUse>,
+    }
+
     unsafe extern "C++" {
         include!("bridge.h");
 
@@ -96,6 +117,9 @@ mod ffi {
         fn add_assembly(self: Pin<&mut Document>, name: &str) -> Result<usize>;
         fn add_child(self: Pin<&mut Document>, parent: usize, child: usize, name: &str, m: [f64; 12]) -> Result<()>;
         fn write_step(self: Pin<&mut Document>) -> Result<Vec<u8>>;
+        fn open_step(data: &[u8]) -> Result<UniquePtr<Document>>;
+        fn tree(self: Pin<&mut Document>) -> Result<Tree>;
+        fn write_product(self: Pin<&mut Document>, at: usize) -> Result<Vec<u8>>;
         fn quiet();
     }
 }

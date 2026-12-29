@@ -2,11 +2,11 @@
 
 use crate::{Answer, App, Reply, arg, text};
 use frc_engine::scene::{Leaf, Origin, Shape};
-use frc_engine::{Scene, bom, drawing, guide, mass, materials, sheet};
+use frc_engine::{Library, Scene, bom, drawing, guide, mass, materials, sheet};
 use frc_geometry::Body;
 use frc_geometry::files::{self, Item};
-use frc_geometry::protocol::{Child, Node, Product};
-use frc_model::{Command, Document, Feature, FeatureKind, Id, Part, Placement, Source, Transform};
+use frc_geometry::protocol::{Child, Node, Product, Split};
+use frc_model::{Assembly, Command, Document, Feature, FeatureKind, Id, Instance, Part, Placement, Source, Transform};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -27,6 +27,22 @@ pub(crate) fn read(path: &Path) -> Result<Vec<u8>, String> {
         return Err(format!("the file is larger than {} MB", LARGEST >> 20));
     }
     std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// What another program knows about a part and a STEP file does not
+#[derive(Clone, PartialEq)]
+pub(crate) struct More {
+    pub number: String,
+    pub density_kg_m3: Option<f64>,
+}
+
+impl More {
+    fn put(&self, part: &mut Part, volume_mm3: f64) {
+        part.mass_kg = self.density_kg_m3.map(|d| d * volume_mm3 * 1e-9).filter(|m| *m > 0.0 && m.is_finite());
+        if !self.number.is_empty() {
+            part.extra.insert("part_number".into(), json!(self.number));
+        }
+    }
 }
 
 impl App {
@@ -59,10 +75,7 @@ impl App {
                 let (products, nodes) = flat(&scene, &leaves);
                 self.engine.robot_file(&products, &nodes).map_err(text)?
             },
-            "step" => {
-                let (products, nodes) = tree(&document, &scene, &leaves);
-                self.engine.robot_file(&products, &nodes).map_err(text)?
-            },
+            "step" => self.robot_step(&document, &self.library())?,
             "stl" | "obj" | "3mf" => {
                 let names: std::collections::BTreeMap<usize, &str> = leaves.iter().map(|l| (l.shape, &*l.name)).collect();
                 let (jobs, next) = (names.into_iter().collect::<Vec<_>>(), AtomicUsize::new(0));
@@ -113,6 +126,17 @@ impl App {
         Ok(Reply::Json(json!({ "path": path, "bytes": data.len() })))
     }
 
+    /// The whole robot with its assemblies
+    pub(crate) fn robot_step(&self, document: &Document, library: &Library) -> Result<Vec<u8>, String> {
+        let scene = Scene::of(document, library, &HashMap::new());
+        let leaves: Vec<&Leaf> = scene.leaves.iter().filter(|l| !l.hidden && !scene.shapes[l.shape].steps.is_empty()).collect();
+        if leaves.is_empty() {
+            return Err("there is nothing to export".into());
+        }
+        let (products, nodes) = tree(document, &scene, &leaves);
+        self.engine.robot_file(&products, &nodes).map_err(text)
+    }
+
     /// A page about a part; the count is the one of the whole robot
     fn page(&self, document: &Document, body: &Body, shape: &Shape, turkish: bool, make: impl Fn(&sheet::Info) -> Result<String, String>) -> Result<String, String> {
         let Origin::Part(id) = shape.origin else { return Err("choose one part for a drawing".into()) };
@@ -132,23 +156,100 @@ impl App {
 
     /// The file goes into the data directory under its SHA-256. The project has only the reference, so a file of a
     /// manufacturer never gets into a project that is shared.
+    fn keep_step(&self, data: &[u8]) -> Result<String, String> {
+        let sha256: String = Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect();
+        let place = self.places.data.join("assets").join(format!("{sha256}.step"));
+        if !place.exists() {
+            crate::write_whole(&place, data).map_err(text)?;
+        }
+        Ok(sha256)
+    }
+
     pub(crate) fn import_step(&self, path: &Path) -> Answer {
         let data = read(path)?;
+        let file_name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let command = self.step_command(&data, &file_name, &|_| None)?;
+        self.run(&command)
+    }
+
+    /// The command that adds a STEP file. An assembly keeps its tree, and a product that is used often is one part.
+    /// `known` gives more about a product by its name.
+    pub(crate) fn step_command(&self, data: &[u8], file_name: &str, known: &dyn Fn(&str) -> Option<More>) -> Result<Command, String> {
         if !data.starts_with(b"ISO-10303-21") {
             return Err("this is not a STEP file".into());
         }
-        let sha256: String = Sha256::digest(&data).iter().map(|b| format!("{b:02x}")).collect();
-        let place = self.places.data.join("assets").join(format!("{sha256}.step"));
-        if !place.exists() {
-            crate::write_whole(&place, &data).map_err(text)?;
+        let root = self.document().root;
+        let stem = file_name.rsplit_once('.').map_or(file_name, |(n, _)| n);
+        let stem = if stem.is_empty() { "Imported" } else { stem };
+        let sha256 = self.keep_step(data)?;
+        // A file with one part, or one that cannot be divided, is one part
+        if data.windows(29).any(|w| w == b"NEXT_ASSEMBLY_USAGE_OCCURRENC") {
+            match self.engine.split(&sha256).map_err(text).and_then(|(split, files)| {
+                if several(&split) { self.products(root, stem, &split, &files, known).map(Some) } else { Ok(None) }
+            }) {
+                Ok(Some(command)) => return Ok(command),
+                Ok(None) => {}
+                Err(e) => self.note("warning", format!("{file_name} is one part, because its products could not be read: {e}")),
+            }
         }
-        let file_name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        let step = FeatureKind::Step { sha256, file_name: file_name.clone(), place: None };
-        self.engine.body(std::slice::from_ref(&step)).map_err(text)?;
-        let name = file_name.rsplit_once('.').map_or(&*file_name, |(n, _)| n).to_owned();
-        let part = Part::new(if name.is_empty() { "Imported" } else { &name }, "", vec![Feature::new(file_name, step)]);
-        let place = Some(Placement { assembly: self.document().root, transform: Transform::default() });
-        self.run(&Command::PutPart { part, place })
+        let step = FeatureKind::Step { sha256, file_name: file_name.to_owned(), place: None };
+        let body = self.engine.body(std::slice::from_ref(&step)).map_err(text)?;
+        let mut part = Part::new(stem, "", vec![Feature::new(file_name, step)]);
+        if let Some(more) = known(stem) {
+            more.put(&mut part, body.solid.volume);
+        }
+        Ok(Command::PutPart { part, place: Some(Placement { assembly: root, transform: Transform::default() }) })
+    }
+
+    fn products(&self, root: Id, stem: &str, split: &Split, files: &[Vec<u8>], known: &dyn Fn(&str) -> Option<More>) -> Result<Command, String> {
+        let color = |c: u32| (c != 0).then(|| format!("#{:06x}", c & 0xff_ffff));
+        let title = |text: &str, other: &str| {
+            let text: String = text.chars().filter(|c| !c.is_control()).take(100).collect();
+            if text.trim().is_empty() { other.to_owned() } else { text.trim().to_owned() }
+        };
+        let mut commands = vec![];
+        let (mut sources, mut assemblies) = (vec![], HashMap::new());
+        for (i, (p, file)) in split.products.iter().zip(files).enumerate() {
+            let name = title(&p.name, &format!("{stem} {}", i + 1));
+            if p.assembly {
+                let assembly = Assembly::new(name);
+                sources.push(Source::Assembly { id: assembly.id });
+                assemblies.insert(i, assembly);
+                continue;
+            }
+            // With a place it is a bought part: a mesh decides about overlaps, and surfaces without a solid are allowed
+            let step = FeatureKind::Step { sha256: self.keep_step(file)?, file_name: format!("{name}.step"), place: Some(Transform::default()) };
+            let mut part = Part { color: color(p.color), ..Part::new(&name, "", vec![Feature::new(&name, step.clone())]) };
+            if let Some(more) = known(&name) {
+                let volume = self.engine.body(&[step]).map_or(0.0, |b| b.solid.volume);
+                more.put(&mut part, volume);
+            }
+            sources.push(Source::Part { id: part.id });
+            commands.push(Command::PutPart { part, place: None });
+        }
+        let mut top = vec![];
+        for u in &split.uses {
+            let own = title(&u.name, &title(&split.products[u.child].name, stem));
+            let instance = Instance { color: color(u.color).filter(|_| !split.products[u.child].assembly), ..Instance::new(own, sources[u.child].clone(), u.transform) };
+            match u.parent {
+                Some(p) => assemblies.get_mut(&p).ok_or("a part has items inside")?.instances.push(Arc::new(instance)),
+                None => top.push(instance),
+            }
+        }
+        // An assembly must be there before it is used
+        let mut left: Vec<usize> = assemblies.keys().copied().collect();
+        left.sort_unstable();
+        while !left.is_empty() {
+            let waits = |i: &usize| split.uses.iter().any(|u| u.parent == Some(*i) && left.contains(&u.child));
+            let (later, now): (Vec<usize>, Vec<usize>) = left.iter().partition(|i| waits(i));
+            if now.is_empty() {
+                return Err("the assemblies of the file contain each other".into());
+            }
+            commands.extend(now.iter().filter_map(|i| assemblies.remove(i)).map(|assembly| Command::PutAssembly { assembly, place: None }));
+            left = later;
+        }
+        commands.extend(top.into_iter().map(|instance| Command::PutInstance { assembly: root, instance }));
+        Ok(Command::Batch { label: format!("Import {stem}"), commands })
     }
 
     /// Adds components of the team and keeps them for the next start
@@ -162,6 +263,24 @@ impl App {
         *present = Arc::new(library);
         Ok(Reply::Json(json!({ "added": count })))
     }
+}
+
+/// More than one part after all assemblies are opened
+fn several(split: &Split) -> bool {
+    let (mut parts, mut open) = (0, vec![(None, 0)]);
+    while let Some((parent, depth)) = open.pop() {
+        for u in split.uses.iter().filter(|u| u.parent == parent) {
+            if !split.products[u.child].assembly {
+                parts += 1;
+            } else if depth < 100 {
+                open.push((Some(u.child), depth + 1));
+            }
+        }
+        if parts > 1 {
+            return true;
+        }
+    }
+    false
 }
 
 fn product(document: &Document, scene: &Scene, leaf: &Leaf) -> Product {
