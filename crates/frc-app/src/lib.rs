@@ -8,13 +8,14 @@ mod places;
 mod recovery;
 mod secrets;
 mod settings;
+mod wiring;
 
 pub use settings::Settings;
 
 use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, beam, bom, checks, lighten, mass, materials, overlap, season, templates, wires};
+use frc_engine::{Library, Scene, beam, bom, checks, lighten, mass, materials, overlap, season, templates};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
 use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, MechanismKind, Transform};
@@ -79,6 +80,7 @@ pub struct App {
     settings: Mutex<Settings>,
     recovery: recovery::Recovery,
     parts: cad::Import,
+    routes: frc_engine::wiring::Cache,
     assistant: Mutex<assistant::Assistant>,
     cancel: AtomicBool,
     log: Mutex<VecDeque<LogLine>>,
@@ -179,6 +181,7 @@ impl App {
             settings: Mutex::new(settings),
             recovery: recovery::Recovery::new(&places.data),
             parts: cad::Import::new(index),
+            routes: Default::default(),
             assistant: Default::default(),
             cancel: AtomicBool::new(false),
             log: Default::default(),
@@ -364,8 +367,9 @@ impl App {
     }
 
     fn whole(&self, document: &Document, values: &HashMap<Id, f64>) -> (Scene, Vec<Option<Arc<Body>>>) {
-        let scene = Scene::of(document, &self.library(), values);
+        let mut scene = Scene::of(document, &self.library(), values);
         let bodies = scene.bodies(&self.engine);
+        self.add_wires(document, &mut scene, &bodies);
         (scene, bodies)
     }
 
@@ -375,12 +379,15 @@ impl App {
         let library = self.library();
         let season = document.season.and_then(season::season);
         let started = Instant::now();
-        let findings = checks::check(&document, &library, &scene, &bodies, season.as_ref());
+        let mut findings = checks::check(&document, &library, &scene, &bodies, season.as_ref());
+        let (wires, more) = self.wire_checks(&document, &scene, &bodies, season.as_ref());
+        findings.extend(more);
+        findings.sort_by_key(|f| f.level);
         let ms = started.elapsed().as_secs_f64() * 1e3;
         let zone = season.as_ref().and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4));
         Ok(Reply::Json(json!({
             "mass": mass::report(&document, &library, &scene, &bodies), "extent": checks::extent(&scene, &bodies, zone),
-            "findings": findings, "bom": bom::lines(&document, &library, &scene, &bodies), "check_ms": ms, "wires": wires::lengths(&document, &library), "parts": scene.leaves.len(),
+            "findings": findings, "bom": bom::lines(&document, &library, &scene, &bodies), "check_ms": ms, "wires": wires, "parts": scene.leaves.len(),
         })))
     }
 
@@ -532,6 +539,8 @@ impl App {
                 let motor = self.motor_of(&m)?;
                 ok(json!({ "run": mechanism::run(&m, &motor), "ratios": mechanism::ratios(&m, &motor) }))
             }
+            "wires" => self.wires(args),
+            "wires_propose" => self.propose_wires(),
             "drive_start" => self.drive_start(args),
             "drive_step" => {
                 let (input, seconds): (drive::Input, f64) = (arg(args, "input")?, arg(args, "seconds")?);

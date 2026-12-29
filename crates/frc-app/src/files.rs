@@ -2,6 +2,7 @@
 
 use crate::{Answer, App, Reply, arg, text};
 use frc_engine::scene::{Leaf, Origin, Shape};
+use frc_engine::wiring::list;
 use frc_engine::{Scene, bom, drawing, guide, mass, materials, sheet};
 use frc_geometry::Body;
 use frc_geometry::files::{self, Item};
@@ -50,7 +51,7 @@ impl App {
         let chosen: Vec<Id> = if args["items"].is_null() { vec![] } else { arg(args, "items")? };
         let wanted = |l: &&Leaf| !l.hidden && !scene.shapes[l.shape].steps.is_empty() && (chosen.is_empty() || part || l.path.iter().any(|id| chosen.contains(id)));
         let leaves: Vec<&Leaf> = scene.leaves.iter().filter(wanted).collect();
-        if leaves.is_empty() && format != "csv" && format != "guide" {
+        if leaves.is_empty() && !matches!(&*format, "csv" | "guide" | "wires") {
             return Err("there is nothing to export".into());
         }
         let data: Vec<u8> = match &*format {
@@ -94,8 +95,11 @@ impl App {
             }
             "guide" => {
                 let bodies = scene.bodies(&self.engine);
-                guide::html(&document, &self.library(), &scene, &bodies, args["turkish"] == true).into_bytes()
+                let turkish = args["turkish"] == true;
+                let wires = list::html(&document, &self.wire_lengths(&document, &bodies), turkish);
+                guide::html(&document, &self.library(), &scene, &bodies, turkish).replace("</html>", &(wires + "</html>")).into_bytes()
             }
+            "wires" => list::csv(&document, &self.wire_lengths(&document, &scene.bodies(&self.engine))).into_bytes(),
             "csv" => {
                 let bodies = scene.bodies(&self.engine);
                 bom::csv(&bom::lines(&document, &self.library(), &scene, &bodies)).into_bytes()

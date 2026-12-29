@@ -61,12 +61,13 @@ pub fn lines(document: &Document, library: &Library, scene: &Scene, bodies: &[Op
     out
 }
 
+pub(crate) fn cell(text: &str) -> String {
+    // A spreadsheet runs a cell that starts with one of these signs
+    let text = if text.starts_with(['=', '+', '-', '@']) { format!("'{text}") } else { text.into() };
+    format!("\"{}\"", text.replace('"', "\"\""))
+}
+
 pub fn csv(lines: &[Line]) -> String {
-    let cell = |text: &str| {
-        // A spreadsheet runs a cell that starts with one of these signs
-        let text = if text.starts_with(['=', '+', '-', '@']) { format!("'{text}") } else { text.into() };
-        format!("\"{}\"", text.replace('"', "\"\""))
-    };
     let mut out = String::from("Name,Count,Manufacturer,Part number,Material,Mass each kg,Mass total kg,Size mm,Source,Link\r\n");
     for l in lines {
         let number = |v: Option<f64>| v.map_or(String::new(), |v| format!("{v:.4}"));

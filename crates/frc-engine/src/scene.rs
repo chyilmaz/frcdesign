@@ -3,6 +3,7 @@
 use crate::Library;
 use crate::materials::material_of;
 use frc_geometry::{Body, Engine, canonical};
+use frc_model::math::Vec3;
 use frc_model::{Document, FeatureKind, Id, JointKind, Source, Transform};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -43,6 +44,8 @@ pub struct Leaf {
 pub struct Scene {
     pub shapes: Vec<Shape>,
     pub leaves: Vec<Leaf>,
+    /// Mass in kg and middle of the wires with a known one
+    pub wires: Vec<(f64, Vec3)>,
 }
 
 /// Colour of a component when the instance has none

@@ -115,7 +115,7 @@ impl Document {
             }
         }
         for w in &self.wires {
-            if !instances.contains(&w.from.instance) || !instances.contains(&w.to.instance) {
+            if ![&w.from, &w.to].into_iter().all(|e| instances.contains(&e.instance) && e.path.iter().all(|id| instances.contains(id))) {
                 return Err(Error::Validation(format!("wire {:?} ends at a device that does not exist", w.name)));
             }
         }

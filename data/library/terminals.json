@@ -1,0 +1,806 @@
+[
+ {
+  "components": [
+   "rev-pdh"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (REV-11-1850): bores of the terminals. The numbers of the channels are on the label of the same file.",
+  "ends": [
+   {
+    "ports": [
+     "+"
+    ],
+    "at": [
+     -111,
+     -17,
+     20
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "−"
+    ],
+    "at": [
+     -111,
+     -30,
+     20
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "CAN"
+    ],
+    "at": [
+     -107,
+     22,
+     16
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   }
+  ],
+  "channels": [
+   {
+    "first": 0,
+    "last": 4,
+    "at": [
+     -45.7,
+     -54,
+     13
+    ],
+    "step": [
+     15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     -1,
+     0
+    ]
+   },
+   {
+    "first": 5,
+    "last": 9,
+    "at": [
+     32.2,
+     -54,
+     13
+    ],
+    "step": [
+     15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     -1,
+     0
+    ]
+   },
+   {
+    "first": 10,
+    "last": 14,
+    "at": [
+     92.5,
+     54,
+     13
+    ],
+    "step": [
+     -15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     1,
+     0
+    ]
+   },
+   {
+    "first": 15,
+    "last": 19,
+    "at": [
+     14.5,
+     54,
+     13
+    ],
+    "step": [
+     -15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     1,
+     0
+    ]
+   },
+   {
+    "first": 20,
+    "last": 23,
+    "at": [
+     -59,
+     53,
+     14
+    ],
+    "step": [
+     -6.9,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     1,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "WCP-1690"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (WCP-1690, PDP 2.0): red and black faces of the terminals. The numbers of the channels and the signs of the battery studs are on the label of the same file.",
+  "ends": [
+   {
+    "ports": [
+     "+"
+    ],
+    "at": [
+     -117.7,
+     12,
+     72
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "−"
+    ],
+    "at": [
+     -117.7,
+     12,
+     28
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   }
+  ],
+  "channels": [
+   {
+    "first": 0,
+    "last": 5,
+    "at": [
+     -76,
+     9,
+     104
+    ],
+    "step": [
+     15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     0.7071,
+     0.7071
+    ]
+   },
+   {
+    "first": 6,
+    "last": 11,
+    "at": [
+     16,
+     9,
+     104
+    ],
+    "step": [
+     15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     0.7071,
+     0.7071
+    ]
+   },
+   {
+    "first": 12,
+    "last": 17,
+    "at": [
+     91,
+     9,
+     3
+    ],
+    "step": [
+     -15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     0.7071,
+     -0.7071
+    ]
+   },
+   {
+    "first": 18,
+    "last": 23,
+    "at": [
+     -1,
+     9,
+     3
+    ],
+    "step": [
+     -15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     0.7071,
+     -0.7071
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "ctre-pdp-2"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (WCP-1690, PDP 2.0), turned so that the label is at the top.",
+  "ends": [
+   {
+    "ports": [
+     "+"
+    ],
+    "at": [
+     -117.7,
+     -18.7,
+     29.8
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "−"
+    ],
+    "at": [
+     -117.7,
+     25.3,
+     29.8
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   }
+  ],
+  "channels": [
+   {
+    "first": 0,
+    "last": 5,
+    "at": [
+     -76,
+     -50.7,
+     26.8
+    ],
+    "step": [
+     15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     -0.7071,
+     0.7071
+    ]
+   },
+   {
+    "first": 6,
+    "last": 11,
+    "at": [
+     16,
+     -50.7,
+     26.8
+    ],
+    "step": [
+     15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     -0.7071,
+     0.7071
+    ]
+   },
+   {
+    "first": 12,
+    "last": 17,
+    "at": [
+     91,
+     50.3,
+     26.8
+    ],
+    "step": [
+     -15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     0.7071,
+     0.7071
+    ]
+   },
+   {
+    "first": 18,
+    "last": 23,
+    "at": [
+     -1,
+     50.3,
+     26.8
+    ],
+    "step": [
+     -15,
+     0,
+     0
+    ],
+    "out": [
+     0,
+     0.7071,
+     0.7071
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "rev-spark-max"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (REV-11-2158): the red and black stubs are the input, the three stubs on the other side the motor.",
+  "ends": [
+   {
+    "ports": [
+     "Power"
+    ],
+    "at": [
+     -37.5,
+     0,
+     8
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "CAN"
+    ],
+    "at": [
+     -36,
+     -5.5,
+     17
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "Phases",
+     "Motor"
+    ],
+    "at": [
+     37.5,
+     0,
+     8
+    ],
+    "out": [
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "Encoder"
+    ],
+    "at": [
+     36,
+     0,
+     21
+    ],
+    "out": [
+     1,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "ni-roborio-2"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (NI-roboRIO-2): sockets that open to the top. The two pins at the lower left corner are taken as the RSL output.",
+  "ends": [
+   {
+    "ports": [
+     "Power"
+    ],
+    "at": [
+     -42.6,
+     60.8,
+     34.7
+    ],
+    "out": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "ports": [
+     "CAN"
+    ],
+    "at": [
+     -64.6,
+     52.8,
+     30
+    ],
+    "out": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "ports": [
+     "Ethernet"
+    ],
+    "at": [
+     22,
+     61,
+     34.7
+    ],
+    "out": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "ports": [
+     "USB"
+    ],
+    "at": [
+     1.4,
+     61,
+     34.7
+    ],
+    "out": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "ports": [
+     "RSL"
+    ],
+    "at": [
+     -51,
+     -64,
+     30
+    ],
+    "out": [
+     0,
+     0,
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "vivid-vh-109"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (VH-109). The file has no names at the Ethernet sockets, so the one beside the power input is used.",
+  "ends": [
+   {
+    "ports": [
+     "Power"
+    ],
+    "at": [
+     58.6,
+     14.6,
+     10
+    ],
+    "out": [
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "RIO",
+     "Ethernet"
+    ],
+    "at": [
+     58.6,
+     1.2,
+     11
+    ],
+    "out": [
+     1,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "wcp-kraken-x60",
+   "wcp-kraken-x60-foc"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (WCP-0940): the two openings below the cover at the flat side. The file does not say which one is for power.",
+  "ends": [
+   {
+    "ports": [
+     "Power"
+    ],
+    "at": [
+     -14,
+     32,
+     67
+    ],
+    "out": [
+     0,
+     1,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "CAN"
+    ],
+    "at": [
+     14,
+     32,
+     67
+    ],
+    "out": [
+     0,
+     1,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "wcp-kraken-x44",
+   "wcp-kraken-x44-foc"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (WCP-0941): the openings below the cover at the flat side. The file does not say which one is for power.",
+  "ends": [
+   {
+    "ports": [
+     "Power"
+    ],
+    "at": [
+     -9,
+     25.4,
+     67
+    ],
+    "out": [
+     0,
+     1,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "CAN"
+    ],
+    "at": [
+     9,
+     25.4,
+     67
+    ],
+    "out": [
+     0,
+     1,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "rev-neo-v1-1"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (REV-21-1650 V1.1): stubs of the three phases and of the encoder cable.",
+  "ends": [
+   {
+    "ports": [
+     "Phases",
+     ""
+    ],
+    "at": [
+     -29,
+     -32,
+     5
+    ],
+    "out": [
+     -0.7071,
+     -0.7071,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "Encoder"
+    ],
+    "at": [
+     -35,
+     -25,
+     5
+    ],
+    "out": [
+     -0.7071,
+     -0.7071,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "CB185-120"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (CB185-120): studs. The file does not say which stud is for the battery.",
+  "ends": [
+   {
+    "ports": [
+     "Battery"
+    ],
+    "at": [
+     -36,
+     0,
+     11
+    ],
+    "out": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "Load"
+    ],
+    "at": [
+     36,
+     0,
+     11
+    ],
+    "out": [
+     1,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "WCP-1492"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (WCP-1492, MK ES17-12): tabs below the cover, signs on the label.",
+  "ends": [
+   {
+    "ports": [
+     "+"
+    ],
+    "at": [
+     -72,
+     83,
+     12
+    ],
+    "out": [
+     0,
+     1,
+     0
+    ]
+   },
+   {
+    "ports": [
+     "−"
+    ],
+    "at": [
+     72,
+     83,
+     12
+    ],
+    "out": [
+     0,
+     1,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "components": [
+   "mk-es17-12"
+  ],
+  "source": "Measured on 2026-12-29 in the CAD file of the maker (WCP-1492, MK ES17-12), standing with the tabs at the top.",
+  "ends": [
+   {
+    "ports": [
+     "+"
+    ],
+    "at": [
+     -72,
+     26,
+     167
+    ],
+    "out": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "ports": [
+     "−"
+    ],
+    "at": [
+     72,
+     26,
+     167
+    ],
+    "out": [
+     0,
+     0,
+     1
+    ]
+   }
+  ]
+ }
+]
