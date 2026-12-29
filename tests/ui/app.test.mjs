@@ -1,6 +1,6 @@
 /** Works with the window like a person: mouse, keys and the results in the project. Run: node --test tests/ui/app.test.mjs */
 import assert from "node:assert/strict";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -535,6 +535,37 @@ test("save, export and open", async () => {
   await s.call("new", { name: "Other", season: null });
   await s.call("open", { path });
   assert.deepEqual((await state()).document, saved);
+  b.answer(null);
+});
+
+test("a folder with files of makers gives the real shape of a component", async () => {
+  // Our own part stands for the file of a maker
+  const folder = join(out, "makers");
+  mkdirSync(folder);
+  const made = await s.call("run", { command: { do: "put_part", part: { name: "Stand-in", material: "steel", color: "#2050c0", features: [
+    { name: "Body", type: "cylinder", frame: { origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0] }, diameter: 60, length: 70, bore: { shape: "none" }, mode: "add" },
+    { name: "Shaft", type: "cylinder", frame: { origin: [0, 0, 70], z: [0, 0, 1], x: [1, 0, 0] }, diameter: 8, length: 25, bore: { shape: "none" }, mode: "add" }] } } });
+  await s.call("export", { format: "step", part: made.touched[0], path: join(folder, "Rack.step") });
+  await s.call("undo");
+  await b.js(`[...document.querySelectorAll(".left .tabs button")][1].click()`);
+  b.answer(folder);
+  await b.press("Get the real shapes of parts", ".left");
+  await b.press("Choose folder", "dialog footer");
+  await b.until(`/1 components have a file/.test(document.querySelector("dialog")?.textContent)`, 20000);
+  await shot("13-parts-folder");
+  await b.js(`document.querySelector("dialog").dispatchEvent(new Event("cancel", { cancelable: true }))`);
+  await closed();
+  // Another component takes the same file, and loses it again
+  const card = () => b.js(`document.querySelector(".left .card")?.textContent`);
+  await b.fill("css:.search input", "wcp-kraken-x60", ".left");
+  await b.js(`[...document.querySelectorAll(".left .component")].find((x) => /Kraken X60/.test(x.querySelector("span").textContent)).click()`);
+  b.answer(join(folder, "Rack.step"));
+  await b.press("Use a STEP file", ".left .card");
+  await b.until(`/Rack.step/.test(document.querySelector(".left .card").textContent)`);
+  assert.match(await card(), /file of the maker/);
+  await b.press("Remove file", ".left .card");
+  await b.until(`!/Rack.step/.test(document.querySelector(".left .card").textContent)`);
+  assert.equal((await s.call("library", { text: "team-rack" }))[0].cad.fileName, "Rack.step");
   b.answer(null);
 });
 
