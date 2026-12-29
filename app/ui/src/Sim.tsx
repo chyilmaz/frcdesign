@@ -14,7 +14,7 @@ type Options = { field: string | null; alliance: Alliance; start: number; timed:
 type FieldInfo = Pick_<SimField, "id" | "name" | "season" | "starts" | "size"> & { timed: boolean };
 type Pick_<T, K extends keyof T> = { [P in K]: T[P] };
 type ChangePoints = (change: (points: SimPoint[]) => SimPoint[]) => Promise<unknown>;
-type Mode = "ready" | "run" | "pause";
+type Mode = "load" | "ready" | "run" | "pause";
 type Tab = "match" | "robot" | "controls" | "auto" | "program" | "graphs";
 
 const NAME = "simulation";
@@ -66,7 +66,7 @@ export function Simulation() {
   const [about, setAbout] = useState<SimAbout | null>(null);
   const [start, setStart] = useState<SimStart | null>(null);
   const [state, setState] = useState<SimState | null>(null);
-  const [mode, setMode] = useState<Mode>("ready");
+  const [mode, setMode] = useState<Mode>("load");
   const [rate, setRate] = useState(1);
   const [tab, setTab] = useState<Tab | null>("match");
   const [controls, setControls] = useState(loadControls);
@@ -97,7 +97,7 @@ export function Simulation() {
   const queue = useRef<Promise<void>>(Promise.resolve());
   const again = async () => {
     const mine = ++now.current.turn;
-    setMode("ready");
+    setMode("load");
     setReplay(null);
     hands.current?.reset();
     // One start after the other: two at the same time can end in the wrong order
@@ -122,9 +122,9 @@ export function Simulation() {
       if (mine !== now.current.turn || !view.current) return;
       view.current.update(first, pieces);
       view.current.points(made.state.robots[0]!.at.slice(0, 2) as [number, number], points, 0);
-      if (first.linked) setMode("run");
+      setMode(first.linked ? "run" : "ready");
     } catch (e) {
-      if (mine === now.current.turn) setError(String(e));
+      if (mine === now.current.turn) (setMode("ready"), setError(String(e)));
     } finally {
       done();
     }
@@ -226,6 +226,7 @@ export function Simulation() {
   }, [controls]);
 
   const toggle = () => {
+    if (mode === "load") return;
     if (state?.over) return void restart.current();
     if (now.current.replay !== null) setReplay(null);
     setMode(mode === "run" ? "pause" : "run");
@@ -285,7 +286,7 @@ export function Simulation() {
       {error_ && <p role="alert" className="note err">{t(error_)}</p>}
       {options.touch && <Touch hands={hands} />}
       <div className="bar">
-        <button className="main" onClick={toggle}><Icon name={mode === "run" ? "stop" : "play"} />{mode === "run" ? t("Pause") : state?.over ? t("Play again") : mode === "ready" ? t("Start") : t("Continue")}</button>
+        <button className="main" disabled={mode === "load"} onClick={toggle}><Icon name={mode === "run" ? "stop" : "play"} />{mode === "run" ? t("Pause") : state?.over ? t("Play again") : mode === "ready" || mode === "load" ? t("Start") : t("Continue")}</button>
         <button className="soft" onClick={() => restart.current()}><Icon name="undo" />{t("Start again")}</button>
         <Pick label={t("Speed of time")} value={String(rate)} onChange={(v) => setRate(+v)} options={[["1", "1×"], ["0.5", "½×"], ["0.25", "¼×"], ["0.1", "⅒×"]]} />
         <span className="group" role="group" aria-label={t("Camera")}>

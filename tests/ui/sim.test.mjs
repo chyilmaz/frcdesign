@@ -71,7 +71,7 @@ after(async () => {
 test("the switch at the top opens the field with the drawn robot", async () => {
   await b.press("Simulation", ".top");
   await b.until(`document.querySelector(".sim .hud") && document.querySelectorAll(".sim .phases li").length === 8`);
-  assert.equal(await mode(), "ready");
+  await until(async () => (await mode()) === "ready", "the start");
   await shot("30-field");
   await b.js(`document.querySelector(".sim details summary").click()`);
   assert.ok(await b.js(`document.querySelectorAll(".sim .sources a[href^='https://']").length`) >= 2, "each number has a source");
@@ -323,6 +323,7 @@ test("graphs, the recording and the exported files", async () => {
   await start();
   await b.key("w", { code: "KeyW", hold: 700 });
   await until(async () => (await sim()).t > 1.2, "some time");
+  assert.ok((await s.call("sim_series", { points: 100 })).series.lines[4].some((v) => +v > 1), "the speed is recorded");
   await b.press("Pause", ".sim .bar");
   await tab("Graphs");
   await b.until(`document.querySelectorAll(".sim .chart polyline").length >= 6`);

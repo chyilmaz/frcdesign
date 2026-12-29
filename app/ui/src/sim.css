@@ -26,7 +26,8 @@
 .sim .key[aria-pressed=true] { background: var(--accent-fill); color: #fff; }
 .sim .busyText { color: var(--accent); }
 .sim .map td:nth-child(n+2) { white-space: nowrap; }
-.sim .map select { max-width: 84px; }
+.sim .panel:has(.map) { width: 480px; }
+.sim .map select { max-width: 128px; }
 .sim .map .num { width: 84px; margin-top: 2px; }
 .sim .code { padding: 6px 9px; border-radius: 7px; background: var(--fill); font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
 .sim .point { display: grid; grid-template-columns: 18px 58px 58px 64px 1fr; gap: 4px; align-items: center; padding: 5px 6px; border-radius: 8px; background: var(--fill); }
@@ -62,6 +63,7 @@
 .sim .timeline { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 8px; }
 .sim .timeline input { flex: 1; accent-color: var(--accent); }
 
+.sim .panel:has(.map) ~ .touch { left: 508px; }
 .sim .touch { position: absolute; left: 400px; right: 176px; bottom: 74px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; pointer-events: none; }
 .sim .touch > * { pointer-events: auto; }
 .sim .stick { width: 116px; height: 116px; flex: none; border-radius: 50%; background: var(--card); box-shadow: 0 1px 8px rgba(0, 0, 0, .25); display: grid; place-items: center; touch-action: none; }
