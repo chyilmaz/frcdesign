@@ -298,7 +298,7 @@ impl<'l> Shop<'l> {
 
     /// Screw from above whose end is in the last 5 mm of a stack of `total`
     pub fn long_screw(&mut self, head: Vec3, total: f64) -> Done {
-        let key = self.socket_screw(total - 5.0, total)?;
+        let key = self.socket_screw(total - 5.0, total + 0.5)?;
         self.bought("Screw", &key, lay(head, [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]))?;
         Ok(())
     }
@@ -332,7 +332,7 @@ impl<'l> Shop<'l> {
         let kinds: Vec<FeatureKind> = match &piece.make {
             Make::Beam { size: [w, h], length, .. } => vec![centred(0.0, 0.0, 0.0, [*w, *h, *length], Mode::Add)],
             Make::Steps { steps, .. } => steps.iter().map(|s| s.1.clone()).collect(),
-            Make::Bought { key, length } => self.library.get(key)?.features(*length)?.into_iter().map(|f| f.kind).collect(),
+            Make::Bought { key, length } => self.library.get(key)?.envelope(*length)?.into_iter().map(|f| f.kind).collect(),
         };
         let points = kinds.iter().flat_map(corners).map(|p| piece.at.point(p));
         points.fold(None, |all: Option<[Vec3; 2]>, p| {

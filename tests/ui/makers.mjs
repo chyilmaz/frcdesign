@@ -1,14 +1,14 @@
 /** Pictures of everything that can be made: makers.mjs <directory for pictures> [class or ID,ID] [data directory with parts] */
 import { cpSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { browser, temporary, wait } from "./browser.mjs";
 import { server } from "./server.mjs";
 const [out, only = "template", parts] = process.argv.slice(2);
 const data = temporary("frc-makers-");
-if (parts) (cpSync(join(parts, "parts.json"), join(data, "parts.json")), symlinkSync(join(parts, "assets"), join(data, "assets")));
+if (parts) (cpSync(join(parts, "parts.json"), join(data, "parts.json")), symlinkSync(resolve(parts, "assets"), join(data, "assets")));
 const s = await server(data);
 await s.call("set_settings", { settings: { ...(await s.call("settings")).settings, welcomed: true, language: "en", theme: process.env.THEME ?? "" } });
-const b = await browser(s.url, { width: 1100, height: 800, scale: 1 });
+const b = await browser(s.url, { width: 1700, height: 1150, scale: 1 });
 const all = (await s.call("makers")).filter((d) => d.class !== "calc" && (only === "all" || d.class === only || only.split(",").includes(d.id)));
 for (const d of all)
   for (const [i, p] of (d.presets ?? [{ name: "", values: {} }]).entries()) {
@@ -18,7 +18,7 @@ for (const d of all)
     await wait(400);
     await b.until("document.documentElement.dataset.ready !== undefined", 60000);
     await b.until("view.batches.length > 0", 60000);
-    await b.js(`document.querySelector(".left").style.display = "none"`);
+    await b.js(`for (const q of [".left", ".right", ".bottom"]) document.querySelector(q)?.style.setProperty("visibility", "hidden")`);
     for (const [name, from] of [["a", [-1, -1.3, 0.8]], ["b", [1.3, -0.9, 0.3]]]) {
       await b.js(`view.fit(${JSON.stringify(from)})`);
       await wait(700);

@@ -109,8 +109,8 @@ pub fn tower(shop: &mut Shop, deck: &Deck, t: &Tower) -> Done<Axle> {
     shop.group = base;
     let mut ratio = 0.0;
     for (i, s, side) in SIDES {
-        shop.bearing(&[posts[i]], t.at, side_of(s, inner, BEARING_WIDTH))?;
-        shop.bearing(&[posts[i]], t.at, side_of(s, outer - BEARING_WIDTH, BEARING_WIDTH))?;
+        shop.bearing(&[posts[i]], t.at, s, inner, -1.0)?;
+        shop.bearing(&[posts[i]], t.at, s, outer, 1.0)?;
         if i >= t.motors as usize {
             continue;
         }
@@ -121,7 +121,7 @@ pub fn tower(shop: &mut Shop, deck: &Deck, t: &Tower) -> Done<Axle> {
         }
         let plate = shop.side_plate(&format!("{side} {} motor plate", t.name), &band(&circles), T, side_of(s, inner - T, T));
         shop.called(plate, &format!("{}{} motor plate", t.name[..1].to_uppercase(), &t.name[1..]));
-        shop.drill(plate, [x, 0.0, z], Y, BEARING + 1.0)?;
+        shop.drill(plate, [x, 0.0, z], Y, FLANGE[0] + 1.0)?;
         for bz in [first, first - IN] {
             for bx in [x - 12.7, x + 12.7] {
                 shop.bolt(&[posts[i], plate], [bx, s * inner, bz], scale(Y, -s))?;
@@ -130,7 +130,7 @@ pub fn tower(shop: &mut Shop, deck: &Deck, t: &Tower) -> Done<Axle> {
         let name = format!("{side} {}", t.name);
         ratio = shop.unit(&Unit { name: &name, motor: t.motor, stages: t.stages, plates: &[plate], side: s, y: [inner - T, inner], at: motor_at, shaft: t.at, teeth: t.teeth, turning: group })?;
     }
-    let half = t.half.max(outer);
+    let half = t.half.max(outer + FLANGE[1]);
     shop.within(group, |s| s.shaft(&format!("{}{} shaft", t.name[..1].to_uppercase(), &t.name[1..]), t.at, [-half, half]))?;
     let motor = rect([motor_at[0] - 40.0, motor_at[0] + 34.0], [motor_at[1] - 40.0, motor_at[1] + 40.0]);
     Ok(Axle { posts, group, ratio, motor, post: rect([x - 27.0, x + 27.0], [0.0, t.top + 1.0]) })
@@ -220,8 +220,8 @@ pub fn double_arm(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm, second: f64) ->
     let turning = shop.body(base);
     shop.group = first;
     for (i, s, _) in SIDES {
-        shop.bearing(&[tubes[i]], elbow, side_of(s, face, BEARING_WIDTH))?;
-        shop.bearing(&[tubes[i]], elbow, side_of(s, y - BEARING_WIDTH, BEARING_WIDTH))?;
+        shop.bearing(&[tubes[i]], elbow, s, face, -1.0)?;
+        shop.bearing(&[tubes[i]], elbow, s, y, 1.0)?;
     }
     // Motor of the elbow above the left tube
     let (teeth, up_z) = ([16, 48], 64.0f64);
@@ -243,7 +243,7 @@ pub fn double_arm(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm, second: f64) ->
     shop.butt(cross, 1, &[tubes[0]])?;
 
     shop.group = turning;
-    shop.shaft("Elbow shaft", elbow, [-y, y])?;
+    shop.shaft("Elbow shaft", elbow, [-y - FLANGE[1], y + FLANGE[1]])?;
     let end = second - T;
     let tube = shop.beam("Second arm tube", [2.0 * IN, IN], IN / 8.0, [elbow[0] - 27.0, 0.0, elbow[1]], X, Z, end + 27.0);
     shop.drill(tube, [elbow[0], 0.0, elbow[1]], Y, HEX_FREE)?;
@@ -311,8 +311,8 @@ pub fn four_bar(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     let long = a.length - 60.0;
     let (end, high, far_high) = ([x + long, a.pivot], [x, a.pivot + HIGH], [x + long, a.pivot + HIGH]);
     for (i, s, _) in SIDES {
-        shop.bearing(&[axle.posts[i]], high, side_of(s, deck.inner(), BEARING_WIDTH))?;
-        shop.bearing(&[axle.posts[i]], high, side_of(s, deck.outer() - BEARING_WIDTH, BEARING_WIDTH))?;
+        shop.bearing(&[axle.posts[i]], high, s, deck.inner(), -1.0)?;
+        shop.bearing(&[axle.posts[i]], high, s, deck.outer(), 1.0)?;
     }
     let lower = axle.group;
     shop.group = lower;
@@ -329,7 +329,7 @@ pub fn four_bar(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     }
     shop.shaft("Lower end shaft", end, [-y - HUB, y + HUB])?;
     let upper = shop.body(base);
-    shop.shaft("Upper shaft", high, [-deck.outer(), deck.outer()])?;
+    shop.shaft("Upper shaft", high, [-deck.outer() - FLANGE[1], deck.outer() + FLANGE[1]])?;
     shop.shaft("Upper end shaft", far_high, [-upper_y, upper_y])?;
     for (_, s, _) in SIDES {
         shop.side_plate("Upper link", &[slot(high, far_high, 34.0), hexagon(high, 12.7), hexagon(far_high, 12.7)], HUB, side_of(s, upper_y - HUB, HUB));
@@ -341,7 +341,7 @@ pub fn four_bar(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
         let ends = [a.pivot - 16.0, a.pivot + HIGH + 16.0];
         let plate = shop.side_plate("Carrier plate", &band(&[(end, 21.0), (far_high, 21.0), ([front - 9.0, ends[0]], 9.0), ([front - 9.0, ends[1]], 9.0)]), T, side_of(s, half, T));
         for p in [end, far_high] {
-            shop.bearing(&[plate], p, side_of(s, carrier_y - BEARING_WIDTH, BEARING_WIDTH))?;
+            shop.bearing(&[plate], p, s, half, -1.0)?;
         }
         // A bar with threads in both directions joins the side plate and the tool plate
         let from = a.pivot - 24.0;
@@ -416,7 +416,7 @@ pub fn telescope(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
         }
     }
     let ratio = shop.planetary("Slide", a.motor, 1, &[sides[0]], lay([winch[0], IN + T, winch[1]], Y, X))?;
-    shop.bearing(&[sides[1]], winch, -IN - BEARING_WIDTH)?;
+    shop.bearing(&[sides[1]], winch, -1.0, IN + T, 1.0)?;
     let square = |v: f64| lines(&[[-v / 2.0, -v / 2.0], [v / 2.0, -v / 2.0], [v / 2.0, v / 2.0], [-v / 2.0, v / 2.0]]);
     let ring = |a: f64, b: f64| vec![("Ring", extrude(up(0.0, 0.0, 0.0), sketch(&[square(a), square(b)]), IN, Mode::Add))];
     let gap = big - IN / 4.0;

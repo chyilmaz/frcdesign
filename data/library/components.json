@@ -2971,10 +2971,15 @@
     ],
     "upper": [
      95.25,
-     101.6
+     100.01
     ],
     "tubeFrom": 107.95,
-    "leg": 169.93
+    "leg": 169.93,
+    "holes": [
+     114.3,
+     139.7,
+     165.1
+    ]
    }
   },
   "specs": {
@@ -3017,7 +3022,7 @@
    },
    {
     "url": "https://drive.google.com/file/d/1fNr419RdcNv3LdQK1J76l6ttHvvl1ztj/view",
-    "what": "layout drawing: envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length, wheel axis 2.625 in from both sides",
+    "what": "layout drawing: envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length, wheel axis 2.625 in from both sides; holes for the tubes and thickness of the upper plate measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -3079,10 +3084,15 @@
     ],
     "upper": [
      95.25,
-     101.6
+     100.01
     ],
     "tubeFrom": 107.95,
-    "leg": 169.93
+    "leg": 169.93,
+    "holes": [
+     114.3,
+     139.7,
+     165.1
+    ]
    }
   },
   "specs": {
@@ -3112,7 +3122,7 @@
    },
    {
     "url": "https://drive.google.com/file/d/1tUy3qTbur9CD35cT2MM5XPbw8M8Ygdl7/view",
-    "what": "layout drawing: envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing",
+    "what": "layout drawing: envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing; holes for the tubes and thickness of the upper plate measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -3174,10 +3184,14 @@
     ],
     "upper": [
      95.25,
-     101.6
+     100.01
     ],
     "tubeFrom": 107.95,
-    "leg": 158.75
+    "leg": 158.75,
+    "holes": [
+     114.3,
+     152.4
+    ]
    }
   },
   "specs": {
@@ -3208,7 +3222,7 @@
    },
    {
     "url": "https://cdn.shopify.com/s/files/1/0065/4308/1590/files/MK5i_Layout_Drawing_REV.pdf",
-    "what": "envelope without connectors; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing",
+    "what": "envelope without connectors; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing; holes for the tubes and thickness of the upper plate measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -3270,10 +3284,14 @@
     ],
     "upper": [
      95.25,
-     101.6
+     100.01
     ],
     "tubeFrom": 107.95,
-    "leg": 158.75
+    "leg": 158.75,
+    "holes": [
+     114.3,
+     152.4
+    ]
    }
   },
   "specs": {
@@ -3303,7 +3321,7 @@
    },
    {
     "url": "https://cdn.shopify.com/s/files/1/0065/4308/1590/files/MK5n_Layout_Drawing_REV1.pdf",
-    "what": "envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing",
+    "what": "envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing; holes for the tubes and thickness of the upper plate measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -4114,7 +4132,12 @@
      103.2
     ],
     "tubeFrom": 107.95,
-    "leg": 171.45
+    "leg": 171.45,
+    "holes": [
+     114.3,
+     139.7,
+     165.1
+    ]
    }
   },
   "specs": {
@@ -4162,7 +4185,7 @@
    },
    {
     "url": "https://cdn.shopify.com/s/files/1/0795/8446/1099/files/TTB-1706N_Drawing.pdf",
-    "what": "envelope (height is the sum of four drawing dimensions); slot of the frame tubes (1.313 in, 0.375 in, 2.000 in), leg length; wheel axis and tube end are scaled from the drawing",
+    "what": "envelope (height is the sum of four drawing dimensions); slot of the frame tubes (1.313 in, 0.375 in, 2.000 in), leg length; wheel axis and tube end are scaled from the drawing; holes for the tubes measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -6102,18 +6125,27 @@
    7.95
   ],
   "shape": {
-   "kind": "cylinder",
-   "diameter": 28.57,
-   "length": 7.95
+   "kind": "turned",
+   "steps": [
+    [
+     28.57,
+     6.3
+    ],
+    [
+     31.2,
+     1.65
+    ]
+   ]
   },
   "specs": {
    "boreHexMm": 12.7,
+   "flangeDiameterMm": 31.2,
    "outerDiameterMm": 28.57
   },
   "sources": [
    {
     "url": "https://store.ctr-electronics.com/products/wcp-flanged-ball-bearings",
-    "what": "dimensions",
+    "what": "dimensions; the flange is measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],

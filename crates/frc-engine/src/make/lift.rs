@@ -180,7 +180,7 @@ pub fn elevator(shop: &mut Shop, deck: &Deck, x: f64, e: &Elevator) -> Done<Tool
         for z in z {
             shop.bolt(&[posts[i], plate], [x, s * outer, z], scale(Y, -s))?;
         }
-        shop.bearing(&[plate], low, side_of(s, outer, BEARING_WIDTH))?;
+        shop.bearing(&[plate], low, s, outer + T, 1.0)?;
         let circles = [([x + 12.7, ends[0]], 9.0), ([x + 12.7, ends[1]], 9.0), (high, 24.0), ([tie_x, high[1] - 18.0], 9.0), ([tie_x, high[1] + 18.0], 9.0)];
         upper[i] = shop.side_plate(&format!("{name} upper plate"), &band(&circles), T, side_of(s, outer, T));
         shop.called(upper[i], "Upper shaft plate");
@@ -189,7 +189,7 @@ pub fn elevator(shop: &mut Shop, deck: &Deck, x: f64, e: &Elevator) -> Done<Tool
                 shop.bolt(&[posts[i], upper[i]], [x, s * outer, z], scale(Y, -s))?;
             }
         }
-        shop.bearing(&[upper[i]], high, side_of(s, outer, BEARING_WIDTH))?;
+        shop.bearing(&[upper[i]], high, s, outer + T, 1.0)?;
         if driven {
             ratio = shop.unit(&Unit {
                 name: &format!("{name} elevator"), motor: e.motor, stages: e.stages, plates: &[plate], side: s, y: [outer, outer + T], at: motor_at, shaft: low,
@@ -393,7 +393,7 @@ pub fn climber(shop: &mut Shop, deck: &Deck, x: f64, height: f64, motor: &str, s
     }
     shop.group = base;
     let ratio = shop.planetary("Climber", motor, stages, &[plates[0]], lay([winch[0], near + T, winch[1]], Y, X))?;
-    shop.bearing(&[plates[1]], winch, -near - BEARING_WIDTH)?;
+    shop.bearing(&[plates[1]], winch, -1.0, near + T, 1.0)?;
     shop.body(base);
     shop.shaft("Winch shaft", winch, [-near - BEARING_WIDTH, near + T + 10.5])?;
     let d = 30.0;

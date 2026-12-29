@@ -180,7 +180,7 @@ pub fn turning(shop: &mut Shop, deck: &Deck, x: f64, s: &Shot, change: f64) -> D
         shop.shift_by(i, [at[0], 0.0, at[1]]);
     }
     for (_, s, _) in SIDES {
-        shop.bought("Bearing", "wcp-bearing-1-2-hex", on_y(at, side_of(s, c.y - gear_y - BEARING_WIDTH, BEARING_WIDTH)))?;
+        shop.bearing(&[], at, s, y, -1.0)?;
     }
     let sheet_item = shop.solid("Hood", "polycarbonate", vec![("Sheet", extrude(up(0.0, 0.0, 0.0), sketch(&[sheet(at, r, SHEET, from, to)]), 2.0 * y, Mode::Add))], lay([0.0, y, 0.0], [0.0, -1.0, 0.0], X));
     shop.color(sheet_item, "#a9c8de");
@@ -191,7 +191,7 @@ pub fn turning(shop: &mut Shop, deck: &Deck, x: f64, s: &Shot, change: f64) -> D
     // Small gears on a shaft with its own gearbox
     shop.group = base;
     let ratio = shop.planetary("Hood", s.motor, 2, &[c.plates[0]], lay([small[0], c.y + T, small[1]], Y, X))?;
-    shop.bearing(&[c.plates[1]], small, -c.y - BEARING_WIDTH)?;
+    shop.bearing(&[c.plates[1]], small, -1.0, c.y + T, 1.0)?;
     let turn = shop.body(base);
     shop.shaft("Hood shaft", small, [-c.y - BEARING_WIDTH, c.y + T + 10.5])?;
     for (_, s, _) in SIDES {
@@ -320,9 +320,9 @@ pub fn conveyor(shop: &mut Shop, deck: &Deck, x: f64, length: f64, slope: f64, b
     let mut groups = vec![];
     for (at, driven) in [(b, true), (a, false)] {
         shop.group = base;
-        shop.bearing(&[c.plates[1]], at, -c.y - BEARING_WIDTH)?;
+        shop.bearing(&[c.plates[1]], at, -1.0, c.y + T, 1.0)?;
         if !driven {
-            shop.bearing(&[c.plates[0]], at, c.y)?;
+            shop.bearing(&[c.plates[0]], at, 1.0, c.y + T, 1.0)?;
         }
         groups.push(shop.body(base));
         shop.shaft("Conveyor shaft", at, [-c.y - BEARING_WIDTH, c.y + if driven { T + 10.5 } else { BEARING_WIDTH }])?;

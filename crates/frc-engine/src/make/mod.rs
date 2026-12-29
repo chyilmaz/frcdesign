@@ -310,6 +310,35 @@ mod tests {
         assert!(run("nothing", json!({})).contains("no maker"));
     }
 
+    /// A team with the files of the makers gets the same robot: only the pictures of the parts are different
+    #[test]
+    fn the_files_of_the_makers_do_not_move_a_part() {
+        fn numbers_of(v: &Value, out: &mut Vec<f64>) {
+            match v {
+                Value::Number(n) => out.extend(n.as_f64()),
+                Value::Array(a) => a.iter().for_each(|v| numbers_of(v, out)),
+                Value::Object(m) => m.values().for_each(|v| numbers_of(v, out)),
+                _ => {}
+            }
+        }
+        let plain = Library::builtin();
+        let mut with = Library::builtin();
+        for c in plain.all() {
+            with.put(crate::Component { cad: Some(crate::library::Cad { sha256: "0".repeat(64), file_name: "a.step".into(), place: Transform::default() }), ..c.clone() });
+        }
+        for id in ["swerve_chassis", "robot_frc", "robot_ftc"] {
+            let [a, b] = [&plain, &with].map(|library| {
+                let document = Document::new("T");
+                let made = make(&document, library, id, &Map::new(), Placement { assembly: document.root, transform: Transform::default() }, None).unwrap();
+                let mut out = vec![];
+                numbers_of(&serde_json::to_value(&made.command).unwrap(), &mut out);
+                out.sort_by(f64::total_cmp);
+                out
+            });
+            assert!(a.len() > 1000 && a == b, "{id}");
+        }
+    }
+
     #[test]
     fn the_calculators_give_known_numbers() {
         let library = Library::builtin();

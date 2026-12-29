@@ -154,7 +154,8 @@ pub fn swerve(shop: &mut Shop, [l, w]: P, module: &str, motor: &str) -> Done<Cha
     // Inner side of the modules
     let (inner, wheel) = match &slot {
         Some(s) => (big, [hx - s.to_edge, hy - s.to_edge]),
-        None => (big + IN + 1.0 + 35.0, [hx - IN - 1.0 - fx / 2.0, hy - IN - 1.0 - fy / 2.0]),
+        // A module is turned for each corner, so both directions need the longer side
+        None => (big + IN + 1.0 + 35.0, [hx - IN - 1.0 - big / 2.0, hy - IN - 1.0 - big / 2.0]),
     };
     let b = (hy - inner - 1.0 - T - HEAD - IN - 12.7).min(160.0);
     // A battery that lies on its side needs its place between the posts and the side rail
@@ -198,13 +199,13 @@ pub fn swerve(shop: &mut Shop, [l, w]: P, module: &str, motor: &str) -> Done<Cha
         if let Some(s) = &slot {
             let plates = [s.lower[0], s.lower[1], s.upper[0], s.upper[1]];
             let (i, j) = (if y > 0.0 { 0 } else { 1 }, if x > 0.0 { 1 } else { 0 });
-            module_screws(shop, sides[i], plates, &s.holes().map(|h| [x * (hx - h), y * (hy - 12.7)]))?;
-            module_screws(shop, ends[j], plates, &s.holes().map(|h| [x * (hx - 12.7), y * (hy - h)]))?;
+            module_screws(shop, sides[i], plates, &s.holes.iter().map(|h| [x * (hx - h), y * (hy - 12.7)]).collect::<Vec<_>>())?;
+            module_screws(shop, ends[j], plates, &s.holes.iter().map(|h| [x * (hx - 12.7), y * (hy - h)]).collect::<Vec<_>>())?;
         }
     }
     let rails = deck_rails(shop, b, z, [IN - hx, hx - IN], ends)?;
     let tubes = sides.into_iter().chain(ends).chain(rails).collect();
-    let corner = slot.as_ref().map_or(big.max(fy) + IN, |s| big.max(s.leg)) + 4.0;
+    let corner = slot.as_ref().map_or(inner - 4.0, |s| big.max(s.leg)) + 4.0;
     let ratio = c.specs.get("driveRatios").and_then(|r| r[0]["ratio"].as_f64()).ok_or("the module has no documented ratio")?;
     let reach = hx - inner - 14.0;
     Ok(Chassis {
@@ -285,18 +286,18 @@ pub fn tank(shop: &mut Shop, [l, w]: P, wheel: &str, motor: &str, per_side: u32,
             let at = [x, if n == 0 { r } else { r + DROP }];
             let place = ["Middle", "Front", "Back"][n];
             let near = if n == 2 { rail - GEARS - T - 9.0 } else { rail - 6.0 };
-            let tip = if covered { outer } else { face + out + width + 1.0 };
+            let tip = if covered { outer - 6.0 } else { face + out + width + 1.0 };
             let ends = [s * near, s * tip];
             shop.shaft(&format!("{name} {} wheel shaft", place.to_lowercase()), at, [ends[0].min(ends[1]), ends[0].max(ends[1])])?;
-            shop.bearing(&[sides[i]], at, side_of(s, face - BEARING_WIDTH, BEARING_WIDTH))?;
+            shop.bearing(&[sides[i]], at, s, face, 1.0)?;
             if n < 2 {
-                shop.bearing(&[sides[i]], at, side_of(s, rail, BEARING_WIDTH))?;
+                shop.bearing(&[sides[i]], at, s, rail, -1.0)?;
             } else {
                 shop.drill(sides[i], [at[0], s * rail, at[1]], Y, BEARING)?;
             }
             if covered {
-                shop.bearing(&[covers[i]], at, side_of(s, outer - IN, BEARING_WIDTH))?;
-                shop.bearing(&[covers[i]], at, side_of(s, outer - BEARING_WIDTH, BEARING_WIDTH))?;
+                // Its flange is not outside, because that makes the frame wider
+                shop.bearing(&[covers[i]], at, s, outer - IN, -1.0)?;
             }
             let hub = shop.solid("Wheel hub", ALU, vec![("Hub", rod(up(0.0, 0.0, 0.0), hole, width, HEX))], on_y(at, side_of(s, face + out, width)));
             shop.color(hub, "#8a939e");
@@ -337,9 +338,9 @@ fn tank_gearbox(shop: &mut Shop, name: &str, s: f64, rail: f64, out: P, tube: It
     let far = |[a, b]: [u32; 2]| m * (a + b) as f64 / 2.0 + PLAY;
     let middle = [out[0], out[1] + far(STAGES[1])];
     // The back rail is near, so everything is a little to the front
-    let angles: &[f64] = if motors == 1 { &[90.0] } else { &[20.0, 120.0] };
+    let angles: &[f64] = if motors == 1 { &[90.0] } else { &[22.0, 124.5] };
     let seats: Vec<P> = angles.iter().map(|a| { let p = polar(far(STAGES[0]), a.to_radians()); [middle[0] + p[0], middle[1] + p[1]] }).collect();
-    *highest = highest.max(seats.iter().map(|p| p[1] + 33.0).fold(0.0, f64::max));
+    *highest = highest.max(seats.iter().map(|p| p[1] + 34.0).fold(0.0, f64::max));
     let upper = if motors == 1 { [44.0, 60.0] } else { [16.0, 90.0] };
     let posts = [[56.0, -6.0], [-34.0, 20.0], upper].map(|[x, z]| [out[0] + x, out[1] + z]);
     let mut circles: Vec<(P, f64)> = seats.iter().map(|p| (*p, 33.0)).collect();
@@ -368,11 +369,12 @@ fn tank_gearbox(shop: &mut Shop, name: &str, s: f64, rail: f64, out: P, tube: It
         }
     }
     // Shaft of the wheel in the motor side plate, and the shaft between the two pairs
-    shop.bearing(&[second], out, side_of(s, inner - GEARS - T - 3.1875, BEARING_WIDTH))?;
+    shop.bearing(&[second], out, s, inner - GEARS - T, -1.0)?;
     shop.drill(first, [out[0], 0.0, out[1]], Y, BEARING)?;
-    shop.bearing(&[first], out, side_of(s, inner + T + 3.1875 - BEARING_WIDTH, BEARING_WIDTH))?;
-    shop.bearing(&[second], middle, side_of(s, inner - GEARS - T, BEARING_WIDTH))?;
-    shop.bearing(&[first], middle, side_of(s, inner + T - BEARING_WIDTH, BEARING_WIDTH))?;
+    shop.bearing(&[first], out, s, inner, -1.0)?;
+    // The motors are near, so this one ends at the other side of the plate and stands on a ring
+    shop.flush_bearing(second, middle, s, inner - GEARS, 1.0)?;
+    shop.bearing(&[first], middle, s, inner, -1.0)?;
     let ends = [s * (inner - GEARS - T), s * rail];
     shop.shaft(&format!("{name} middle gear shaft"), middle, [ends[0].min(ends[1]), ends[0].max(ends[1])])?;
     let gear = |shop: &mut Shop, teeth: u32, bore: Bore, at: P, depth: f64, width: f64, turn: f64| {
@@ -390,7 +392,9 @@ fn tank_gearbox(shop: &mut Shop, name: &str, s: f64, rail: f64, out: P, tube: It
     }
     for (n, p) in seats.iter().enumerate() {
         let number = if seats.len() > 1 { format!(" {}", n + 1) } else { String::new() };
-        shop.motor(&format!("{name} drive motor{number}"), motor, &[second], lay([p[0], s * (inner - GEARS - T), p[1]], [0.0, -s, 0.0], X))?;
+        // The connector is on the +Y side: of the lower motor to the front, of the upper one up
+        let x = if n == 0 { scale(Z, -s) } else { scale(X, s) };
+        shop.motor(&format!("{name} drive motor{number}"), motor, &[second], lay([p[0], s * (inner - GEARS - T), p[1]], [0.0, -s, 0.0], x))?;
     }
     Ok(STAGES.iter().map(|[a, b]| *b as f64 / *a as f64).product())
 }

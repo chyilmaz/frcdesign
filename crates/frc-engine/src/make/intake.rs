@@ -81,7 +81,7 @@ pub fn pivot(shop: &mut Shop, deck: &Deck, i: &Pivot) -> Done {
     }
     shop.motor("Intake roller motor", i.motor, &[plates[0]], lay([motor[0], half, motor[1]], [0.0, -1.0, 0.0], X))?;
     for (n, s, _) in SIDES {
-        shop.bearing(&[plates[n]], roller, side_of(s, half, BEARING_WIDTH))?;
+        shop.bearing(&[plates[n]], roller, s, half + PLATE, 1.0)?;
     }
     let turning = shop.body(axle.group);
     shop.shaft("Roller shaft", roller, [-half - BEARING_WIDTH, half + PLATE + 20.0])?;
@@ -179,9 +179,10 @@ pub fn claw(shop: &mut Shop, tool: &Tool, piece: f64, finger: f64, motor: &str) 
     for (i, s, side) in SIDES {
         let a = axes[i];
         shop.group = base;
-        for (plate, at) in [(plates[0].0, low - BEARING_WIDTH), (plates[1].0, if i == 0 { top + T - BEARING_WIDTH } else { top })] {
-            shop.drill(plate, [a[0], a[1], 0.0], Z, BEARING)?;
-            shop.bought("Bearing", "wcp-bearing-1-2-hex", shift(a[0], a[1], at))?;
+        // Where the gearbox is on the plate, the bearing stands on a ring on the other side
+        let seats = [(plates[0].0, low - T, -1.0, 0.0), if i == 0 { (plates[1].0, top, -1.0, SHIM) } else { (plates[1].0, top + T, 1.0, 0.0) }];
+        for (plate, at, out, ring) in seats {
+            shop.seat(&[plate], [a[0], a[1], at], scale(Z, out), ring)?;
         }
         jaws[i] = shop.body(base);
         let above = if i == 0 { T + 10.5 } else { BEARING_WIDTH };

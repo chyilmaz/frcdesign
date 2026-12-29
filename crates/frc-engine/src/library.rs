@@ -54,13 +54,8 @@ pub struct Slot {
     pub upper: [f64; 2],
     /// From the outer corner to the end of a tube, so that the wheel can turn
     pub tube_from: f64,
-}
-
-impl Slot {
-    /// Distances from the outer corner to the threaded holes for a tube
-    pub fn holes(&self) -> [f64; 2] {
-        [self.tube_from + 12.7, self.leg - 12.7]
-    }
+    /// From the outer corner to the holes for a tube that are in both plates
+    pub holes: Vec<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -197,6 +192,11 @@ impl Component {
             let kind = FeatureKind::Step { sha256: cad.sha256.clone(), file_name: cad.file_name.clone(), place: Some(cad.place) };
             return Some(vec![Feature::new("Maker file", kind)]);
         }
+        self.envelope(length)
+    }
+
+    /// The shape from the documented dimensions, also when the team has the file of the maker
+    pub fn envelope(&self, length: Option<f64>) -> Option<Vec<Feature>> {
         let at = |x: f64, y: f64, z: f64| Frame { origin: [x, y, z], ..Frame::default() };
         let block = |size: [f64; 3], z: f64| FeatureKind::Box { frame: at(-size[0] / 2.0, -size[1] / 2.0, z), size, mode: Mode::Add };
         let length = length.unwrap_or(STOCK_LENGTH);
@@ -251,7 +251,7 @@ impl Component {
                     let (e, inner) = (s.to_edge, s.to_edge - s.flange);
                     let from = |[x, y, z]: [f64; 3], size: [f64; 3]| FeatureKind::Box { frame: at(x, y, z), size, mode: Mode::Add };
                     let mut out = vec![from([e - x, e - y, s.lower[0]], [x - s.flange, y - s.flange, height - s.lower[0]]), wheel];
-                    let points: Vec<[f64; 2]> = s.holes().into_iter().flat_map(|h| [[e - h, e - s.flange / 2.0], [e - s.flange / 2.0, e - h]]).collect();
+                    let points: Vec<[f64; 2]> = s.holes.iter().flat_map(|h| [[e - h, e - s.flange / 2.0], [e - s.flange / 2.0, e - h]]).collect();
                     for [low, high] in [s.lower, s.upper] {
                         out.push(from([e - s.leg, inner, low], [s.leg, s.flange, high - low]));
                         out.push(from([inner, e - s.leg, low], [s.flange, s.leg, high - low]));

@@ -3,7 +3,7 @@
 use super::drive::{Chain, belt_steps, chain, chain_steps, pulley_steps, sprocket_kind};
 use super::shop::*;
 use super::*;
-use frc_model::math::{Vec3, scale};
+use frc_model::math::{add, Vec3, scale};
 use frc_model::sketch::Segment;
 
 pub const X: Vec3 = [1.0, 0.0, 0.0];
@@ -18,6 +18,10 @@ pub const HEX: Bore = Bore::Hex { across_flats: 12.7 };
 /// Round hole for a hex shaft that turns
 pub const HEX_FREE: f64 = 15.5;
 pub const BEARING_WIDTH: f64 = 7.95;
+/// Diameter and thickness of its flange
+pub const FLANGE: [f64; 2] = [31.2, 1.65];
+/// Ring below the flange of a bearing that ends with its plate of [`T`]
+pub const SHIM: f64 = BEARING_WIDTH - FLANGE[1] - T;
 /// Head of a #10 socket screw
 pub const HEAD: f64 = 4.826;
 /// Space of screw heads on the inner side of a plate
@@ -91,12 +95,27 @@ impl<'l> Shop<'l> {
         self.stock(name, "wcp-hex-shaft-1-2", b - a, on_y(at, a))
     }
 
-    /// Bearing for a hex shaft in `items`, from `y` towards +Y
-    pub fn bearing(&mut self, items: &[Item], at: P, y: f64) -> Done<Item> {
+    /// Bearing for a hex shaft on the side `s`. Its flange lies on the face that has the distance `y` from the middle:
+    /// `out` is 1 for the face that looks away from the middle and -1 for the other one.
+    pub fn bearing(&mut self, items: &[Item], at: P, s: f64, y: f64, out: f64) -> Done<Item> {
+        self.seat(items, [at[0], s * y, at[1]], scale(Y, s * out), 0.0)
+    }
+
+    /// Bearing that does not stand out on the other side of a plate with the thickness [`T`]
+    pub fn flush_bearing(&mut self, plate: Item, at: P, s: f64, y: f64, out: f64) -> Done<Item> {
+        self.seat(&[plate], [at[0], s * y, at[1]], scale(Y, s * out), SHIM)
+    }
+
+    /// Bearing whose flange lies on the face at `p` with the normal `out`, or on a ring there
+    pub fn seat(&mut self, items: &[Item], p: Vec3, out: Vec3, ring: f64) -> Done<Item> {
         for i in items {
-            self.drill(*i, [at[0], y, at[1]], Y, BEARING)?;
+            self.drill(*i, p, out, BEARING)?;
         }
-        self.bought("Bearing", "wcp-bearing-1-2-hex", on_y(at, y))
+        let x = frc_model::math::perpendicular(out);
+        if ring > 0.0 {
+            self.solid("Bearing ring", ALU, vec![("Ring", rod(up(0.0, 0.0, 0.0), FLANGE[0], ring, Bore::Round { diameter: BEARING }))], lay(p, out, x));
+        }
+        self.bought("Bearing", "wcp-bearing-1-2-hex", lay(add(p, scale(out, ring + FLANGE[1] - BEARING_WIDTH)), out, x))
     }
 
     /// Ring on a hex shaft along Y
@@ -299,7 +318,7 @@ impl Row<'_> {
         shop.shaft(&format!("{} shaft", self.name), self.at, [-c.y - BEARING_WIDTH, c.y + BEARING_WIDTH])?;
         shop.group = base;
         for (i, s, side) in SIDES {
-            shop.bearing(&[c.plates[i]], self.at, side_of(s, c.y, BEARING_WIDTH))?;
+            shop.bearing(&[c.plates[i]], self.at, s, c.y + T, 1.0)?;
             if i < self.motors as usize {
                 let name = if self.motors > 1 { format!("{side} {} motor", self.name.to_lowercase()) } else { format!("{} motor", self.name) };
                 shop.motor(&name, self.motor, &[c.plates[i]], lay([motor_at[0], s * (c.y + T), motor_at[1]], scale(Y, s), X))?;
