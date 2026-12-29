@@ -75,7 +75,8 @@ def programs(guard):
     # Downloads only; these commands run no build script
     for manifest in (REPO / "Cargo.toml", app):
         text("cargo", "fetch", "--locked", "--target", TARGET, "--manifest-path", manifest)
-    if not (ui / "node_modules/@tauri-apps/cli").exists():
+    installed = ui / "node_modules/.package-lock.json"
+    if not installed.exists() or installed.stat().st_mtime < (ui / "package-lock.json").stat().st_mtime:
         must(guard, "app", ["npm.cmd", "--prefix", ui, "--cache", guard.root / "app/npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
              write=[ui / "node_modules"], network=True)
     for script in ("check", "build"):
