@@ -37,6 +37,8 @@ export type SceneData = {
 
 export type Face = {
   surface: "plane" | "cylinder" | "other"; center: V3; normal: V3; axis: V3; x: V3; radius: number; hole: boolean; area: number; triangles: number;
+  /** 0x1rrggbb, only from the file of a maker */
+  color?: number;
 };
 export type Edge = { curve: string; start: V3; middle: V3; end: V3; radius?: number; points: number };
 export type Solid = {
@@ -46,12 +48,14 @@ export type Solid = {
 export type Body = {
   solid?: Solid; error?: string; step?: number | null;
   positions: Float32Array; normals: Float32Array; indices: Uint32Array; edges: Float32Array;
+  /** Meshes with fewer triangles and the same vertices */
+  coarse: { indices: Uint32Array; error: number }[];
 };
 
 export type Component = {
   id: string; name: string; manufacturer: string; partNumber?: string; category: string; massKg?: number; envelopeMm?: V3; shape?: any;
   specs: Record<string, any>; sources: { url: string; what: string; retrieved?: string }[]; verified?: string;
-  status: "verified" | "reference" | "partial" | "local"; cadUrl?: string; description_en: string; description_tr: string;
+  status: "verified" | "reference" | "partial" | "local"; cadUrl?: string; cad?: { sha256: string; fileName: string }; description_en: string; description_tr: string;
 };
 export type Finding = {
   code: string; level: "error" | "warning" | "unknown" | "pass"; rule: string | null; value: number | null; limit: number | null; unit: string;

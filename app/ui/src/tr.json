@@ -532,5 +532,20 @@
  "The first robot is ready": "İlk robot hazır",
  "Next: put parts together with the key J, and print a drill sheet from “Export”.": "Sırada: J tuşuyla parçaları birleştir, “Dışa aktar”dan delik çizelgesi yazdır.",
  "Drawing": "Teknik resim",
- "A page to print, with three views, hidden lines and sizes": "Yazdırılacak sayfa: üç görünüş, görünmeyen kenarlar ve ölçüler"
+ "A page to print, with three views, hidden lines and sizes": "Yazdırılacak sayfa: üç görünüş, görünmeyen kenarlar ve ölçüler",
+ "Folder with STEP files": "STEP dosyalarının klasörü",
+ "Parts of makers": "Üretici parçaları",
+ "Choose folder": "Klasör seç",
+ "Choose a folder with STEP files that your team downloaded. The parts get the real shape and the real colours. The folder of the older program FRC Tasarım works too.": "Takımının indirdiği STEP dosyalarının klasörünü seç. Parçalar gerçek şeklini ve gerçek rengini alır. Eski FRC Tasarım programının klasörü de çalışır.",
+ "The files are copied to this computer only. They are never part of a project file. This can take some minutes; you can close this window and work on.": "Dosyalar yalnız bu bilgisayara kopyalanır. Proje dosyasına hiçbir zaman girmez. Birkaç dakika sürebilir; bu pencereyi kapatıp çalışabilirsin.",
+ "{0} of {1} files": "{0} / {1} dosya",
+ "{0} components have a file of the maker.": "{0} parçanın üretici dosyası var.",
+ "{0} files could not be read": "{0} dosya okunamadı",
+ "STEP file of this component": "Bu parçanın STEP dosyası",
+ "Shape: file of the maker": "Şekil: üretici dosyası",
+ "Shape: simple form with the correct size": "Şekil: doğru ölçülü basit biçim",
+ "Change file": "Dosyayı değiştir",
+ "Use a STEP file": "STEP dosyası kullan",
+ "Remove file": "Dosyayı kaldır",
+ "Get the real shapes of parts": "Parçaların gerçek şekillerini al"
 }

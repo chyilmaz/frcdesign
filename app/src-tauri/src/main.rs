@@ -40,6 +40,7 @@ fn choose_file(app: AppHandle, kind: &str, title: String, filters: Vec<Filter>, 
     let project = filters.iter().any(|f| f.extensions.iter().any(|e| e == "frcdesign"));
     let path = match kind {
         "save" => dialog.blocking_save_file(),
+        "folder" => dialog.blocking_pick_folder(),
         // A project is a directory. macOS shows it as one file because the package declares the type.
         "open" if project && !cfg!(target_os = "macos") => dialog.blocking_pick_folder(),
         _ => dialog.blocking_pick_file(),

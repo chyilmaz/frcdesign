@@ -175,3 +175,4 @@ dialog header { display: flex; align-items: center; padding: 12px 12px 4px 18px;
 .toast { position: absolute; z-index: 50; left: 50%; bottom: 24px; max-width: 620px; padding: 9px 16px; border-radius: 12px; transform: translateX(-50%); background: var(--fg); color: var(--bg); box-shadow: 0 8px 30px rgba(0, 0, 0, .25); } .toast.error { background: var(--err); color: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .busy { animation-duration: 3s; } }
 .over { position: absolute; z-index: 20; } .lesson { width: 270px; padding: 10px 14px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 8px 30px rgba(0, 0, 0, .2); } .lesson h4 { margin: 4px 0; } .lesson p { margin: 4px 0 10px; }
+progress { width: 100%; accent-color: var(--accent); }
