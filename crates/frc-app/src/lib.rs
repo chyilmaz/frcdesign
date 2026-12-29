@@ -10,6 +10,7 @@ mod places;
 mod recovery;
 mod secrets;
 mod settings;
+mod strong;
 mod working;
 
 pub use settings::Settings;
@@ -473,6 +474,9 @@ impl App {
             "fits" => self.fits(args),
             "works" => self.works(args),
             "collisions" => self.collisions(args),
+            "plate_strength" => self.plate_strength(args),
+            "frame_strength" => self.frame_strength(args),
+            "shaft_strength" => self.shaft_strength(args),
             "targets" => self.targets(args),
             "why" => self.why(args),
             "suggest_joints" => self.suggest_joints(args),

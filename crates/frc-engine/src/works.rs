@@ -262,7 +262,7 @@ impl<'a> Robot<'a> {
     }
 
     /// True if material is not farther than `gap` from the other leaf
-    fn touch(&self, a: usize, b: usize, gap: f64) -> bool {
+    pub(crate) fn touch(&self, a: usize, b: usize, gap: f64) -> bool {
         let (Some(x), Some(y)) = (self.body(a), self.body(b)) else { return false };
         near::near(x.tree(), y.tree(), &self.scene.leaves[a].transform.inverse().then_local(&self.scene.leaves[b].transform), gap).is_some()
     }
@@ -306,7 +306,7 @@ impl<'a> Robot<'a> {
     }
 
     /// Pairs of leaves whose boxes are not farther apart than `gap`
-    fn neighbours(&self, gap: f64) -> Vec<(usize, usize)> {
+    pub(crate) fn neighbours(&self, gap: f64) -> Vec<(usize, usize)> {
         let mut boxes: Vec<(usize, [Vec3; 2])> = self.shown().filter_map(|n| Some((n, self.boxed(n)?))).collect();
         boxes.sort_by(|a, b| a.1[0][0].total_cmp(&b.1[0][0]));
         let mut out = vec![];

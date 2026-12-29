@@ -536,3 +536,143 @@ fn targets_say_which_position_reaches_them() {
     let far = get(json!({ "path": [arm] }), "own");
     assert!(far["reached"] == false && far["miss"].as_f64().unwrap() > 1000.0, "{far}");
 }
+
+fn failure(app: &Arc<App>, name: &str, args: Value) -> String {
+    match app.invoke(name, &args) {
+        Err(e) => e,
+        Ok(_) => panic!("{name} has no fault"),
+    }
+}
+
+#[test]
+fn a_plate_with_holes_has_the_stress_of_a_beam() {
+    let app = app();
+    // 300 x 40 x 6 mm with two held holes and one with the force
+    let hole = json!({ "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[-140, 10], [-140, -10], [140, 0]], "diameter": 5.0, "depth": null });
+    let path = add(&app, "Lever", "aluminium_6061", json!([block([300.0, 40.0, 6.0]), hole]), [0.0; 3]);
+    let id = call(&app, "state", json!({}))["document"]["assemblies"][0]["instances"].as_array().unwrap().iter().find(|i| i["id"] == path).unwrap()["source"]["id"].clone();
+    let side = call(&app, "plate_strength", json!({ "part": id }));
+    assert_eq!((side["holes"].as_array().unwrap().len(), side["loops"].as_array().unwrap().len()), (3, 4));
+    close(&side["thickness"], 6.0, 1e-4);
+    assert!(side["holes"].as_array().unwrap().iter().all(|h| (h["diameter"].as_f64().unwrap() - 5.0).abs() < 0.03), "{side}");
+    // Along the long side of the plate: which hole is alone there
+    let at = |n: usize| -> [f64; 2] { serde_json::from_value(side["holes"][n]["at"].clone()).unwrap() };
+    let long = usize::from((at(0)[1] - at(1)[1]).abs().max((at(1)[1] - at(2)[1]).abs()) > 200.0);
+    let alone = (0..3).find(|n| (0..3).all(|m| m == *n || (at(m)[long] - at(*n)[long]).abs() > 200.0)).unwrap();
+    let held: Vec<usize> = (0..3).filter(|n| *n != alone).collect();
+    let run = |force: [f64; 3]| call(&app, "plate_strength", json!({ "part": id, "held": held, "loaded": [alone], "force": force }))["result"].clone();
+    // 100 N across, 280 mm from the held holes: M / W = 28000 / (6 * 40² / 6) = 17.5 MPa, more at the holes
+    let mut across = [0.0; 3];
+    across[1 - long] = 100.0;
+    let r = run(across);
+    let stress = r["stress_mpa"].as_f64().unwrap();
+    assert!((17.0..70.0).contains(&stress), "{stress}");
+    // Bending of a beam: F L³ / (3 E I) = 100 * 280³ / (3 * 68900 * 32000) = 0.332 mm, and a little more because the holes are soft
+    let bend = r["deflection_mm"].as_f64().unwrap();
+    assert!((0.32..0.45).contains(&bend), "{bend}");
+    close(&r["bearing_mpa"], 100.0 / 30.0, 0.05);
+    // Out of the plane it is (40 / 6)² = 44 times softer
+    let out = run([0.0, 0.0, 100.0]);
+    assert!((12.0..20.0).contains(&out["deflection_mm"].as_f64().unwrap()) && out["bearing_mpa"] == 0.0, "{}", out["deflection_mm"]);
+    // Two times the force, two times the stress
+    close(&run(across.map(|v| v * 2.0))["stress_mpa"], stress * 2.0, 1e-6);
+    assert!(failure(&app, "plate_strength", json!({ "part": id, "held": held, "loaded": [], "force": across })).contains("choose the holes"));
+    let cube = add(&app, "Cube", "aluminium_6061", json!([block([40.0; 3])]), [0.0, 200.0, 0.0]);
+    let id = call(&app, "state", json!({}))["document"]["assemblies"][0]["instances"].as_array().unwrap().iter().find(|i| i["id"] == cube).unwrap()["source"]["id"].clone();
+    assert!(failure(&app, "plate_strength", json!({ "part": id })).contains("too thick"));
+}
+
+#[test]
+fn a_frame_of_tubes_carries_a_force() {
+    let app = app();
+    let tube = |length: f64| json!([{ "type": "tube", "frame": base(), "width": 25.4, "height": 50.8, "wall": 3.175, "length": length }]);
+    // A column of 400 mm that is held by a stiff foot, and a beam on its top that goes out along X
+    let foot = add(&app, "Foot", "steel", json!([block([80.0, 80.0, 40.0])]), [0.0, 0.0, -40.0]);
+    add(&app, "Column", "aluminium_6061", tube(400.0), [0.0; 3]);
+    let part = json!({ "name": "Beam", "material": "aluminium_6061", "features": [{ "name": "T", "type": "tube", "frame": { "origin": [0, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0] }, "width": 25.4, "height": 50.8, "wall": 3.175, "length": 300 }] });
+    run(&app, json!({ "do": "put_part", "part": part, "place": { "assembly": root(&app), "transform": { "at": [-12.7, 0, 425.4], "rotation": FLAT } } }));
+    let end = add(&app, "Weight", "steel", json!([block([10.0, 40.0, 60.0])]), [292.3, 0.0, 395.4]);
+    assert!(failure(&app, "frame_strength", json!({})).contains("choose the parts"));
+    run(&app, json!({ "do": "set_data", "key": "loads", "value": { "held": [[foot]], "forces": [{ "path": [end], "force": [0, 0, -200] }] } }));
+    let r = call(&app, "frame_strength", json!({}));
+    let member = |name: &str| r["members"].as_array().unwrap().iter().find(|m| m["name"] == name).unwrap_or_else(|| panic!("{r}")).clone();
+    // The column gets 200 N * 292.3 mm over its whole length, and 200 N along it
+    let (beam, column) = (member("Beam"), member("Column"));
+    close(&column["bending_nm"], 200.0 * 0.2923, 0.1);
+    close(&column["along_n"], 200.0, 0.01);
+    close(&beam["bending_nm"], 200.0 * 0.2923, 0.2);
+    // Along X the column has its flat side of 25.4 mm: I = 43144 mm⁴, M c / I + F / A
+    let i = (50.8 * 25.4f64.powi(3) - 44.45 * 19.05f64.powi(3)) / 12.0;
+    let stress = 58_460.0 * 12.7 / i + 200.0 / (25.4 * 50.8 - 19.05 * 44.45);
+    close(&column["stress_mpa"], stress, 0.05);
+    close(&column["safety"], 276.0 / stress, 0.1);
+    assert_eq!(r["members"][0]["name"], "Column");
+    // Top of the column: M L² / (2 E I)
+    let top = 58_460.0 * 400f64.powi(2) / (2.0 * 68_900.0 * i);
+    close(&column["moved_mm"], top, 0.05 * top);
+    // Something that hangs in the air cannot carry a force
+    let air = add(&app, "Air", "steel", json!([block([10.0; 3])]), [900.0, 0.0, 0.0]);
+    run(&app, json!({ "do": "set_data", "key": "loads", "value": { "held": [[foot]], "forces": [{ "path": [air], "force": [0, 0, -200] }] } }));
+    assert!(failure(&app, "frame_strength", json!({})).contains("does not touch"));
+}
+
+#[test]
+fn screws_share_the_force_of_a_joint() {
+    let app = app();
+    // A bar hangs on two screws at a held plate, and the force is 100 mm beside them
+    let wall_hole = json!({ "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[-20, 0], [20, 0]], "diameter": 5.0, "depth": null });
+    let wall = add(&app, "Wall", "steel", json!([block([80.0, 80.0, 6.0]), wall_hole]), [0.0; 3]);
+    let bar = json!({ "type": "box", "frame": { "origin": [-40, -10, 0], "z": [0, 0, 1], "x": [1, 0, 0] }, "size": [240, 20, 6], "mode": "add" });
+    add(&app, "Bar", "aluminium_6061", json!([bar, wall_hole]), [0.0, 0.0, 6.0]);
+    let end = add(&app, "Hook", "steel", json!([block([10.0, 10.0, 10.0])]), [100.0, 0.0, 12.0]);
+    for x in [-20.0, 20.0] {
+        component(&app, "wcp-shcs-10-32-1000", &format!("Screw {x}"), [x, 0.0, 12.0], FLAT);
+    }
+    run(&app, json!({ "do": "set_data", "key": "loads", "value": { "held": [[wall]], "forces": [{ "path": [end], "force": [0, 300, 0] }] } }));
+    let r = call(&app, "frame_strength", json!({}));
+    let list = r["screws"].as_array().unwrap();
+    assert_eq!(list.len(), 2, "{r}");
+    // Around the middle of the screws: 300 / 2 and 300 * 100 / 40, so 900 N and 600 N
+    close(&list[0]["shear_n"], 900.0, 1.0);
+    close(&list[1]["shear_n"], 600.0, 1.0);
+    assert_eq!(list[0]["name"], "Screw 20");
+    // On the aluminium wall: 900 / (4.826 * 6) = 31.1 MPa
+    close(&list[0]["bearing_mpa"], 900.0 / (4.826 * 6.0), 0.1);
+    close(&list[0]["safety"], 250.0 / (900.0 / (4.826 * 6.0)), 0.1);
+}
+
+#[test]
+fn a_shaft_bends_and_twists_between_its_bearings() {
+    let app = app();
+    let instance = json!({ "name": "Shaft", "source": { "type": "component", "key": "wcp-hex-shaft-1-2", "length": 100 }, "transform": { "at": [0, 0, 0], "rotation": FLAT } });
+    let shaft = run(&app, json!({ "do": "put_instance", "assembly": root(&app), "instance": instance }))["touched"][0].clone();
+    component(&app, "ttb-bearing-1-2-hex", "A", [0.0, 0.0, 0.0], FLAT);
+    component(&app, "ttb-bearing-1-2-hex", "B", [0.0, 0.0, 90.0], FLAT);
+    let ask = json!({ "path": [shaft], "torque_nm": 10, "material": "aluminium_7075" });
+    assert!(failure(&app, "shaft_strength", ask.clone()).contains("two gears"));
+    add(&app, "Small", "steel", gear(20), [0.0, 0.0, 20.0]);
+    add(&app, "Large", "steel", gear(40), [0.0, 0.0, 60.0]);
+    let r = call(&app, "shaft_strength", ask);
+    // 20 teeth of 1.27 have a radius of 12.7 mm: 787.4 N along the circle, and tan 20° of it toward the axis
+    let small = &r["wheels"].as_array().unwrap().iter().find(|w| w["name"] == "Small").unwrap().clone();
+    close(&small["force_n"][0], 10_000.0 / 12.7, 0.1);
+    close(&small["force_n"][1], 10_000.0 / 12.7 * 20f64.to_radians().tan(), 0.1);
+    // By hand: two forces on a beam between the bearings; the largest moment is at the first gear
+    let at = |w: &str| r["wheels"].as_array().unwrap().iter().find(|x| x["name"] == w).unwrap()["at"].as_f64().unwrap();
+    let mut b: Vec<f64> = r["bearings"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    b.sort_by(f64::total_cmp);
+    let (f, g) = (10_000.0 / 12.7 / 20f64.to_radians().cos(), 10_000.0 / 25.4 / 20f64.to_radians().cos());
+    let l = b[1] - b[0];
+    let moment = |x: f64| {
+        let one = |p: f64, q: f64| if x <= q { p * (b[1] - q) / l * (x - b[0]) } else { p * (q - b[0]) / l * (b[1] - x) };
+        one(f, at("Small")) + one(g, at("Large"))
+    };
+    let area = 3f64.sqrt() / 2.0 * 12.7 * 12.7;
+    let inertia = 5.0 * 3f64.sqrt() / 144.0 * 12.7f64.powi(4);
+    let stress = |x: f64| ((moment(x) * 12.7 / 3f64.sqrt() / inertia).powi(2) + 3.0 * (10_000.0 / (0.217 * area * 12.7)).powi(2)).sqrt();
+    let want = stress(at("Small")).max(stress(at("Large")));
+    close(&r["stress_mpa"], want, 0.01 * want);
+    close(&r["safety"], 503.0 / want, 0.05);
+    let long = (at("Large") - at("Small")).abs();
+    close(&r["twist_deg"], (10_000.0 * long / (71_700.0 / 2.66 * 0.133 * area * 12.7 * 12.7)).to_degrees(), 1e-3);
+}
