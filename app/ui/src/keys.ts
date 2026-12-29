@@ -6,6 +6,7 @@ export const KEYS: Record<string, string> = {
   copy: "mod+c", paste: "mod+v", duplicate: "mod+d", all: "mod+a", linked: "l", delete: "delete", detach: "u",
   select: "s", move: "m", rotate: "r", mate: "j", measure: "d", turn: "shift+r", tilt: "alt+r",
   fit: "f", fit_all: "shift+f", view0: "1", view1: "2", view2: "3", view3: "4", hide: "h", isolate: "shift+h", show: "alt+h", clear: "x", section: "k", flat: "p", keys: "?",
+  group: "mod+g", ungroup: "mod+shift+g", lock: "shift+l", unlock: "alt+l", arrange: "a", mirror: "shift+m", straighten: "shift+s", explode: "e", steps: "shift+e", balance: "b", fold: "n",
 };
 
 const mac = navigator.platform.startsWith("Mac");

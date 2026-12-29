@@ -4,6 +4,8 @@ import { error, setLanguage } from "./i18n";
 import type {
   Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Imported, Instance, Look, McpState, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
 } from "./types";
+import type { ArrangeTool } from "./Arrange";
+import { type Measure, one, thing, two } from "./measure";
 import type { TeamState } from "./Team";
 import type { View } from "./view";
 import { showWires } from "./Wiring";
@@ -48,7 +50,7 @@ export type Store = {
   busy: number;
   /** Numbers of something that was made and is made again */
   making: { id: string; name: string; old: string; values: Record<string, number | string | boolean> } | null;
-  dialog: "make" | "robot" | "calculate" | "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | "onshape" | null;
+  dialog: "make" | "robot" | "calculate" | "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | "onshape" | "replace" | "box" | null;
   /** Page of the settings */
   page: string;
   section: Section | null;
@@ -57,6 +59,18 @@ export type Store = {
   snap: boolean;
   /** A dragged part snaps to holes, shafts and faces */
   magnet: boolean;
+  /** After a snap to a hole, screws go in by themselves */
+  fasten: boolean;
+  /** The panel that is open for the selection */
+  arrange: ArrangeTool | null;
+  /** Place of the menu of the right button */
+  menu: [number, number] | null;
+  /** The robot in pieces, or the steps of its assembly */
+  explode: "pieces" | "steps" | null;
+  /** Marks of the centre of mass */
+  balance: boolean;
+  /** Hidden panels */
+  folded: { left: boolean; right: boolean };
   /** The guide for the first robot is open */
   lesson: boolean;
 };
@@ -65,6 +79,7 @@ export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, wire: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
   driving: false, values: {}, message: null, busy: 0, making: null, dialog: null, page: "general", section: null, imported: [], snap: true, magnet: true, lesson: false,
+  fasten: false, arrange: null, menu: null, explode: null, balance: false, folded: { left: false, right: false },
 };
 const listeners = new Set<() => void>();
 
@@ -183,7 +198,7 @@ export async function take(state: State, outside = false) {
   const other = s.state && (s.state.document.root !== state.document.root);
   const empty = !s.scene.leaves.length;
   // A change is a change of the project, so the view shows the project again
-  set({ state, preview: null, ...(other ? { selected: null, wire: null, also: [], values: {}, picks: [], sketch: null, analysis: null, joint: null, feature: null } : {}) });
+  set({ state, preview: null, ...(other ? { selected: null, wire: null, also: [], values: {}, picks: [], sketch: null, analysis: null, joint: null, feature: null, arrange: null, explode: null } : {}) });
   const alive = (p: string[]) => !!instanceAt(p);
   if (s.selected && !alive(s.selected)) set({ selected: null, feature: null, also: [] });
   set({ also: s.also.filter(alive), picks: [], edges: [], overlaps: null });
@@ -261,14 +276,16 @@ export function mark() {
   view.select(paths.flatMap(leavesUnder));
   const label = measured();
   view.mark({
-    faces: s.picks.map(({ leaf, face }) => ({ leaf, face })),
-    edges: s.edges.map((edge) => ({ leaf: s.selected ? leavesUnder(s.selected)[0]! : 0, edge })),
-    ...(label && { line: label.line, label: label.text }),
+    faces: s.picks.filter((p) => p.edge === undefined).map(({ leaf, face }) => ({ leaf, face })),
+    edges: [...s.edges.map((edge) => ({ leaf: s.selected ? leavesUnder(s.selected)[0]! : 0, edge })), ...s.picks.flatMap(({ leaf, edge }) => (edge === undefined ? [] : [{ leaf, edge }]))],
+    ...(label?.line && { line: label.line, label: label.text.split(" (")[0] }),
   });
   if ((s.tool === "move" || s.tool === "rotate") && s.selected) {
     const first = leavesUnder(s.selected)[0];
     if (first === undefined) return view.handleOn(null);
-    const moving = [...new Set(paths.flatMap(movesWith).flatMap(leavesUnder))];
+    const all = paths.flatMap(movesWith);
+    if (all.some((p) => p.some((_, i) => instanceAt(p.slice(0, i + 1))?.instance.locked))) return view.handleOn(null);
+    const moving = [...new Set(all.flatMap(leavesUnder))];
     view.handleOn(s.tool === "move" ? "translate" : "rotate", moving, view.matrix(first));
   } else view.handleOn(null);
 }
@@ -287,36 +304,11 @@ export const bodyOf = (leaf: number): Body | undefined => s.bodies.get(s.scene.s
 export const faceOf = (p: Pick): Face | undefined => bodyOf(p.leaf)?.solid?.faces[p.face];
 export const edgeOf = (leaf: number, edge: number): Edge | undefined => bodyOf(leaf)?.solid?.edges[edge];
 
-/** Distance between two picks: along the normal for parallel planes, between axes for parallel cylinders */
-export function measured(): { text: string; line: [[number, number, number], [number, number, number]] } | null {
-  if (s.tool !== "measure" || s.picks.length !== 2) return null;
-  const [a, b] = s.picks as [Pick, Pick];
-  const [fa, fb] = [faceOf(a), faceOf(b)];
-  const view = viewport.view!;
-  const place = (p: Pick, q: number[], w: 0 | 1) => {
-    const m = view.matrix(p.leaf).elements;
-    return [0, 1, 2].map((i) => m[i]! * q[0]! + m[i + 4]! * q[1]! + m[i + 8]! * q[2]! + w * m[i + 12]!) as [number, number, number];
-  };
-  const dot = (x: number[], y: number[]) => x[0]! * y[0]! + x[1]! * y[1]! + x[2]! * y[2]!;
-  const sub = (x: number[], y: number[]) => x.map((v, i) => v - y[i]!) as [number, number, number];
-  if (fa?.surface === "plane" && fb?.surface === "plane") {
-    const n = place(a, fa.normal, 0);
-    if (Math.abs(dot(n, place(b, fb.normal, 0))) > 1 - 1e-9) {
-      const d = dot(n, sub(b.point, a.point));
-      return { text: `${Math.abs(d).toFixed(3)} mm`, line: [a.point, [0, 1, 2].map((i) => a.point[i]! + n[i]! * d) as [number, number, number]] };
-    }
-    return { text: `${((Math.acos(Math.min(1, Math.abs(dot(n, place(b, fb.normal, 0))))) * 180) / Math.PI).toFixed(3)}°`, line: [a.point, b.point] };
-  }
-  if (fa?.surface === "cylinder" && fb?.surface === "cylinder") {
-    const [ca, cb, n] = [place(a, fa.center, 1), place(b, fb.center, 1), place(a, fa.axis, 0)];
-    if (Math.abs(dot(n, place(b, fb.axis, 0))) > 1 - 1e-9) {
-      const d = sub(cb, ca);
-      const along = dot(d, n);
-      const end = cb.map((v, i) => v - along * n[i]!) as [number, number, number];
-      return { text: `${Math.hypot(...sub(end, ca)).toFixed(3)} mm`, line: [ca, end] };
-    }
-  }
-  return { text: `${Math.hypot(...sub(b.point, a.point)).toFixed(3)} mm`, line: [a.point, b.point] };
+/** Size of one pick, or what is between two of them */
+export function measured(): Measure | null {
+  if (s.tool !== "measure" || !s.picks.length) return null;
+  const [a, b] = s.picks.map((p) => thing(p, bodyOf(p.leaf), viewport.view!.matrix(p.leaf).elements));
+  return b ? two(a!, b) : one(a!);
 }
 
 export const moveSelection = (by: Transform) => change("move", { paths: selection(), by, values: s.values });

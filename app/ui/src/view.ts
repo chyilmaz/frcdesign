@@ -38,9 +38,15 @@ export class View {
   /** The handle was taken with these leaves, or it was released */
   onGrab: (moving: number[] | null) => void = () => {};
   /** Gives a way to add while the person drags */
-  adjust: (by: V3) => V3 | null = () => null;
+  adjust: (by: V3) => Matrix4 | null = () => null;
+  /** A click with the right button, without a move of the picture */
+  onMenu: (pick: Pick | null, x: number, y: number) => void = () => {};
   /** Pictures over the model from other files */
   readonly extra = new Group();
+  /** Previews and marks that stay while the person works */
+  readonly overlay = new Group();
+  /** Only these leaves are in the picture; null is all */
+  shown: Set<number> | null = null;
   /** Before each picture; true asks for another one */
   onFrame: ((seconds: number) => boolean) | null = null;
   /** The camera has another direction */
@@ -70,7 +76,7 @@ export class View {
   private slot: ([Batch, number] | null)[] = [];
   private selected = new Set<number>();
   private tint = new Map<number, string>();
-  private moving: { leaves: number[]; start: Matrix4 } | null = null;
+  private moving: { leaves: number[]; start: Matrix4; center: Vector3; spin: Quaternion; by: Vector3 } | null = null;
   private accent = new Color();
   private waiting = false;
   private last = 0;
@@ -80,7 +86,7 @@ export class View {
     const canvas = this.renderer.domElement;
     parent.append(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.scene.add(this.camera, this.robot, this.marks, this.grid, this.handle, this.solid, this.extra);
+    this.scene.add(this.camera, this.robot, this.marks, this.grid, this.handle, this.solid, this.extra, this.overlay);
     this.robot.add(this.wires.group);
     this.renderer.localClippingEnabled = true;
     this.stage = new Stage(this.renderer, this.scene, this.camera);
@@ -110,6 +116,11 @@ export class View {
     canvas.addEventListener("click", (e) => {
       if (this.down.distanceTo(new Vector2(e.clientX, e.clientY)) < 4 && !this.moved) this.onClick(this.pick(e.clientX, e.clientY), e);
       this.moved = false;
+    });
+    // On a Mac, Ctrl and a click is the right button
+    canvas.addEventListener("pointerup", (e) => {
+      const right = e.button === 2 || (e.button === 0 && e.ctrlKey && navigator.platform.startsWith("Mac"));
+      if (right && this.down.distanceTo(new Vector2(e.clientX, e.clientY)) < 4) this.onMenu(this.pick(e.clientX, e.clientY), e.clientX, e.clientY);
     });
     this.theme();
     this.resize();
@@ -419,7 +430,29 @@ export class View {
 
   /** Matrices of all leaves in their order */
   place(matrices: Float32Array) {
+    this.given = matrices;
+    this.put(this.shift ? this.shift(matrices.slice()) : matrices);
+  }
+  private given: Float32Array = new Float32Array();
+  private shift: ((matrices: Float32Array) => Float32Array) | null = null;
+
+  /** Shows the items away from their places, for example an exploded robot. It costs nothing while the picture turns. */
+  apart(shift: ((matrices: Float32Array) => Float32Array) | null, shown: Set<number> | null = null) {
+    if (!shift && !this.shift && !shown && !this.shown) return;
+    [this.shift, this.shown] = [shift, shown];
+    this.wires.group.visible = !shift && !shown;
+    this.place(this.given);
+    this.paint();
+  }
+
+  private put(matrices: Float32Array) {
     this.matrices = matrices;
+    const { shown } = this;
+    if (shown) {
+      // An item without a size is not drawn and cannot be clicked
+      matrices = matrices.slice();
+      for (let i = 0; i < matrices.length / 16; i++) if (!shown.has(i)) matrices.fill(0, i * 16, i * 16 + 15);
+    }
     for (const b of this.batches) b.leaves.forEach((leaf, k) => b.matrix(k, matrices, leaf * 16));
     const box = this.bounds();
     if (!box.isEmpty()) {
@@ -467,12 +500,14 @@ export class View {
     this.gizmo.detach();
     this.moving = null;
     if (mode && at && moving.length) {
+      const box = this.bounds(new Set(moving));
+      const center = box.isEmpty() ? new Vector3().setFromMatrixPosition(at) : box.getCenter(new Vector3());
       const [p, q, s] = [new Vector3(), new Quaternion(), new Vector3()];
       at.decompose(p, q, s);
       this.handle.position.copy(p);
       this.handle.quaternion.copy(q);
       this.handle.updateMatrix();
-      this.moving = { leaves: moving, start: this.handle.matrix.clone() };
+      this.moving = { leaves: moving, start: this.handle.matrix.clone(), center, spin: new Quaternion(), by: new Vector3() };
       this.gizmo.setMode(mode);
       this.gizmo.setSpace("world");
       this.gizmo.attach(this.handle);
@@ -492,15 +527,38 @@ export class View {
 
   private drag() {
     if (!this.moving) return;
-    let by = this.change();
+    if (this.gizmo.mode === "translate") this.moving.by.copy(this.handle.position).sub(new Vector3().setFromMatrixPosition(this.moving.start));
+    this.follow();
+  }
+
+  /** Turns what the person drags now by 90 degrees about an axis of the robot */
+  quarter(axis: V3) {
+    if (!this.moving || !this.gizmo.dragging || this.gizmo.mode !== "translate") return false;
+    this.moving.spin.premultiply(new Quaternion().setFromAxisAngle(v(axis), Math.PI / 2));
+    this.follow();
+    return true;
+  }
+  /** The turn of the keys, about the middle of the moving items */
+  get spin() {
+    return this.moving && { turn: this.moving.spin, center: this.moving.center };
+  }
+
+  /** Shows the moving items; also for a new snap without a move of the pointer */
+  follow() {
+    if (!this.moving) return;
     if (this.gizmo.mode === "translate") {
-      const more = this.adjust(new Vector3().setFromMatrixPosition(by).toArray());
-      if (more) (this.handle.position.add(v(more)), (by = this.change()));
+      const { start, center, spin, by } = this.moving;
+      const turn = new Matrix4().makeTranslation(center).multiply(new Matrix4().makeRotationFromQuaternion(spin)).multiply(new Matrix4().makeTranslation(center.clone().negate()));
+      const all = new Matrix4().makeTranslation(by).multiply(turn);
+      const more = this.adjust(by.toArray());
+      if (more) all.premultiply(more);
+      all.multiply(start).decompose(this.handle.position, this.handle.quaternion, new Vector3());
     }
+    const by = this.change();
     const all = this.matrices.slice();
     for (const leaf of this.moving.leaves) by.clone().multiply(this.matrix(leaf)).toArray(all, leaf * 16);
     const keep = this.matrices;
-    this.place(all);
+    this.put(all);
     this.matrices = keep;
     this.moved = true;
   }
@@ -556,13 +614,18 @@ export class View {
     return this.wires.hit(ray, part ? v(part.point).distanceTo(ray.origin) : Infinity)?.wire ?? null;
   }
 
-  /** The nearest edge of one leaf on the screen, at most 10 pixels away */
-  pickEdge(leaf: number, x: number, y: number): number | null {
+  /** The nearest edge of one leaf on the screen, at most `most` pixels away. `behind` is a point that hides what is behind it. */
+  pickEdge(leaf: number, x: number, y: number, most = 10, behind?: V3): number | null {
     const slot = this.slot[leaf];
     if (!slot) return null;
     const { body } = slot[0];
     const r = this.renderer.domElement.getBoundingClientRect();
     const m = this.robot.matrixWorld.clone().multiply(this.matrix(leaf));
+    let far = Infinity;
+    if (behind) {
+      far = v(behind).applyMatrix4(this.robot.matrixWorld).distanceTo(this.camera.position);
+      far += (far * spread(this.camera.fov) * 2 * most * 3) / r.height;
+    }
     const screen = (i: number) => {
       const p = new Vector3().fromArray(body.edges, i * 3).applyMatrix4(m);
       const depth = p.distanceTo(this.camera.position);
@@ -577,7 +640,7 @@ export class View {
         const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
         const d = Math.hypot(a.x + k * dx - x, a.y + k * dy - y);
         // Of two edges at the same place on the screen the near one wins
-        if (d < 10 && d + a.depth / 1e3 < score) [best, score] = [n, d + a.depth / 1e3];
+        if (d < most && a.depth + k * (b.depth - a.depth) < far && d + a.depth / 1e3 < score) [best, score] = [n, d + a.depth / 1e3];
       }
       at += e.points;
     });
@@ -631,13 +694,17 @@ export class View {
     return line;
   }
 
-  private label(text: string, at: Vector3) {
+  spriteScale() {
+    return spread(this.camera.fov) / spread(NORMAL);
+  }
+
+  label(text: string, at: Vector3, color = `#${this.accent.getHexString()}`) {
     const canvas = document.createElement("canvas");
     [canvas.width, canvas.height] = [512, 96];
     const c = canvas.getContext("2d")!;
     c.font = "600 52px system-ui";
     const w = c.measureText(text).width + 48;
-    c.fillStyle = `#${this.accent.getHexString()}`;
+    c.fillStyle = color;
     c.beginPath();
     c.roundRect((512 - w) / 2, 4, w, 88, 24);
     c.fill();
@@ -645,7 +712,7 @@ export class View {
     c.textAlign = "center";
     c.fillText(text, 256, 66);
     const s = new Sprite(new SpriteMaterial({ map: new CanvasTexture(canvas), depthTest: false, sizeAttenuation: false }));
-    s.scale.set(0.2, 0.0375, 1).multiplyScalar(spread(this.camera.fov) / spread(NORMAL));
+    s.scale.set(0.2, 0.0375, 1).multiplyScalar(this.spriteScale());
     s.position.copy(at);
     s.renderOrder = 3;
     return s;
@@ -655,7 +722,7 @@ export class View {
     const box = new Box3();
     for (const b of this.batches) {
       const own = new Box3(v(b.body.solid!.low), v(b.body.solid!.high));
-      for (const leaf of b.leaves) if (!only || only.has(leaf)) box.union(own.clone().applyMatrix4(this.matrix(leaf)));
+      for (const leaf of b.leaves) if (only ? only.has(leaf) : !this.shown || this.shown.has(leaf)) box.union(own.clone().applyMatrix4(this.matrix(leaf)));
     }
     return box;
   }

@@ -9,6 +9,7 @@ import { isTurkish, t } from "./i18n";
 import { ImportedDialog } from "./Imported";
 import { LANGUAGES, SettingsDialog } from "./Settings";
 import { MakeDialog } from "./Make";
+import { BoxDialog, ReplaceDialog } from "./Replace";
 import { Icon, Check, Dialog, Pick, Row } from "./parts";
 import { attempt, change, s, saveSettings, say, selection, set, useStore } from "./store";
 import { assemblyPictures, nowPicture } from "./pictures";
@@ -40,6 +41,8 @@ export function Dialogs() {
     case "merge": return <Merge />;
     case "team": return <TeamDialog />;
     case "backups": return <Backups />;
+    case "replace": return <ReplaceDialog />;
+    case "box": return <BoxDialog />;
     case "onshape": return <OnshapeDialog />;
     case "imported": return <ImportedDialog />;
     default: return null;

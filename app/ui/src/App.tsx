@@ -69,25 +69,32 @@ export function App() {
   const [right, grabRight] = useSize("right", 310, 250, 520);
   const [bottom, grabBottom] = useSize("bottom", 230, 90, 560);
   const driving = useStore((x) => x.driving);
+  const folded = useStore((x) => x.folded);
+  const [l, r] = [folded.left ? 0 : left, folded.right ? 0 : right];
   const once = useRef(false);
   useEffect(() => {
     if (once.current) return;
     once.current = true;
+    try {
+      set({ folded: { left: false, right: false, ...JSON.parse(localStorage.getItem("folded") ?? "{}") } });
+    } catch {
+      // only a convenience
+    }
     attempt(start);
     addEventListener("keydown", onKey);
   }, []);
   return (
-    <div className="app" style={{ gridTemplateColumns: `${left}px minmax(0, 1fr) ${right}px`, gridTemplateRows: `44px minmax(0, 1fr) ${bottom}px` }}>
+    <div className="app" style={{ gridTemplateColumns: `${l}px minmax(0, 1fr) ${r}px`, gridTemplateRows: `44px minmax(0, 1fr) ${bottom}px` }}>
       {ready ? <Top /> : <header className="top" />}
       {ready ? <Left /> : <aside className="left" />}
       <Center />
       {ready ? <Right /> : <aside className="right" />}
       {ready ? <Bottom /> : <section className="bottom" />}
-      <div className="grab v" style={{ left: left - 3 }} onPointerDown={(e) => grabLeft(e, 1)} />
-      <div className="grab v" style={{ right: right - 3 }} onPointerDown={(e) => grabRight(e, -1)} />
-      <div className="grab h" style={{ bottom: bottom - 3, left, right }} onPointerDown={(e) => grabBottom(e, -1, true)} />
-      {ready && lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Lesson /></div>}
-      {ready && !lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Exercise /><Building key={project} /></div>}
+      {!folded.left && <div className="grab v" style={{ left: left - 3 }} onPointerDown={(e) => grabLeft(e, 1)} />}
+      {!folded.right && <div className="grab v" style={{ right: right - 3 }} onPointerDown={(e) => grabRight(e, -1)} />}
+      <div className="grab h" style={{ bottom: bottom - 3, left: l, right: r }} onPointerDown={(e) => grabBottom(e, -1, true)} />
+      {ready && lesson && <div className="over" style={{ left: l + 14, bottom: bottom + 14 }}><Lesson /></div>}
+      {ready && !lesson && <div className="over" style={{ left: l + 14, bottom: bottom + 14 }}><Exercise /><Building key={project} /></div>}
       {ready && driving && <Simulation />}
       {ready && <Dialogs />}
       <Toast />
@@ -117,6 +124,11 @@ function Top() {
     const c = get(id);
     return <button className="icon" title={`${c.name}${c.key ? ` (${c.key})` : ""}`} aria-label={c.name} disabled={c.off} onClick={c.run}><Icon name={icon} /></button>;
   };
+  const folded = useStore((x) => x.folded);
+  const panel = (side: "left" | "right") => {
+    const c = get(`fold_${side}`);
+    return <button className="icon" title={`${c.name}${get("fold").key ? ` (${t("both")}: ${get("fold").key})` : ""}`} aria-label={c.name} aria-pressed={!folded[side]} onClick={c.run}><Icon name={`panel_${side}`} /></button>;
+  };
   const season = seasons.find((x) => x.year === state.document.season);
   return (
     <header className="top">
@@ -133,6 +145,7 @@ function Top() {
       <h1 className="cut" title={state.path ?? t("not saved yet")}>{state.document.name}{state.dirty && <i title={t("Not saved")}> •</i>}</h1>
       {button("undo", "undo")}{button("redo", "redo")}
       <button className="icon" title={t("Save")} aria-label={t("Save")} onClick={() => save()}><Icon name="save" /></button>
+      {panel("left")}{panel("right")}
       <TeamChip /><BackupChip />
       <span className="grow">{busy && <i className="busy" />}</span>
       <span className="screens" role="group" aria-label={t("Screen")}>

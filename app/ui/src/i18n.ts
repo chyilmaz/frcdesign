@@ -54,9 +54,16 @@ const ERRORS: [RegExp, string][] = [
   [/^the provider cannot be reached: .*$/, "sağlayıcıya ulaşılamıyor"],
   [/^this is not a project of FRC Tasarım: (.*)$/, "bu bir FRC Tasarım projesi değil: $1"],
   [/^this project of FRC Tasarım has the format (.+); only format 1 is known$/, "bu FRC Tasarım projesi $1 biçiminde; yalnız biçim 1 biliniyor"],
+  [/^"(.+)" and "(.+)" move together; choose both or none$/, "$1 ve $2 birlikte hareket eder; ikisini de seç ya da hiçbirini"],
+  [/^"(.+)" moves with "(.+)"; choose both or none$/, "$1, $2 ile hareket eder; ikisini de seç ya da hiçbirini"],
+  [/^"(.+)" moves and "(.+)" does not; join them first$/, "$1 hareket eder, $2 etmez; önce onları bağla"],
+  [/^the items are on "(.+)" and on "(.+)", which move differently$/, "ögeler $1 ve $2 üzerinde; bunlar farklı hareket eder"],
+  [/^"(.+)" is locked$/, "$1 kilitli"],
+  [/^the number must be from 2 to (\d+)$/, "sayı 2 ile $1 arasında olmalı"],
 ];
 
 export const error = (text: string): string => {
+  if (text.startsWith("invalid value: ") && !(text in tr)) return error(text.slice(15));
   // An error of the makers begins with the name of the field
   const [, field, rest] = (turkish && !(text in tr) && text.match(/^([^:]+): (.+)$/)) || [];
   if (field && field in tr && !ERRORS.some(([r]) => r.test(text))) return `${t(field)}: ${error(rest!)}`;

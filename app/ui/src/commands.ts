@@ -1,5 +1,6 @@
 /** Everything that the person can start: the bar, the keys and the command list use the same entries */
 import { call, chooseFile, confirm } from "./api";
+import { arrange, isLocked } from "./Arrange";
 import { startBuilding } from "./Building";
 import { mayLeave } from "./Dialogs";
 import { BASE, make } from "./features";
@@ -41,17 +42,18 @@ export async function save(as = false) {
 }
 
 /** In all holes of the selection that continue each other; without a selection in the whole robot */
-async function addScrews() {
+export async function addScrews(quiet = false) {
   const r = await change("add_screws", { paths: selection() });
   if (!r) return;
   const { added, already, failed } = r.screws as { added: number; already: number; failed: Record<string, number> };
   const why = Object.entries(failed).map(([text, n]) => `${error(text)} (${n})`);
+  if (quiet && !added) return;
   if (!added && !already && !why.length) return say(t("No holes of two items are on one axis."));
   say([t("{0} screws with nuts added.", added), ...why].join(" "), why.length ? "error" : "info");
 }
 
 export function tool(next: Tool) {
-  set({ tool: next, picks: [], edges: [] });
+  set({ tool: next, picks: [], edges: [], ...(next !== "select" && { explode: null }) });
   mark();
 }
 
@@ -98,12 +100,41 @@ const others = () => {
 const hidden = () => s.state?.document.assemblies.flatMap((a) => a.instances.filter((i) => i.hidden).map((i) => i.id)) ?? [];
 const paste = () => change("paste", { assembly: s.state!.document.root, by: { at: [50, 0, 0], rotation: [0, 0, 0, 1] } }).then((r) => r?.touched?.[0] && (select([r.touched[0]]), set({ also: r.touched.slice(1).map((id: string) => [id]) }), mark()));
 
+/** The chosen items become one item; nothing moves */
+async function group() {
+  const [path, { assembly }] = [s.selected!, instanceAt(s.selected!)!];
+  const r = await run({ do: "group", assembly: assembly.id, instances: ids(), name: t("Group {0}", s.state!.document.assemblies.length) });
+  if (r?.[0]) select([...path.slice(0, -1), r[0]]);
+}
+
+async function ungroup() {
+  const [path, { assembly }] = [s.selected!, instanceAt(s.selected!)!];
+  const r = await run({ do: "ungroup", assembly: assembly.id, instance: path.at(-1) });
+  const paths = r?.map((id) => [...path.slice(0, -1), id]).filter((p) => instanceAt(p));
+  if (paths?.length) (set({ selected: paths[0]!, also: paths.slice(1) }), mark());
+}
+
+const lock = (locked: boolean) => run({ do: "lock", ids: ids(), locked });
+
+const fold = (change: Partial<typeof s.folded>) => {
+  const folded = { ...s.folded, ...change };
+  set({ folded });
+  try {
+    localStorage.setItem("folded", JSON.stringify(folded));
+  } catch {
+    // only a convenience
+  }
+};
+
 const X: [number, number, number][] = [[0, -1, 0.0001], [-1, 0, 0.0001], [0, -0.0001, 1], [-1, -1.3, 0.9]];
 
 export function commands(): Command[] {
   const has = !!s.selected;
   const at = s.selected && instanceAt(s.selected);
   const joints = at ? at.assembly.joints.filter((j) => ids().some((id) => j.child === id)) : [];
+  const several = selection().length > 1;
+  const locks = selection().map(isLocked);
+  const panel = (id: string, tool: typeof s.arrange, name: string): Command => ({ id, name, off: !has, run: () => set({ arrange: s.arrange === tool ? null : tool, explode: null }) });
   const all: Command[] = [
     { id: "new", name: t("New project"), run: () => set({ dialog: "new" }) },
     { id: "open", name: t("Open project"), run: () => open() },
@@ -136,7 +167,7 @@ export function commands(): Command[] {
     { id: "move", name: t("Move"), run: () => tool("move") },
     { id: "rotate", name: t("Rotate"), run: () => tool("rotate") },
     { id: "mate", name: t("Put a face or a hole on another one"), run: () => tool("mate") },
-    { id: "screws", name: t("Put screws in holes"), run: addScrews },
+    { id: "screws", name: t("Put screws in holes"), run: () => addScrews() },
     { id: "measure", name: t("Measure"), run: () => tool("measure") },
     { id: "duplicate", name: t("Duplicate"), off: !has, run: () => run({ do: "duplicate", assembly: at!.assembly.id, instances: selection().map((p) => p.at(-1)), by: { at: [50, 0, 0], rotation: [0, 0, 0, 1] } }) },
     { id: "delete", name: t("Delete"), off: !has, run: remove },
@@ -150,6 +181,23 @@ export function commands(): Command[] {
     } },
     { id: "linked", name: t("Select everything that is joined"), off: !has, run: linked },
     { id: "detach", name: t("Take off: remove the joints of the selection"), off: !joints.length, run: () => run({ do: "batch", label: "Take off", commands: joints.map((j) => ({ do: "delete_joint", assembly: at!.assembly.id, joint: j.id })) }) },
+    panel("arrange", "linear", t("Arrange: rows, circles, align")),
+    panel("mirror", "mirror", t("Mirror")),
+    panel("align", "align", t("Align")),
+    panel("angle", "turn", t("Turn by an angle")),
+    { id: "straighten", name: t("Straighten"), off: !has, run: () => void arrange({ tool: "straighten" }) },
+    { id: "replace", name: t("Replace with another part"), off: !at || selection().some((p) => instanceAt(p)?.instance.source.type === "assembly"), run: () => set({ dialog: "replace" }) },
+    { id: "group", name: t("Make a group"), off: !several, run: group },
+    { id: "ungroup", name: t("Dissolve the group"), off: several || at?.instance.source.type !== "assembly", run: ungroup },
+    { id: "lock", name: t("Lock"), off: !has || locks.every(Boolean), run: () => lock(true) },
+    { id: "unlock", name: t("Unlock"), off: !selection().some((p) => instanceAt(p)?.instance.locked), run: () => lock(false) },
+    { id: "box", name: t("Box that keeps a place free"), run: () => set({ dialog: "box" }) },
+    { id: "explode", name: t("Pieces apart"), run: () => (tool("select"), set({ explode: s.explode === "pieces" ? null : "pieces", arrange: null })) },
+    { id: "steps", name: t("Steps of the assembly in 3D"), run: () => (tool("select"), set({ explode: s.explode === "steps" ? null : "steps", arrange: null })) },
+    { id: "balance", name: t("Show the centre of mass"), run: () => set({ balance: !s.balance }) },
+    { id: "fold", name: t("Hide or show the side panels"), run: () => fold(s.folded.left && s.folded.right ? { left: false, right: false } : { left: true, right: true }) },
+    { id: "fold_left", name: t("Hide or show the left panel"), run: () => fold({ left: !s.folded.left }) },
+    { id: "fold_right", name: t("Hide or show the right panel"), run: () => fold({ right: !s.folded.right }) },
     { id: "turn", name: t("Turn 90°"), off: !has, run: () => quarter(2) },
     { id: "tilt", name: t("Tilt 90°"), off: !has, run: () => quarter(0) },
     { id: "hide", name: t("Hide the selection"), off: !has, run: () => run({ do: "hide", ids: ids(), hidden: true }) },
@@ -178,14 +226,14 @@ export function commands(): Command[] {
 
 /** Keys that work when no field has the focus */
 export function onKey(e: KeyboardEvent) {
-  if (s.sketch || s.dialog || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
+  if (s.sketch || s.dialog || (e.target as HTMLElement).closest?.("input:not([type=range]), textarea, select")) return;
   const key = pressed(e);
   // The person does not see the project while a proposal is shown
   if (!key || s.driving || (s.preview && e.key !== "Escape")) return;
   const id = key === "escape" ? key : key === "mod+y" ? "redo" : Object.keys(KEYS).find((k) => keyOf(k) === key);
   if (!id || (id === "copy" && getSelection()?.toString())) return;
   e.preventDefault();
-  if (id === "escape") return s.section && !s.selected && s.tool === "select" ? cutWith(null) : s.tool === "select" ? select(null) : tool("select");
+  if (id === "escape") return s.arrange ? set({ arrange: null }) : s.explode ? set({ explode: null }) : s.section && !s.selected && s.tool === "select" ? cutWith(null) : s.tool === "select" ? select(null) : tool("select");
   const c = commands().find((x) => x.id === id);
   if (c && !c.off) c.run();
 }

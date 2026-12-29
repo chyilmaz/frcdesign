@@ -1,4 +1,5 @@
 /** Right side: everything about the selection */
+import { Middle } from "./Arrange";
 import { useEffect, useState } from "react";
 import { call } from "./api";
 import { commands } from "./commands";
@@ -82,13 +83,19 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
   const fixed = assembly.joints.find((j) => j.child === instance.id);
   // The nearest thing that has it, from the item up to the whole
   const made = path.map((_, i) => instanceAt(path.slice(0, path.length - i), d)!.instance).map(({ source: x }) => (x.type === "part" ? d.parts : x.type === "assembly" ? d.assemblies : []).find((y) => x.type !== "component" && y.id === x.id)).find((x) => x?.make);
-  const at = useStore((x) => x.scene.places[instance.id] ?? instance.transform).at;
+  const { at, rotation } = useStore((x) => x.scene.places[instance.id] ?? instance.transform);
+  const all = commands();
+  const button = (id: string, icon: string) => {
+    const c = all.find((x) => x.id === id)!;
+    return !c.off && <button className="soft" title={c.key} onClick={c.run}><Icon name={icon} />{c.name}</button>;
+  };
   const move = (by: Transform) => run({ do: "move", assembly: assembly.id, instances: [instance.id], by, values: s.values });
   return (
     <>
       <section>
         {count > 1 && <p className="muted">{t("{0} items selected", count)}</p>}
         <Row name={t("Name")}><Text value={instance.name} onChange={(name) => run({ do: "rename", id: instance.id, name })} /></Row>
+        {count > 1 ? <Middle /> : <>
         <div className="three">
           {(["X", "Y", "Z"] as const).map((n, i) => (
             <label key={n}><span>{n}</span>
@@ -100,6 +107,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
             </label>
           ))}
         </div>
+        <Angles rotation={rotation} at={at} move={move} /></>}
         <div className="line">
           {(["X", "Y", "Z"] as const).map((n, i) => (
             <button key={n} className="soft" title={t("Turn 90° about {0}", n)} onClick={() => {
@@ -121,6 +129,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
         <div className="line">
           {made && <button className="soft" title={made.name} onClick={() => changeNumbers(made.name, made.id, made.make!)}><Icon name="gear" />{t("Change the numbers")}</button>}
           <button className="soft" onClick={() => set({ tab: "fits" })}>{t("What fits here")}</button>
+          {button("arrange", "linear_pattern")}{button("replace", "swap")}{button("group", "group")}{button("ungroup", "group")}{button(instance.locked ? "unlock" : "lock", "lock")}
           {instance.source.type !== "component" && <button className="soft" onClick={commands().find((c) => c.id === "screws")!.run}>{t("Put screws in holes")}</button>}
         </div>
       </section>
@@ -137,6 +146,31 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
       )}
       {source.type === "component" && !component && <p className="err pad">{t("This component is not in the library of this computer: {0}", source.key)}</p>}
     </>
+  );
+}
+
+type Turn = Transform["rotation"];
+const times = ([a, b, c, d]: Turn, [e, f, g, h]: Turn): Turn => [d * e + a * h + b * g - c * f, d * f - a * g + b * h + c * e, d * g + a * f - b * e + c * h, d * h - a * e - b * f - c * g];
+
+/** Angles about X, then Y, then Z, in degrees; a new one turns the item about its own place */
+function Angles({ rotation: q, at, move }: { rotation: Turn; at: V3; move: (by: Transform) => void }) {
+  const [x, y, z, w] = q;
+  const steep = Math.max(-1, Math.min(1, 2 * (w * y - z * x)));
+  // Straight up, X and Z are the same axis
+  const up = Math.abs(steep) > 1 - 1e-9;
+  const now = [up ? 0 : Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)), Math.asin(steep), up ? -2 * Math.sign(steep) * Math.atan2(x, w) : Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))]
+    .map((a) => ((((Math.round((a * 180) / Math.PI * 1e4) / 1e4 + 180) % 360) + 360) % 360) - 180 + 0);
+  const turn = (i: number, v: number) => {
+    const [a, b, c] = now.map((n, k) => ((k === i ? v : n) * Math.PI) / 360) as V3;
+    const next = times(times([0, 0, Math.sin(c), Math.cos(c)], [0, Math.sin(b), 0, Math.cos(b)]), [Math.sin(a), 0, 0, Math.cos(a)]);
+    const by = times(next, [-x, -y, -z, w]);
+    const there = turnBack([-by[0], -by[1], -by[2], by[3]], at);
+    move({ at: at.map((p, k) => p - there[k]!) as V3, rotation: by });
+  };
+  return (
+    <div className="three">
+      {(["X", "Y", "Z"] as const).map((n, i) => <label key={n} className="angle"><span>{n}°</span><Num label={t("Angle about {0}", n)} value={now[i]} unit="°" min={-360} max={360} onChange={(v) => v !== null && turn(i, v)} /></label>)}
+    </div>
   );
 }
 

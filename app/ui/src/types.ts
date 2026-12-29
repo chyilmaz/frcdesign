@@ -10,7 +10,7 @@ export type Part = { id: string; name: string; material: string; color?: string;
 export type Source = { type: "part"; id: string } | { type: "assembly"; id: string } | { type: "component"; key: string; length?: number };
 export type Electrical = { can_id?: number; can_bus?: string; channel?: number; breaker_a?: number; wire_awg?: number };
 export type Instance = {
-  id: string; name: string; source: Source; transform: Transform; hidden?: boolean; color?: string; electrical?: Electrical;
+  id: string; name: string; source: Source; transform: Transform; hidden?: boolean; locked?: boolean; color?: string; electrical?: Electrical;
 };
 export type Joint = {
   id: string; name: string; kind: "fixed" | "revolute" | "slider"; parent: string; child: string; origin: V3; axis: V3;
@@ -125,7 +125,7 @@ export type McpState = {
 export type McpJob = { id: number; kind: "picture" | "selection"; proposal?: boolean; from?: V3; item?: string | null; alone?: boolean; width?: number; height?: number };
 
 /** A face or a point that the person picked */
-export type Pick = { leaf: number; face: number; point: V3; /** Place of the camera */ eye: V3 };
+export type Pick = { leaf: number; face: number; /** Of the shape, if the person clicked near one */ edge?: number; point: V3; /** Place of the camera */ eye: V3 };
 
 /** One kind of difference to a project of the older application */
 export type Imported = { what: string; count: number; names: string[] };

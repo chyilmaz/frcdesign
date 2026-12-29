@@ -6,7 +6,7 @@ import { MakerFile } from "./Files";
 import { Icon, Num, Pick } from "./parts";
 import { specName, specValue } from "./specs";
 import {
-  assemblyOf, attempt, decide, doc, follow, instanceAt, redraw, run, select, set, showProposal, useStore,
+  assemblyOf, attempt, decide, doc, follow, instanceAt, mark, redraw, run, select, set, showProposal, useStore,
 } from "./store";
 import type { AiEvent, Assembly, Component, Turn } from "./types";
 
@@ -77,6 +77,22 @@ function Branch({ assembly, path, open, setOpen, filter }: {
   const also = useStore((x) => x.also);
   const d = useStore((x) => x.state!.document);
   const on = new Set([selected, ...also].map((p) => p?.join()));
+  const [naming, setNaming] = useState<string | null>(null);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => void row.current?.scrollIntoView({ block: "nearest" }), [selected?.join()]);
+  /** With Shift all rows from the selected one to this one */
+  const click = (e: React.MouseEvent, mine: string[]) => {
+    const all = assembly.instances.filter((i) => !filter || i.name.toLowerCase().includes(filter) || i.source.type === "assembly");
+    const [a, b] = [all.findIndex((i) => i.id === selected?.at(-1)), all.findIndex((i) => i.id === mine.at(-1))];
+    if (!e.shiftKey || a < 0 || selected!.length !== mine.length) return select(mine, e.metaKey || e.ctrlKey || e.shiftKey);
+    set({ also: all.slice(Math.min(a, b), Math.max(a, b) + 1).filter((i) => i.id !== selected!.at(-1)).map((i) => [...path, i.id]) });
+    mark();
+  };
+  const menu = (e: React.MouseEvent, mine: string[]) => {
+    e.preventDefault();
+    if (!on.has(mine.join())) select(mine);
+    set({ menu: [e.clientX, e.clientY] });
+  };
   return (
     <div className={path.length ? "branch" : ""}>
       {assembly.instances.map((i) => {
@@ -88,13 +104,26 @@ function Branch({ assembly, path, open, setOpen, filter }: {
         if (filter && !hit && !child) return null;
         return (
           <div key={i.id}>
-            <div className={`leaf${i.hidden ? " faint" : ""}`} aria-current={on.has(key) || undefined}>
+            <div ref={selected?.join() === key ? row : undefined} className={`leaf${i.hidden ? " faint" : ""}`} aria-current={on.has(key) || undefined} onContextMenu={(e) => menu(e, mine)}>
               {child ? (
                 <button className="icon fold" aria-label={t("Open or close")} onClick={() => setOpen({ ...open, [key]: !shown })}><Icon name={shown ? "down" : "right"} size={12} /></button>
               ) : <span className="fold" />}
-              <button className="name" onClick={(e) => select(mine, e.metaKey || e.ctrlKey || e.shiftKey)}>
-                <Icon name={child ? "group" : i.source.type === "component" ? "bolt" : "cube"} /><span className="cut">{i.name}</span>
-              </button>
+              {naming === key ? (
+                <input autoFocus className="grow" aria-label={t("Name")} defaultValue={i.name} onFocus={(e) => e.target.select()} onBlur={(e) => {
+                  const name = e.target.value.trim();
+                  setNaming(null);
+                  if (name && name !== i.name) void run({ do: "rename", id: i.id, name });
+                }} onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === "Escape") e.currentTarget.value = i.name;
+                  if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+                }} />
+              ) : (
+                <button className="name" onClick={(e) => click(e, mine)} onDoubleClick={() => setNaming(key)} onKeyDown={(e) => e.key === "F2" && setNaming(key)}>
+                  <Icon name={child ? "group" : i.source.type === "component" ? "bolt" : "cube"} /><span className="cut">{i.name}</span>
+                </button>
+              )}
+              {i.locked && <button className="icon locked" title={t("Unlock")} aria-label={t("Unlock")} onClick={() => run({ do: "lock", ids: [i.id], locked: false })}><Icon name="lock" size={13} /></button>}
               <button className="icon hide" title={i.hidden ? t("Show") : t("Hide")} onClick={() => run({ do: "put_instance", assembly: assembly.id, instance: { ...i, hidden: !i.hidden } })}>
                 <Icon name={i.hidden ? "off" : "eye"} size={14} />
               </button>

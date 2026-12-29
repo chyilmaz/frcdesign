@@ -149,6 +149,9 @@ export function Dialog({ title, onClose, children, actions, wide, big }: {
 }
 
 const PATHS: Record<string, string> = {
+  left: "M15 6l-6 6 6 6", lock: "M6 11h12v9H6zM8 11V8a4 4 0 018 0v3", panel_left: "M3 5h18v14H3zM9 5v14M5.500 8h1.500M5.500 11h1.500", panel_right: "M3 5h18v14H3zM15 5v14M17 8h1.500M17 11h1.500",
+  screw: "M8 3h8v4H8zM10 7v13l2 2 2-2V7M10 11l4-1.500M10 14.500l4-1.500M10 18l4-1.500", align: "M4 3v18M8 6h12v4H8zM8 14h7v4H8z", distribute: "M4 3v18M20 3v18M9 8h6v8H9z",
+  between: "M3 5h4v14H3zM17 5h4v14h-4zM10 9h4v6h-4z", center: "M12 3v18M6 8h12v8H6z",
   check: "M4 12l5 5L20 6", folder: "M3 6h7l2 2h9v11H3z", flat: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", cut: "M4 5h16v14H4zM12 2v20M15 9l2 0M15 13l2 0", swap: "M4 8h14l-4-4M20 16H6l4 4",
   solid: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM5 8l7 4 7-4M12 12v8M8 10.500v7M16 10.500v7", wires: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 3v9M12 12l8 4.500M12 12l-8 4.500",
   clear: "M9 4h11v11H9zM4 9h11v11H4z", keys: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8",
