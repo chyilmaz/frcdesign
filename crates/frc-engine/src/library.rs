@@ -119,7 +119,7 @@ impl Component {
 
     /// The file of the maker if the team has it, else the envelope; `None` if no dimension is documented. The mounting side
     /// of a motor is at Z = 0 and its body above it. Wheels, gears and bearings turn about the Z axis and start at Z = 0. A
-    /// swerve module stands with its wheel on the origin. Other parts stand on Z = 0, centred on the Z axis.
+    /// swerve module stands with its wheel on the origin and is made for the front left corner. Other parts stand on Z = 0, centred on the Z axis.
     pub fn features(&self, length: Option<f64>) -> Option<Vec<Feature>> {
         if let Some(cad) = self.cad.as_ref().filter(|_| !self.has_length()) {
             let kind = FeatureKind::Step { sha256: cad.sha256.clone(), file_name: cad.file_name.clone(), place: Some(cad.place) };

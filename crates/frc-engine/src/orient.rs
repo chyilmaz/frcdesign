@@ -97,7 +97,11 @@ pub fn place(category: &str, solid: &Solid, up: Vec3) -> Transform {
                 }).collect();
                 let sum = round.iter().fold([0.0; 3], |s, c| add(s, *c));
                 let c = scale(sum, 1.0 / round.len().max(1) as f64);
-                return standing(add(c, scale(up, floor - dot(c, up))), up);
+                let stands = standing(add(c, scale(up, floor - dot(c, up))), up);
+                // The rest of a module is on the inner side of its wheel. In the front left corner that is behind and to the right.
+                let turns = (0..4).map(|n| Transform::turn([0.0, 0.0, 1.0], f64::from(n) * std::f64::consts::FRAC_PI_2).then_local(&stands));
+                let inner = |t: &Transform| { let [x, y, _] = t.point(middle); -x - y };
+                return turns.max_by(|a, b| (inner(a) + 1e-6).total_cmp(&inner(b))).unwrap_or(stands);
             }
         }
         _ => {}
@@ -151,6 +155,9 @@ mod tests {
     fn a_swerve_module_stands_with_its_wheel_on_the_origin() {
         let tread = face(Surface::Cylinder { center: [66.0, -66.0, 50.0], axis: [1.0, 0.0, 0.0], x: [0.0, 1.0, 0.0], radius: 50.0, hole: false }, 9000.0);
         let s = solid([0.0, -189.0, 0.0], [189.0, 0.0, 156.0], vec![tread]);
-        near(place("swerve_module", &s, [0.0, 0.0, 1.0]).point([66.0, -66.0, 0.0]), [0.0; 3]);
+        let t = place("swerve_module", &s, [0.0, 0.0, 1.0]);
+        near(t.point([66.0, -66.0, 0.0]), [0.0; 3]);
+        // The far corner of the module is on the inner side of the front left corner of a robot
+        near(t.point([189.0, -189.0, 0.0]), [-123.0, -123.0, 0.0]);
     }
 }
