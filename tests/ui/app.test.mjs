@@ -488,7 +488,7 @@ test("save, export and open", async () => {
   await b.press("Save", ".top");
   await becomes((_, x) => x.path === path && !x.dirty, "a saved project");
   assert.ok(existsSync(path));
-  for (const [format, name] of [["STEP", "step"], ["3MF", "3mf"], ["CSV", "csv"], ["Assembly guide", "html"]]) {
+  for (const [format, name] of [["STEP", "step"], ["3MF", "3mf"], ["CSV", "csv"], ["Assembly guide", "html"], ["Picture", "png"]]) {
     const file = join(out, `robot.${name}`);
     b.answer(file);
     await b.js("document.activeElement.blur()");
@@ -498,6 +498,8 @@ test("save, export and open", async () => {
     await b.press("Export", "dialog footer");
     await b.until(`!document.querySelector("dialog")`, 60000);
     assert.ok(statSync(file).size > 200, format);
+    if (name === "html") assert.ok(readFileSync(file, "utf8").split("data:image/png").length > 3, "pictures in the guide");
+    if (shots && name === "png") copyFileSync(file, join(shots, "17-picture.png"));
     if (shots && name === "html") copyFileSync(file, join(shots, "guide.html"));
   }
   // The drill sheet of a drilled part, as the browser prints it

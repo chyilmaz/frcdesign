@@ -1,6 +1,8 @@
 //! Import and export.
 
 use crate::{Answer, App, Reply, arg, text};
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use frc_engine::scene::{Leaf, Origin, Shape};
 use frc_engine::wiring::list;
 use frc_engine::{Library, Scene, bom, drawing, guide, mass, materials, sheet};
@@ -68,7 +70,7 @@ impl App {
         let chosen: Vec<Id> = if args["items"].is_null() { vec![] } else { arg(args, "items")? };
         let wanted = |l: &&Leaf| !l.hidden && !scene.shapes[l.shape].steps.is_empty() && (chosen.is_empty() || part || l.path.iter().any(|id| chosen.contains(id)));
         let leaves: Vec<&Leaf> = scene.leaves.iter().filter(wanted).collect();
-        if leaves.is_empty() && !matches!(&*format, "csv" | "guide" | "wires") {
+        if leaves.is_empty() && !matches!(&*format, "csv" | "guide" | "wires" | "png") {
             return Err("there is nothing to export".into());
         }
         let data: Vec<u8> = match &*format {
@@ -112,11 +114,17 @@ impl App {
                     if format == "dxf" { files::dxf(&lines).into_bytes() } else { files::svg(&lines).into_bytes() }
                 }
             }
+            // The window draws it
+            "png" => STANDARD.decode(args["png"].as_str().ok_or("only the window can make a picture")?).ok().filter(|d| d.starts_with(b"\x89PNG")).ok_or("this is not a picture")?,
             "guide" => {
+                let pictures: HashMap<Id, String> = if args["pictures"].is_null() { HashMap::new() } else { arg(args, "pictures")? };
+                if pictures.values().any(|p| !p.bytes().all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))) {
+                    return Err("this is not a picture".into());
+                }
                 let bodies = scene.bodies(&self.engine);
                 let turkish = args["turkish"] == true;
                 let wires = list::html(&document, &self.wire_lengths(&document, &bodies), turkish);
-                guide::html(&document, &self.library(), &scene, &bodies, turkish).replace("</html>", &(wires + "</html>")).into_bytes()
+                guide::html(&document, &self.library(), &scene, &bodies, &pictures, turkish).replace("</html>", &(wires + "</html>")).into_bytes()
             }
             "wires" => list::csv(&document, &self.wire_lengths(&document, &scene.bodies(&self.engine))).into_bytes(),
             "csv" => {

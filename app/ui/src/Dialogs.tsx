@@ -11,6 +11,7 @@ import { LANGUAGES, SettingsDialog } from "./Settings";
 import { MakeDialog } from "./Make";
 import { Icon, Check, Dialog, Pick, Row } from "./parts";
 import { attempt, change, s, saveSettings, say, selection, set, useStore } from "./store";
+import { assemblyPictures, nowPicture } from "./pictures";
 import { TeamDialog } from "./Team";
 import { OnshapeDialog } from "./Onshape";
 import type { Season, Settings } from "./types";
@@ -108,7 +109,7 @@ export function SeasonNotes({ season }: { season?: Season }) {
 
 const FORMATS = [
   ["step", "STEP", "Exact shapes and assemblies, for other CAD programs"], ["3mf", "3MF", "Triangles with names and colours, for 3D printing"], ["stl", "STL", "Triangles only"],
-  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["drawing", "Drawing", "A page to print, with three views, hidden lines and sizes"], ["guide", "Assembly guide", "Pages to print: what goes on what, in which order"], ["csv", "CSV", "Parts list as a table"], ["wires", "Wire list", "Table of all wires to cut, with lengths and colours"],
+  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["drawing", "Drawing", "A page to print, with three views, hidden lines and sizes"], ["guide", "Assembly guide", "Pages to print with pictures: what goes on what, in which order"], ["png", "Picture", "The robot from this side, for a presentation"], ["csv", "CSV", "Parts list as a table"], ["wires", "Wire list", "Table of all wires to cut, with lengths and colours"],
 ] as const;
 
 function ExportDialog() {
@@ -125,7 +126,7 @@ function ExportDialog() {
     const leaf = s.scene.leaves.find((l) => l.path.join().startsWith(paths[0]?.join() ?? "-"));
     const part = leaf && s.scene.shapes[leaf.shape]?.origin.part;
     if (flat && !part) throw t("Choose one part first.");
-    const args = flat ? { part, turkish: isTurkish(), face: s.picks.find((p) => s.scene.leaves[p.leaf]?.path.join() === leaf?.path.join())?.face } : format === "guide" ? { turkish: isTurkish() } : only && paths.length && format !== "csv" && format !== "wires" ? { items: paths.map((p) => p.at(-1)) } : {};
+    const args = flat ? { part, turkish: isTurkish(), face: s.picks.find((p) => s.scene.leaves[p.leaf]?.path.join() === leaf?.path.join())?.face } : format === "guide" ? { turkish: isTurkish(), pictures: assemblyPictures() } : format === "png" ? { png: nowPicture() } : only && paths.length && format !== "csv" && format !== "wires" ? { items: paths.map((p) => p.at(-1)) } : {};
     const r = await call<{ path: string; bytes: number }>("export", { format, path, ...args });
     say(t("Written: {0}", r.path));
     close();
@@ -133,7 +134,7 @@ function ExportDialog() {
   return (
     <Dialog title={t("Export")} onClose={close} actions={<button className="main" onClick={go}>{t("Export")}</button>}>
       <div className="choices">{FORMATS.map(([k, name, text]) => <button key={k} aria-pressed={k === format} onClick={() => setFormat(k)}><b>{t(name)}</b><span>{t(text)}</span></button>)}</div>
-      {!flat && format !== "csv" && format !== "guide" && format !== "wires" && selected && <Check value={only} onChange={setOnly}>{t("Only the selection")}</Check>}
+      {!flat && format !== "csv" && format !== "guide" && format !== "wires" && format !== "png" && selected && <Check value={only} onChange={setOnly}>{t("Only the selection")}</Check>}
       {flat && <p className="small muted">{t("Uses the selected part. Click one of its faces first to export another face.")}</p>}
     </Dialog>
   );

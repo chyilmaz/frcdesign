@@ -63,7 +63,8 @@ fn steps(assembly: &Assembly) -> Vec<Step> {
     out
 }
 
-pub fn html(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>], turkish: bool) -> String {
+/// `pictures` are PNG files as base64, by assembly
+pub fn html(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>], pictures: &HashMap<Id, String>, turkish: bool) -> String {
     let t = |english: &'static str, turkisch: &'static str| if turkish { turkisch } else { english };
     let number = |v: f64| if turkish { format!("{v:.1}").replace('.', ",") } else { format!("{v:.1}") };
     let mut sizes: HashMap<Id, String> = HashMap::new();
@@ -98,7 +99,8 @@ pub fn html(document: &Document, library: &Library, scene: &Scene, bodies: &[Opt
         }
         let title = if a.id == document.root { t("Robot", "Robot").to_owned() } else { escape(&a.name) };
         let many = if times > 1 { format!(" <small>{} {times}×</small>", t("make", "yapılacak:")) } else { String::new() };
-        let _ = writeln!(out, "<h2>{}. {title}{many}</h2>\n<table><thead><tr><th></th><th>{}</th><th>{}</th><th>{}</th></tr></thead><tbody>", n + 1, t("Item", "Öge"), t("Goes on", "Nereye"), t("How", "Nasıl"));
+        let picture = pictures.get(&a.id).map_or(String::new(), |p| format!("<img alt=\"\" src=\"data:image/png;base64,{p}\">\n"));
+        let _ = writeln!(out, "<h2>{}. {title}{many}</h2>\n{picture}<table><thead><tr><th></th><th>{}</th><th>{}</th><th>{}</th></tr></thead><tbody>", n + 1, t("Item", "Öge"), t("Goes on", "Nereye"), t("How", "Nasıl"));
         for s in list {
             let (name, facts) = what(&s.source);
             // The own name helps only if it says more
@@ -121,7 +123,7 @@ pub fn html(document: &Document, library: &Library, scene: &Scene, bodies: &[Opt
     format!(
         "<!doctype html>\n<html lang=\"{}\"><meta charset=\"utf-8\"><title>{name}</title>\n<style>\n@page {{ margin: 12mm }}\n\
          body {{ font: 10pt system-ui, sans-serif; color: #000; background: #fff; margin: 0 auto; max-width: 186mm }}\nh1 {{ font-size: 16pt; margin: 0 0 2mm }}\n\
-         h2 {{ font-size: 12pt; margin: 7mm 0 2mm; break-after: avoid }}\nsmall {{ color: #555; font-weight: 400 }}\ntable {{ border-collapse: collapse; width: 100% }}\n\
+         h2 {{ font-size: 12pt; margin: 7mm 0 2mm; break-after: avoid }}\nimg {{ display: block; width: 110mm; margin: 0 auto 2mm; break-inside: avoid; break-after: avoid }}\nsmall {{ color: #555; font-weight: 400 }}\ntable {{ border-collapse: collapse; width: 100% }}\n\
          th, td {{ border: .2mm solid #999; padding: 1mm 2mm; text-align: left; vertical-align: top }}\ntd:nth-child(3) {{ width: 45mm }}\ntd:last-child {{ width: 16mm }}\n.box {{ width: 6mm }}\ntr {{ break-inside: avoid }}\n</style>\n\
          <h1>{name}</h1><p>{note}</p>\n{out}</html>\n",
         if turkish { "tr" } else { "en" },

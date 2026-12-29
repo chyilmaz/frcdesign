@@ -113,7 +113,7 @@ test("aim and shoot bring the pieces into the hub", async () => {
   await Promise.all([g, space]);
   const x = await sim();
   assert.ok(x.counts.shots === 8 && x.score[0] >= 7, JSON.stringify([x.counts, x.score]));
-  assert.equal(await b.js(`document.querySelector('.sim [aria-label="Blue points"] b').textContent`), String(x.score[0]));
+  await until(async () => (await b.js(`document.querySelector('.sim [aria-label="Blue points"] b').textContent`)) === String((await sim()).score[0]), "the points in the window");
 });
 
 test("a gamepad drives, and small movements of a stick do nothing", async () => {
