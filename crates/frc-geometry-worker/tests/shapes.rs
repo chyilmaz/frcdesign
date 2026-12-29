@@ -346,3 +346,17 @@ fn views_show_what_is_in_front_and_what_is_hidden() {
     near(long(2, false), 320.0, 1e-6);
     assert!(on(2, true, [-35.0, 20.0]));
 }
+
+#[test]
+fn thin_shapes_with_an_inner_corner_are_valid_in_both_directions() {
+    let e = engine();
+    for (a, b, w) in [(45.0, 45.0, 5.0), (600.0, 101.6, 25.4), (101.6, 101.6, 10.0), (101.6, 101.6, 25.4), (300.0, 20.0, 1.0)] {
+        let mut points = vec![[0.0, 0.0], [a, 0.0], [a, w], [w, w], [w, b], [0.0, b]];
+        for _ in 0..2 {
+            let sketch = Sketch::polygon(&points);
+            let b = body(&e, vec![FeatureKind::Extrude { frame: Frame::default(), sketch, depth: 3.0, symmetric: false, mode: Mode::Add }]);
+            near(b.solid.volume, (a * w + (b - w) * w) * 3.0, 1e-3);
+            points.reverse();
+        }
+    }
+}

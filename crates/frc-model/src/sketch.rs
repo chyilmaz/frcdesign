@@ -112,13 +112,13 @@ impl Sketch {
         ids.max().map_or(1, |n| n.saturating_add(1))
     }
 
-    fn add_point(&mut self, [x, y]: [f64; 2]) -> u32 {
+    pub fn add_point(&mut self, [x, y]: [f64; 2]) -> u32 {
         let id = self.next_id();
         self.points.push(Point { id, x, y });
         id
     }
 
-    fn add_curve(&mut self, kind: CurveKind) -> u32 {
+    pub fn add_curve(&mut self, kind: CurveKind) -> u32 {
         let id = self.next_id();
         self.curves.push(Curve { id, kind, construction: false });
         id

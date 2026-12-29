@@ -46,7 +46,6 @@
 #include <STEPCAFControl_Reader.hxx>
 #include <STEPCAFControl_Writer.hxx>
 #include <STEPControl_Reader.hxx>
-#include <ShapeFix_Face.hxx>
 #include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
 #include <StepData_StepModel.hxx>
@@ -145,6 +144,18 @@ static TopoDS_Edge edge(const Segment& s)
     return BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(point(s.a), direction(s.mid)), s.radius)).Edge();
 }
 
+/// The material is left of an outer line and right of a hole. The signed area decides: the search of OCCT for a far point
+/// (`MakeFace` with `Inside`, `ShapeFix_Face`) is wrong for some thin L shapes.
+static TopoDS_Wire turned(const gp_Pln& plane, TopoDS_Wire wire, bool outer)
+{
+    BRepBuilderAPI_MakeFace m(plane, wire, false);
+    if (!m.IsDone()) throw std::runtime_error("an outline gives no face");
+    GProp_GProps p;
+    BRepGProp::SurfaceProperties(m.Face(), p);
+    if ((p.Mass() > 0) != outer) wire.Reverse();
+    return wire;
+}
+
 std::unique_ptr<Shape> faces(rust::Slice<const Segment> segments, Point origin, Point normal)
 {
     return guard([&] {
@@ -165,12 +176,10 @@ std::unique_ptr<Shape> faces(rust::Slice<const Segment> segments, Point origin, 
                 if (!m.IsDone() || !m.Wire().Closed()) throw std::runtime_error("an outline is not closed");
                 wires.push_back(m.Wire());
             }
-            BRepBuilderAPI_MakeFace m(plane, wires[0], true);
+            BRepBuilderAPI_MakeFace m(plane, turned(plane, wires[0], true), false);
             if (!m.IsDone()) throw std::runtime_error("an outline gives no face");
-            for (size_t w = 1; w < wires.size(); w++) m.Add(wires[w]);
-            ShapeFix_Face fix(m.Face()); // the outer line must be left of the material, the holes right of it
-            fix.FixOrientation();
-            builder.Add(all, fix.Face());
+            for (size_t w = 1; w < wires.size(); w++) m.Add(turned(plane, wires[w], false));
+            builder.Add(all, m.Face());
         }
         return make(all);
     });

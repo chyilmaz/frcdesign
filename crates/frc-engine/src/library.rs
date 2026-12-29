@@ -22,6 +22,11 @@ pub enum Shape {
     /// The lower side of the head is at Z = 0
     #[serde(rename_all = "camelCase")]
     Screw { diameter: f64, length: f64, head_diameter: f64, head_height: f64 },
+    /// Channel that is open at +Y, with the hole pattern of FTC parts on its three sides
+    #[serde(rename_all = "camelCase")]
+    Channel { width: f64, height: f64, wall: f64, length: f64, large_hole: f64, small_hole: f64, pitch: f64, grid: f64 },
+    /// Cylinders on one axis, each with its diameter and its length
+    Turned { steps: Vec<[f64; 2]> },
     #[serde(rename_all = "camelCase")]
     Nut { across_flats: f64, height: f64, diameter: f64 },
     Swerve {
@@ -100,6 +105,34 @@ pub struct Component {
     pub description_tr: String,
 }
 
+/// Threaded or plain holes for the screws that hold a component, from its specs
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Mount {
+    pub circle_mm: f64,
+    /// From the X axis
+    pub angles_deg: Vec<f64>,
+    pub thread_diameter_mm: f64,
+    /// Not documented for every component
+    #[serde(default)]
+    pub depth_mm: Option<f64>,
+    #[serde(default)]
+    pub pilot_mm: Option<f64>,
+    /// Height of the side with the holes
+    #[serde(default)]
+    pub from_mm: f64,
+}
+
+/// Depth in the drawing of a hole whose depth is not documented
+const SHOWN_DEPTH: f64 = 10.0;
+
+impl Mount {
+    pub fn points(&self) -> Vec<[f64; 2]> {
+        let at = |a: &f64| [self.circle_mm / 2.0 * a.to_radians().cos(), self.circle_mm / 2.0 * a.to_radians().sin()];
+        self.angles_deg.iter().map(at).collect()
+    }
+}
+
 /// Length of stock when an instance has none
 pub const STOCK_LENGTH: f64 = 300.0;
 
@@ -111,6 +144,16 @@ impl Component {
     /// Stock that is cut to a length
     pub fn has_length(&self) -> bool {
         matches!(self.shape, Some(Shape::Tube { .. } | Shape::HexShaft { .. }))
+    }
+
+    pub fn mount(&self) -> Option<Mount> {
+        serde_json::from_value(self.specs.get("mount")?.clone()).ok()
+    }
+
+    /// Hole of a bearing, a hub or a wheel. A shaft turns in the hexagon of a bearing with its corners, so that hole is round.
+    fn bore(&self) -> Bore {
+        let hex = |across_flats: f64| if self.category == "bearing" { Bore::Round { diameter: across_flats / 30f64.to_radians().cos() + 0.01 } } else { Bore::Hex { across_flats } };
+        self.number("boreHexMm").map(hex).or(self.number("boreMm").map(|diameter| Bore::Round { diameter })).unwrap_or_default()
     }
 
     pub fn is_can_device(&self) -> bool {
@@ -129,10 +172,31 @@ impl Component {
         let block = |size: [f64; 3], z: f64| FeatureKind::Box { frame: at(-size[0] / 2.0, -size[1] / 2.0, z), size, mode: Mode::Add };
         let length = length.unwrap_or(STOCK_LENGTH);
         let cylinder = |frame, diameter, length, bore| FeatureKind::Cylinder { frame, diameter, length, bore, mode: Mode::Add };
-        let kinds = match (&self.shape, self.envelope_mm) {
+        let mut kinds = match (&self.shape, self.envelope_mm) {
             (Some(Shape::Box { size }), _) => vec![block(*size, 0.0)],
             (None, Some(size)) => vec![block(size, 0.0)],
-            (Some(Shape::Cylinder { diameter, length }), _) => vec![cylinder(at(0.0, 0.0, 0.0), *diameter, *length, Bore::None)],
+            (Some(Shape::Cylinder { diameter, length }), _) => vec![cylinder(at(0.0, 0.0, 0.0), *diameter, *length, self.bore())],
+            (Some(Shape::Turned { steps }), _) => {
+                let mut z = 0.0;
+                steps.iter().map(|[d, l]| { z += l; cylinder(at(0.0, 0.0, z - l), *d, *l, self.bore()) }).collect()
+            }
+            (Some(Shape::Channel { width: w, height: h, wall, length, large_hole, small_hole, pitch, grid }), _) => {
+                let inside = Frame { origin: [wall - w / 2.0, wall - h / 2.0, 0.0], ..Frame::default() };
+                let mut out = vec![block([*w, *h, *length], 0.0), FeatureKind::Box { frame: inside, size: [w - 2.0 * wall, *h, *length], mode: Mode::Cut }];
+                let rows = (1..).map(|n| n as f64 * pitch).take_while(|z| *z < length - 1.0);
+                let small = |c: f64, z: f64| [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]].map(|[a, b]| [c + a * grid, z + b * grid]);
+                // Its sides go through both walls at once
+                let faces = [
+                    Frame { origin: [0.0, wall - h / 2.0, 0.0], z: [0.0, 1.0, 0.0], x: [-1.0, 0.0, 0.0] },
+                    Frame { origin: [w / 2.0, 0.0, 0.0], z: [1.0, 0.0, 0.0], x: [0.0, 1.0, 0.0] },
+                ];
+                for frame in faces.into_iter().take(if *h >= 2.0 * pitch { 2 } else { 1 }) {
+                    let hole = |points: Vec<[f64; 2]>, diameter| FeatureKind::Hole { frame, points, diameter, depth: None, counterbore: None };
+                    out.push(hole(rows.clone().map(|z| [0.0, z]).collect(), *large_hole));
+                    out.push(hole(rows.clone().flat_map(|z| small(0.0, z)).collect(), *small_hole));
+                }
+                out
+            }
             (Some(Shape::Tube { width, height, wall }), _) => {
                 vec![FeatureKind::Tube { frame: Frame::default(), width: *width, height: *height, wall: *wall, length }]
             }
@@ -140,7 +204,8 @@ impl Component {
                 vec![FeatureKind::HexShaft { frame: Frame::default(), across_flats: *across_flats, length, bore: Bore::None }]
             }
             (Some(Shape::Wheel { diameter, width, bore }), _) => {
-                let bore = bore.filter(|b| *b > 0.0 && b < diameter).map_or(Bore::None, |diameter| Bore::Round { diameter });
+                let round = bore.filter(|b| *b > 0.0 && b < diameter).map_or(Bore::None, |diameter| Bore::Round { diameter });
+                let bore = if self.number("boreHexMm").is_some() { self.bore() } else { round };
                 vec![cylinder(at(0.0, 0.0, 0.0), *diameter, *width, bore)]
             }
             (Some(Shape::Screw { diameter, length, head_diameter, head_height }), _) => {
@@ -157,6 +222,13 @@ impl Component {
             }
             _ => return None,
         };
+        if let Some(m) = self.mount() {
+            // Holes go against the normal of their frame
+            let frame = Frame { origin: [0.0, 0.0, m.from_mm], z: [0.0, 0.0, -1.0], x: [1.0, 0.0, 0.0] };
+            let depth = m.depth_mm.or((self.category != "wheel").then_some(SHOWN_DEPTH));
+            let points = m.points().into_iter().map(|[x, y]| [x, -y]).collect();
+            kinds.push(FeatureKind::Hole { frame, points, diameter: m.thread_diameter_mm, depth, counterbore: None });
+        }
         Some(kinds.into_iter().map(|k| Feature::new("Envelope", k)).collect())
     }
 }

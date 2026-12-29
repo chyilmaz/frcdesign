@@ -4,6 +4,7 @@
 mod assistant;
 mod cad;
 mod files;
+mod make;
 mod places;
 mod recovery;
 mod secrets;
@@ -493,6 +494,7 @@ impl App {
                 let command = templates::build(&self.document(), &self.library(), &template)?;
                 self.run(&command)
             }
+            "makers" | "make_preview" | "make_facts" | "make" | "relief" => self.make_request(name, args),
             "sketch_solve" => {
                 let mut sketch: Sketch = arg(args, "sketch")?;
                 let free = sketch.solve().map_err(|e| e.text())?.free;
