@@ -2,7 +2,7 @@
 
 use crate::library::{Component, Shape};
 use crate::materials::material_of;
-use crate::scene::{Origin, Scene};
+use crate::scene::{Aside, Origin, Scene};
 use crate::Library;
 use frc_geometry::Body;
 use frc_model::math::{Vec3, add, scale, sub};
@@ -12,14 +12,14 @@ use std::sync::Arc;
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct MassReport {
-    /// Of everything with a known mass
+    /// Of everything with a known mass, without game pieces and field elements
     pub mass_kg: f64,
     pub center: Vec3,
     /// xx, yy, zz about the centre of mass, in kg m²
     pub inertia: Vec3,
     /// Instances without a mass; the real robot is heavier
     pub unknown: Vec<Id>,
-    /// Without batteries, which most weight rules do not count
+    /// Without batteries and bumpers, which most weight rules do not count
     pub mass_without_battery_kg: f64,
     /// Copper of the wires, without the insulation
     pub wires_kg: f64,
@@ -55,14 +55,22 @@ fn component_mass(c: &Component, body: Option<&Body>) -> Option<f64> {
 }
 
 pub fn is_battery(origin: &Origin, library: &Library) -> bool {
-    matches!(origin, Origin::Component(key) if library.get(key).is_some_and(|c| c.category == "power" && c.name.to_lowercase().contains("battery")))
+    matches!(origin, Origin::Component(key) if library.get(key).is_some_and(|c| {
+        // Also the names in the parts folder of a team; a plug or a holder of a battery is not one
+        let words = c.name.to_lowercase();
+        let words: Vec<&str> = words.split(|c: char| !c.is_alphanumeric()).collect();
+        let has = |list: &[&str]| words.iter().any(|w| list.contains(w));
+        ["power", "electronics"].contains(&&*c.category)
+            && has(&["battery", "batarya", "akü"])
+            && !has(&["plug", "connector", "cable", "holder", "mount", "strap", "box", "tray", "charger", "fişi", "yuvası", "kablosu", "kayışı", "kutusu", "tutucu"])
+    }))
 }
 
 pub fn report(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>]) -> MassReport {
     let mut out = MassReport::default();
     let each: Vec<Option<f64>> = scene.shapes.iter().zip(bodies).map(|(s, b)| mass_of(&s.origin, b.as_deref(), document, library)).collect();
     let mut points = vec![];
-    for leaf in &scene.leaves {
+    for leaf in scene.leaves.iter().filter(|l| l.aside != Some(Aside::Outside)) {
         let Some(m) = each[leaf.shape] else {
             out.unknown.extend(leaf.path.last());
             continue;
@@ -76,7 +84,7 @@ pub fn report(document: &Document, library: &Library, scene: &Scene, bodies: &[O
         let turned: Vec3 = std::array::from_fn(|k| (0..3).map(|a| axes[a][k].powi(2) * own[a]).sum());
         points.push((m, at, turned));
         out.mass_kg += m;
-        if !is_battery(&scene.shapes[leaf.shape].origin, library) {
+        if leaf.aside.is_none() && !is_battery(&scene.shapes[leaf.shape].origin, library) {
             out.mass_without_battery_kg += m;
         }
         out.center = add(out.center, scale(at, m));

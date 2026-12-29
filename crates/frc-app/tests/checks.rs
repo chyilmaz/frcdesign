@@ -89,6 +89,26 @@ fn bearings_a_shaft_and_a_wheel_go_in_a_gearbox() {
 }
 
 #[test]
+fn bumpers_and_game_pieces_are_not_the_robot() {
+    let app = app();
+    call(&app, "new", json!({ "name": "Robot", "season": 2026 }));
+    call(&app, "make", json!({ "id": "swerve_chassis", "fields": {} }));
+    let look = || {
+        let a = call(&app, "analysis", json!({}));
+        let of = |code: &str| a["findings"].as_array().unwrap().iter().find(|f| f["code"] == code).map(|f| f["value"].clone());
+        (of("perimeter"), of("extension"), of("start_height"), a["mass"]["mass_without_battery_kg"].clone(), a["mass"]["mass_kg"].as_f64().unwrap())
+    };
+    let before = look();
+    assert!(before.0.is_some());
+    call(&app, "make", json!({ "id": "bumper", "fields": {} }));
+    let bumpers = look();
+    assert_eq!((&bumpers.0, &bumpers.1, &bumpers.3), (&before.0, &before.1, &before.3));
+    assert!(bumpers.4 > before.4 + 0.5, "the whole robot is heavier");
+    call(&app, "make", json!({ "id": "field", "fields": {}, "at": { "at": [2000, 0, 0], "rotation": [0, 0, 0, 1] } }));
+    assert_eq!(look(), bumpers);
+}
+
+#[test]
 fn a_motor_goes_on_the_holes_of_a_plate() {
     use frc_model::*;
     let app = app();

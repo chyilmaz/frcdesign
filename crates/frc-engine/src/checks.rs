@@ -4,7 +4,7 @@
 
 use crate::Library;
 use crate::mass;
-use crate::scene::{Origin, Scene};
+use crate::scene::{Aside, Origin, Scene};
 use crate::season::{Limit, Season};
 use frc_geometry::Body;
 use frc_model::{Document, Electrical, Id, Joint, JointKind, MechanismKind, Source, Transform, WireKind};
@@ -119,7 +119,7 @@ pub fn extent(scene: &Scene, bodies: &[Option<Arc<Body>>], zone: Option<[f64; 2]
         .map(|p| p.iter().fold([[f64::MAX; 3], [f64::MIN; 3]], |[l, h], p| [std::array::from_fn(|i| l[i].min(p[i])), std::array::from_fn(|i| h[i].max(p[i]))]))
         .collect();
     let mut out = Extent { low: [f64::MAX; 3], high: [f64::MIN; 3], ..Default::default() };
-    for [low, high] in &boxes {
+    for [low, high] in boxes.iter().zip(&scene.leaves).filter(|(_, l)| l.aside != Some(Aside::Outside)).map(|(b, _)| b) {
         for i in 0..3 {
             out.low[i] = out.low[i].min(low[i]);
             out.high[i] = out.high[i].max(high[i]);
@@ -133,7 +133,7 @@ pub fn extent(scene: &Scene, bodies: &[Option<Arc<Body>>], zone: Option<[f64; 2]
     let inside = |frame: &[P], [low, high]: &[[f64; 3]; 2]| {
         frame.len() > 2 && [[low[0], low[1]], [low[0], high[1]], [high[0], low[1]], [high[0], high[1]]].iter().all(|c| outside(frame, *c) == 0.0)
     };
-    for ((leaf, p), size) in scene.leaves.iter().zip(&placed).zip(&boxes).filter(|((l, _), _)| !l.moving) {
+    for ((leaf, p), size) in scene.leaves.iter().zip(&placed).zip(&boxes).filter(|((l, _), _)| !l.moving && l.aside.is_none()) {
         let Some((_, triangles)) = &shapes[leaf.shape] else { continue };
         if size[0][2] > zone[1] || size[1][2] < zone[0] || inside(&out.frame, size) {
             continue;
@@ -156,7 +156,7 @@ pub fn extent(scene: &Scene, bodies: &[Option<Arc<Body>>], zone: Option<[f64; 2]
     }
     out.frame_perimeter = perimeter(&out.frame);
     for ((leaf, p), size) in scene.leaves.iter().zip(&placed).zip(&boxes) {
-        if out.frame.len() < 3 || inside(&out.frame, size) {
+        if out.frame.len() < 3 || leaf.aside.is_some() || inside(&out.frame, size) {
             continue;
         }
         let far = p.iter().map(|p| outside(&out.frame, [p[0], p[1]])).fold(0.0, f64::max);
@@ -303,7 +303,7 @@ pub fn reach(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], d
     let limits = free.iter().map(|(id, j)| (*id, j.limits.expect("only joints with limits"))).collect();
     let mut shapes: HashMap<usize, Vec<[f64; 3]>> = HashMap::new();
     let mut moving: HashMap<Vec<Id>, Moving> = HashMap::new();
-    for leaf in scene.leaves.iter().filter(|l| l.moving) {
+    for leaf in scene.leaves.iter().filter(|l| l.moving && l.aside.is_none()) {
         let Some((way, place)) = way(document, &leaf.path, &limits).filter(|w| !w.0.is_empty()) else { continue };
         let Some(body) = &bodies[leaf.shape] else { continue };
         let points = shapes.entry(leaf.shape).or_insert_with(|| extremes(&body.rough().0.iter().map(|p| p.map(f64::from)).collect::<Vec<_>>()));
@@ -402,11 +402,12 @@ pub fn check_with(document: &Document, library: &Library, scene: &Scene, bodies:
 }
 
 fn robot(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], season: &Season, (m, e): &(mass::MassReport, Extent), out: &mut Vec<Finding>) {
+    let unknown: Vec<Id> = m.unknown.iter().filter(|id| !scene.leaves.iter().any(|l| l.aside.is_some() && l.path.last() == Some(id))).copied().collect();
     match compare("weight", m.mass_without_battery_kg, &season.weight, "kg") {
         None => out.push(finding("weight_not_published", Level::Unknown)),
         // Too heavy stays too heavy, but a pass needs every mass
-        Some(f) if !m.unknown.is_empty() && f.level != Level::Error => {
-            out.push(Finding { level: Level::Unknown, items: m.unknown.clone(), code: "weight_incomplete", ..f });
+        Some(f) if !unknown.is_empty() && f.level != Level::Error => {
+            out.push(Finding { level: Level::Unknown, items: unknown, code: "weight_incomplete", ..f });
         }
         Some(f) => out.push(f),
     }

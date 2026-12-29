@@ -26,6 +26,28 @@ pub struct Shape {
     pub features: Vec<Id>,
 }
 
+/// Items that the rules do not count as the robot
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aside {
+    /// Not in the weight without bumpers, the frame perimeter and the extension
+    Bumper,
+    /// A game piece or an element of the field
+    Outside,
+}
+
+/// Key in the additional data of a part or an assembly that says it: `bumper` or `outside`
+pub const ASIDE: &str = "aside";
+
+fn aside(document: &Document, id: Id) -> Option<Aside> {
+    let extra = document.part(id).map(|p| &p.extra).or_else(|| document.assembly(id).map(|a| &a.extra))?;
+    let made = extra.get(crate::kit::RECORD).and_then(|r| r["id"].as_str());
+    match extra.get(ASIDE).and_then(|v| v.as_str()).or(made)? {
+        "bumper" => Some(Aside::Bumper),
+        "outside" | "piece" | "field" => Some(Aside::Outside),
+        _ => None,
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Leaf {
     /// Instances from the root assembly down to this one
@@ -38,6 +60,7 @@ pub struct Leaf {
     pub hidden: bool,
     /// Moves relative to the frame by a joint that is not fixed
     pub moving: bool,
+    pub aside: Option<Aside>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -80,9 +103,10 @@ impl Walk<'_> {
         })
     }
 
-    fn assembly(&mut self, id: Id, at: Transform, path: &[Id], hidden: bool, moving: bool) {
+    fn assembly(&mut self, id: Id, at: Transform, path: &[Id], hidden: bool, moving: bool, beside: Option<Aside>) {
         let (document, library) = (self.document, self.library);
         let Some(assembly) = document.assembly(id) else { return };
+        let beside = beside.or_else(|| aside(document, id));
         let poses = assembly.poses(self.values);
         let mut moves: std::collections::HashSet<Id> = Default::default();
         for j in assembly.joints.iter().filter(|j| j.kind != JointKind::Fixed) {
@@ -94,7 +118,7 @@ impl Walk<'_> {
             let (hidden, moving) = (hidden || i.hidden, moving || moves.contains(&i.id));
             let (shape, color) = match &i.source {
                 Source::Assembly { id } => {
-                    self.assembly(*id, transform, &path, hidden, moving);
+                    self.assembly(*id, transform, &path, hidden, moving, beside);
                     continue;
                 }
                 Source::Part { id } => {
@@ -117,7 +141,8 @@ impl Walk<'_> {
                 }
             };
             let color = i.color.clone().unwrap_or(color);
-            self.scene.leaves.push(Leaf { path, name: i.name.clone(), shape, transform, color, hidden, moving });
+            let beside = beside.or_else(|| if let Source::Part { id } = &i.source { aside(document, *id) } else { None });
+            self.scene.leaves.push(Leaf { path, name: i.name.clone(), shape, transform, color, hidden, moving, aside: beside });
         }
     }
 }
@@ -151,7 +176,7 @@ impl Scene {
 
     pub fn of_assembly(document: &Document, library: &Library, assembly: Id, values: &HashMap<Id, f64>) -> Scene {
         let mut walk = Walk { document, library, values, scene: Scene::default(), known: HashMap::new() };
-        walk.assembly(assembly, Transform::default(), &[], false, false);
+        walk.assembly(assembly, Transform::default(), &[], false, false, None);
         walk.scene
     }
 

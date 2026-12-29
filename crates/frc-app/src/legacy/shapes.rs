@@ -44,6 +44,8 @@ pub struct Made {
     /// The old application does not calculate a mass for it
     pub no_mass: bool,
     pub less: Vec<Less>,
+    /// Bumpers, game pieces and the field are not the robot
+    pub aside: Option<&'static str>,
     spots: HashMap<String, Spot>,
     shaft: Option<f64>,
 }
@@ -682,6 +684,7 @@ fn model(m: &mut Made, maker: &str, v: &Values, centroid: Vec3) {
             m.slab("Bumper", [0.0; 3], [x, y, high], (0.6 * k).min(40.0), ADD);
             m.block("Frame", [k, k, 0.0], [x - k, y - k, high], CUT);
             m.no_mass = true;
+            m.aside = Some("bumper");
             m.color = Some(if get("renk") == 1.0 { "#1f3f7a" } else { "#8f1f24" });
         }
         "oyun" => {
@@ -704,6 +707,7 @@ fn model(m: &mut Made, maker: &str, v: &Values, centroid: Vec3) {
                     m.put("Ball", round(Sketch { points: points.into(), curves: curves.into(), constraints: vec![] }));
                 }
             }
+            m.aside = Some("outside");
             m.no_mass = true;
         }
         "saha" => {
@@ -714,6 +718,7 @@ fn model(m: &mut Made, maker: &str, v: &Values, centroid: Vec3) {
                 3 => m.side("Ramp", &[[0.0, 0.0], [en, 0.0], [en, high]], 0.0, boy),
                 _ => m.block("Block", [0.0; 3], [en, boy, high], ADD),
             }
+            m.aside = Some("outside");
             m.no_mass = true;
         }
         "silindir" => {

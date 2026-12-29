@@ -41,6 +41,8 @@ No code was copied from the existing application.
 | Claude and other MCP programs | Yes | No | Only new |
 | WPILib connection | A WPILib program drives the robot | No | Only new |
 
+The functions that are missing here are in [legacy-gaps.md](legacy-gaps.md).
+
 ## 2. What was taken over
 
 Ideas only, with an own implementation.
@@ -75,6 +77,27 @@ packaged applications, 2026-12-29. The existing application ran one day earlier.
 | Space on the disk | 88 MB and the files of makers | 6.9 GB with the files of makers | |
 | Click to selection | 32 ms, Chrome | 44 ms, packaged | |
 | Frame rate on a screen | Not measured, the screen of the computer was locked | 95.9 on a display with 144 Hz | |
+
+The same two project files in both, on the same day, one after the other. Median of 3 to 5 runs. Checks, wiring and "What fits" are not
+the same calculation in both, so read these rows as "the same button".
+
+| Value | 236 parts: FRCDesign | Existing | 549 parts: FRCDesign | Existing |
+|---|---:|---:|---:|---:|
+| Start of the package with the robot | Not measured | Not measured | 0.78 s | 5.1 s |
+| Robot complete in the window | 0.30 s | 1.64 s | 0.37 s | 2.13 s |
+| Pictures each second without a limit, 1072 × 850, Chrome | 412 | 211 | 397 | 111 |
+| All checks after a change | 0.20 s | 0.62 s | 0.42 s | 1.37 s |
+| Items in the same place, first time | 3.4 s | 0.05 s | 5.0 s | 0.17 s |
+| The same after a change | 0.40 s | 0.05 s | 0.46 s | 0.17 s |
+| Automatic wiring | 0.06 s, 29 wires, 12 without a route | 0.07 s, 54 wires | 0.10 s, 38 wires, 24 without a route | 0.21 s, 101 wires |
+| What fits on one tube | 7.6 s | 10.7 s | 7.7 s | 7.9 s |
+| Change the length of a tube | 0.34 s | 0.23 s | 0.03 s | 0.30 s |
+| Undo | 0.026 s | 0.052 s | 0.033 s | 0.105 s |
+| STEP file | 1.2 s, 397 MB | 18.1 s, 202 MB | 1.4 s, 481 MB | 31.4 s, 223 MB |
+| STL file | 2.4 s, 506 MB | 38.4 s, 330 MB | 3.8 s, 1.3 GB | 91.0 s, 713 MB |
+
+Results for the robot with 236 parts: mass 47.51 and 47.56 kg, without battery 41.66 and 41.71 kg, perimeter 2,738 and 2,739 mm,
+greatest height 740 and 740 mm, greatest extension 301 and 302 mm.
 
 Own parts are made once and stay on the disk (`*.made` in the assets). Before that, each start with this robot needed 1.7 s and
 1 GB more. Nothing here is 100 times faster as a whole; the wish for it is not reached.

@@ -6,7 +6,7 @@ use base64::engine::general_purpose::STANDARD;
 use frc_engine::scene::{Leaf, Origin, Shape};
 use frc_engine::wiring::list;
 use frc_engine::{Library, Scene, bom, drawing, guide, mass, materials, sheet};
-use frc_geometry::Body;
+use frc_geometry::{Body, bought};
 use frc_geometry::files::{self, Item};
 use frc_geometry::protocol::{Child, Node, Product, Split};
 use frc_model::{Assembly, Command, Document, Feature, FeatureKind, Id, Instance, Part, Placement, Source, Transform};
@@ -85,7 +85,10 @@ impl App {
                 let work = || {
                     let mut done = vec![];
                     while let Some((shape, name)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                        done.push((*shape, Arc::new(self.engine.fine_body(&scene.shapes[*shape].steps).map_err(|e| format!("{name}: {e}"))?)));
+                        let steps = &scene.shapes[*shape].steps;
+                        // Nobody prints a bought part, and its thousands of small faces would make a file of gigabytes
+                        let body = if bought(steps) { self.engine.body(steps) } else { self.engine.fine_body(steps).map(Arc::new) };
+                        done.push((*shape, body.map_err(|e| format!("{name}: {e}"))?));
                     }
                     Ok::<_, String>(done)
                 };

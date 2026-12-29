@@ -486,6 +486,9 @@ impl Work<'_> {
         let key = if made.no_mass { "" } else { material(&common.material) };
         let mut part = Part::new(name(without_number(&common.name), "Part"), key, made.steps.clone());
         part.color = made.color.map(Into::into);
+        if let Some(aside) = made.aside {
+            part.extra.insert(frc_engine::scene::ASIDE.into(), aside.into());
+        }
         part.mass_kg = common.measured_weight.map(|g| g / 1000.0);
         part.validate().map_err(|e| e.text())?;
         if part.mass_kg.is_none() && !made.no_mass {
