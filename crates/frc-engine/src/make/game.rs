@@ -16,6 +16,14 @@ const PIECES: &[(&str, &str, Piece, Option<f64>, &str)] = &[
     ("sample_ftc", "FTC sample", Piece::Brick(88.9, 38.1, 38.1), None, "#e9c435"),
 ];
 
+/// How far rollers may be apart for the piece of a season, in mm
+pub fn piece_size(year: u16) -> Option<f64> {
+    PIECES.iter().find(|p| p.0.strip_suffix(&year.to_string()).is_some()).map(|p| match p.2 {
+        Piece::Ball(d) | Piece::Cube(d) | Piece::Pipe(d, ..) => d,
+        Piece::Ring(_, _, d) | Piece::Brick(_, _, d) => d,
+    })
+}
+
 #[derive(Clone, Copy)]
 enum Piece {
     Ball(f64),

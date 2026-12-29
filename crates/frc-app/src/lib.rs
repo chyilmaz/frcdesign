@@ -32,7 +32,7 @@ pub use together::use_drive_at;
 
 use frc_engine::mechanism::{self, Motor};
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, beam, bom, checks, holes, mass, materials, overlap, rules, season, templates};
+use frc_engine::{Library, Scene, beam, bom, checks, holes, mass, materials, overlap, rules, season, templates, together};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
 use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, Transform};
@@ -550,8 +550,14 @@ impl App {
             "exercise_start" => self.exercise_start(args["id"].as_str().unwrap_or_default()),
             "exercise_state" => self.exercise_state(),
             "overlaps" => {
-                let scene = Scene::of(&self.document(), &self.library(), &Self::values(args)?);
-                ok(json!(overlap::find(&scene, &scene.bodies(&self.engine), &self.engine)))
+                let (report, groups) = self.with_robot(args, |r, _| {
+                    let report = overlap::find(r.scene, r.bodies, &self.engine);
+                    let groups = together::sort(r, &report);
+                    (report, groups)
+                })?;
+                let mut v = json!(report);
+                v["groups"] = json!(groups);
+                ok(v)
             }
             "strength" => {
                 let id: Id = arg(args, "part")?;

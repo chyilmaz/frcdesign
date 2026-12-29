@@ -273,19 +273,21 @@ impl Rules<'_> {
         struct Item { leaf: usize, side: usize, out: [f64; 2], high: [f64; 2], long: f64 }
         let floor = self.extent.low[2];
         let mut farthest: f64 = 0.0;
-        let items: Vec<Item> = leaves.iter().filter_map(|n| {
+        let items: Vec<Item> = leaves.iter().flat_map(|n| {
             let leaf = &self.scene.leaves[*n];
-            let points: Vec<[f64; 3]> = self.bodies[leaf.shape].as_ref()?.rough().0.iter().map(|p| leaf.transform.point(p.map(f64::from))).collect();
-            let middle: P = std::array::from_fn(|k| points.iter().map(|p| p[k]).sum::<f64>() / points.len().max(1) as f64);
-            let side = (0..sides.len()).max_by(|a, b| sides[*a].at(middle).0.total_cmp(&sides[*b].at(middle).0))?;
-            let range = |f: &dyn Fn(&[f64; 3]) -> f64| points.iter().map(f).fold([f64::MAX, f64::MIN], |[l, h], v| [l.min(v), h.max(v)]);
+            let points: Vec<[f64; 3]> = self.bodies[leaf.shape].iter().flat_map(|b| b.rough().0).map(|p| leaf.transform.point(p.map(f64::from))).collect();
             // Square to each side; a corner between two bumpers is farther from the corner of the frame, and that is legal
             farthest = points.iter().flat_map(|p| sides.iter().map(|s| s.at([p[0], p[1]]).0)).fold(farthest, f64::max);
-            let along = range(&|p| sides[side].at([p[0], p[1]]).1);
-            Some(Item { leaf: *n, side, out: range(&|p| sides[side].at([p[0], p[1]]).0), high: range(&|p| p[2] - floor), long: along[1] - along[0] })
+            // One body can be a bumper for more than one side
+            sides.iter().enumerate().filter_map(|(side, s)| {
+                let near: Vec<([f64; 3], f64, f64)> = points.iter().map(|p| (*p, s.at([p[0], p[1]]))).filter(|p| p.1.0 > -3.0).map(|(p, (d, along))| (p, d, along)).collect();
+                let range = |f: &dyn Fn(&([f64; 3], f64, f64)) -> f64| near.iter().map(f).fold([f64::MAX, f64::MIN], |[l, h], v| [l.min(v), h.max(v)]);
+                let along = range(&|p| p.2);
+                (near.len() > 2).then(|| Item { leaf: *n, side, out: range(&|p| p.1), high: range(&|p| p.0[2] - floor), long: along[1].min(s.length) - along[0].max(0.0) })
+            }).collect::<Vec<_>>()
         }).collect();
         // Screws, numbers and the fabric are thin
-        let solid: Vec<&Item> = items.iter().filter(|i| i.long >= SIDE && i.out[1] - i.out[0] >= 10.0 && i.high[1] - i.high[0] >= 25.0).collect();
+        let solid: Vec<&Item> = items.iter().filter(|i| i.long >= SIDE.min(sides[i.side].length * 0.5) && i.out[1] - i.out[0] >= 10.0 && i.high[1] - i.high[0] >= 25.0).collect();
         // The error of 0.1 mm is less than anybody can measure on foam
         let round = |v: f64| (v * 10.0).round() / 10.0;
         out.extend(compare("bumper_out", round(farthest), &s.bumper_out, "mm").map(|f| Finding { level: if f.level == Level::Error { f.level } else { Level::Pass }, ..f }));
@@ -331,6 +333,7 @@ impl Rules<'_> {
                 let Origin::Part(id) = &self.scene.shapes[self.scene.leaves[i.leaf].shape].origin else { continue };
                 let texts = self.document.part(*id).into_iter().flat_map(|p| &p.features).filter(|f| f.enabled);
                 for h in texts.filter_map(|f| if let FeatureKind::Text { height, text, .. } = &f.kind { text.chars().any(|c| c.is_ascii_digit()).then_some(*height) } else { None }) {
+                    if i.long < h { continue; }
                     digits = Some(digits.map_or(h, |d| d.min(h)));
                     places.insert(i.side);
                 }

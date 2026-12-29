@@ -20,6 +20,7 @@ mod structure;
 use crate::Library;
 use crate::kit::{Done, Info, Kit, RECORD};
 use draw::*;
+pub use game::piece_size;
 use frc_model::*;
 use serde::Serialize;
 use serde_json::{Map, Value, json};

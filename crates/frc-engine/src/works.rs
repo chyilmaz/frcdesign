@@ -52,6 +52,20 @@ pub const LIMITS: &[Limit] = &[
         key: "edge_diameters", name: "Holes: distance from the middle to the edge, in diameters", value: 1.5, unit: "×",
         basis: "Smallest distance of the Aluminum Design Manual, J.5.3, as this page gives it; 2 is better", url: "https://www.engineeringexpress.com/wiki/steel-bolt-edge-distance-requirements/",
     },
+    Limit {
+        key: "plate_metal_mm", name: "Plates: metal that carries a motor or a bearing", value: 3.175, unit: "mm",
+        basis: "The handbook of FRCDesign.org uses 1/8 in for structure, and 1/4 in for joints with a high load", url: "https://www.frcdesign.org/design-handbook/structure/materials/",
+    },
+    Limit {
+        key: "plate_plastic_mm", name: "Plates: plastic that carries a motor or a bearing", value: 6.0, unit: "mm",
+        basis: "The handbook of FRCDesign.org uses 1/4 in polycarbonate for strength; some sheets are 6 mm", url: "https://www.frcdesign.org/design-handbook/structure/materials/",
+    },
+    thumb("plate_span", "Plates: length for each mm of thickness", 150.0, "×"),
+    thumb("belt_mm", "Belts: distance out of line", 0.5, "mm"),
+    thumb("rope_deg", "Ropes: angle to the spool", 2.0, "°"),
+    thumb("piece_mm", "Game piece: distance between rollers; 0 is the size of the piece", 0.0, "mm"),
+    thumb("shot_from_m", "Shot: distance to the goal", 1.5, "m"),
+    thumb("sink_mm", "Movement: depth below the floor", 3.0, "mm"),
     thumb("overhang_deg", "3D print: overhang from the vertical", 45.0, "°"),
     thumb("overhang_mm2", "3D print: area that may hang free", 60.0, "mm²"),
     thumb("bed_mm", "3D print: edge of the printer bed", 256.0, "mm"),
@@ -126,7 +140,7 @@ struct Loose<'a> {
     others: Vec<Cluster>,
 }
 
-fn round(v: f64, digits: i32) -> f64 {
+pub(crate) fn round(v: f64, digits: i32) -> f64 {
     let k = 10f64.powi(digits);
     (v * k).round() / k
 }
@@ -203,6 +217,11 @@ impl<'a> Robot<'a> {
             }
         }
         Some(out)
+    }
+
+    /// Box around several items
+    pub(crate) fn together(&self, leaves: &[usize]) -> Option<[Vec3; 2]> {
+        leaves.iter().filter_map(|n| self.boxed(*n)).reduce(|a, b| [std::array::from_fn(|i| a[0][i].min(b[0][i])), std::array::from_fn(|i| a[1][i].max(b[1][i]))])
     }
 
     /// Assembly of a depth of a path
@@ -327,19 +346,54 @@ struct Work<'a> {
     out: Report,
 }
 
-fn issue(code: &'static str, level: Level) -> Issue {
+pub(crate) fn issue(code: &'static str, level: Level) -> Issue {
     Issue { code, level, items: vec![], args: vec![], limit: None, rule: None, mechanism: None, fix: None }
 }
 
 /// A gear or a sprocket of an own part, in the coordinates of the robot
-struct Toothed {
-    leaf: usize,
-    teeth: f64,
+pub(crate) struct Toothed {
+    pub(crate) leaf: usize,
+    pub(crate) teeth: f64,
     /// Module of a gear, or the pitch of a sprocket
-    step: f64,
-    center: Vec3,
-    axis: Vec3,
-    width: f64,
+    pub(crate) step: f64,
+    pub(crate) center: Vec3,
+    pub(crate) axis: Vec3,
+    pub(crate) width: f64,
+}
+
+/// Gears or sprockets of own parts
+pub(crate) fn toothed(r: &Robot, sprockets: bool) -> Vec<Toothed> {
+    let mut out = vec![];
+    for n in r.shown() {
+        let Some(p) = r.part(n) else { continue };
+        let t = &r.scene.leaves[n].transform;
+        for f in p.features.iter().filter(|f| f.enabled) {
+            let (frame, teeth, step, width) = match &f.kind {
+                FeatureKind::Gear { frame, teeth, module_mm, width, .. } if !sprockets => (frame, *teeth, *module_mm, *width),
+                FeatureKind::Sprocket { frame, teeth, pitch, width, .. } if sprockets => (frame, *teeth, *pitch, *width),
+                _ => continue,
+            };
+            let axis = t.direction(frame.z);
+            out.push(Toothed { leaf: n, teeth: f64::from(teeth), step, center: add(t.point(frame.origin), scale(axis, width / 2.0)), axis, width });
+        }
+    }
+    out
+}
+
+/// Moves one item, if both are in one assembly and it is not held by something else
+pub(crate) fn slide(r: &Robot, n: usize, with: usize, by: Vec3) -> Option<Fix> {
+    let (a, b) = (&r.scene.leaves[n].path, &r.scene.leaves[with].path);
+    let (last, before) = a.split_last()?;
+    if before != &b[..b.len() - 1] {
+        return None;
+    }
+    let assembly = r.assembly(before)?;
+    let mut place = Transform::default();
+    for (k, id) in before.iter().enumerate() {
+        place = place.then_local(r.assembly(&before[..k])?.poses(&HashMap::new()).get(id)?);
+    }
+    let by = Transform::translation(place.inverse().direction(by));
+    Some(Fix { label: "Move it into the plane", command: Command::Move { assembly: assembly.id, instances: vec![*last], by, values: HashMap::new() } })
 }
 
 pub fn check(robot: &Robot) -> Report {
@@ -360,6 +414,9 @@ pub fn check(robot: &Robot) -> Report {
     w.screws();
     w.holes();
     w.prints();
+    crate::power::places(robot, &mut w.out);
+    crate::power::Power::of(robot).check(&w.limits, &mut w.out);
+    crate::stance::check(robot, &w.limits, &mut w.out);
     w.out.issues.sort_by_key(|i| i.level);
     w.out
 }
@@ -477,28 +534,9 @@ impl<'a> Work<'a> {
         self.looked("shaft_bearings", shafts.len());
     }
 
-    fn toothed(&self, sprockets: bool) -> Vec<Toothed> {
-        let r = self.r;
-        let mut out = vec![];
-        for n in r.shown() {
-            let Some(p) = r.part(n) else { continue };
-            let t = &r.scene.leaves[n].transform;
-            for f in p.features.iter().filter(|f| f.enabled) {
-                let (frame, teeth, step, width) = match &f.kind {
-                    FeatureKind::Gear { frame, teeth, module_mm, width, .. } if !sprockets => (frame, *teeth, *module_mm, *width),
-                    FeatureKind::Sprocket { frame, teeth, pitch, width, .. } if sprockets => (frame, *teeth, *pitch, *width),
-                    _ => continue,
-                };
-                let axis = t.direction(frame.z);
-                out.push(Toothed { leaf: n, teeth: f64::from(teeth), step, center: add(t.point(frame.origin), scale(axis, width / 2.0)), axis, width });
-            }
-        }
-        out
-    }
-
     fn gears(&mut self) {
         let r = self.r;
-        let gears = self.toothed(false);
+        let gears = toothed(r, false);
         let (far, close, face) = (self.limits.get("gear_far_mm"), self.limits.get("gear_near_mm"), self.limits.get("gear_face"));
         let mut meets = vec![false; gears.len()];
         for i in 0..gears.len() {
@@ -527,7 +565,7 @@ impl<'a> Work<'a> {
                 }
                 let least = a.width.min(b.width);
                 if shared < face * least {
-                    let fix = self.slide(b.leaf, a.leaf, scale(a.axis, -along));
+                    let fix = slide(r, b.leaf, a.leaf, scale(a.axis, -along));
                     self.say(Issue { fix, ..with(base("gear_plane", if shared <= 0.0 { Level::Error } else { Level::Warning }), vec![json!(round(along.abs(), 2))], Some("gear_face")) });
                 }
                 if distance - ideal > far || ideal - distance > close {
@@ -542,22 +580,6 @@ impl<'a> Work<'a> {
             self.say(Issue { items: vec![r.path(g.leaf)], args: vec![json!(r.name(g.leaf))], ..issue("gear_alone", Level::Warning) });
         }
         self.looked("gear_distance", gears.len());
-    }
-
-    /// Moves one item, if both are in one assembly and it is not held by something else
-    fn slide(&self, n: usize, with: usize, by: Vec3) -> Option<Fix> {
-        let (a, b) = (&self.r.scene.leaves[n].path, &self.r.scene.leaves[with].path);
-        let (last, before) = a.split_last()?;
-        if before != &b[..b.len() - 1] {
-            return None;
-        }
-        let assembly = self.r.assembly(before)?;
-        let mut place = Transform::default();
-        for (k, id) in before.iter().enumerate() {
-            place = place.then_local(self.r.assembly(&before[..k])?.poses(&HashMap::new()).get(id)?);
-        }
-        let by = Transform::translation(place.inverse().direction(by));
-        Some(Fix { label: "Move it into the plane", command: Command::Move { assembly: assembly.id, instances: vec![*last], by, values: HashMap::new() } })
     }
 
     /// Two gears that mesh turn together with the ratio of their teeth
@@ -601,7 +623,7 @@ impl<'a> Work<'a> {
 
     fn chains(&mut self) {
         let r = self.r;
-        let all = self.toothed(true);
+        let all = toothed(r, true);
         let most = self.limits.get("chain_mm");
         let mut meets = vec![false; all.len()];
         for i in 0..all.len() {
@@ -621,7 +643,7 @@ impl<'a> Work<'a> {
                 }
                 (meets[i], meets[j]) = (true, true);
                 if along.abs() > 0.5 {
-                    let fix = self.slide(b.leaf, a.leaf, scale(a.axis, -along));
+                    let fix = slide(r, b.leaf, a.leaf, scale(a.axis, -along));
                     self.say(Issue { fix, ..with(base("chain_plane", Level::Warning), vec![json!(round(along.abs(), 2))], None) });
                 }
                 let [below, above] = chain_distances(a.teeth, b.teeth, a.step, distance);
@@ -826,7 +848,11 @@ impl<'a> Work<'a> {
         if needs > controllers {
             self.say(Issue { args: vec![json!(needs), json!(controllers)], ..issue("few_controllers", Level::Warning) });
         }
-        self.looked("devices", wanted.len() + 1);
+        let bought = |ids: &[&str]| have.iter().any(|c| ids.contains(&&*c.id));
+        if r.document.wires.is_empty() && !motors.is_empty() && bought(wanted[2].2) && bought(wanted[3].2) {
+            self.say(issue("no_wires", Level::Warning));
+        }
+        self.looked("devices", wanted.len() + 2);
     }
 
     fn screws(&mut self) {

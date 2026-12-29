@@ -22,6 +22,8 @@ pub mod mounts;
 pub mod orient;
 pub mod overlap;
 pub mod plate;
+mod power;
+mod stance;
 pub mod relief;
 pub mod rules;
 pub mod scene;
@@ -34,6 +36,7 @@ pub mod targets;
 pub mod templates;
 pub mod wires;
 pub mod wiring;
+pub mod together;
 pub mod works;
 
 pub use library::{Component, Library};

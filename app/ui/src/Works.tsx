@@ -56,12 +56,36 @@ const TEXTS: Record<string, [string, string]> = {
   no_wrench: ["No room for a tool at {0}", "On both sides something is nearer than {1} mm in line with the screw."],
   hole_edge: ["{1} holes of {0} are too near the edge: {3} mm for a hole of {2} mm, and {4} mm is the limit", "The material between hole and edge tears out."],
   print_large: ["{0} is {1} mm long, and the printer has {2} mm", "Divide it, or lay it across the bed."],
+  joint_power: ["Nothing moves {0}", "No motor, gear, chain, belt or cylinder is on this joint, and no mechanism names it."],
+  roller_power: ["Nothing turns {0}", "A roller needs a motor, or a gear, chain or belt from another shaft."],
+  no_wheels: ["No wheels stand on the floor", "The robot has a drivetrain in its list, but nothing to drive on."],
+  few_modules: ["The robot has {0} swerve modules, and it needs at least 3", "With fewer than three the robot falls over."],
+  wheels_free: ["No motor turns the {0} wheels on the floor", "Without a motor on the wheels the robot does not drive."],
+  one_side: ["Only the wheels of one side have a motor; {0} wheels of the other side have none", "The robot turns in place and does not drive straight."],
+  piece_gap: ["The game piece does not get from {0} to {1}: nothing carries it for {2} mm", "Rollers that are farther apart than {3} mm do not touch the piece at the same time. Add a roller between them."],
+  piece_against: ["{0} and {1} have one motor and push the game piece against each other", "Two rollers on the same side of the piece must turn the same way. Add a gear, or use a belt and not a gear."],
+  piece_rolls: ["{0} and {1} have one motor and spin the game piece in place", "Two rollers with the piece between them must turn against each other. Add a gear between them."],
+  shot_free: ["Nothing presses the game piece on {0}", "A wheel throws only what a plate, a hood or a second wheel holds against it, here nearer than {1} mm."],
+  shot_slow: ["{0} is too slow for the hub: {1} m/s, and from {3} m the piece needs {2} m/s", "This is the least speed at the best angle and without air. Use a smaller ratio or a larger wheel."],
+  belt_plane: ["{0} and {1} are {2} mm out of line", "A belt that runs at an angle climbs on its flange and tears."],
+  rope_plane: ["{0} and {1} are {2} mm out of line, so the rope runs at {3}°", "A rope at an angle winds over itself or leaves its pulley."],
+  pulley_alone: ["{0} has no other pulley for its belt", "A belt needs two pulleys with the same teeth in one plane."],
+  missing_part: ["{0} items are not in the library of this computer: {1}", "Their size, mass and holes are unknown. Add the file of the maker."],
+  rough_box: ["{0} is only a block", "It keeps the place of something. Put the real part there."],
+  falls_over: ["The robot falls over: its centre of mass is {2} mm from the edge of its wheels", "A negative distance is outside the wheels."],
+  tips: ["The robot can tip at {0} m/s², and its motors give {1} m/s²", "Its centre of mass is {3} mm high and {2} mm from the edge of its wheels. Move heavy parts down, or limit the acceleration."],
+  below_floor: ["{0} goes {1} mm below the floor when {2} is at {3}", "The movement stops on the floor and lifts the robot or bends."],
+  pose_below_floor: ["{0} is {1} mm below the floor in the pose {2}", "The robot cannot stand like this."],
+  plate_thin: ["{0} is {1} mm thick and carries {2}; {3} mm is better", "A thin sheet bends under a motor or a bearing, and then gears and belts lose their distance."],
+  plate_slender: ["{0} is {1} mm long and {2} mm thick", "It bends and shakes. Use at least {3} mm, or hold it in the middle."],
+  no_wires: ["The robot has no wires yet", "Their room and their way through the frame need a place early."],
   print_overhang: ["{0} has {1} cm² that hang free on its best side", "A surface that leans out more than {2}° needs support, or it falls while it prints."],
 };
 const CHECKS: Record<string, string> = {
   floating: "Everything is joined", motor_free: "Motors turn something", shaft_bearings: "Shafts have two bearings", gear_distance: "Gears mesh", chain_length: "Chains fit", limits: "Joints have limits",
   motor_margin: "Motors are strong and fast enough", floor: "Wheels are on the floor", swerve: "Swerve modules stand right", devices: "Battery, breaker, controller, radio", screws: "Screws fit",
-  hole_edge: "Holes are away from the edge", print: "3D prints are possible",
+  hole_edge: "Holes are away from the edge", joint_power: "Every joint has a motor", wheel_drive: "Motors turn the wheels", piece_way: "The game piece gets to the shooter", belt_plane: "Belts and ropes are in line",
+  rough_box: "Every item is a real part", tips: "The robot does not tip", below_floor: "Movements stay above the floor", plate_thin: "Plates are thick enough", print: "3D prints are possible",
 };
 const LEVEL = { error: ["err", "Fails"], warning: ["warn", "Attention"], unknown: ["info", "Cannot be decided"], pass: ["ok", "Passes"] } as const;
 
@@ -72,6 +96,8 @@ const GROUP: Record<string, string> = {
   never_there: "motor_margin", ratio_low: "motor_margin", ratio_high: "motor_margin", drive_fast: "motor_margin", drive_slow: "motor_margin", wheel_high: "floor", below_wheels: "floor", swerve_tilted: "swerve",
   swerve_turned: "swerve", no_battery: "devices", no_breaker: "devices", no_distribution: "devices", no_controller: "devices", no_radio: "devices", no_light: "devices", few_controllers: "devices",
   screw_short: "screws", screw_long: "screws", screw_alone: "screws", no_nut: "screws", thread_short: "screws", no_wrench: "screws", print_large: "print", print_overhang: "print",
+  roller_power: "joint_power", no_wheels: "wheel_drive", few_modules: "wheel_drive", wheels_free: "wheel_drive", one_side: "wheel_drive", piece_gap: "piece_way", piece_against: "piece_way", piece_rolls: "piece_way",
+  shot_free: "piece_way", shot_slow: "piece_way", rope_plane: "belt_plane", pulley_alone: "belt_plane", missing_part: "rough_box", falls_over: "tips", pose_below_floor: "below_floor", plate_slender: "plate_thin", no_wires: "devices",
 };
 
 const words = (i: Issue) => i.args.map((a) => (typeof a === "number" ? number(a, 3) : a === null ? "?" : a));
@@ -131,6 +157,7 @@ export function Works() {
                 <td className="fix" onClick={(e) => e.stopPropagation()}>
                   {i.fix && <button className="soft" onClick={() => void run(i.fix!.command)}>{t(i.fix.label)}</button>}
                   {(i.code === "motor_free" || i.code === "shaft_bearings") && <button className="soft" onClick={() => fit(i)}>{t("What fits here")}</button>}
+                  {i.code === "no_wires" && <button className="soft" onClick={() => set({ tab: "wiring" })}>{t("Open the wiring")}</button>}
                   {i.mechanism && !i.fix && <button className="soft" onClick={() => set({ tab: "simulate" })}>{t("Open the simulation")}</button>}
                 </td>
               </tr>

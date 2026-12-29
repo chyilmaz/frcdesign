@@ -76,6 +76,8 @@ export type BomLine = {
 };
 export type Overlaps = {
   pairs: { paths: [string[], string[]]; names: [string, string]; volume_mm3: number; envelope: boolean }[];
+  /** Equal pairs together; problems first */
+  groups: { class: "problem" | "unsure" | "intended"; reason: string; names: [string, string]; volume_mm3: number; pairs: [string[], string[]][] }[];
   compared: number; undecided: number; no_shape: number;
 };
 export type WireLength = { wire: string; length_mm: number; given: boolean; routed: boolean; estimated_end: boolean; moves: boolean; loss_v: number | null; copper_kg: number | null };

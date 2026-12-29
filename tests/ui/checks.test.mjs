@@ -171,7 +171,7 @@ test("will it work finds what is wrong and repairs it", async () => {
   await b.js(`${rows("not joined")}[0].click()`);
   await b.until(`document.querySelector(".issues [aria-current]")?.textContent.includes("stays behind")`);
   await b.press("Change the numbers", ".works");
-  await b.until(`document.querySelectorAll(".limits tr").length === 16`);
+  await b.until(`document.querySelectorAll(".limits tr").length === 24`);
   await b.fill('css:[aria-label="Drivetrain: fastest useful speed"]', "3.5", ".limits");
   await b.key("Enter");
   await becomes((d) => d.extra.check_limits?.drive_fast === 3.5, "the new number");
