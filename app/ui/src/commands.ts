@@ -1,5 +1,6 @@
 /** Everything that the person can start: the bar, the keys and the command list use the same entries */
 import { call, chooseFile, confirm } from "./api";
+import { startBuilding } from "./Building";
 import { mayLeave } from "./Dialogs";
 import { BASE, make } from "./features";
 import { error, t } from "./i18n";
@@ -161,6 +162,7 @@ export function commands(): Command[] {
     { id: "exercises", name: t("Exercises"), run: () => set({ dialog: "exercises" }) },
     { id: "versions", name: t("Versions"), run: () => set({ dialog: "versions" }) },
     { id: "team", name: t("Team"), run: () => set({ dialog: "team" }) },
+    { id: "building", name: t("Build a robot, item by item"), run: () => void startBuilding() },
     { id: "lesson", name: t("First robot, step by step"), run: () => set({ lesson: true }) },
     { id: "settings", name: t("Settings"), run: () => set({ dialog: "settings" }) },
     { id: "keys", name: t("Keys"), run: () => set({ dialog: "settings", page: "keys" }) },

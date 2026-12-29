@@ -639,6 +639,7 @@ export class View {
   fit(from?: V3, leaves?: number[]) {
     const old = this.place3();
     const box = this.bounds(leaves && new Set(leaves));
+    if (this.next && !leaves) box.union(new Box3().setFromObject(this.next));
     if (box.isEmpty()) box.set(new Vector3(-400, -400, 0), new Vector3(400, 400, 400));
     const way = (from ? v(from) : this.camera.position.clone().sub(this.controls.target)).normalize();
     box.getCenter(this.controls.target);
@@ -657,6 +658,25 @@ export class View {
     this.travel(old);
     this.invalidate();
   }
+
+  /** The place where the next item of a lesson goes */
+  ghost(body: Body | null, matrix?: number[]) {
+    this.next?.geometry.dispose();
+    this.next?.removeFromParent();
+    this.next = null;
+    if (body) {
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(body.positions, 3));
+      g.setAttribute("normal", new BufferAttribute(body.normals, 3));
+      g.setIndex(new BufferAttribute(body.indices, 1));
+      this.next = new Mesh(g, new MeshStandardMaterial({ color: "#2f7df6", transparent: true, opacity: 0.38, depthWrite: false, roughness: 0.6 }));
+      this.next.applyMatrix4(new Matrix4().fromArray(matrix!));
+      this.next.renderOrder = 1;
+      this.scene.add(this.next);
+    }
+    this.invalidate();
+  }
+  private next: Mesh<BufferGeometry> | null = null;
 
   /** Field, walls and blocks of the driving simulation; null shows the drawing again */
   drive(start: DriveStart | null) {

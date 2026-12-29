@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { call, chooseFile, confirm } from "./api";
 import { motorsOf } from "./Bottom";
+import { startBuilding } from "./Building";
 import { commands } from "./commands";
 import { ExercisesDialog } from "./Exercises";
 import { PartsFolder } from "./Files";
@@ -51,7 +52,7 @@ function Welcome() {
     <Dialog title="FRCDesign" onClose={() => put({ welcomed: true })} actions={
       <>
         <button className="soft" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "settings", page: "assistant" }))}>{t("Set up the assistant")}</button>
-        <button className="soft" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "new", lesson: true }))}>{t("First robot, step by step")}</button>
+        <button className="soft" onClick={() => put({ welcomed: true }).then(startBuilding)}>{t("Build a robot, item by item")}</button>
         <button className="main" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "new" }))}>{t("New project")}</button>
       </>
     }>

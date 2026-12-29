@@ -46,6 +46,40 @@ test("an exercise shows its goals and is solved in the window", async () => {
   await b.press("Close", "dialog");
 });
 
+test("a robot is built item by item", async () => {
+  await s.call("new", { name: "Empty", season: 2026 });
+  await b.js("readAgain()");
+  await menu("Build a robot, item by item");
+  const step = () => b.js(`document.querySelector(".step h4")?.textContent ?? ""`);
+  const at = (name) => b.until(`document.querySelector(".step h4")?.textContent.startsWith(${JSON.stringify(name)})`);
+  await at("The first tube");
+  await shot("75-building");
+  await b.press("Take the item", ".lesson");
+  await at("Move a tube");
+  await b.press("Take the item", ".lesson");
+  await b.until(`document.querySelector(".step .num")?.textContent.startsWith("200")`);
+  await shot("76-building-move");
+  // The person moves it nearly there, and the program does the rest
+  await b.js(`view.onMove({ at: [0, 188, 3], rotation: [0, 0, 0, 1] })`);
+  await at("Close the front");
+  await b.key("z", { code: "KeyZ", modifiers: 4 });
+  await at("Move a tube");
+  await b.press("Put it there", ".lesson");
+  for (const name of ["Close the front", "Turn a tube", "The belly pan", "A swerve module", "Three more modules", "Three more modules (2)", "Three more modules (3)", "The battery", "Power distribution", "The robot computer"]) {
+    await at(name);
+    await wait(150);
+    if ((await step()) === "A swerve module") await shot("77-building-module");
+    await b.press("Put it there", ".lesson");
+  }
+  await at("Your robot can drive");
+  await shot("78-built");
+  assert.equal((await s.call("overlaps")).pairs.length, 0);
+  assert.equal((await s.call("state")).document.assemblies[0].joints.length, 11);
+  await b.press("Drive it", ".lesson");
+  await b.until(`!!document.querySelector(".driving")`);
+  await b.press("Stop driving", ".driving");
+});
+
 test("a rule of the team is added in the settings and checked", async () => {
   await s.call("new", { name: "Rules", season: 2026 });
   await s.call("template", { template: { template: "swerve_chassis", length_mm: 700, width_mm: 650, module: "sds-mk4i" } });

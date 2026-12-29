@@ -3,6 +3,7 @@
 
 mod assistant;
 mod cad;
+mod building;
 mod exercises;
 mod files;
 mod legacy;
@@ -564,6 +565,10 @@ impl App {
             "materials" => ok(json!(materials::MATERIALS)),
             "seasons" => ok(json!(season::seasons())),
             "analysis" => ok(self.analysis(&self.document())),
+            "building_start" => self.building_start(),
+            "building_state" => self.building_state(),
+            "building_put" => self.building_put(args["exact"].as_bool().unwrap_or(false)),
+            "building_drive" => self.building_drive(),
             "exercises" => self.exercises(),
             "exercise_start" => self.exercise_start(args["id"].as_str().unwrap_or_default()),
             "exercise_state" => self.exercise_state(),

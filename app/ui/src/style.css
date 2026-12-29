@@ -219,7 +219,8 @@ dialog[open] { animation: come .2s cubic-bezier(.2, .8, .3, 1); } dialog[open]::
 
 .exercises { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .exercises button { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; background: var(--fill); text-align: left; transition: transform .15s; }
 .exercises button:hover { transform: translateY(-1px); } .exercises i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; background: var(--surface); } .exercises i.done { background: var(--ok); color: var(--surface); }
-.exercises small { display: block; margin-top: 2px; color: var(--muted); } .goals { list-style: none; margin: 0 0 10px; padding: 0; } .goals li { display: flex; gap: 8px; } .goals i { font-style: normal; }
+.exercises small { display: block; margin-top: 2px; color: var(--muted); } .steps { height: 3px; margin: 8px 0 2px; border-radius: 2px; background: var(--fill); overflow: hidden; } .steps i { display: block; height: 100%; background: var(--accent); transition: width .5s cubic-bezier(.2, .8, .3, 1); } .step { animation: rise .28s cubic-bezier(.2, .8, .3, 1); }
+.goals { list-style: none; margin: 0 0 10px; padding: 0; } .goals li { display: flex; gap: 8px; } .goals i { font-style: normal; }
 .rule { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--fill); } .tools.named button { width: 58px; height: auto; padding: 6px 2px; display: grid; justify-items: center; gap: 2px; font-size: .72rem; }
 
 /* Versions, merge and team */
