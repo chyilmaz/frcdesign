@@ -26,11 +26,67 @@ pub struct Look {
     pub flat: bool,
     /// `edges`, `plain`, `wires` or `clear`
     pub mode: String,
+    /// Space around texts and buttons: `compact`, `roomy`, or empty
+    pub density: String,
+    /// Part of the pixels of the screen, from 0.5 to 1
+    pub resolution: f64,
+    /// Most pictures in one second; 0 is without a limit
+    pub pictures_s: u32,
+    /// Triangles far away: `fine`, `coarse`, or empty
+    pub detail: String,
+    /// `plain`, `white`, `black`, or empty for the sky
+    pub background: String,
+    pub axes: bool,
+    pub grid_mm: f64,
+    /// Strength of the lines, from 0.1 to 1
+    pub lines: f64,
+    /// Degrees from the bottom to the top of the picture
+    pub angle: f64,
+    /// Time of one move of the camera
+    pub travel_ms: u32,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Look { accent: String::new(), size: 1.0, motion: String::new(), quality: String::new(), shadows: true, corners: true, grid: true, flat: false, mode: "edges".into() }
+        Look { accent: String::new(), size: 1.0, motion: String::new(), quality: String::new(), shadows: true, corners: true, grid: true, flat: false, mode: "edges".into(),
+            density: String::new(), resolution: 1.0, pictures_s: 0, detail: String::new(), background: String::new(), axes: true, grid_mm: 100.0, lines: 1.0, angle: 35.0, travel_ms: 320 }
+    }
+}
+
+/// How the mouse and the touchpad move the view
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Mouse {
+    /// Buttons as in `onshape`, `fusion`, `solidworks` or `blender`; empty: left turns, right moves
+    pub buttons: String,
+    pub pan_speed: f64,
+    pub zoom_speed: f64,
+    /// The wheel goes the other way
+    pub reverse: bool,
+    /// Two fingers move the view, and only a pinch goes nearer
+    pub touchpad: bool,
+}
+
+impl Default for Mouse {
+    fn default() -> Self {
+        Mouse { buttons: String::new(), pan_speed: 1.0, zoom_speed: 1.0, reverse: false, touchpad: false }
+    }
+}
+
+/// What the export window has at its start
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Exports {
+    pub format: String,
+    /// `{project}`, `{item}` and `{date}` take their values
+    pub name: String,
+    /// Small triangles in the files for printers
+    pub fine: bool,
+}
+
+impl Default for Exports {
+    fn default() -> Self {
+        Exports { format: "step".into(), name: "{project}".into(), fine: true }
     }
 }
 
@@ -71,12 +127,38 @@ pub struct Settings {
     pub keys: BTreeMap<String, String>,
     /// Seconds between two recovery copies
     pub autosave_s: u64,
-    /// Geometry processes; 0 follows the computer. A change counts from the next start.
+    /// Geometry processes; 0 follows the computer
     pub processes: usize,
     /// Limits of the team, in addition to the rules of the season
     pub rules: Vec<frc_engine::rules::Rule>,
     /// Fewer buttons with their names, for a person who starts
     pub simple: bool,
+    pub mouse: Mouse,
+    /// Digits after the point of a measured length
+    pub decimals: u32,
+    /// Less work for a weak computer: simple pictures, one process, little memory. The other settings stay for later.
+    pub low_power: bool,
+    /// `last` opens the last project, `list` shows the projects, and empty starts with a new one
+    pub start: String,
+    /// Changes go into the file of the project by themselves
+    pub save_project: bool,
+    /// Seconds from a change to this save
+    pub save_after_s: u64,
+    /// Versions that were made with a save and stay in any case
+    pub versions: usize,
+    /// Megabytes of shapes that stay in the memory
+    pub memory_mb: usize,
+    /// The checks follow each change
+    pub check_auto: bool,
+    /// So does the search for overlaps
+    pub overlaps_auto: bool,
+    /// A moved item snaps to holes and faces
+    pub magnet: bool,
+    /// Points of the screen from which it does
+    pub magnet_px: f64,
+    pub exports: Exports,
+    /// Keep the list of the opened projects
+    pub remember: bool,
 }
 
 impl Default for Settings {
@@ -85,6 +167,8 @@ impl Default for Settings {
             language: String::new(), theme: String::new(), welcomed: false, inches: false, providers: presets(), local_only: true, task_steps: 40,
             task_tokens: 400_000, memory: String::new(), recent: vec![], mcp: false, mcp_ask: false, look: Look::default(),
             step_mm: 1.0, step_degrees: 5.0, zoom_to_pointer: true, turn_speed: 1.0, ask_delete: true, keys: BTreeMap::new(), autosave_s: 3, processes: 0, rules: vec![], simple: false,
+            mouse: Mouse::default(), decimals: 3, low_power: false, start: String::new(), save_project: false, save_after_s: 20, versions: 40, memory_mb: 300,
+            check_auto: true, overlaps_auto: false, magnet: true, magnet_px: 12.0, exports: Exports::default(), remember: true,
         }
     }
 }
@@ -93,14 +177,66 @@ impl Settings {
     /// Each process takes some hundred megabytes with large files of makers, so a small computer gets fewer
     pub fn processes(&self) -> usize {
         match self.processes {
+            _ if self.low_power => 1,
             0 => std::thread::available_parallelism().map_or(2, |n| (n.get() / 2).clamp(2, 5)),
             n => n.min(12),
         }
     }
 
+    /// Bytes for remembered shapes
+    pub fn memory(&self) -> usize {
+        (if self.low_power { self.memory_mb.min(80) } else { self.memory_mb }).clamp(20, 4000) << 20
+    }
+
+    /// A file of a person or of another version can have any number, so each one comes back into its range
+    pub fn checked(mut self) -> Settings {
+        fn within(v: &mut f64, low: f64, high: f64, standard: f64) {
+            *v = if v.is_finite() { v.clamp(low, high) } else { standard };
+        }
+        fn one_of(v: &mut String, list: &[&str], standard: &str) {
+            if !list.contains(&&**v) {
+                *v = standard.into();
+            }
+        }
+        let l = &mut self.look;
+        within(&mut l.size, 0.85, 1.4, 1.0);
+        within(&mut l.resolution, 0.5, 1.0, 1.0);
+        within(&mut l.grid_mm, 10.0, 1000.0, 100.0);
+        within(&mut l.lines, 0.1, 1.0, 1.0);
+        within(&mut l.angle, 10.0, 90.0, 35.0);
+        l.travel_ms = l.travel_ms.min(2000);
+        l.pictures_s = if l.pictures_s == 0 { 0 } else { l.pictures_s.clamp(10, 240) };
+        one_of(&mut l.motion, &["", "full", "off"], "");
+        one_of(&mut l.quality, &["", "best", "fast"], "");
+        one_of(&mut l.mode, &["edges", "plain", "wires", "clear"], "edges");
+        one_of(&mut l.density, &["", "compact", "roomy"], "");
+        one_of(&mut l.detail, &["", "fine", "coarse"], "");
+        one_of(&mut l.background, &["", "plain", "white", "black"], "");
+        one_of(&mut self.theme, &["", "light", "dark"], "");
+        one_of(&mut self.language, &["", "tr", "en"], "");
+        one_of(&mut self.start, &["", "last", "list"], "");
+        let m = &mut self.mouse;
+        one_of(&mut m.buttons, &["", "onshape", "fusion", "solidworks", "blender"], "");
+        within(&mut m.pan_speed, 0.3, 3.0, 1.0);
+        within(&mut m.zoom_speed, 0.3, 3.0, 1.0);
+        within(&mut self.turn_speed, 0.3, 2.0, 1.0);
+        within(&mut self.step_mm, 0.0, 100.0, 1.0);
+        within(&mut self.step_degrees, 0.0, 90.0, 5.0);
+        within(&mut self.magnet_px, 4.0, 40.0, 12.0);
+        self.decimals = self.decimals.min(4);
+        self.autosave_s = self.autosave_s.clamp(1, 600);
+        self.save_after_s = self.save_after_s.clamp(5, 3600);
+        self.versions = self.versions.clamp(5, 500);
+        self.memory_mb = self.memory_mb.clamp(20, 4000);
+        self.processes = self.processes.min(12);
+        self.task_steps = self.task_steps.clamp(1, 200);
+        self.task_tokens = self.task_tokens.clamp(1000, 5_000_000);
+        self
+    }
+
     pub fn load(data: &Path) -> Result<Settings, String> {
         match std::fs::read_to_string(data.join("settings.json")) {
-            Ok(text) => serde_json::from_str(&text).map_err(|e| e.to_string()),
+            Ok(text) => serde_json::from_str(&text).map(Settings::checked).map_err(|e| e.to_string()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Settings::default()),
             Err(e) => Err(e.to_string()),
         }

@@ -177,7 +177,7 @@ impl App {
                 if path.is_none() && own.is_none() {
                     return Err("the project was never saved; give a path".into());
                 }
-                self.save(path)?;
+                self.save(path, false)?;
                 let path = self.project().path.clone();
                 self.mcp_note(client, &format!("Save {}", path.as_deref().and_then(|p| p.file_name()).unwrap_or_default().to_string_lossy()), "file");
                 plain(json!({ "saved": path }))
