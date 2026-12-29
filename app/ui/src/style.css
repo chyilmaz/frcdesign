@@ -176,3 +176,6 @@ dialog header { display: flex; align-items: center; padding: 12px 12px 4px 18px;
 @media (prefers-reduced-motion: reduce) { .busy { animation-duration: 3s; } }
 .over { position: absolute; z-index: 20; } .lesson { width: 270px; padding: 10px 14px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 8px 30px rgba(0, 0, 0, .2); } .lesson h4 { margin: 4px 0; } .lesson p { margin: 4px 0 10px; }
 progress { width: 100%; accent-color: var(--accent); }
+table.wires { min-width: 900px; } table.wires td { padding: 3px 4px; } table.wires .narrow { width: 78px; } table.wires tr[aria-selected=true] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.swatch { display: inline-flex; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); } .swatch i { width: 6px; height: 14px; }
+.columns > * { min-width: 0; overflow-x: auto; }

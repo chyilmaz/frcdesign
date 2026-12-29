@@ -5,6 +5,7 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { Batch, dispose, edgeMaterial, geometry, MOTION, REST, Stage, surface } from "./stage";
+import { WireLayer } from "./wires";
 import type { Body, DriveStart, DriveState, Pick, Pose, SceneData, Transform, V3 } from "./types";
 
 const v = (p: V3) => new Vector3(...p);
@@ -21,6 +22,7 @@ export class View {
   /** Before each picture; true asks for another one */
   onFrame: ((seconds: number) => boolean) | null = null;
   frames = 0;
+  readonly wires = new WireLayer();
   data: SceneData = { shapes: [], leaves: [], places: {} };
 
   private readonly scene = new Scene();
@@ -52,6 +54,7 @@ export class View {
     parent.append(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.scene.add(this.camera, this.robot, this.marks, this.field, this.grid, this.handle);
+    this.robot.add(this.wires.group);
     this.stage = new Stage(this.renderer, this.scene, this.camera);
     this.camera.up.set(0, 0, 1);
     this.camera.position.set(-1100, -1500, 1100);
@@ -89,6 +92,7 @@ export class View {
     this.edges.uniforms.color!.value = this.fine.uniforms.color!.value = color("--edge");
     this.fine.uniforms.strength!.value = 0.3;
     this.accent = color("--select");
+    this.wires.theme(this.accent);
     this.grid.clear();
     const lines = new GridHelper(4000, 40, color("--grid-strong"), color("--grid"));
     lines.rotation.x = Math.PI / 2;
@@ -110,6 +114,11 @@ export class View {
       clearTimeout(this.rest);
       this.rest = window.setTimeout(() => this.waiting || this.finish(), 160);
     });
+  }
+  /** Another shape in the picture, so its shadow is another one too */
+  changed() {
+    this.renderer.shadowMap.needsUpdate = true;
+    this.invalidate();
   }
   private rest = 0;
   private triangles = 0;
@@ -288,6 +297,14 @@ export class View {
     const p = hit.point;
     const eye = this.robot.worldToLocal(this.camera.position.clone());
     return { leaf: batch.leaves[hit.k]!, face, point: [p.x, p.y, p.z], eye: [eye.x, eye.y, eye.z] };
+  }
+
+  /** A wire in front of all parts at this place */
+  pickWire(x: number, y: number): string | null {
+    const part = this.pick(x, y);
+    this.aim(x, y);
+    const ray = this.ray.ray.clone().applyMatrix4(this.robot.matrixWorld.clone().invert());
+    return this.wires.hit(ray, part ? v(part.point).distanceTo(ray.origin) : Infinity)?.wire ?? null;
   }
 
   /** The nearest edge of one leaf on the screen, at most 10 pixels away */

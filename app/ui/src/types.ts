@@ -19,8 +19,9 @@ export type Mechanism = {
   id: string; name: string; type: string; motor: string; motors: number; ratio: number; efficiency: number; current_limit_a: number;
   joint?: string; [field: string]: any;
 };
-export type WireEnd = { instance: string; port: string };
-export type Wire = { id: string; name: string; from: WireEnd; to: WireEnd; awg?: number; breaker_a?: number; length_mm?: number };
+export type WireEnd = { instance: string; port: string; path?: string[] };
+export type WireKind = "power" | "positive" | "negative" | "phase" | "can" | "signal" | "network";
+export type Wire = { id: string; name: string; kind?: WireKind; from: WireEnd; to: WireEnd; channel?: number; auto?: boolean; awg?: number; breaker_a?: number; length_mm?: number };
 export type Note = { id: string; name: string; text: string; source: string };
 export type Doc = {
   name: string; season?: number; root: string; parts: Part[]; assemblies: Assembly[]; mechanisms: Mechanism[]; wires: Wire[]; notes: Note[];
@@ -69,9 +70,18 @@ export type Overlaps = {
   pairs: { paths: [string[], string[]]; names: [string, string]; volume_mm3: number; envelope: boolean }[];
   compared: number; undecided: number; no_shape: number;
 };
-export type WireLength = { wire: string; length_mm: number; given: boolean; moves: boolean; loss_v: number | null };
+export type WireLength = { wire: string; length_mm: number; given: boolean; routed: boolean; estimated_end: boolean; moves: boolean; loss_v: number | null; copper_kg: number | null };
+/** Of a clip: width and height. Of a ring: diameter and 0. */
+type WireMark = { at: V3; along: V3; out: V3; size: [number, number]; wires: number };
+/** Lines of the wires in the coordinates of the robot */
+export type WirePlaces = { wires: { wire: string; points: V3[]; out: V3 }[]; clips: WireMark[]; grommets: WireMark[]; lost: string[]; ms: number; spots: number };
+export type Proposal = {
+  wires: Wire[]; new: number; removed: number; kept_by_hand: number; devices: number; missing: { role: string; count: number; key: string }[];
+  notes: { code: string; items: string[]; detail: string }[]; command: object | null;
+};
+export type Device = WireEnd & { name: string; role: string; can: boolean; drive: string | null };
 export type Analysis = {
-  mass: { mass_kg: number; center: V3; unknown: string[]; mass_without_battery_kg: number };
+  mass: { mass_kg: number; center: V3; unknown: string[]; mass_without_battery_kg: number; wires_kg: number };
   extent: { low: V3; high: V3; frame_perimeter: number; outside: number }; findings: Finding[]; bom: BomLine[]; wires: WireLength[]; check_ms: number; parts: number;
 };
 export type Season = { year: number; game: string; source?: string; manual?: string; drawings?: string; notes: string[]; final: boolean };

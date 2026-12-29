@@ -611,13 +611,14 @@ fn wires_strength_and_the_guide() {
     call(&app, "run", json!({ "command": wire("Across", find("Right rail")) }));
     let a = call(&app, "analysis", json!({}));
     let (up, across) = (&a["wires"][0], &a["wires"][1]);
-    // The rails are 400 mm less one width of 25.4 mm apart
+    // From the middle of one rail along it to a bar, 374.6 mm across, and back: about 325 + 375 + 325 mm, 5 % and 100 mm more
     let length = across["length_mm"].as_f64().unwrap();
-    assert!((length - (400.0 - 25.4) * 1.1).abs() < 1e-6, "{length}");
+    assert!((length - 1176.0).abs() < 40.0 && across["routed"] == true, "{length}");
     let loss = 2.0 * length / 1000.0 * 5.21e-3 * 40.0;
     assert!((across["loss_v"].as_f64().unwrap() / loss - 1.0).abs() < 0.01);
     assert_eq!((&across["moves"], &up["moves"]), (&json!(false), &json!(true)));
-    assert!(up["length_mm"].as_f64().unwrap() > 500.0);
+    // The rail holds the wire half way up, so half of the travel of 500 mm hangs free
+    assert!(up["length_mm"].as_f64().unwrap() > 250.0 * 1.05 + 100.0, "{up}");
 
     let rail = document["parts"].as_array().unwrap().iter().find(|p| p["name"] == "Elevator rail 2x1").unwrap()["id"].clone();
     let r = call(&app, "strength", json!({ "part": rail, "force_n": 100, "support": "one_end" }));

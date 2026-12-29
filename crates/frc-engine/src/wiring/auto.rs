@@ -520,7 +520,7 @@ mod tests {
         assert_eq!(chain(&at, 0, single(&[1, 2, 3]), Some(4)), [0, 1, 2, 3, 4]);
         // The person joined 1 and 3
         assert_eq!(joined(&[0, 1, 2, 3], &[(1, 3), (3, 1)]), [vec![0], vec![1, 3], vec![2]]);
-        assert_eq!(chain(&at, 0, joined(&[1, 2, 3], &[(3, 1)]), Some(4)), [0, 3, 1, 2, 4]);
+        assert_eq!(chain(&at, 0, joined(&[1, 2, 3], &[(3, 1)]), Some(4)), [0, 2, 1, 3, 4]);
     }
 
     #[test]

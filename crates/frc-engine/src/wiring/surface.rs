@@ -10,11 +10,12 @@ use std::collections::HashMap;
 pub const LIFT: f64 = 5.0;
 /// Between two places on a face
 pub const STEP: f64 = 38.0;
-/// A narrower face carries no wire
+/// A narrower face carries no wire, but a wire can go over it, like over the edge of a plate
 const NARROW: f64 = 11.0;
-const SMALLEST_AREA: f64 = 700.0;
+const SMALLEST_AREA: f64 = 60.0;
+const SHORTEST: f64 = 30.0;
 /// Faces of one part, the largest first
-const FACES: usize = 80;
+const FACES: usize = 100;
 /// Something that is nearer in front of a face makes it an inner one, like the inside of a tube
 const INSIDE: f64 = 150.0;
 /// A hole for a wire with its grommet
@@ -150,11 +151,12 @@ impl Surface {
             }
         }
         let size = [high[0] - low[0], high[1] - low[1]];
-        if size[1].min(size[0]) < NARROW {
+        let edge = size[1].min(size[0]) < NARROW;
+        if size[1].max(size[0]) < SHORTEST {
             return;
         }
         let row = |i: usize| -> Vec<f64> {
-            if size[i] < 60.0 {
+            if size[i] < 60.0 && !(edge && size[i] > 45.0) {
                 return vec![low[i] + size[i] / 2.0];
             }
             let parts = ((size[i] - 25.4) / STEP).ceil().max(1.0);
@@ -174,12 +176,12 @@ impl Surface {
                 // A little beside a hole
                 let found = [[0.0, 0.0], [6.4, 0.0], [-6.4, 0.0], [0.0, 6.4], [0.0, -6.4]].iter().map(|d| [x + d[0], y + d[1]]).find(|q| on(*q));
                 let Some(q) = found.filter(|q| !inner(*q)) else { continue };
-                let room = if rows.len() == 1 { size[1] / 2.0 } else { (y - low[1]).min(high[1] - y).max(12.7) };
+                let room = if edge { 20.0 } else if rows.len() == 1 { size[1] / 2.0 } else { (y - low[1]).min(high[1] - y).max(12.7) };
                 let me = self.spots.len() as u32;
                 known.insert((i, j), me);
                 self.spots.push(Spot { at: at(q, LIFT), out: p.n, along: p.x, room, hole: false });
                 for before in [i.checked_sub(1).map(|i| (i, j)), j.checked_sub(1).map(|j| (i, j))].into_iter().flatten() {
-                    if let Some(n) = known.get(&before) {
+                    if let Some(n) = known.get(&before).filter(|_| !edge) {
                         self.links.push(Link { a: *n, b: me, corner: None, through: false });
                     }
                 }

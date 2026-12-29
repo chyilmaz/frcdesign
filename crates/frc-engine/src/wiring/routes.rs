@@ -23,14 +23,16 @@ use std::time::Instant;
 const LEAD: f64 = 14.0;
 /// Between two items the wire hangs free for at most this distance
 const JUMP: f64 = 75.0;
-/// Ways from a terminal to the faces
-const REACH: [f64; 3] = [140.0, 280.0, 450.0];
+/// From a terminal to the faces
+const REACH: f64 = 450.0;
 /// Between two clips on a bundle
 pub const CLIP: f64 = 150.0;
 /// Distance of the wires in a bundle
 const PITCH: f64 = 7.5;
 /// Bumpers are here, so no wire goes on the outside: highest point of the bumper zone of 2026 (R402) with some space
 const BUMPER: f64 = 150.0;
+/// This near to the edge of the frame, a face that looks out is behind a bumper
+const RIM: f64 = 50.0;
 /// Costs for each millimetre, relative to a wire on a face
 const AIR: f64 = 1.5;
 const SHARED: f64 = 0.7;
@@ -166,6 +168,10 @@ struct Net<'a> {
 
 const CELL: f64 = 80.0;
 
+fn unit3(axis: usize) -> Vec3 {
+    std::array::from_fn(|i| if i == axis { 1.0 } else { 0.0 })
+}
+
 fn cell(p: Vec3) -> [i32; 3] {
     p.map(|v| (v / CELL).floor() as i32)
 }
@@ -181,13 +187,20 @@ impl Cache {
     fn surfaces(&self, bodies: &[Option<Arc<Body>>], wanted: &[bool]) -> Vec<Option<Arc<Surface>>> {
         let key = |b: &Arc<Body>| Arc::as_ptr(b) as usize;
         let known = std::mem::take(&mut *self.surfaces.lock().unwrap_or_else(|e| e.into_inner()));
-        let list: Vec<(usize, &Arc<Body>)> = bodies.iter().enumerate().filter(|(i, _)| wanted[*i]).filter_map(|(i, b)| Some((i, b.as_ref()?))).collect();
+        let mut list: Vec<(usize, &Arc<Body>)> = bodies.iter().enumerate().filter_map(|(i, b)| Some((i, b.as_ref()?))).collect();
+        // The largest first, so no thread has a long one at the end
+        list.sort_by_key(|(_, b)| std::cmp::Reverse(b.solid.triangles));
         let next = std::sync::atomic::AtomicUsize::new(0);
         let done: Mutex<Vec<Option<Arc<Surface>>>> = Mutex::new(vec![None; bodies.len()]);
         std::thread::scope(|s| {
             for _ in 0..list.len().min(8) {
                 s.spawn(|| {
                     while let Some((i, b)) = list.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                        // The rays need the tree of every body
+                        b.tree();
+                        if !wanted[*i] {
+                            continue;
+                        }
                         let found = known.get(&key(b)).map_or_else(|| Arc::new(Surface::of(b)), |k| k.1.clone());
                         done.lock().unwrap()[*i] = Some(found);
                     }
@@ -263,6 +276,14 @@ impl<'a> Net<'a> {
     fn new(world: World<'a>, groups: Vec<Group>, surfaces: &[Option<Arc<Surface>>]) -> Net<'a> {
         let spinning: Vec<bool> = groups.iter().map(|g| g.range.is_none()).collect();
         let leaves: Vec<usize> = (0..world.scene.leaves.len()).collect();
+        // Frame on the floor, for the faces that look out of the robot
+        let mut frame = ([f64::MAX; 2], [f64::MIN; 2]);
+        for b in world.bounds.iter().zip(&world.group).filter(|(_, g)| **g == 0).filter_map(|(b, _)| b.as_ref()).filter(|b| b.0[2] < world.floor + BUMPER) {
+            for i in 0..2 {
+                (frame.0[i], frame.1[i]) = (frame.0[i].min(b.0[i]), frame.1[i].max(b.1[i]));
+            }
+        }
+        let leaves_frame = |p: Vec3, out: Vec3| (0..2).any(|i| (out[i] > 0.7 && p[i] > frame.1[i] - RIM) || (out[i] < -0.7 && p[i] < frame.0[i] + RIM));
         let found = each(&leaves, |_, &i| {
             let l = &world.scene.leaves[i];
             let Some(s) = surfaces[l.shape].as_ref().filter(|_| !l.hidden && !spinning[world.group[i]]) else { return vec![] };
@@ -273,7 +294,7 @@ impl<'a> Net<'a> {
                 let still = world.group[i] == 0;
                 let far = |d: f64| world.hit(at, add(at, scale(out, d)), |k| k != i && world.group[k] == 0).is_none();
                 let below = still && out[2] < -0.7 && far(at[2] - world.floor);
-                let outside = still && out[2].abs() < 0.3 && at[2] - world.floor < BUMPER && far(3000.0);
+                let outside = still && out[2].abs() < 0.3 && at[2] - world.floor < BUMPER && leaves_frame(at, out) && far(1000.0);
                 (!covered && !below && !outside).then(|| Node { at, out, along: l.transform.direction(s.along), room: s.room, group: world.group[i], solid: true, hole: s.hole, leaf: i })
             }).collect()
         });
@@ -335,26 +356,29 @@ impl<'a> Net<'a> {
         let way = corner.map_or(length(sub(x.at, y.at)), |c| length(sub(c, x.at)) + length(sub(c, y.at)));
         // The middle of a wide plate costs a little more, so the wires go beside the edge and have few bends
         let wide = 1.0 + 0.2 * (x.room.min(y.room) / 200.0).min(1.0);
-        Edge { a, b, corner, solid, cost: way * if solid { wide } else { AIR } + more }
+        // A long way without a face is only for a place that has nothing else
+        let cost = if solid { way * wide } else { way * AIR + (way - JUMP).max(0.0) * 5.0 };
+        Edge { a, b, corner, solid, cost: cost + more }
     }
 
     /// Keeps the edges that nothing blocks
-    fn join(&mut self, mut edges: Vec<Edge>) {
-        let free = each(&edges, |_, e| {
-            let (a, b) = (self.nodes[e.a as usize].at, self.nodes[e.b as usize].at);
-            match e.corner {
-                Some(c) if self.world.free(a, c) && self.world.free(c, b) => Some(true),
-                Some(_) if e.solid => None,
-                _ => self.world.free(a, b).then_some(false),
-            }
-        });
-        for (e, free) in edges.iter_mut().zip(free) {
-            let Some(bent) = free else { continue };
-            e.corner = e.corner.filter(|_| bent);
+    fn join(&mut self, edges: Vec<Edge>) {
+        let free = each(&edges, |_, e| self.open(*e));
+        for e in free.into_iter().flatten() {
             let me = self.edges.len() as u32;
-            self.edges.push(*e);
+            self.edges.push(e);
             self.next[e.a as usize].push(me);
             self.next[e.b as usize].push(me);
+        }
+    }
+
+    /// The edge if nothing blocks it, without its corner if only the straight way is free
+    fn open(&self, e: Edge) -> Option<Edge> {
+        let (a, b) = (self.nodes[e.a as usize].at, self.nodes[e.b as usize].at);
+        match e.corner {
+            Some(c) if self.world.free(a, c) && self.world.free(c, b) => Some(e),
+            Some(_) if e.solid => None,
+            _ => self.world.free(a, b).then_some(Edge { corner: None, ..e }),
         }
     }
 
@@ -401,9 +425,13 @@ impl<'a> Net<'a> {
             let t = self.world.scene.leaves[leaf].transform;
             let group = self.world.group[leaf];
             let mut around = vec![];
+            // At the foot the wire lies on what carries the device
+            let up = (0..3).max_by(|a, b| t.direction(unit3(*a))[2].abs().total_cmp(&t.direction(unit3(*b))[2].abs())).unwrap();
+            let foot = if t.direction(unit3(up))[2] > 0.0 { -1.0 } else { 1.0 };
             for n in 0..8usize {
                 let side: Vec3 = [0, 1, 2].map(|i| if n >> i & 1 == 0 { -1.0 } else { 1.0 });
-                let p = [0, 1, 2].map(|i| if side[i] < 0.0 { low[i] - LEAD } else { high[i] + LEAD });
+                let far = |i: usize| if i == up && side[i] == foot { -LIFT } else { LEAD };
+                let p = [0, 1, 2].map(|i| if side[i] < 0.0 { low[i] - far(i) } else { high[i] + far(i) });
                 let at = t.point(p);
                 if at[2] < self.world.floor + LIFT {
                     around.push(None);
@@ -420,23 +448,27 @@ impl<'a> Net<'a> {
                 }
             }
         }
-        // From the new nodes to the faces and to each other
-        for n in first..self.nodes.len() as u32 {
+        // From the new nodes to the nearest free places on the faces, and to each other
+        let new: Vec<u32> = (first..self.nodes.len() as u32).collect();
+        let found = each(&new, |_, &n| {
             let me = self.nodes[n as usize];
-            let mut near = vec![];
-            for radius in REACH {
-                near = self.near(me.at, radius, me.group);
-                if near.iter().filter(|(_, m)| self.nodes[*m as usize].solid).count() >= 8 {
-                    break;
+            let (mut faces, mut others, mut out) = (0, 0, vec![]);
+            for (_, m) in self.near(me.at, REACH, me.group).into_iter().filter(|(_, m)| *m < n).take(400) {
+                let you = self.nodes[m as usize];
+                let count = if you.solid { &mut faces } else { &mut others };
+                if *count >= 8 {
+                    continue;
+                }
+                let bend = corner(me.at, me.out, you.at, you.out).filter(|_| you.solid);
+                let e = self.edge(n, m, bend, false, 4.0);
+                if let Some(e) = self.open(e) {
+                    *count += 1;
+                    out.push(e);
                 }
             }
-            let faces = near.iter().filter(|(_, m)| self.nodes[*m as usize].solid).take(14);
-            let others = near.iter().filter(|(d, m)| *m < n && *m >= first && *d < REACH[1]).take(10);
-            for (_, m) in faces.chain(others) {
-                let you = self.nodes[*m as usize];
-                edges.push(self.edge(n, *m, corner(me.at, me.out, you.at, you.out).filter(|_| you.solid), false, 4.0));
-            }
-        }
+            out
+        });
+        edges.extend(found.into_iter().flatten());
         self.join(edges);
         out
     }
@@ -789,6 +821,18 @@ fn shift(before: Option<&Leg>, after: Option<&Leg>, slot: usize) -> Vec3 {
     }
 }
 
+/// A wire that turns down to the face at once does not go up the complete way first
+fn lead(net: &Net, end: &End, points: &mut [(Vec3, Vec3)]) {
+    if points.len() < 2 {
+        return;
+    }
+    let [far, next] = [0, 1].map(|i| dot(sub(points[i].0, end.at), end.out));
+    let near = add(end.at, scale(end.out, next.max(3.0)));
+    if next < far && net.world.free(add(end.at, scale(end.out, 0.6)), near) && net.world.free(near, points[1].0) {
+        points[0].0 = near;
+    }
+}
+
 impl Bundle {
     fn cable(&mut self, net: &Net, wire: Id, ends: &[End; 2], pieces: Vec<Piece>) -> Cable {
         // The lowest place that is free on the whole way
@@ -821,7 +865,7 @@ impl Bundle {
                 };
                 if edge.solid {
                     self.slots.entry(*e).or_default().push(slot);
-                    self.hold(net, *e, &a, &b, side, slot, &mut since);
+                    self.hold(*e, &a, &b, side, slot, &mut since);
                 } else {
                     since = 0.0;
                 }
@@ -840,9 +884,13 @@ impl Bundle {
                 points.push((node.at, node.out));
             }
             if n == 0 {
+                lead(net, &ends[0], &mut points);
                 points.insert(0, (ends[0].at, points[0].1));
             }
             if n == last {
+                points.reverse();
+                lead(net, &ends[1], &mut points);
+                points.reverse();
                 points.push((ends[1].at, points[points.len() - 1].1));
             }
             runs.push(Run { group: net.nodes[end as usize].group, points });
@@ -855,7 +903,7 @@ impl Bundle {
 
     /// Puts the wire in the clip or the hole of this edge. The first wire of a bundle decides where the clips are.
     #[allow(clippy::too_many_arguments)]
-    fn hold(&mut self, _net: &Net, e: u32, a: &Node, b: &Node, side: Vec3, slot: usize, since: &mut f64) {
+    fn hold(&mut self, e: u32, a: &Node, b: &Node, side: Vec3, slot: usize, since: &mut f64) {
         let way = sub(b.at, a.at);
         let far = length(way);
         if a.hole && b.hole {
@@ -988,15 +1036,5 @@ impl Routes {
 
     pub fn cable(&self, wire: Id) -> Option<&Cable> {
         self.cables.iter().find(|c| c.wire == wire)
-    }
-
-    /// Distance between the ends of a piece over a joint for the given positions, and the length that is there; for tests
-    #[cfg(test)]
-    fn stretched(&self, document: &Document, values: &HashMap<Id, f64>) -> Vec<(f64, f64)> {
-        let by = moved(document, &self.groups, values);
-        self.cables.iter().flat_map(|c| c.hops.iter().enumerate().map(|(i, h)| {
-            let (a, b) = (&c.runs[i], &c.runs[i + 1]);
-            (length(sub(by[a.group].point(a.points[a.points.len() - 1].0), by[b.group].point(b.points[0].0))), h.length)
-        }).collect::<Vec<_>>()).collect()
     }
 }
