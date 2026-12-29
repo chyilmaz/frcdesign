@@ -3,6 +3,7 @@
 
 mod assistant;
 mod cad;
+mod exercises;
 mod files;
 pub mod mcp;
 mod places;
@@ -15,7 +16,7 @@ pub use settings::Settings;
 use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, beam, bom, checks, lighten, mass, materials, overlap, season, templates, wires};
+use frc_engine::{Library, Scene, beam, bom, checks, lighten, mass, materials, overlap, rules, season, templates, wires};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
 use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, MechanismKind, Transform};
@@ -382,11 +383,16 @@ impl App {
         let library = self.library();
         let season = document.season.and_then(season::season);
         let started = Instant::now();
-        let findings = checks::check(document, &library, &scene, &bodies, season.as_ref());
-        let ms = started.elapsed().as_secs_f64() * 1e3;
+        let mut findings = checks::check(document, &library, &scene, &bodies, season.as_ref());
         let zone = season.as_ref().and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4));
+        let (mass, extent) = (mass::report(document, &library, &scene, &bodies), checks::extent(&scene, &bodies, zone));
+        if !scene.leaves.is_empty() {
+            findings.extend(rules::check(&lock(&self.settings).rules, document, &mass, &extent));
+            findings.sort_by_key(|f| f.level);
+        }
+        let ms = started.elapsed().as_secs_f64() * 1e3;
         json!({
-            "mass": mass::report(document, &library, &scene, &bodies), "extent": checks::extent(&scene, &bodies, zone),
+            "mass": mass, "extent": extent,
             "findings": findings, "bom": bom::lines(document, &library, &scene, &bodies), "check_ms": ms, "wires": wires::lengths(document, &library), "parts": scene.leaves.len(),
         })
     }
@@ -520,6 +526,9 @@ impl App {
             "materials" => ok(json!(materials::MATERIALS)),
             "seasons" => ok(json!(season::seasons())),
             "analysis" => ok(self.analysis(&self.document())),
+            "exercises" => self.exercises(),
+            "exercise_start" => self.exercise_start(args["id"].as_str().unwrap_or_default()),
+            "exercise_state" => self.exercise_state(),
             "overlaps" => {
                 let scene = Scene::of(&self.document(), &self.library(), &Self::values(args)?);
                 ok(json!(overlap::find(&scene, &scene.bodies(&self.engine), &self.engine)))

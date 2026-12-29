@@ -86,11 +86,12 @@ export type Look = {
 };
 /** A cut through the robot; without `at` it is in the middle */
 export type Section = { axis: 0 | 1 | 2; at: number | null; flip: boolean };
+export type TeamRule = { name: string; measure: string; least?: number | null; most?: number | null; must: boolean };
 export type Settings = {
   language: string; theme: string; welcomed: boolean; inches: boolean; providers: Provider[]; local_only: boolean; task_steps: number;
   task_tokens: number; memory: string; recent: string[]; mcp: boolean; mcp_ask: boolean;
   look: Look; step_mm: number; step_degrees: number; zoom_to_pointer: boolean; turn_speed: number; ask_delete: boolean; keys: Record<string, string>;
-  autosave_s: number; processes: number;
+  autosave_s: number; processes: number; rules: TeamRule[]; simple: boolean;
 };
 export type AiEvent = {
   event: "provider" | "fallback" | "text" | "tool"; name?: string; model?: string; reason?: string; who?: string; text?: string; input?: any;

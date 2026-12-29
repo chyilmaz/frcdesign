@@ -41,7 +41,7 @@ export type Store = {
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | null;
+  dialog: "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | null;
   /** Page of the settings */
   page: string;
   section: Section | null;
@@ -336,8 +336,10 @@ export const look = (change: Partial<Look>) => saveSettings({ ...s.settings!, lo
 
 export const saveSettings = (settings: Settings) =>
   attempt(async () => {
+    const rules = s.settings?.rules !== settings.rules;
     await call("set_settings", { settings });
     applySettings(settings);
+    if (rules) analyse();
   });
 
 export async function loadLibrary() {

@@ -7,13 +7,13 @@ import { KEYS, keyOf, pressed, shown } from "./keys";
 import { McpSettings } from "./Mcp";
 import { Check, Dialog, Icon, Num, Pick, Row, Text } from "./parts";
 import { attempt, loadSettings, look, saveSettings, set, useStore } from "./store";
-import type { Provider, Settings } from "./types";
+import type { Provider, Settings, TeamRule } from "./types";
 
 export const LANGUAGES = [["", "System"], ["tr", "Türkçe"], ["en", "English"]] as const;
 const ACCENTS: [string, string, string][] = [["", "Red", "#de0136"], ["blue", "Blue", "#0a6cd6"], ["teal", "Teal", "#00807a"], ["purple", "Purple", "#7a3fd0"], ["orange", "Orange", "#c2500a"], ["grey", "Grey", "#5b6068"]];
 
 const PAGES: [id: string, icon: string, name: string, Page: () => ReactNode][] = [
-  ["general", "gear", "General", General], ["view", "eye", "3D view", Picture], ["work", "move", "Work", Work], ["keys", "keys", "Keys", Keys],
+  ["general", "gear", "General", General], ["view", "eye", "3D view", Picture], ["work", "move", "Work", Work], ["rules", "check", "Team rules", Rules], ["keys", "keys", "Keys", Keys],
   ["assistant", "send", "Assistant", Assistant], ["claude", "bolt", "Claude connection", () => <McpSettings />], ["storage", "folder", "Storage", Storage],
 ];
 
@@ -54,6 +54,7 @@ function General() {
       <Row name={t("Size of texts")}><Slide label={t("Size of texts")} value={x.look.size} min={0.85} max={1.4} step={0.05} text={(v) => `${Math.round(v * 100)} %`} onChange={(size) => look({ size })} /></Row>
       <Row name={t("Movement")}><Choice label={t("Movement")} value={x.look.motion} onChange={(motion) => look({ motion })} options={[["", t("System")], ["full", t("On")], ["off", t("Off")]]} /></Row>
       <Check value={x.inches} onChange={(inches) => put({ inches }, x)}>{t("Show inches too")}</Check>
+      <Check value={x.simple} onChange={(simple) => put({ simple }, x)}>{t("Simple window: fewer buttons, and their names are shown")}</Check>
     </>
   );
 }
@@ -88,6 +89,34 @@ function Work() {
       <Row name={t("Recovery copy every")}><Num label={t("Recovery copy every")} unit="s" value={x.autosave_s} whole min={1} max={600} onChange={(v) => put({ autosave_s: v! }, x)} /></Row>
       <Row name={t("Geometry processes")}><Num label={t("Geometry processes")} value={x.processes || null} empty whole min={1} max={12} onChange={(v) => put({ processes: v ?? 0 }, x)} /></Row>
       <p className="small muted">{t("Empty follows the computer. More processes read part files faster and need more memory. A change counts from the next start.")}</p>
+    </>
+  );
+}
+
+const MEASURES = [
+  ["weight", "Weight without battery", "kg"], ["height", "Height as drawn", "mm"], ["perimeter", "Frame perimeter", "mm"], ["center_height", "Height of the centre of mass", "mm"],
+  ["center_offset", "Centre of mass from the middle", "mm"], ["motors", "Motors of all mechanisms", ""], ["current", "Sum of all current limits", "A"], ["own_parts", "Different own parts", ""],
+] as const;
+
+/** Limits of the team; the checks show them with the rules of the season */
+function Rules() {
+  const x = useSettings();
+  const change = (i: number, by: Partial<TeamRule>) => put({ rules: x.rules.map((r, n) => (n === i ? { ...r, ...by } : r)) }, x);
+  return (
+    <>
+      <p className="small muted">{t("Own limits of the team, for example a weight reserve. “Checks” shows them for every project on this computer.")}</p>
+      {x.rules.map((r, i) => {
+        const unit = MEASURES.find((m) => m[0] === r.measure)?.[2] || undefined;
+        return (
+          <div key={i} className="rule">
+            <div className="line"><span className="grow"><Text label={t("Name")} value={r.name} onChange={(name) => change(i, { name })} /></span><button className="icon" aria-label={t("Delete")} title={t("Delete")} onClick={() => put({ rules: x.rules.filter((_, n) => n !== i) }, x)}><Icon name="x" size={14} /></button></div>
+            <Pick label={t("What is measured")} value={r.measure} onChange={(measure) => change(i, { measure })} options={MEASURES.map(([id, name]) => [id, t(name)] as const)} />
+            <div className="line"><Num label={t("At least")} unit={unit} value={r.least ?? null} empty min={0} onChange={(least) => change(i, { least })} /><span className="muted">{t("to")}</span><Num label={t("At most")} unit={unit} value={r.most ?? null} empty min={0} onChange={(most) => change(i, { most })} /></div>
+            <Check value={r.must} onChange={(must) => change(i, { must })}>{t("Fails the check; off gives only a warning")}</Check>
+          </div>
+        );
+      })}
+      <div><button className="soft" onClick={() => put({ rules: [...x.rules, { name: t("Weight reserve"), measure: "weight", most: 50, must: false }] }, x)}><Icon name="plus" />{t("Add a rule")}</button></div>
     </>
   );
 }

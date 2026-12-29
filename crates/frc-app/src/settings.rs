@@ -73,6 +73,10 @@ pub struct Settings {
     pub autosave_s: u64,
     /// Geometry processes; 0 follows the computer. A change counts from the next start.
     pub processes: usize,
+    /// Limits of the team, in addition to the rules of the season
+    pub rules: Vec<frc_engine::rules::Rule>,
+    /// Fewer buttons with their names, for a person who starts
+    pub simple: bool,
 }
 
 impl Default for Settings {
@@ -80,7 +84,7 @@ impl Default for Settings {
         Settings {
             language: String::new(), theme: String::new(), welcomed: false, inches: false, providers: presets(), local_only: true, task_steps: 40,
             task_tokens: 400_000, memory: String::new(), recent: vec![], mcp: false, mcp_ask: false, look: Look::default(),
-            step_mm: 1.0, step_degrees: 5.0, zoom_to_pointer: true, turn_speed: 1.0, ask_delete: true, keys: BTreeMap::new(), autosave_s: 3, processes: 0,
+            step_mm: 1.0, step_degrees: 5.0, zoom_to_pointer: true, turn_speed: 1.0, ask_delete: true, keys: BTreeMap::new(), autosave_s: 3, processes: 0, rules: vec![], simple: false,
         }
     }
 }

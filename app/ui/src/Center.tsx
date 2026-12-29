@@ -63,6 +63,9 @@ async function click(pick: Pick | null, e: MouseEvent) {
   choose(pick, e.shiftKey || e.metaKey || e.ctrlKey);
 }
 
+/** Names on the buttons of the simple window */
+const SHORT: Partial<Record<Tool, string>> = { select: "Select", move: "Move", rotate: "Rotate", mate: "Join", measure: "Measure" };
+
 export function Center() {
   const box = useRef<HTMLDivElement>(null);
   const sketch = useStore((x) => x.sketch);
@@ -72,6 +75,7 @@ export function Center() {
   const picks = useStore((x) => x.picks);
   const snap = useStore((x) => x.snap);
   const settings = useStore((x) => x.settings);
+  const simple = !!settings?.simple;
   const steps = t("Steps of {0} mm and {1}°", settings?.step_mm ?? 1, settings?.step_degrees ?? 5);
   useStore((x) => x.settings?.language);
   useEffect(() => {
@@ -95,14 +99,14 @@ export function Center() {
     <main className="center">
       <div ref={box} className="view" />
       {!sketch && !driving && !preview && (
-        <div className="tools">
-          {tools.map(([id, icon, name]) => <button key={id} title={`${name} (${commands().find((c) => c.id === id)?.key})`} aria-label={name} aria-pressed={now === id} onClick={() => tool(id)}><Icon name={icon} size={18} /></button>)}
+        <div className={`tools${simple ? " named" : ""}`}>
+          {tools.map(([id, icon, name]) => <button key={id} title={`${name} (${commands().find((c) => c.id === id)?.key})`} aria-label={name} aria-pressed={now === id} onClick={() => tool(id)}><Icon name={icon} size={18} />{simple && <span>{t(SHORT[id]!)}</span>}</button>)}
           <hr />
           <button title={steps} aria-label={steps} aria-pressed={snap} onClick={() => (set({ snap: !snap }), snapping())}><Icon name="dot" size={18} /></button>
           <button title={`${t("Show everything")} (${commands().find((c) => c.id === "fit_all")?.key})`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
         </div>
       )}
-      {!sketch && !driving && <LookTools />}
+      {!sketch && !driving && <LookTools simple={simple} />}
       {!sketch && !driving && <SectionBar />}
       {!sketch && !preview && (result || help[now]) && <p className="float">{result ? result.text : help[now]}</p>}
       {!sketch && face && <p className="float">{face.surface === "cylinder" ? `${face.hole ? t("Hole") : t("Round face")}, Ø ${number(face.radius * 2, 3)} mm` : face.surface === "plane" ? t("Flat face, {0} mm²", number(face.area, 1)) : t("Curved face")}</p>}

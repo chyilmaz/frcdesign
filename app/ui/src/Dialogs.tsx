@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { call, chooseFile, confirm } from "./api";
 import { motorsOf } from "./Bottom";
 import { commands } from "./commands";
+import { ExercisesDialog } from "./Exercises";
 import { PartsFolder } from "./Files";
 import { isTurkish, t } from "./i18n";
 import { LANGUAGES, SettingsDialog } from "./Settings";
@@ -23,6 +24,7 @@ export function Dialogs() {
     case "export": return <ExportDialog />;
     case "recovery": return <RecoveryDialog />;
     case "parts": return <PartsFolder />;
+    case "exercises": return <ExercisesDialog />;
     case "about": return <About />;
     default: return null;
   }
@@ -47,6 +49,7 @@ function Welcome() {
       <p>{t("Design, check and simulate a robot on this computer. No account is needed.")}</p>
       <Row name={t("Language")}><Pick value={settings.language} onChange={(language) => put({ language })} options={LANGUAGES.map(([k, n]) => [k, k ? n : t("System")] as const)} /></Row>
       <Check value={settings.inches} onChange={(inches) => put({ inches })}>{t("Show inches too")}</Check>
+      <Check value={settings.simple} onChange={(simple) => put({ simple })}>{t("Simple window: fewer buttons, and their names are shown")}</Check>
       <p className="small muted">{t("The assistant is optional and off. It works with a model on this computer or with your own API key. FRCDesign sends no usage data.")}</p>
     </Dialog>
   );

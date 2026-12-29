@@ -5,6 +5,7 @@ import { Center } from "./Center";
 import { commands, onKey, open, save } from "./commands";
 import { Dialogs } from "./Dialogs";
 import { t } from "./i18n";
+import { Exercise } from "./Exercises";
 import { Left } from "./Left";
 import { Lesson } from "./Lesson";
 import { Icon, Pick } from "./parts";
@@ -78,6 +79,7 @@ export function App() {
       <div className="grab v" style={{ right: right - 3 }} onPointerDown={(e) => grabRight(e, -1)} />
       <div className="grab h" style={{ bottom: bottom - 3, left, right }} onPointerDown={(e) => grabBottom(e, -1, true)} />
       {ready && lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Lesson /></div>}
+      {ready && !lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Exercise /></div>}
       {ready && <Dialogs />}
       {message && <div role="status" className={`toast ${message.kind}`} onClick={() => set({ message: null })}>{message.text}</div>}
     </div>
@@ -112,7 +114,7 @@ function Top() {
         <button className="soft" aria-expanded={menu} onClick={() => setMenu(!menu)}>{t("Menu")}</button>
         {menu && (
           <div className="popup">
-            {["new", "open", "save", "save_as", "import", "export", "library", "recovery", "lesson", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
+            {["new", "open", "save", "save_as", "import", "export", "library", "recovery", "lesson", "exercises", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
             {recent.length > 0 && <h4>{t("Recent projects")}</h4>}
             {recent.slice(0, 6).map((p) => <button key={p} title={p} onClick={() => open(p)}><span className="cut">{p.split(/[/\\]/).at(-1)}</span></button>)}
           </div>

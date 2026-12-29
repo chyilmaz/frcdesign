@@ -146,7 +146,7 @@ export function Dialog({ title, onClose, children, actions, wide }: {
 }
 
 const PATHS: Record<string, string> = {
-  folder: "M3 6h7l2 2h9v11H3z", flat: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", cut: "M4 5h16v14H4zM12 2v20M15 9l2 0M15 13l2 0", swap: "M4 8h14l-4-4M20 16H6l4 4",
+  check: "M4 12l5 5L20 6", folder: "M3 6h7l2 2h9v11H3z", flat: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", cut: "M4 5h16v14H4zM12 2v20M15 9l2 0M15 13l2 0", swap: "M4 8h14l-4-4M20 16H6l4 4",
   solid: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM5 8l7 4 7-4M12 12v8M8 10.500v7M16 10.500v7", wires: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 3v9M12 12l8 4.500M12 12l-8 4.500",
   clear: "M9 4h11v11H9zM4 9h11v11H4z", keys: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8",
   x: "M6 6l12 12M18 6L6 18", plus: "M12 5v14M5 12h14", undo: "M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3", redo: "M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3",
