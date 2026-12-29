@@ -613,7 +613,10 @@ fn a_frame_of_tubes_carries_a_force() {
     // Something that hangs in the air cannot carry a force
     let air = add(&app, "Air", "steel", json!([block([10.0; 3])]), [900.0, 0.0, 0.0]);
     run(&app, json!({ "do": "set_data", "key": "loads", "value": { "held": [[foot]], "forces": [{ "path": [air], "force": [0, 0, -200] }] } }));
-    assert!(failure(&app, "frame_strength", json!({})).contains("does not touch"));
+    assert!(failure(&app, "frame_strength", json!({})).contains("is not joined"));
+    // A joint of the project holds it too
+    join(&app, json!({ "name": "Hold", "kind": "fixed", "parent": end, "child": air }));
+    assert_eq!(call(&app, "frame_strength", json!({}))["members"][0]["name"], "Column");
 }
 
 #[test]

@@ -1276,7 +1276,7 @@
  "Safety of the hole": "Deliğin emniyeti",
  "The library does not know how strong a screw is. Compare the stress in the thread with the data of its maker.": "Kütüphane cıvatanın dayanımını bilmiyor. Dişteki gerilmeyi üreticinin verisiyle karşılaştır.",
  "Counted as stiff, because their material has no known strength: {0}": "Malzemesinin dayanımı bilinmediği için esnemez sayıldı: {0}",
- "This is an estimate. Parts that touch count as joined, plates and gearboxes as stiff ({0} parts), and holes, impacts and buckling are not in it.": "Bu bir tahmindir. Birbirine değen parçalar bağlı, plakalar ve redüktörler esnemez sayılır ({0} parça); delikler, darbe ve burkulma hesapta yoktur.",
+ "This is an estimate. Parts that touch or have a joint count as one, plates and gearboxes as stiff ({0} parts), and holes, impacts and buckling are not in it.": "Bu bir tahmindir. Birbirine değen veya eklemi olan parçalar bağlı, plakalar ve redüktörler esnemez sayılır ({0} parça); delikler, darbe ve burkulma hesapta yoktur.",
  "One shaft": "Tek mil",
  "Is the selected shaft strong enough?": "Seçili mil yeterince dayanıklı mı?",
  "Safety {0}×": "Emniyet {0}×",

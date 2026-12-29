@@ -1,5 +1,6 @@
 //! Strength of frames: tubes, bars and shafts as beams in space (direct stiffness), the screws between them, and a shaft with
-//! its gears. Small movements and a steady load. Parts that are not long count as stiff, and what touches counts as joined.
+//! its gears. Small movements and a steady load. Parts that are not long count as stiff, and what touches
+//! or has a joint counts as joined.
 
 use crate::materials::{Material, material_of};
 use crate::mounts::Kind;
@@ -310,20 +311,34 @@ pub fn check(robot: &Robot, loads: &Loads) -> Result<Report, String> {
 
     // What touches is joined
     let known: HashSet<usize> = leaves.iter().copied().collect();
-    let mut contacts: Vec<Contact> = vec![];
-    for (a, b) in robot.neighbours(0.5) {
-        if !known.contains(&a) || !known.contains(&b) || robot.is(a, "fastener") || robot.is(b, "fastener") || !robot.touch(a, b, 0.5) {
-            continue;
+    let mut pairs: Vec<(usize, usize)> = robot.neighbours(0.5).into_iter()
+        .filter(|(a, b)| known.contains(a) && known.contains(b) && !robot.is(*a, "fastener") && !robot.is(*b, "fastener") && robot.touch(*a, *b, 0.5)).collect();
+    // And what a joint of the project holds, at the two parts that are nearest. A joint that moves counts as stopped.
+    let mut groups: Vec<&[Id]> = leaves.iter().flat_map(|n| { let p = &robot.scene.leaves[*n].path; (0..p.len()).map(|d| &p[..d]) }).collect();
+    groups.sort_unstable();
+    groups.dedup();
+    for g in groups {
+        let of = |id: Id| -> Vec<usize> { leaves.iter().copied().filter(|n| robot.scene.leaves[*n].path.starts_with(g) && robot.scene.leaves[*n].path.get(g.len()) == Some(&id) && !robot.is(*n, "fastener")).collect() };
+        for j in robot.assembly(g).into_iter().flat_map(|a| &a.joints) {
+            let (parent, child) = (of(j.parent), of(j.child));
+            if pairs.iter().any(|(a, b)| parent.contains(a) && child.contains(b) || parent.contains(b) && child.contains(a)) {
+                continue;
+            }
+            let gap = |a: usize, b: usize| robot.boxed(a).zip(robot.boxed(b)).map_or(f64::MAX, |(x, y)| (0..3).map(|i| (x[0][i].max(y[0][i]) - x[1][i].min(y[1][i])).max(0.0).powi(2)).sum());
+            pairs.extend(parent.iter().flat_map(|a| child.iter().map(|b| (*a, *b))).min_by(|p, q| gap(p.0, p.1).total_cmp(&gap(q.0, q.1))));
         }
+    }
+    let mut contacts: Vec<Contact> = vec![];
+    for (a, b) in pairs {
         let (a, b) = if members.contains_key(&a) { (a, b) } else { (b, a) };
         let (Some(x), Some(y)) = (robot.boxed(a), robot.boxed(b)) else { continue };
-        let low: Vec3 = std::array::from_fn(|i| x[0][i].max(y[0][i]).min(x[1][i].min(y[1][i])));
-        let high: Vec3 = std::array::from_fn(|i| x[1][i].min(y[1][i]).max(low[i]));
+        let low: Vec3 = std::array::from_fn(|i| x[0][i].max(y[0][i]));
+        let high: Vec3 = std::array::from_fn(|i| x[1][i].min(y[1][i]));
         let middle = scale(add(low, high), 0.5);
         let at = match members.get(&a) {
             Some(m) => {
                 let along = dot(sub(middle, m.from), m.way).clamp(0.0, m.long);
-                let half: f64 = (0..3).map(|i| m.way[i].abs() * (high[i] - low[i]) / 2.0).sum();
+                let half: f64 = (0..3).map(|i| m.way[i].abs() * (high[i] - low[i]).max(0.0) / 2.0).sum();
                 // A long contact is joined at three places
                 if half > 3.0 * m.section.far[0].max(m.section.far[1]) {
                     [-half, 0.0, half].iter().map(|h| add(m.from, scale(m.way, (along + h).clamp(0.0, m.long)))).collect()
@@ -433,7 +448,7 @@ pub fn check(robot: &Robot, loads: &Loads) -> Result<Report, String> {
         for i in &places {
             if !seen[*i] {
                 let name = robot.document.instance(f.path[f.path.len() - 1]).map_or(String::new(), |i| i.1.name.clone());
-                return Err(format!("{name:?} does not touch anything that leads to a held part"));
+                return Err(format!("{name:?} is not joined to anything that leads to a held part"));
             }
             for k in 0..3 {
                 model.forces[*i][k] += f.force[k] / places.len() as f64;

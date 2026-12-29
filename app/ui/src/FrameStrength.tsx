@@ -96,7 +96,7 @@ export function FrameStrength() {
       )}
       {!!report?.screws.length && <p className="small muted pad">{t("The library does not know how strong a screw is. Compare the stress in the thread with the data of its maker.")}</p>}
       {!!report?.unknown.length && <p className="warn small pad">{t("Counted as stiff, because their material has no known strength: {0}", report.unknown.join(", "))}</p>}
-      {report && <p className="small muted pad">{t("This is an estimate. Parts that touch count as joined, plates and gearboxes as stiff ({0} parts), and holes, impacts and buckling are not in it.", report.stiff)}</p>}
+      {report && <p className="small muted pad">{t("This is an estimate. Parts that touch or have a joint count as one, plates and gearboxes as stiff ({0} parts), and holes, impacts and buckling are not in it.", report.stiff)}</p>}
       <ShaftStrength path={selected} revision={revision} />
     </div>
   );

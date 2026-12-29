@@ -346,7 +346,7 @@ test("the strength of a frame colours the tubes", async () => {
   await becomes((d) => d.extra.loads?.forces.length === 1, "a force");
   await b.fill("css:[aria-label='Force along Z']", "-300", ".frames");
   await becomes((d) => d.extra.loads.forces[0].force[2] === -300, "300 N down");
-  await choose("Left rail");
+  await choose("Chassis");
   await b.press("Hold the selected part", ".frames");
   await becomes((d) => d.extra.loads.held.length === 1, "a held part");
   await b.until(`document.querySelector(".frames table, .frames > .warn")`);
@@ -359,15 +359,26 @@ test("the strength of a frame colours the tubes", async () => {
 
 test("a shaft of the gearbox under a torque", async () => {
   await s.call("new", { name: "Shaft", season: 2026 });
-  await s.call("template", { template: { template: "gearbox", width_mm: 180, height_mm: 100, spacing_mm: 50, thickness_mm: 6 } });
+  const root = (await state()).document.root;
+  const put = (name, source, z) => s.call("run", { command: { do: "put_instance", assembly: root, instance: { name, source, transform: { at: [0, 0, z], rotation: [0, 0, 0, 1] } } } });
+  await put("Axle", { type: "component", key: "wcp-hex-shaft-1-2", length: 100 }, 0);
+  for (const z of [0, 90]) await put(`Bearing ${z}`, { type: "component", key: "ttb-bearing-1-2-hex" }, z);
+  for (const [teeth, z] of [[20, 20], [40, 60]]) {
+    const feature = { name: "Gear", type: "gear", frame: { origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0] }, teeth, module_mm: 1.27, width: 12.7, pressure_angle: 20, bore: { shape: "hex", across_flats: 12.7 } };
+    const r = await s.call("run", { command: { do: "put_part", part: { name: `Gear ${teeth}`, material: "steel", features: [feature] } } });
+    await put(`Gear ${teeth}`, { type: "part", id: r.touched[0] }, z);
+  }
   await reload();
   await b.press("Strength", ".tabs");
-  const name = (await leaves()).find((l) => /shaft/i.test(l.name)).name;
-  await choose(name);
+  await choose("Axle");
   await b.press("Is the selected shaft strong enough?", ".shaft");
   await b.until(`document.querySelector(".shaft .pad")`);
   await shot("c15-shaft");
-  console.log(await b.js(`document.querySelector(".shaft .pad").textContent`));
+  const text = await b.js(`document.querySelector(".shaft .pad").textContent`);
+  console.log(text);
+  // The same forces as in the test of the core: 10 Nm at 12.7 mm and 20 degrees are 838 N
+  assert.match(text, /^Safety [\d.]+×.*Gear 40: 419 N · Gear 20: 838 N/);
+
 });
 
 test("times of the strength on the large robot", async () => {
