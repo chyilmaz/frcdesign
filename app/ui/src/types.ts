@@ -100,3 +100,6 @@ export type DriveState = {
 export type DriveStart = {
   setup: { field: V2; blocks: [V2, number, number][]; frame: V2; mass_kg: number }; state: DriveState; origin_mm: V3; tip_limit_g: V2;
 };
+
+/** One kind of difference to a project of the older application */
+export type Imported = { what: string; count: number; names: string[] };

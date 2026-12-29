@@ -35,6 +35,8 @@ const ERRORS: [RegExp, string][] = [
   [/^the motor (.+) has no complete data in the library$/, "$1 motorunun verisi kütüphanede eksik"],
   [/^(.+): the provider cannot be reached: .*$/, "$1: sağlayıcıya ulaşılamıyor"],
   [/^the provider cannot be reached: .*$/, "sağlayıcıya ulaşılamıyor"],
+  [/^this is not a project of FRC Tasarım: (.*)$/, "bu bir FRC Tasarım projesi değil: $1"],
+  [/^this project of FRC Tasarım has the format (.+); only format 1 is known$/, "bu FRC Tasarım projesi $1 biçiminde; yalnız biçim 1 biliniyor"],
 ];
 
 export const error = (text: string) => {

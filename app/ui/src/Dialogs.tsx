@@ -4,6 +4,7 @@ import { motorsOf } from "./Bottom";
 import { commands } from "./commands";
 import { PartsFolder } from "./Files";
 import { error, isTurkish, t } from "./i18n";
+import { ImportedDialog } from "./Imported";
 import { Check, Dialog, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, loadSettings, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
 import type { Provider, Season, Settings } from "./types";
@@ -23,6 +24,7 @@ export function Dialogs() {
     case "recovery": return <RecoveryDialog />;
     case "parts": return <PartsFolder />;
     case "about": return <About />;
+    case "imported": return <ImportedDialog />;
     default: return null;
   }
 }

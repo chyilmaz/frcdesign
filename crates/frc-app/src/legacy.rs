@@ -189,7 +189,7 @@ pub(crate) enum What {
     Part,
     /// The library of this computer does not have the component
     MissingComponent,
-    /// The component has no file of the maker here, so its place can be some millimetres off
+    /// The component has no file of the maker here, so its place and direction can be wrong
     NoMakerFile,
     /// Joints to parts that are not in the project
     LostJoints,
@@ -983,22 +983,22 @@ fn place_screw([a, b]: [&Item; 2], h: &Pair, thread: &Thread, [ra, rb]: &[Vec<Ri
     Some(Screw { head: add(known.center, scale(dir, -head)), dir, grip, guess })
 }
 
-/// Screws between two components: holes of their shapes that continue each other
+/// Screws between two components: holes of their shapes that continue each other. `None` if there is more than one possibility.
 fn between(pairs: &[&Pair], [a, b]: [&Item; 2], [ra, rb]: [Vec<Rim>; 2]) -> Vec<Option<Screw>> {
-    let toward = sub(b.instance.transform.at, a.instance.transform.at);
-    let mut stacks = holes::stacks(&[(0, ra), (1, rb)]).into_iter().filter(|s| Thread::of(&pairs[0].system).is_some_and(|t| (-0.1..1.0).contains(&(s.diameter - t.diameter)))).peekable();
-    let mut out: Vec<Option<Screw>> = vec![];
-    for _ in pairs {
-        out.push(stacks.next().map(|s| {
-            let end = add(s.head, scale(s.out, -s.grip));
-            // The head is on the first part
-            let (head, dir) = if dot(s.out, toward) > 0.0 { (end, s.out) } else { (s.head, scale(s.out, -1.0)) };
-            Screw { head, dir, grip: s.grip, guess: false }
-        }));
+    let Some(thread) = pairs.first().and_then(|p| Thread::of(&p.system)) else { return vec![None; pairs.len()] };
+    let mut stacks = holes::stacks(&[(0, ra), (1, rb)]);
+    stacks.retain(|s| (-0.1..1.0).contains(&(s.diameter - thread.diameter)));
+    if stacks.len() != pairs.len() {
+        return vec![None; pairs.len()];
     }
-    let more = stacks.peek().is_some();
-    out.iter_mut().flatten().for_each(|s| s.guess = more);
-    out
+    let toward = sub(b.instance.transform.at, a.instance.transform.at);
+    let place = |s: holes::Stack| {
+        // The head is on the first part
+        let away = dot(s.out, toward) > 0.0;
+        let (head, dir) = if away { (add(s.head, scale(s.out, -s.grip)), s.out) } else { (s.head, scale(s.out, -1.0)) };
+        Some(Screw { head, dir, grip: s.grip, guess: false })
+    };
+    stacks.into_iter().map(place).collect()
 }
 
 #[cfg(test)]

@@ -4,17 +4,27 @@ import { mayLeave } from "./Dialogs";
 import { BASE, make } from "./features";
 import { error, t } from "./i18n";
 import { analyse, change, loadLibrary, mark, redraw, run, s, say, select, selection, set, attempt, instanceAt, type Tool, viewport } from "./store";
+import type { Imported } from "./types";
 
 export type Command = { id: string; name: string; key?: string; run: () => void; off?: boolean };
 const PROJECT = [{ name: "FRCDesign", extensions: ["frcdesign"] }];
+/** A project of the older application is `proje.json`, alone or in its folder */
+const OLD = { name: "FRC Tasarım", extensions: ["json"] };
 
-export async function open(path?: string) {
+/** The list of what a project of the older application lost */
+export async function showImported() {
+  const imported = await call<Imported[] | null>("import_notes");
+  if (imported) set({ imported, dialog: "imported" });
+}
+
+export async function open(path?: string, old = false) {
   if (!(await mayLeave())) return;
-  const chosen = path ?? (await chooseFile("open", t("Open project"), PROJECT));
+  const chosen = path ?? (await chooseFile("open", t("Open project"), old ? [OLD] : [...PROJECT, OLD]));
   if (!chosen) return;
   const r = await change("open", { path: chosen });
   if (r?.recovered) say(t("An interrupted save was completed."));
   if (r?.migrated_from) say(t("The project has an older format. The next save updates it and keeps a copy of the old one."));
+  if (r) await showImported();
 }
 
 export async function save(as = false) {
@@ -67,6 +77,7 @@ export function commands(): Command[] {
       if (path) (await change("import_step", { path })) && viewport.view?.fit();
     } },
     { id: "export", name: t("Export"), key: `${cmd}E`, run: () => set({ dialog: "export" }) },
+    { id: "open-old", name: t("Open a project of FRC Tasarım"), run: () => open(undefined, true) },
     { id: "library", name: t("Import team library"), run: async () => {
       const path = await chooseFile("open", t("Import team library"), [{ name: "JSON", extensions: ["json"] }]);
       if (path) attempt(async () => (say(t("{0} components added", (await call("import_library", { path })).added)), await loadLibrary(), await redraw(), analyse()));

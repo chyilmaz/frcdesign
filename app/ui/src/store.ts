@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { call, raw } from "./api";
 import { error, setLanguage } from "./i18n";
 import type {
-  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Overlaps, Pick, SceneData, Settings, State, Transform,
+  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Imported, Instance, Overlaps, Pick, SceneData, Settings, State, Transform,
 } from "./types";
 import type { View } from "./view";
 
@@ -40,7 +40,9 @@ export type Store = {
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | null;
+  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | "imported" | null;
+  /** Differences of the opened project of the older application */
+  imported: Imported[];
   snap: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;
@@ -49,7 +51,7 @@ export type Store = {
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
-  driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true, lesson: false,
+  driving: false, values: {}, message: null, busy: 0, dialog: null, imported: [], snap: true, lesson: false,
 };
 const listeners = new Set<() => void>();
 
