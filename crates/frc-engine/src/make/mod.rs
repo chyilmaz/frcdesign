@@ -1,10 +1,15 @@
 //! Makers: parts and groups of parts from a few numbers. The window makes its form from the list of fields, so a maker is
 //! described only here. A result keeps its record and can be made again with other numbers.
 
+mod arms;
+mod chassis;
 mod draw;
 mod drive;
 mod game;
 mod hold;
+mod lift;
+mod mech;
+mod shop;
 mod structure;
 
 use crate::Library;
@@ -51,11 +56,6 @@ pub struct Field {
 impl Field {
     fn when(mut self, key: &'static str, values: &[&str]) -> Field {
         self.when = Some((key, values.iter().map(|v| json!(v)).collect()));
-        self
-    }
-
-    fn when_on(mut self, key: &'static str) -> Field {
-        self.when = Some((key, vec![json!(true)]));
         self
     }
 
@@ -182,11 +182,6 @@ impl Values {
         self.get(key).as_bool().unwrap_or_default()
     }
 
-    /// A field that is hidden counts as off
-    fn uses(&self, key: &str) -> bool {
-        self.def.iter().find(|f| f.key == key).is_some_and(|f| self.used(f))
-    }
-
     pub fn all(&self) -> &Map<String, Value> {
         &self.map
     }
@@ -199,7 +194,9 @@ pub fn defs(library: &Library) -> Vec<Def> {
     all.extend(structure::defs());
     all.extend(hold::defs());
     all.extend(game::defs());
-    let _ = library;
+    all.extend(chassis::defs(library));
+    all.extend(lift::defs());
+    all.extend(arms::defs());
     all
 }
 

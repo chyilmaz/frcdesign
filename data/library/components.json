@@ -2961,7 +2961,21 @@
     189.99
    ],
    "height": 172.97,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 66.675,
+    "flange": 25.4,
+    "lower": [
+     36.576,
+     44.45
+    ],
+    "upper": [
+     95.25,
+     101.6
+    ],
+    "tubeFrom": 107.95,
+    "leg": 169.93
+   }
   },
   "specs": {
    "driveRatios": [
@@ -3003,7 +3017,7 @@
    },
    {
     "url": "https://drive.google.com/file/d/1fNr419RdcNv3LdQK1J76l6ttHvvl1ztj/view",
-    "what": "layout drawing: envelope",
+    "what": "layout drawing: envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length, wheel axis 2.625 in from both sides",
     "retrieved": "2026-12-29"
    }
   ],
@@ -3033,7 +3047,21 @@
     228.6
    ],
    "height": 172.97,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 66.675,
+    "flange": 25.4,
+    "lower": [
+     36.576,
+     44.45
+    ],
+    "upper": [
+     95.25,
+     101.6
+    ],
+    "tubeFrom": 107.95,
+    "leg": 169.93
+   }
   },
   "specs": {
    "driveRatios": [
@@ -3062,7 +3090,7 @@
    },
    {
     "url": "https://drive.google.com/file/d/1tUy3qTbur9CD35cT2MM5XPbw8M8Ygdl7/view",
-    "what": "layout drawing: envelope",
+    "what": "layout drawing: envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing",
     "retrieved": "2026-12-29"
    }
   ],
@@ -3092,7 +3120,21 @@
     189.23
    ],
    "height": 156.72,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 66.675,
+    "flange": 25.4,
+    "lower": [
+     36.576,
+     44.45
+    ],
+    "upper": [
+     95.25,
+     101.6
+    ],
+    "tubeFrom": 107.95,
+    "leg": 158.75
+   }
   },
   "specs": {
    "driveRatios": [
@@ -3122,7 +3164,7 @@
    },
    {
     "url": "https://cdn.shopify.com/s/files/1/0065/4308/1590/files/MK5i_Layout_Drawing_REV.pdf",
-    "what": "envelope without connectors",
+    "what": "envelope without connectors; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing",
     "retrieved": "2026-12-29"
    }
   ],
@@ -3152,7 +3194,21 @@
     190.5
    ],
    "height": 156.72,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 66.675,
+    "flange": 25.4,
+    "lower": [
+     36.576,
+     44.45
+    ],
+    "upper": [
+     95.25,
+     101.6
+    ],
+    "tubeFrom": 107.95,
+    "leg": 158.75
+   }
   },
   "specs": {
    "driveRatios": [
@@ -3181,7 +3237,7 @@
    },
    {
     "url": "https://cdn.shopify.com/s/files/1/0065/4308/1590/files/MK5n_Layout_Drawing_REV1.pdf",
-    "what": "envelope",
+    "what": "envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing",
     "retrieved": "2026-12-29"
    }
   ],
@@ -3803,7 +3859,21 @@
     171.45
    ],
    "height": 171.48,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 63.5,
+    "flange": 25.4,
+    "lower": [
+     33.35,
+     42.88
+    ],
+    "upper": [
+     93.68,
+     103.2
+    ],
+    "tubeFrom": 107.95,
+    "leg": 171.45
+   }
   },
   "specs": {
    "driveRatios": [
@@ -3850,7 +3920,7 @@
    },
    {
     "url": "https://cdn.shopify.com/s/files/1/0795/8446/1099/files/TTB-1706N_Drawing.pdf",
-    "what": "envelope (height is the sum of four drawing dimensions)",
+    "what": "envelope (height is the sum of four drawing dimensions); slot of the frame tubes (1.313 in, 0.375 in, 2.000 in), leg length; wheel axis and tube end are scaled from the drawing",
     "retrieved": "2026-12-29"
    }
   ],
@@ -4695,7 +4765,8 @@
     ],
     "thread": "#10-32",
     "threadDiameterMm": 4.826
-   }
+   },
+   "socketDepthMm": 11.1
   },
   "sources": [
    {
@@ -4756,7 +4827,8 @@
     ],
     "thread": "#10-32",
     "threadDiameterMm": 4.826
-   }
+   },
+   "socketDepthMm": 11.1
   },
   "sources": [
    {
@@ -4817,7 +4889,8 @@
     ],
     "thread": "#10-32",
     "threadDiameterMm": 4.826
-   }
+   },
+   "socketDepthMm": 11.1
   },
   "sources": [
    {

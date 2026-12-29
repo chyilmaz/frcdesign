@@ -88,7 +88,7 @@ fn sweep(class: &str) {
     let library = Library::builtin();
     let engine = Engine::new(geometry(), folder(), 4, Duration::from_secs(60));
     let mut jobs = vec![];
-    for d in make::defs(&library).into_iter().filter(|d| d.class == class && only.as_ref().is_none_or(|o| o == d.id)) {
+    for d in make::defs(&library).into_iter().filter(|d| d.class == class && only.as_ref().is_none_or(|o| o.is_empty() || o.split(',').any(|o| o == d.id))) {
         let d = Arc::new(d);
         jobs.extend(variants(&d).into_iter().map(|v| (d.clone(), v)));
     }
@@ -118,6 +118,11 @@ fn sweep(class: &str) {
 #[test]
 fn every_part_maker_is_exact_at_all_limits() {
     sweep("part");
+}
+
+#[test]
+fn every_template_is_exact_at_all_limits() {
+    sweep("template");
 }
 
 #[test]

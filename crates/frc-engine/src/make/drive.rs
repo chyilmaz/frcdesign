@@ -110,7 +110,7 @@ pub(super) fn defs() -> Vec<Def> {
         ], roller),
         part("gearbox_plate", "Gearbox plate", "Plate with bearing holes at the exact distances of a list of gear pairs.", vec![
             choice("tooth", "Tooth size", &tooth, "dp20", module_help),
-            words("pairs", "Gear pairs", "14:50, 20:48", 60, "Teeth of the driving gear, a colon, teeth of the driven gear. A comma separates the pairs."),
+            words("pairs", "Gear pairs", "14:56, 20:48", 60, "Teeth of the driving gear, a colon, teeth of the driven gear. A comma separates the pairs."),
             deg("turn", "Bend between two pairs", [0.0, 150.0], 40.0, "0 puts all shafts on one line. A bend makes the gearbox shorter."),
             mm("extra", "Extra distance of the shafts", [0.0, 0.5], 0.05, "Added to the exact distance, so the gears turn freely."),
             choice("motor", "Holes for the motor", &[("c2000", "2 in circle, 4 holes (NEO, Kraken X60)"), ("c1375", "1.375 in circle, 4 holes (Kraken X44)"), ("none", "None, a bearing")], "c2000", "At the first gear."),
@@ -377,7 +377,6 @@ fn roller(k: &mut Kit, v: &Values) -> Done {
 pub(super) struct Train {
     pub pairs: Vec<[u32; 2]>,
     pub shafts: Vec<P>,
-    pub module: f64,
 }
 
 pub(super) fn pairs(text: &str) -> Done<Vec<[u32; 2]>> {
@@ -401,7 +400,7 @@ impl Train {
             let step = polar(c, if pairs.len() == 1 { 0.0 } else { angle });
             shafts.push([last[0] + step[0], last[1] + step[1]]);
         }
-        let t = Train { pairs, shafts, module };
+        let t = Train { pairs, shafts };
         // A gear must be free of the shafts that it does not drive
         for (i, [a, b]) in t.pairs.iter().enumerate() {
             for (at, z) in [(i, a), (i + 1, b)] {
@@ -416,13 +415,6 @@ impl Train {
 
     pub fn ratio(&self) -> f64 {
         self.pairs.iter().map(|[a, b]| *b as f64 / *a as f64).product()
-    }
-
-    /// Radius of the largest gear on a shaft
-    pub fn tip(&self, shaft: usize) -> f64 {
-        let on = |i: usize, side: usize| self.pairs.get(i).map_or(0, |p| p[side]);
-        let z = on(shaft, 0).max(if shaft > 0 { on(shaft - 1, 1) } else { 0 });
-        self.module * (z as f64 / 2.0 + 1.0)
     }
 }
 

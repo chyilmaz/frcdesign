@@ -354,8 +354,8 @@ fn thin_shapes_with_an_inner_corner_are_valid_in_both_directions() {
         let mut points = vec![[0.0, 0.0], [a, 0.0], [a, w], [w, w], [w, b], [0.0, b]];
         for _ in 0..2 {
             let sketch = Sketch::polygon(&points);
-            let b = body(&e, vec![FeatureKind::Extrude { frame: Frame::default(), sketch, depth: 3.0, symmetric: false, mode: Mode::Add }]);
-            near(b.solid.volume, (a * w + (b - w) * w) * 3.0, 1e-3);
+            let made = body(&e, vec![FeatureKind::Extrude { frame: Frame::default(), sketch, depth: 3.0, symmetric: false, mode: Mode::Add }]);
+            near(made.solid.volume, (a * w + (b - w) * w) * 3.0, 1e-3);
             points.reverse();
         }
     }

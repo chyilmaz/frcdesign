@@ -68,10 +68,6 @@ pub fn extrude(frame: Frame, sketch: Sketch, depth: f64, mode: Mode) -> FeatureK
     FeatureKind::Extrude { frame, sketch, depth, symmetric: false, mode }
 }
 
-pub fn corners(radius: f64) -> FeatureKind {
-    FeatureKind::Fillet { edges: EdgeSet::Parallel { direction: [0.0, 0.0, 1.0] }, radius }
-}
-
 pub fn ring(count: u32, circle: f64, start: f64) -> Vec<P> {
     (0..count).map(|i| polar(circle / 2.0, start.to_radians() + TAU * i as f64 / count as f64)).collect()
 }

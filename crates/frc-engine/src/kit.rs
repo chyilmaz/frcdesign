@@ -154,6 +154,13 @@ impl<'a> Kit<'a> {
         id
     }
 
+    /// Position of a joint in a new project
+    pub fn start(&mut self, joint: Id, value: f64) {
+        if let Some(j) = self.assembly.joints.iter_mut().find(|j| j.id == joint) {
+            j.value = value;
+        }
+    }
+
     pub fn follow(&mut self, joint: Id, other: Id, ratio: f64) {
         if let Some(j) = self.assembly.joints.iter_mut().find(|j| j.id == joint) {
             j.follows = Some(Follow { joint: other, ratio });

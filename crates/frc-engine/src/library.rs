@@ -34,7 +34,33 @@ pub enum Shape {
         height: f64,
         #[serde(rename = "wheelDiameter")]
         wheel_diameter: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        slot: Option<Slot>,
     },
+}
+
+/// Corner of a swerve module whose two L plates hold the ends of the frame tubes between them
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Slot {
+    /// From the axis of the wheel to both outer sides
+    pub to_edge: f64,
+    /// Width of the strip for a tube
+    pub flange: f64,
+    /// Length of a leg of the L
+    pub leg: f64,
+    /// Heights of the lower plate and of the upper plate
+    pub lower: [f64; 2],
+    pub upper: [f64; 2],
+    /// From the outer corner to the end of a tube, so that the wheel can turn
+    pub tube_from: f64,
+}
+
+impl Slot {
+    /// Distances from the outer corner to the threaded holes for a tube
+    pub fn holes(&self) -> [f64; 2] {
+        [self.tube_from + 12.7, self.leg - 12.7]
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -152,8 +178,11 @@ impl Component {
 
     /// Hole of a bearing, a hub or a wheel. A shaft turns in the hexagon of a bearing with its corners, so that hole is round.
     fn bore(&self) -> Bore {
-        let hex = |across_flats: f64| if self.category == "bearing" { Bore::Round { diameter: across_flats / 30f64.to_radians().cos() + 0.01 } } else { Bore::Hex { across_flats } };
-        self.number("boreHexMm").map(hex).or(self.number("boreMm").map(|diameter| Bore::Round { diameter })).unwrap_or_default()
+        let bearing = self.category == "bearing";
+        let hex = |across_flats: f64| if bearing { Bore::Round { diameter: across_flats / 30f64.to_radians().cos() + 0.01 } } else { Bore::Hex { across_flats } };
+        // The makers round a bore to 0.1 mm, but its shaft fits
+        let round = |diameter: f64| Bore::Round { diameter: if bearing { diameter + 0.05 } else { diameter } };
+        self.number("boreHexMm").map(hex).or(self.number("boreMm").map(round)).unwrap_or_default()
     }
 
     pub fn is_can_device(&self) -> bool {
@@ -214,14 +243,33 @@ impl Component {
             (Some(Shape::Nut { across_flats, height, diameter }), _) => {
                 vec![FeatureKind::HexShaft { frame: Frame::default(), across_flats: *across_flats, length: *height, bore: Bore::Round { diameter: *diameter } }]
             }
-            (Some(Shape::Swerve { footprint: [x, y], height, wheel_diameter }), _) => {
+            (Some(Shape::Swerve { footprint: [x, y], height, wheel_diameter, slot }), _) => {
                 // The wheel stands on Z = 0. Its width is not documented for every module, so 38 mm is only for the picture.
                 let axle = Frame { origin: [0.0, 19.0, wheel_diameter / 2.0], z: [0.0, -1.0, 0.0], x: [1.0, 0.0, 0.0] };
-                let body = wheel_diameter * 0.6;
-                vec![block([*x, *y, (height - body).max(20.0)], body), cylinder(axle, *wheel_diameter, 38.0, Bore::None)]
+                let wheel = cylinder(axle, *wheel_diameter, 38.0, Bore::None);
+                if let Some(s) = slot {
+                    let (e, inner) = (s.to_edge, s.to_edge - s.flange);
+                    let from = |[x, y, z]: [f64; 3], size: [f64; 3]| FeatureKind::Box { frame: at(x, y, z), size, mode: Mode::Add };
+                    let mut out = vec![from([e - x, e - y, s.lower[0]], [x - s.flange, y - s.flange, height - s.lower[0]]), wheel];
+                    let points: Vec<[f64; 2]> = s.holes().into_iter().flat_map(|h| [[e - h, e - s.flange / 2.0], [e - s.flange / 2.0, e - h]]).collect();
+                    for [low, high] in [s.lower, s.upper] {
+                        out.push(from([e - s.leg, inner, low], [s.leg, s.flange, high - low]));
+                        out.push(from([inner, e - s.leg, low], [s.flange, s.leg, high - low]));
+                    }
+                    out.push(FeatureKind::Hole { frame: at(0.0, 0.0, s.upper[1]), points, diameter: 4.826, depth: None, counterbore: None });
+                    out
+                } else {
+                    let body = wheel_diameter * 0.6;
+                    vec![block([*x, *y, (height - body).max(20.0)], body), wheel]
+                }
             }
             _ => return None,
         };
+        if let Some((across, depth)) = self.number("boreHexMm").zip(self.number("socketDepthMm")) {
+            let r = across / 2.0 / 30f64.to_radians().cos();
+            let corners: Vec<[f64; 2]> = (0..6).map(|i| (i as f64 * std::f64::consts::FRAC_PI_3).sin_cos()).map(|(s, c)| [r * c, r * s]).collect();
+            kinds.push(FeatureKind::Extrude { frame: Frame::default(), sketch: frc_model::sketch::Sketch::polygon(&corners), depth, symmetric: false, mode: Mode::Cut });
+        }
         if let Some(m) = self.mount() {
             // Holes go against the normal of their frame
             let frame = Frame { origin: [0.0, 0.0, m.from_mm], z: [0.0, 0.0, -1.0], x: [1.0, 0.0, 0.0] };
