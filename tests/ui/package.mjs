@@ -85,6 +85,33 @@ async function start(data, { args = [], browser = "", cores = 0, beside } = {}) 
   };
 }
 
+/** An MCP client such as Claude: it starts the program and speaks through its pipes */
+function client(data) {
+  const child = spawn(join(program, "frcdesign.exe"), ["mcp", data]);
+  const open = new Map();
+  let [id, rest, stray] = [0, "", 0];
+  child.stdout.setEncoding("utf8").on("data", (d) => {
+    const lines = (rest + d).split("\n");
+    rest = lines.pop();
+    for (const line of lines) {
+      const m = JSON.parse(line);
+      open.has(m.id) ? open.get(m.id)(m) : stray++;
+    }
+  });
+  const ask = (method, params = {}) => new Promise((done, fail) => {
+    open.set(++id, (m) => (m.error ? fail(new Error(m.error.message)) : done(m.result)));
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
+    setTimeout(() => fail(new Error(`${method} got no answer`)), 60000).unref();
+  });
+  return {
+    pid: child.pid, stray: () => stray, ask,
+    hello: () => ask("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "Test ğüş", version: "1" } }),
+    tool: (name, args = {}) => ask("tools/call", { name, arguments: args }),
+    /** The status after the input is closed */
+    end: () => new Promise((r) => (child.on("exit", r), child.stdin.end())),
+  };
+}
+
 /** Shapes of the scene that give no body */
 const badShapes = (app) => app.js(`(async () => {
   const get = (name, args) => window.__TAURI_INTERNALS__.invoke("request", { name, args });
@@ -199,6 +226,44 @@ await step("large robot", async () => {
     await again.shot(`large ${name}`);
     await again.close();
   }
+});
+
+await step("MCP", async () => {
+  const data = join(home, "veri 5");
+  const app = await start(data, { args: [robot] });
+  const { settings } = await app.call("settings");
+  await app.call("set_settings", { settings: { ...settings, mcp: true, welcomed: true } });
+  await app.js("void (document.documentElement.removeAttribute('data-ready'), setTimeout(() => location.reload(), 100))");
+  await app.until("page after the reload", () => app.js("document.documentElement.dataset.ready !== undefined"));
+  const c = client(data);
+  await c.hello();
+  const { tools } = await c.ask("tools/list");
+  const began = Date.now();
+  const overview = await c.tool("overview");
+  const ms = Date.now() - began;
+  check("MCP: the program answers through pipes and opens no window", tools.length > 20 && !overview.isError && overview.content[0].text.includes("Elevator"), { tools: tools.length, overview_ms: ms });
+  const picture = await c.tool("picture");
+  const image = picture.content.find((x) => x.type === "image");
+  check("MCP: a picture of the robot", !picture.isError && !!image, { bytes: image?.data.length, text: picture.content.find((x) => x.type === "text")?.text.slice(0, 200) });
+  if (image && pictures) writeFileSync(join(pictures, "mcp picture.png"), Buffer.from(image.data, "base64"));
+  const args = { name: "Levha ğüşıöç", width_mm: 200, height_mm: 100, thickness_mm: 5, holes: [{ x_mm: 20, y_mm: 20, diameter_mm: 5 }] };
+  const made = await c.tool("create_plate", args);
+  const names = async () => (await app.call("state")).document.parts.map((p) => p.name);
+  const there = (await names()).includes(args.name);
+  const undone = await c.tool("undo");
+  check("MCP: a change with Turkish letters arrives in the window and is taken back", !made.isError && there && !undone.isError && !(await names()).includes(args.name), made.isError ? made.content[0].text : "");
+  const before = performance.now();
+  for (let i = 0; i < 50; i++) await c.tool("overview");
+  check("MCP: 50 calls", c.stray() === 0, { ms_each: Math.round((performance.now() - before) / 50) });
+  const setup = await app.call("mcp_setup");
+  check("MCP: the text for Claude names the program", setup.command.includes("frcdesign.exe") && JSON.parse(setup.desktop).mcpServers.frcdesign.args[1] === data, setup.command);
+  await app.call("undo").catch(() => {});
+  while ((await app.call("state")).dirty) await app.call("undo");
+  await app.close();
+  const closed = await c.tool("overview");
+  check("MCP: a closed application is a clear text", closed.isError && closed.content[0].text.includes("not open"), closed.content[0].text);
+  const status = await c.end();
+  check("MCP: the program ends with its client", status === 0 && !alive(c.pid), `status ${status}`);
 });
 
 console.log(failed ? `${failed} FAILED` : "all passed");
