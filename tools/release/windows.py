@@ -3,7 +3,7 @@
 
 windows.py programs  makes the page and the programs. OCCT_SHARED: OCCT 8.0.2 installation with DLLs; it is only read
 windows.py test      all tests of the core, with the real geometry process
-windows.py window    the tests of the window, in Edge
+windows.py window [app sim ...]   the tests of the window, in Edge
 windows.py build     makes .build/release/FRCDesign, the .zip and the installer from these programs
 windows.py check     inspects a copy from the zip file and starts it; installs, starts and removes the program
 
@@ -97,11 +97,11 @@ def test(guard):
     return 0
 
 
-def window(guard):
-    """The page in Edge with the release programs. The tests kill browsers and servers, so they run one after the other."""
+def window(guard, *names):
+    """The page in Edge with the release programs, all tests or only these. The tests stop browsers and servers, so they run one after the other."""
     edge = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft/Edge/Application/msedge.exe"
     path = os.pathsep.join([str(Path(os.environ["OCCT_SHARED"]) / "bin"), os.environ["PATH"]])
-    files = sorted((REPO / "tests/ui").glob("*.test.mjs"))
+    files = [REPO / f"tests/ui/{n}.test.mjs" for n in names] or sorted((REPO / "tests/ui").glob("*.test.mjs"))
     command = ["node", "--test", "--test-force-exit", "--test-concurrency=1", "--test-reporter=spec", *map(str, files)]
     return subprocess.run(command, env={**os.environ, "CHROME": str(edge), "PATH": path}).returncode
 
@@ -281,12 +281,12 @@ class Check:
 
 def main(arguments):
     actions = {"programs": programs, "test": test, "window": window, "build": build}
-    if sys.platform != "win32" or len(arguments) != 1 or arguments[0] not in (*actions, "check"):
+    if sys.platform != "win32" or not arguments or arguments[0] not in (*actions, "check") or arguments[1:] and arguments[0] != "window":
         sys.exit(__doc__)
     sys.stdout.reconfigure(encoding="utf-8")
     guard = g.Guard()
     if arguments[0] in actions:
-        return actions[arguments[0]](guard)
+        return actions[arguments[0]](guard, *arguments[1:])
     work = guard.temporary("package")
     try:
         return Check(guard, work).all()

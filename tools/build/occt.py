@@ -5,6 +5,7 @@ import hashlib
 import os
 import platform
 import re
+import subprocess
 import sys
 import tarfile
 
@@ -61,6 +62,9 @@ def main(archive):
         notices = [f"{name}\n\n{first_comments((source / 'src' / name).read_text(encoding='utf-8'))}\n" for name in THIRD_PARTY]
         (work / "install/share/doc/opencascade/THIRD_PARTY.txt").write_text("\n\n".join(notices), encoding="utf-8")
         g.patient(os.rename, work / "install", final)
+        if sys.platform == "win32":
+            # Windows moves the rights of the private temporary directory too: other users could not load the libraries
+            subprocess.run(["icacls", str(final), "/reset", "/T", "/Q"], check=True, stdout=subprocess.DEVNULL)
         guard.log("installed", final)
     finally:
         guard.remove(work)
