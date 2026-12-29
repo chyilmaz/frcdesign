@@ -1,5 +1,6 @@
 /** Right side: everything about the selection */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { call } from "./api";
 import { commands } from "./commands";
 import { BASE, KINDS, type FieldSpec, make, onFace, read, write } from "./features";
 import { error, number, t } from "./i18n";
@@ -239,6 +240,34 @@ function JointPanel({ assembly, joint }: { assembly: Assembly; joint: Joint }) {
 
 const NEW = ["extrude", "hole", "box", "cylinder", "tube", "revolve", "fillet", "chamfer", "linear_pattern", "circular_pattern", "mirror", "gear", "sprocket", "hex_shaft"];
 
+type Bend = { height_mm: number; stress_mpa: number; deflection_mm: number; safety: number };
+
+/** Bending of a part that starts as a tube, a bar or a shaft */
+function Strength({ part }: { part: Part }) {
+  const [force, setForce] = useState(100);
+  const [support, setSupport] = useState<"one_end" | "both_ends">("one_end");
+  const [result, setResult] = useState<Bend[] | string>([]);
+  useEffect(() => {
+    let live = true;
+    call<Bend[]>("strength", { part: part.id, force_n: force, support }).then((r) => live && setResult(r), (e) => live && setResult(error(String(e.message ?? e))));
+    return () => void (live = false);
+  }, [part, force, support]);
+  return (
+    <details>
+      <summary>{t("Strength")}</summary>
+      <Row name={t("Force")}><Num value={force} unit="N" min={0.1} onChange={(v) => v && setForce(v)} /></Row>
+      <Row name={t("Held")}><Pick value={support} onChange={setSupport} options={[["one_end", t("at one end, force at the other")], ["both_ends", t("at both ends, force in the middle")]]} /></Row>
+      {typeof result === "string" ? <p className="warn small">{result}</p> : (
+        <table>
+          <thead><tr><th>{t("Force along")}</th><th>{t("Stress")}</th><th>{t("Bends")}</th><th>{t("Safety")}</th></tr></thead>
+          <tbody>{result.map((r, i) => <tr key={i}><td className="num">{number(r.height_mm)} mm</td><td className="num">{number(r.stress_mpa)} MPa</td><td className="num">{number(r.deflection_mm, 2)} mm</td><td className={`num ${r.safety < 1 ? "err" : r.safety < 2 ? "warn" : ""}`}>{number(r.safety)}×</td></tr>)}</tbody>
+        </table>
+      )}
+      <p className="small muted">{t("Without the weight of the part, holes and walls that are pushed in.")}</p>
+    </details>
+  );
+}
+
 function PartPanel({ part, path }: { part: Part; path: string[] }) {
   const feature = useStore((x) => x.feature);
   const bodies = useStore((x) => x.bodies);
@@ -272,6 +301,7 @@ function PartPanel({ part, path }: { part: Part; path: string[] }) {
       <Row name={t("Mass")}><Num value={part.mass_kg ?? line?.mass_kg} unit="kg" min={0.0001} empty onChange={(v) => put({ mass_kg: v ?? undefined })} /></Row>
       <Row name={t("Colour")}><input type="color" key={`${part.id}${part.color}${part.material}`} defaultValue={part.color ?? material?.color ?? "#a7adb5"} aria-label={t("Colour")} onBlur={(e) => e.target.value !== (part.color ?? material?.color) && put({ color: e.target.value })} /></Row>
       {body?.solid && body.solid.bodies > 1 && <p className="warn small">{t("The part has {0} separate bodies.", body.solid.bodies)}</p>}
+      {["tube", "box", "cylinder", "hex_shaft"].includes(part.features.find((f) => f.enabled !== false)?.type ?? "") && <Strength part={part} />}
       <h4>{t("Steps")}</h4>
       <ol className="features">
         {part.features.map((f) => (

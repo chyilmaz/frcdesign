@@ -11,7 +11,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
 - Nested assemblies, joints with limits that can follow each other, mates of faces and holes, and four templates.
 - Screws with nuts for all holes that meet.
-- Drill sheet to print.
+- Drill sheet and assembly guide to print.
+- Strength of tubes and shafts, and estimated lengths of the wires with their voltage loss.
 - Library of 202 components with sources, and seasons from 2010 to 2027.
 - Checks for weight, size, motors, wiring and CAN, the reach of all joints, and a search for items in the same place.
 - Simulation of mechanisms with ratios, and a driving simulation with physics.

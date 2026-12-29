@@ -120,7 +120,7 @@ function TemplateDialog() {
 
 const FORMATS = [
   ["step", "STEP", "Exact shapes and assemblies, for other CAD programs"], ["3mf", "3MF", "Triangles with names and colours, for 3D printing"], ["stl", "STL", "Triangles only"],
-  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["csv", "CSV", "Parts list as a table"],
+  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["guide", "Assembly guide", "Pages to print: what goes on what, in which order"], ["csv", "CSV", "Parts list as a table"],
 ] as const;
 
 function ExportDialog() {
@@ -130,13 +130,14 @@ function ExportDialog() {
   const flat = format === "dxf" || format === "svg" || format === "html";
   const go = () => attempt(async () => {
     const d = s.state!.document;
-    const path = await chooseFile("save", t("Export"), [{ name: format.toUpperCase(), extensions: [format] }], `${d.name}.${format}`);
+    const end = format === "guide" ? "html" : format;
+    const path = await chooseFile("save", t("Export"), [{ name: end.toUpperCase(), extensions: [end] }], `${d.name}.${end}`);
     if (!path) return;
     const paths = selection();
     const leaf = s.scene.leaves.find((l) => l.path.join().startsWith(paths[0]?.join() ?? "-"));
     const part = leaf && s.scene.shapes[leaf.shape]?.origin.part;
     if (flat && !part) throw t("Choose one part first.");
-    const args = flat ? { part, turkish: isTurkish(), face: s.picks.find((p) => s.scene.leaves[p.leaf]?.path.join() === leaf?.path.join())?.face } : only && paths.length && format !== "csv" ? { items: paths.map((p) => p.at(-1)) } : {};
+    const args = flat ? { part, turkish: isTurkish(), face: s.picks.find((p) => s.scene.leaves[p.leaf]?.path.join() === leaf?.path.join())?.face } : format === "guide" ? { turkish: isTurkish() } : only && paths.length && format !== "csv" ? { items: paths.map((p) => p.at(-1)) } : {};
     const r = await call<{ path: string; bytes: number }>("export", { format, path, ...args });
     say(t("Written: {0}", r.path));
     close();
@@ -144,7 +145,7 @@ function ExportDialog() {
   return (
     <Dialog title={t("Export")} onClose={close} actions={<button className="main" onClick={go}>{t("Export")}</button>}>
       <div className="choices">{FORMATS.map(([k, name, text]) => <button key={k} aria-pressed={k === format} onClick={() => setFormat(k)}><b>{t(name)}</b><span>{t(text)}</span></button>)}</div>
-      {!flat && format !== "csv" && selected && <Check value={only} onChange={setOnly}>{t("Only the selection")}</Check>}
+      {!flat && format !== "csv" && format !== "guide" && selected && <Check value={only} onChange={setOnly}>{t("Only the selection")}</Check>}
       {flat && <p className="small muted">{t("Uses the selected part. Click one of its faces first to export another face.")}</p>}
     </Dialog>
   );

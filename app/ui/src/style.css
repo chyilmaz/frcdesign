@@ -33,7 +33,7 @@ svg.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stro
 h3 { font-size: 13px; font-weight: 650; margin-bottom: 6px; }
 h4 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
 .muted { color: var(--muted); } .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); } .info { color: var(--info); }
-.small, small { font-size: 12px; } .num { font-variant-numeric: tabular-nums; } .faint { opacity: .5; }
+.small, small { font-size: 12px; } .num { font-variant-numeric: tabular-nums; } td.num { white-space: nowrap; } .faint { opacity: .5; }
 .cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grow { flex: 1; min-width: 0; }
 .line { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }

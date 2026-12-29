@@ -225,6 +225,26 @@ test("the colour of a part changes", async () => {
   await reload();
 });
 
+test("the strength of a tube, and the length of a wire", async () => {
+  const before = (await state()).document;
+  await s.call("run", { command: { do: "put_part", place: { assembly: before.root, transform: { at: [900, 0, 300], rotation: [0, 0, 0, 1] } }, part: { name: "Beam", material: "aluminium_6061", features: [
+    { name: "Tube", type: "tube", frame: { origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0] }, width: 25.4, height: 50.8, wall: 3.175, length: 500 }] } } });
+  const motor = root(before).instances.find((i) => i.source.type === "component");
+  const placed = await s.call("run", { command: { do: "put_instance", assembly: before.root, instance: { ...motor, id: undefined, name: "Second motor", transform: { at: [motor.transform.at[0] + 1000, motor.transform.at[1], motor.transform.at[2]], rotation: [0, 0, 0, 1] } } } });
+  await s.call("run", { command: { do: "put_wire", wire: { name: "Long", from: { instance: motor.id }, to: { instance: placed.touched[0] }, awg: 12, breaker_a: 40 } } });
+  await reload();
+  await b.js(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent === "Beam").click()`);
+  await b.until(`[...document.querySelectorAll(".right summary")].find((x) => x.textContent === "Strength")?.click() ?? true`);
+  await b.until(`document.querySelector(".right details[open] table")?.textContent.includes("0.44 mm")`);
+  await b.js(`document.querySelector(".right details[open] table").scrollIntoView({ block: "center" })`);
+  await b.press("Wiring", ".bottom");
+  await b.until(`document.querySelector('.bottom [aria-label="Length"]')?.value === "1100"`);
+  await shot("20-strength-and-wire");
+  await b.press("css:.tabs button", ".bottom");
+  for (let i = 0; i < 3; i++) await s.call("undo");
+  await reload();
+});
+
 test("two holes are put together with the mouse, the others meet, and screws go in", async () => {
   const before = (await state()).document;
   const holes = [[10, 10], [40, 10], [40, 30], [10, 30]];
@@ -322,7 +342,7 @@ test("save, export and open", async () => {
   await b.press("Save", ".top");
   await becomes((_, x) => x.path === path && !x.dirty, "a saved project");
   assert.ok(existsSync(path));
-  for (const [format, name] of [["STEP", "step"], ["3MF", "3mf"], ["CSV", "csv"]]) {
+  for (const [format, name] of [["STEP", "step"], ["3MF", "3mf"], ["CSV", "csv"], ["Assembly guide", "html"]]) {
     const file = join(out, `robot.${name}`);
     b.answer(file);
     await b.js("document.activeElement.blur()");
@@ -332,6 +352,7 @@ test("save, export and open", async () => {
     await b.press("Export", "dialog footer");
     await b.until(`!document.querySelector("dialog")`, 60000);
     assert.ok(statSync(file).size > 200, format);
+    if (shots && name === "html") copyFileSync(file, join(shots, "guide.html"));
   }
   // The drill sheet of a drilled part, as the browser prints it
   const sheet = join(out, "sheet.html");

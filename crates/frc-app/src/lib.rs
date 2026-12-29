@@ -13,7 +13,7 @@ pub use settings::Settings;
 use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, bom, checks, mass, materials, overlap, season, templates};
+use frc_engine::{Library, Scene, beam, bom, checks, mass, materials, overlap, season, templates, wires};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
 use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, MechanismKind, Transform};
@@ -372,7 +372,7 @@ impl App {
         let zone = season.as_ref().and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4));
         Ok(Reply::Json(json!({
             "mass": mass::report(&document, &library, &scene, &bodies), "extent": checks::extent(&scene, &bodies, zone),
-            "findings": findings, "bom": bom::lines(&document, &library, &scene, &bodies), "check_ms": ms, "parts": scene.leaves.len(),
+            "findings": findings, "bom": bom::lines(&document, &library, &scene, &bodies), "check_ms": ms, "wires": wires::lengths(&document, &library), "parts": scene.leaves.len(),
         })))
     }
 
@@ -492,6 +492,15 @@ impl App {
             "overlaps" => {
                 let scene = Scene::of(&self.document(), &self.library(), &Self::values(args)?);
                 ok(json!(overlap::find(&scene, &scene.bodies(&self.engine), &self.engine)))
+            }
+            "strength" => {
+                let id: Id = arg(args, "part")?;
+                let document = self.document();
+                let part = document.part(id).ok_or("the part does not exist")?;
+                let material = materials::material_of(&part.material).ok_or("choose a material first")?;
+                let step = part.features.iter().find(|f| f.enabled).ok_or("the part has no active step")?;
+                let length = args["length"].as_f64();
+                ok(json!(beam::bend(&step.kind, material, arg(args, "support")?, arg(args, "force_n")?, length)?))
             }
             "mechanism_run" => {
                 let m: Mechanism = arg(args, "mechanism")?;

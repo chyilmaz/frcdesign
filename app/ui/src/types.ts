@@ -65,9 +65,10 @@ export type Overlaps = {
   pairs: { paths: [string[], string[]]; names: [string, string]; volume_mm3: number; envelope: boolean }[];
   compared: number; undecided: number; no_shape: number;
 };
+export type WireLength = { wire: string; length_mm: number; given: boolean; moves: boolean; loss_v: number | null };
 export type Analysis = {
   mass: { mass_kg: number; center: V3; unknown: string[]; mass_without_battery_kg: number };
-  extent: { low: V3; high: V3; frame_perimeter: number; outside: number }; findings: Finding[]; bom: BomLine[]; check_ms: number; parts: number;
+  extent: { low: V3; high: V3; frame_perimeter: number; outside: number }; findings: Finding[]; bom: BomLine[]; wires: WireLength[]; check_ms: number; parts: number;
 };
 export type Season = { year: number; game: string; source?: string; manual?: string; drawings?: string; notes: string[]; final: boolean };
 export type Provider = { id: string; name: string; kind: "anthropic" | "open_ai_compatible"; base_url: string; model: string; enabled: boolean; local: boolean };

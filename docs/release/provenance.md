@@ -26,6 +26,12 @@ This document lists what is known and what must be proven. It makes no claim abo
 | 2.3 | What does `LICENSE` cover? | Apache-2.0, for the content of this repository | It cannot cover code or data of others without their permission | Known |
 | 2.4 | Is there code from the existing application? | **None so far.** Documents describe its behaviour | Check each pull request that ports code | Known |
 
+Stiffness and yield strength in `materials.rs` are typical published values for 6061-T6, 7075-T6 and 5052-H32 (ASM data on
+data sheets of [Protolabs](https://Protolabs.com/media/iw0mfa0k/datasheet-sm-aluminum5052-h32.pdf) and
+[Aerospace Metals](https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-6061-T6-6061-T651.pdf)), of ASTM A36
+([UC Davis](https://sokocalo.engr.ucdavis.edu/~jeremic/Classes/ENG104/MofM_material_properties.pdf)), and the minimum of
+[AMS 4928](https://saemobilus.sae.org/content/AMS4928/) for titanium.
+
 ## 3. Permission for transferred code
 
 The project owner reported on 2026-12-28 that the author agrees to Apache-2.0

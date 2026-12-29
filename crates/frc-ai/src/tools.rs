@@ -5,7 +5,7 @@ use crate::provider::Tool;
 use frc_engine::library::Component;
 use frc_engine::mechanism::Motor;
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, checks, mass, mechanism, overlap, season, templates};
+use frc_engine::{Library, Scene, beam, checks, mass, mechanism, overlap, season, templates};
 use frc_geometry::Engine;
 use frc_model::*;
 use serde::Deserialize;
@@ -40,7 +40,7 @@ fn text(text: &str) -> Value {
 }
 
 /// The groups of tools: reading, changing CAD, calculating
-pub const READ: &[&str] = &["overview", "inspect", "search_library", "check_robot", "find_overlaps", "simulate_mechanism"];
+pub const READ: &[&str] = &["overview", "inspect", "search_library", "check_robot", "find_overlaps", "simulate_mechanism", "beam_strength"];
 pub const CHANGE: &[&str] = &["create_plate", "create_tube", "place_component", "move_instance", "set_dimension", "build_template", "delete", "run_command"];
 pub const ENGINEER: &[&str] = &["set_mechanism", "set_electrical", "remember"];
 
@@ -63,6 +63,11 @@ pub fn all() -> Vec<Tool> {
         Tool { name: "check_robot", description: "Checks the draft against the rules of the season and the wiring rules, and gives mass and size.", schema: object(json!({}), &[]) },
         Tool { name: "find_overlaps", description: "Finds pairs of items that are in the same place, with the shared volume. Components are simple envelopes, so a pair with a component must be looked at.", schema: object(json!({}), &[]) },
         Tool { name: "simulate_mechanism", description: "Simulates a mechanism of the project in time, also a drivetrain: time for its distance, top speed, currents, hold current, load margin, and the same for other ratios. The program knows the data of the motor, so you need only the ID.", schema: object(json!({ "id": text("ID or name of the mechanism") }), &["id"]) },
+        Tool {
+            name: "beam_strength",
+            description: "Calculates stress, deflection and safety factor of a part that starts as a tube, box, cylinder or hex shaft, for one force across it. The first result is for a force along the taller side. The weight of the part and holes are not included.",
+            schema: object(json!({ "part": text("ID or name of the part"), "force_n": number("force in newton; 1 kg is 9.81 N"), "support": { "type": "string", "enum": ["one_end", "both_ends"], "description": "one_end: fixed at one end, force at the other; both_ends: force in the middle" }, "length_mm": number("optional, if it is not the length of the part") }), &["part", "force_n", "support"]),
+        },
         Tool {
             name: "create_plate",
             description: "Makes a flat plate with optional round through holes. Its low corner is at the position; width along X, height along Y, thickness along Z.",
@@ -278,6 +283,15 @@ impl Bench<'_> {
                     "peak_motor_current_a": round(r.peak_stator_a), "peak_battery_current_a": round(r.peak_supply_a), "lowest_battery_v": round(r.lowest_battery_v),
                     "hold_current_a": round(r.hold_a), "load_margin": r.margin.map(round), "wheels_slip": r.slips, "other_ratios": rows,
                 }))
+            }
+            "beam_strength" => {
+                let id = self.part_id(field(v, "part")?)?;
+                let part = self.draft.part(id).ok_or("this is not a part")?;
+                let material = frc_engine::materials::material_of(&part.material).ok_or("the part has no known material")?;
+                let step = part.features.iter().find(|f| f.enabled).ok_or("the part has no active step")?;
+                let support = beam::Support::deserialize(&v["support"]).map_err(|e| e.to_string())?;
+                let r = beam::bend(&step.kind, material, support, amount(v, "force_n")?, amount(v, "length_mm").ok())?;
+                Ok(json!(r.iter().map(|b| json!({ "force_along_the_side_of_mm": round(b.height_mm), "stress_mpa": round(b.stress_mpa), "deflection_mm": round(b.deflection_mm), "safety_factor": round(b.safety) })).collect::<Vec<_>>()))
             }
             "create_plate" => {
                 let t = amount(v, "thickness_mm")?;

@@ -2,7 +2,7 @@
 
 use crate::{Answer, App, Reply, arg, text};
 use frc_engine::scene::{Leaf, Origin, Shape};
-use frc_engine::{Scene, bom, mass, materials, sheet};
+use frc_engine::{Scene, bom, guide, mass, materials, sheet};
 use frc_geometry::Body;
 use frc_geometry::files::{self, Item};
 use frc_geometry::protocol::{Child, Node, Product, Request};
@@ -50,7 +50,7 @@ impl App {
         let chosen: Vec<Id> = if args["items"].is_null() { vec![] } else { arg(args, "items")? };
         let wanted = |l: &&Leaf| !l.hidden && !scene.shapes[l.shape].steps.is_empty() && (chosen.is_empty() || part || l.path.iter().any(|id| chosen.contains(id)));
         let leaves: Vec<&Leaf> = scene.leaves.iter().filter(wanted).collect();
-        if leaves.is_empty() && format != "csv" {
+        if leaves.is_empty() && format != "csv" && format != "guide" {
             return Err("there is nothing to export".into());
         }
         let data: Vec<u8> = match &*format {
@@ -81,6 +81,10 @@ impl App {
                     let (_, lines) = files::drawing(&body, face)?;
                     if format == "dxf" { files::dxf(&lines).into_bytes() } else { files::svg(&lines).into_bytes() }
                 }
+            }
+            "guide" => {
+                let bodies = scene.bodies(&self.engine);
+                guide::html(&document, &self.library(), &scene, &bodies, args["turkish"] == true).into_bytes()
             }
             "csv" => {
                 let bodies = scene.bodies(&self.engine);

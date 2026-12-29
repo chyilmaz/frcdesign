@@ -292,6 +292,12 @@ function Wiring() {
     });
     if (commands.length) run({ do: "batch", label: t("Give CAN IDs"), commands });
   };
+  const lengths = useStore((x) => x.analysis?.wires);
+  const total = new Map<number, number>();
+  for (const w of d.wires) {
+    const found = lengths?.find((l) => l.wire === w.id);
+    if (w.awg && found) total.set(w.awg, (total.get(w.awg) ?? 0) + found.length_mm / 1000);
+  }
   const names = electric.map(({ i }) => [i.id, i.name] as const);
   return (
     <div className="columns">
@@ -313,20 +319,28 @@ function Wiring() {
         <div className="line"><h4 className="grow">{t("Power wires")}</h4>
           <button className="soft" disabled={names.length < 2} onClick={() => put({ name: t("Wire {0}", d.wires.length + 1), from: { instance: names[0]![0], port: "" }, to: { instance: names[1]![0], port: "" }, breaker_a: 40, awg: 12 })}>{t("Add a wire")}</button></div>
         <table>
-          {d.wires.length > 0 && <thead><tr><th>{t("Name")}</th><th>{t("From")}</th><th>{t("To")}</th><th>{t("Breaker")}</th><th>AWG</th><th /></tr></thead>}
+          {d.wires.length > 0 && <thead><tr><th>{t("Name")}</th><th>{t("From")}</th><th>{t("To")}</th><th>{t("Breaker")}</th><th>AWG</th><th>{t("Length")}</th><th>{t("Loss")}</th><th /></tr></thead>}
           <tbody>
-            {d.wires.map((w) => (
+            {d.wires.map((w) => {
+              const l = lengths?.find((x) => x.wire === w.id);
+              return (
               <tr key={w.id}>
                 <td><Text value={w.name} onChange={(name) => put({ name }, w)} /></td>
                 <td><Pick label={t("From")} value={w.from.instance} onChange={(instance) => put({ from: { ...w.from, instance } }, w)} options={names} /></td>
                 <td><Pick label={t("To")} value={w.to.instance} onChange={(instance) => put({ to: { ...w.to, instance } }, w)} options={names} /></td>
                 <td><Num label={t("Breaker")} value={w.breaker_a} unit="A" empty min={1} max={200} onChange={(v) => put({ breaker_a: v ?? undefined }, w)} /></td>
                 <td><Num label="AWG" value={w.awg} whole empty min={1} max={30} onChange={(v) => put({ awg: v ?? undefined }, w)} /></td>
+                <td title={l?.given ? undefined : t("Estimated along the frame, for the longest position. Write the measured length here.")}>
+                  <Num label={t("Length")} value={l && Math.round(l.length_mm)} unit={l && !l.given ? "≈ mm" : "mm"} empty min={1} onChange={(v) => put({ length_mm: v ?? undefined }, w)} />{l?.moves && <span className="warn"> {t("moves")}</span>}
+                </td>
+                <td className="num">{l && l.loss_v !== null && `${number(l.loss_v, 2)} V`}</td>
                 <td><button className="icon" aria-label={t("Delete")} onClick={() => run({ do: "delete", ids: [w.id] })}><Icon name="trash" size={14} /></button></td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
+        {total.size > 0 && <p className="small muted">{t("To buy, of each colour:")} {[...total].sort(([a], [b]) => a - b).map(([awg, m]) => `AWG ${awg}: ${number(m, 1)} m`).join(" · ")}. {t("Loss is at the current of the breaker, in both wires.")}</p>}
       </div>
     </div>
   );

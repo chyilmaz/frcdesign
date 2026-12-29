@@ -519,3 +519,42 @@ fn damaged_files_of_the_application_are_kept() {
     let kept = std::fs::read_dir(&dir).unwrap().filter(|f| f.as_ref().unwrap().file_name().to_string_lossy().contains("damaged")).count();
     assert_eq!(kept, 2);
 }
+
+#[test]
+fn wires_strength_and_the_guide() {
+    let dir = folder();
+    let app = app_in(&dir);
+    call(&app, "template", json!({ "template": { "template": "elevator", "height_mm": 700, "width_mm": 400, "travel_mm": 500, "base_z_mm": 60, "x_mm": 0 } }));
+    let document = call(&app, "state", json!({}))["document"].clone();
+    let find = |name: &str| {
+        let all = document["assemblies"].as_array().unwrap().iter().flat_map(|a| a["instances"].as_array().unwrap());
+        all.into_iter().find(|i| i["name"] == name).unwrap()["id"].clone()
+    };
+    let wire = |name: &str, to: Value| json!({ "do": "put_wire", "wire": { "name": name, "from": { "instance": find("Left rail") }, "to": { "instance": to }, "awg": 12, "breaker_a": 40 } });
+    call(&app, "run", json!({ "command": wire("Up", find("Carriage")) }));
+    call(&app, "run", json!({ "command": wire("Across", find("Right rail")) }));
+    let a = call(&app, "analysis", json!({}));
+    let (up, across) = (&a["wires"][0], &a["wires"][1]);
+    // The rails are 400 mm less one width of 25.4 mm apart
+    let length = across["length_mm"].as_f64().unwrap();
+    assert!((length - (400.0 - 25.4) * 1.1).abs() < 1e-6, "{length}");
+    let loss = 2.0 * length / 1000.0 * 5.21e-3 * 40.0;
+    assert!((across["loss_v"].as_f64().unwrap() / loss - 1.0).abs() < 0.01);
+    assert_eq!((&across["moves"], &up["moves"]), (&json!(false), &json!(true)));
+    assert!(up["length_mm"].as_f64().unwrap() > 500.0);
+
+    let rail = document["parts"].as_array().unwrap().iter().find(|p| p["name"] == "Elevator rail 2x1").unwrap()["id"].clone();
+    let r = call(&app, "strength", json!({ "part": rail, "force_n": 100, "support": "one_end" }));
+    assert!((r[0]["height_mm"].as_f64().unwrap() - 25.4).abs() < 1e-9 && (r[1]["height_mm"].as_f64().unwrap() - 50.8).abs() < 1e-9, "{r}");
+    assert!(error(&app, "strength", json!({ "part": rail, "force_n": -1, "support": "one_end" })).contains("larger than zero"));
+
+    let path = dir.join("guide.html");
+    call(&app, "export", json!({ "format": "guide", "path": path, "turkish": false }));
+    let html = std::fs::read_to_string(&path).unwrap();
+    // Assemblies come before the robot, and every instance is in one line
+    let robot = html.find(". Robot").unwrap();
+    assert!(html.find(". Elevator").unwrap() < robot && html.find("slides").unwrap() < robot, "{html}");
+    let counted: usize = html.split("<b>").skip(1).filter_map(|s| s.split('×').next()?.parse::<usize>().ok()).sum();
+    let all: usize = document["assemblies"].as_array().unwrap().iter().map(|a| a["instances"].as_array().unwrap().len()).sum();
+    assert_eq!(counted, all);
+}
