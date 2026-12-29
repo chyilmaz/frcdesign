@@ -654,6 +654,11 @@ fn simulation(app: &Arc<App>) {
         state = s;
     }
     assert!(state["robots"][0]["at"][0].as_f64().unwrap() < from - 0.8, "{state}");
+    // The lent shooter hits the hub with everything that the robot holds
+    for _ in 0..300 {
+        state = picture(app, "sim_step", json!({ "input": { "aim": true, "shoot": true }, "seconds": 1.0 / 60.0 })).0;
+    }
+    assert!(state["counts"]["scored"].as_u64().unwrap() >= 7, "{state}");
     let (old, _) = picture(app, "sim_replay", json!({ "t": 0.1 }));
     assert!((old["t"].as_f64().unwrap() - 0.1).abs() < 0.03);
     let series = call(app, "sim_series", json!({ "points": 20 }));
@@ -665,6 +670,7 @@ fn simulation(app: &Arc<App>) {
         assert!(std::fs::read(&path).unwrap().starts_with(start));
     }
     assert!(error(app, "sim_export", json!({ "path": dir.join("a"), "format": "xls" })).contains("format"));
+    call(app, "sim_start", json!({ "field": "practice" }));
     program(app);
     call(app, "sim_stop", json!({}));
     assert!(error(app, "sim_step", json!({ "input": {}, "seconds": 0.01 })).contains("not running"));

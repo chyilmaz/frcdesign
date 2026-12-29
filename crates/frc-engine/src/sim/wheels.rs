@@ -163,8 +163,10 @@ impl Train {
                 (Wish::Duty(..), None) => {}
             }
             w.turning = (w.angle - before) / dt;
+            // A controller with a torque limit just below the slip, as teams set it; a part of the torque turns the wheel itself
+            let most = 0.98 * self.friction * w.load.max(0.2 * each * G) * (each + spinning) / each;
             let push = |speed: f64| match wishes[i] {
-                Wish::Speed(..) => self.group.force((each + spinning) * (wanted - speed) / SOON, speed, bus),
+                Wish::Speed(..) => self.group.force(((each + spinning) * (wanted - speed) / SOON).clamp(-most, most), speed, bus),
                 Wish::Duty(d, _) => self.group.effort(d, speed, bus),
             };
             let mut touching: [Option<(Vector, f64)>; 3] = [None; 3];

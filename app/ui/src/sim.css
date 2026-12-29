@@ -1,0 +1,77 @@
+.sim { position: absolute; inset: 44px 0 0; z-index: 5; overflow: hidden; background: var(--view); --card: color-mix(in srgb, var(--surface) 90%, transparent); }
+.sim .stage, .sim .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.sim .tabs { position: absolute; top: 10px; left: 10px; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--card); backdrop-filter: blur(14px); box-shadow: 0 1px 6px rgba(0, 0, 0, .16); }
+.sim .tabs button { padding: 4px 9px; border-radius: 7px; font-weight: 500; color: var(--muted); }
+.sim .tabs button:hover { color: var(--fg); }
+.sim .tabs button[aria-selected=true] { background: var(--accent-fill); color: #fff; }
+.sim .panel { position: absolute; top: 52px; left: 10px; bottom: 62px; width: 372px; padding: 12px 14px; border-radius: 12px; background: var(--card); backdrop-filter: blur(14px); box-shadow: 0 2px 14px rgba(0, 0, 0, .18); display: flex; flex-direction: column; gap: 7px; align-items: stretch; height: fit-content; max-height: calc(100% - 114px); }
+.sim .panel > * { flex: none; }
+.sim .panel h3 { margin: 6px 0 0; }
+.sim .panel h3:first-child { margin-top: 0; }
+.sim .panel button.soft, .sim .panel button.main { align-self: flex-start; }
+.sim .panel .callout { display: grid; gap: 8px; justify-items: start; padding: 9px 11px; border-radius: 9px; background: var(--fill); }
+.sim .can { list-style: none; display: grid; gap: 3px; }
+.sim .can li { display: flex; gap: 7px; }
+.sim .can li > span { width: 12px; flex: none; font-weight: 700; }
+.sim .can .yes > span { color: var(--ok); } .sim .can .no { color: var(--muted); } .sim .can .no > span { color: var(--err); }
+.sim .phases { list-style: none; }
+.sim .phases li { display: flex; justify-content: space-between; padding: 2px 7px; border-radius: 6px; }
+.sim .phases li[aria-current] { background: var(--accent-fill); color: #fff; }
+.sim .sources { padding-left: 16px; display: grid; gap: 4px; margin-top: 6px; user-select: text; -webkit-user-select: text; }
+.sim table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.sim th { text-align: left; font-weight: 600; color: var(--muted); padding: 3px 4px; }
+.sim td { padding: 2px 4px; border-top: 1px solid var(--line); }
+.sim .key { min-width: 26px; padding: 1px 7px; border-radius: 6px; background: var(--fill); font-weight: 600; text-align: center; }
+.sim .key:hover { background: var(--fill-strong); }
+.sim .key[aria-pressed=true] { background: var(--accent-fill); color: #fff; }
+.sim .busyText { color: var(--accent); }
+.sim .map td:nth-child(n+2) { white-space: nowrap; }
+.sim .map select { max-width: 96px; }
+.sim .map .num { width: 58px; }
+.sim .code { padding: 6px 9px; border-radius: 7px; background: var(--fill); font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.sim .point { display: grid; grid-template-columns: 18px 62px 62px auto; gap: 4px; align-items: center; padding: 5px 6px; border-radius: 8px; background: var(--fill); }
+.sim .point[aria-current] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sim .point select { grid-column: 2 / 4; }
+.sim .point .icon { justify-self: end; }
+
+.sim .score { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 14px rgba(0, 0, 0, .28); color: #fff; text-align: center; }
+.sim .score small { display: block; font-size: 11px; opacity: .85; line-height: 1.2; white-space: nowrap; }
+.sim .score b { font-size: 27px; line-height: 1.1; font-weight: 700; }
+.sim .score > div { padding: 6px 14px 7px; min-width: 88px; }
+.sim .score .time { background: #17191d; min-width: 128px; }
+.sim .score .blue { background: #1c63d5; } .sim .score .red { background: #d9262f; }
+.sim .score [data-active=false] { filter: saturate(.45) brightness(.72); }
+
+.sim .hud { position: absolute; right: 12px; bottom: 62px; display: grid; gap: 9px; width: 148px; padding: 11px 13px; border-radius: 12px; background: var(--card); backdrop-filter: blur(14px); box-shadow: 0 2px 14px rgba(0, 0, 0, .18); }
+.sim .hud small { display: block; color: var(--muted); line-height: 1.2; }
+.sim .hud small.ok { color: var(--ok); } .sim .hud small.warn { color: var(--warn); }
+.sim .hud b { font-size: 20px; line-height: 1.2; font-weight: 650; }
+.sim .hud b i { font-size: 12px; font-style: normal; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.sim .hud .fps b { font-size: 13px; }
+.sim .meter { display: block; height: 4px; border-radius: 2px; background: var(--fill-strong); overflow: hidden; margin-top: 2px; }
+.sim .meter i { display: block; height: 100%; border-radius: 2px; background: var(--info); }
+.sim .meter .bad { background: var(--err); } .sim .meter .good { background: var(--ok); } .sim .meter .piece { background: #d9a514; }
+
+.sim .warnings { position: absolute; top: 78px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
+.sim .warnings span { padding: 4px 12px; border-radius: 99px; background: #8a5a00; color: #fff; font-weight: 600; box-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
+.sim .warnings .bad { background: #b3261e; } .sim .warnings .good { background: #0c7a35; }
+.sim .note { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); max-width: 420px; padding: 12px 18px; border-radius: 12px; background: var(--surface); box-shadow: 0 2px 14px rgba(0, 0, 0, .25); }
+
+.sim .bar { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 12px; background: var(--card); backdrop-filter: blur(14px); box-shadow: 0 2px 14px rgba(0, 0, 0, .18); }
+.sim .group { display: flex; gap: 2px; }
+.sim .timeline { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 8px; }
+.sim .timeline input { flex: 1; accent-color: var(--accent); }
+
+.sim .touch { position: absolute; left: 400px; right: 176px; bottom: 74px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; pointer-events: none; }
+.sim .touch > * { pointer-events: auto; }
+.sim .stick { width: 116px; height: 116px; flex: none; border-radius: 50%; background: var(--card); box-shadow: 0 1px 8px rgba(0, 0, 0, .25); display: grid; place-items: center; touch-action: none; }
+.sim .stick i { width: 46px; height: 46px; border-radius: 50%; background: var(--accent-fill); opacity: .9; }
+.sim .touch .keys { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.sim .touch .keys button { min-height: 36px; background: var(--card); }
+.sim .touch .keys button:active { background: var(--accent-fill); color: #fff; }
+
+.top .screens { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--fill); }
+.top .screens button { padding: 3px 12px; border-radius: 7px; font-weight: 550; color: var(--muted); }
+.top .screens button[aria-pressed=true] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+@media (max-width: 1080px) { .sim .hud { width: 128px; } .sim .panel { width: 330px; } .sim .touch { left: 350px; } }
+.sim .bar select { width: auto; flex: none; }

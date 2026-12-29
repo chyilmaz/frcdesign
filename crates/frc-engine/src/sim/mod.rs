@@ -1182,7 +1182,7 @@ impl Sim {
         let supply = self.supply + self.mechanisms.iter().map(|m| m.push.supply).sum::<f64>();
         let phase = self.phase().map(|(i, left)| json!({ "name": self.field.phases[i].name, "left": round(left, 1e2) }));
         json!({
-            "t": round(self.t, 1e4), "robots": robots, "speed": round(v.x.hypot(v.y), 1e4), "velocity": ([v.x, v.y].map(|v| round(v, 1e4))), "spin": round(body.angvel().z, 1e4),
+            "t": round(self.t, 1e4), "rest": round(self.left_over, 1e5), "robots": robots, "speed": round(v.x.hypot(v.y), 1e4), "velocity": ([v.x, v.y].map(|v| round(v, 1e4))), "spin": round(body.angvel().z, 1e4),
             "wheels": bot.wheels.map(|w| json!({ "speed": round(w.speed, 1e4), "load": round(w.load, 10.0), "slips": w.slips, "amps": round(w.stator, 100.0) })),
             "battery_v": round(self.battery, 1e3), "supply_a": round(supply, 100.0), "drive_a": round(self.supply, 100.0), "lowest_v": round(self.lowest, 1e3), "energy_wh": round(self.energy / 3600.0, 1e3),
             "tilt": round(up.acos().to_degrees(), 100.0), "g": round(self.acceleration, 1e3), "peak_g": round(self.peak_g, 1e3),

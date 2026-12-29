@@ -102,10 +102,20 @@ fn top_speed_and_way_agree_with_the_calculation() {
 fn acceleration_and_wheel_speed_follow_the_grip() {
     for friction in [0.4, 0.8] {
         let mut s = on(empty([40.0, 20.0]), robot(0.1, friction));
-        go(&mut s, ahead(1.0), 0.3);
-        assert!(s.peak_g <= friction * 1.05 && s.peak_g > friction * 0.9, "{friction}: {}", s.peak_g);
-        assert!((speed(&s) - friction * G * 0.3).abs() < 0.1 * friction * G * 0.3, "v = µ g t: {}", speed(&s));
-        assert!(friction > 0.5 || s.bots[0].wheels[0].speed > speed(&s) + 0.5, "a wheel that slips is faster than the floor");
+        // Without the first moment, in which the load on the wheels moves to the back
+        go(&mut s, ahead(1.0), 0.1);
+        let before = speed(&s);
+        go(&mut s, ahead(1.0), 0.2);
+        assert!(s.peak_g <= friction * 1.05 && s.peak_g > friction * 0.87, "{friction}: {}", s.peak_g);
+        let calculated = friction * G * 0.2;
+        assert!((speed(&s) - before - calculated).abs() < 0.1 * calculated, "v = µ g t: {} of {calculated}", speed(&s) - before);
+        assert!(!s.warnings().contains(&"slipping"), "the controller stays below the slip");
+        // Full voltage at once makes the wheels slip, also without more acceleration
+        let mut s = on(empty([40.0, 20.0]), robot(0.1, friction));
+        s.program = Some(Program { wheels: [[1.0, 0.0]; 4], ..Default::default() });
+        go(&mut s, Input::default(), 0.2);
+        assert!(s.bots[0].wheels[0].speed > speed(&s) + 0.5 && s.warnings().contains(&"slipping"), "a wheel that slips is faster than the floor");
+        assert!(s.peak_g <= friction * 1.05, "{}", s.peak_g);
     }
 }
 
@@ -227,6 +237,16 @@ fn pieces_go_through_the_robot_into_the_hub_and_come_out() {
     let out = s.pieces.iter().filter(|p| p.2 == Place::Field && s.world.bodies[p.0].translation().z > 0.0).count();
     assert_eq!(out, 408 + 8, "all pieces are on the field again");
     assert!(s.places().iter().all(|p| p.iter().all(|v| v.is_finite())));
+}
+
+#[test]
+fn a_shooter_low_on_the_robot_hits_while_it_stops() {
+    let mut r = complete();
+    r.shooter.as_mut().unwrap().exit = [0.0, 0.0, 0.17];
+    let mut s = Sim::new(of_season(Some(2026)), Setup { preload: 8, ..setup(r) }).unwrap();
+    go(&mut s, Input { aim: true, shoot: true, forward: -0.6, field_relative: true, ..Default::default() }, 0.7);
+    go(&mut s, Input { aim: true, shoot: true, ..Default::default() }, 4.0);
+    assert!(s.counts.shots == 8 && s.counts.scored >= 7, "{:?} {:?}", s.counts, s.aim);
 }
 
 #[test]

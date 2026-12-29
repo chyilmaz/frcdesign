@@ -221,6 +221,10 @@ impl App {
                 }
             }
         }
+        // What is lent needs space on the robot
+        if !lent.is_empty() {
+            size[2] = size[2].max(0.5);
+        }
         let have = |r| mechanisms.iter().any(|m: &MechanismSpec| m.role == r);
         let [fx, fy] = [size[0] / 2.0, size[1] / 2.0];
         let bumper = if bumpers { 0.0 } else { BUMPER };
@@ -365,19 +369,19 @@ impl App {
             "sim_connect" => {
                 let r = self.running()?;
                 link::start(&r, args["address"].as_str().unwrap_or(link::ADDRESS));
-                ok(r.link.state())
+                ok(r.link.state(&lock(&r.sim)))
             }
             "sim_disconnect" => {
                 let r = self.running()?;
                 r.link.stop();
-                ok(r.link.state())
+                ok(r.link.state(&lock(&r.sim)))
             }
             "sim_link" => {
                 let r = self.running()?;
                 if !args["map"].is_null() {
-                    *lock(&r.link.map) = Some(arg(args, "map")?);
+                    *lock(&r.link.map) = if args["map"] == "auto" { None } else { Some(arg(args, "map")?) };
                 }
-                ok(r.link.state())
+                ok(r.link.state(&lock(&r.sim)))
             }
             _ => Err(format!("unknown request {name:?}")),
         }

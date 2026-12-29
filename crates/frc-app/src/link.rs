@@ -108,11 +108,14 @@ impl Link {
         *lock(&self.shared) = Shared::default();
     }
 
-    pub fn state(&self) -> Value {
+    /// `sim` gives the wheels and mechanisms for a map that nobody chose
+    pub fn state(&self, sim: &Sim) -> Value {
         let own = lock(&self.map).clone();
         let s = lock(&self.shared);
+        let chosen = own.is_some();
+        let map = own.unwrap_or_else(|| for_robot(&s.devices, sim));
         let status = if s.status.is_empty() { "off" } else { s.status };
-        json!({ "status": status, "error": s.error, "address": s.address, "devices": s.devices, "received": s.received, "sent": s.sent, "map": own, "chosen": own.is_some() })
+        json!({ "status": status, "error": s.error, "address": s.address, "devices": s.devices, "received": s.received, "sent": s.sent, "map": map, "chosen": chosen })
     }
 }
 
@@ -178,6 +181,11 @@ fn automatic(devices: &Devices, swerve: bool, mechanisms: &[String]) -> Map {
         Some(In { device: name.clone(), key: key.clone(), per_turn: 360.0, invert: name.to_lowercase().contains("navx") })
     });
     map
+}
+
+fn for_robot(devices: &Devices, sim: &Sim) -> Map {
+    let ids: Vec<String> = sim.mechanisms().iter().map(|m| m.spec.id.clone()).collect();
+    automatic(devices, sim.setup.robot.steer.is_some(), &ids)
 }
 
 /// From -1 to 1
@@ -255,8 +263,13 @@ fn station(sim: &Sim, pad: &Value, new: bool) -> Vec<Value> {
     // Degrees in 2026; bits for up, right, down and left in 2027
     let pov = pad["pov"].as_i64().unwrap_or(-1);
     let pov = if !new { pov } else if pov < 0 { 0 } else { [1, 3, 2, 6, 4, 12, 8, 9][(pov / 45 % 8) as usize] };
-    let axes: Vec<f64> = list("axes").iter().map(|v| v.as_f64().unwrap_or(0.0).clamp(-1.0, 1.0)).collect();
-    let buttons: Vec<bool> = list("buttons").iter().map(|v| v == true).collect();
+    // The window gives the order of the browsers: left X, left Y, right X, right Y, left and right trigger; buttons A B X Y,
+    // bumpers, triggers, back, start, sticks, direction pad, guide. The programs use `Gamepad` in 2027 and `XboxController`
+    // in 2026: https://github.com/wpilibsuite/allwpilib/blob/v2027.0.0-alpha-8/wpilibj/src/main/java/org/wpilib/driverstation/Gamepad.java
+    let (axis, button) = (list("axes"), list("buttons"));
+    let axes: Vec<f64> = (if new { [0, 1, 2, 3, 4, 5] } else { [0, 1, 4, 5, 2, 3] }).iter().map(|i| axis.get(*i).and_then(Value::as_f64).unwrap_or(0.0).clamp(-1.0, 1.0)).collect();
+    let order: &[usize] = if new { &[0, 1, 2, 3, 8, 16, 9, 10, 11, 4, 5, 12, 13, 14, 15] } else { &[0, 1, 2, 3, 4, 5, 8, 9, 10, 11] };
+    let buttons: Vec<bool> = order.iter().map(|i| button.get(*i).is_some_and(|v| v == true)).collect();
     let alliance = if sim.setup.alliance == Alliance::Red { "red1" } else { "blue1" };
     vec![
         message("Joystick/0", json!({ ">axes": axes, ">buttons": buttons, ">povs": [pov] })),
@@ -453,10 +466,7 @@ fn exchange(r: &Arc<Running>, socket: &mut Socket, last: &mut Instant, turn: u32
         (s.devices.clone(), s.pad.clone())
     };
     let mut sim = lock(&r.sim);
-    let map = lock(&r.link.map).clone().unwrap_or_else(|| {
-        let ids: Vec<String> = sim.mechanisms().iter().map(|m| m.spec.id.clone()).collect();
-        automatic(&devices, sim.setup.robot.steer.is_some(), &ids)
-    });
+    let map = lock(&r.link.map).clone().unwrap_or_else(|| for_robot(&devices, &sim));
     sim.program = Some(program(&devices, &map));
     let input = lock(&r.input).clone();
     sim.step(&input, last.elapsed().as_secs_f64());
@@ -476,4 +486,54 @@ fn exchange(r: &Arc<Running>, socket: &mut Socket, last: &mut Instant, turn: u32
     }
     lock(&r.link.shared).sent += sent;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn devices(pwm: usize, encoders: usize) -> Devices {
+        let make = |kind: &str, n: usize, key: &str| (format!("{kind}/{n}"), json!({ "<init": true, key: 0.0 }).as_object().unwrap().clone());
+        (0..pwm).map(|n| make("PWM", n, "<speed")).chain((0..encoders).map(|n| make("Encoder", n, ">count"))).collect()
+    }
+
+    #[test]
+    fn outputs_go_to_the_wheels_first_and_then_to_the_mechanisms() {
+        let ids = ["arm".to_string()];
+        let m = automatic(&devices(12, 9), true, &ids);
+        let name = |p: &Pair| p.motor.as_ref().unwrap().device.clone();
+        assert_eq!((name(&m.drive[3]), name(&m.steer[3]), name(&m.mechanisms["arm"])), ("PWM/6".into(), "PWM/7".into(), "PWM/8".into()));
+        assert_eq!(m.mechanisms["arm"].sensor.as_ref().unwrap().device, "Encoder/8");
+        let tank = automatic(&devices(5, 3), false, &ids);
+        assert_eq!([0, 1, 2, 3].map(|i| name(&tank.drive[i])), ["PWM/0", "PWM/2", "PWM/1", "PWM/3"]);
+        assert!(tank.drive[1].motor.as_ref().unwrap().invert && !tank.drive[0].motor.as_ref().unwrap().invert);
+        assert_eq!(name(&tank.mechanisms["arm"]), "PWM/4");
+        let small = automatic(&devices(2, 2), false, &[]);
+        assert_eq!([0, 1, 2, 3].map(|i| name(&small.drive[i])), ["PWM/0", "PWM/1", "PWM/0", "PWM/1"]);
+    }
+
+    #[test]
+    fn pulses_of_2027_and_speeds_of_2026_are_the_same_output() {
+        let d: Devices = [("PWM/1".to_string(), json!({ "<raw": 1750 }).as_object().unwrap().clone()), ("PWM/2".to_string(), json!({ "<speed": 0.5 }).as_object().unwrap().clone())].into();
+        let out = |device: &str, key: &str, invert| output(&d, Some(&Out { device: device.into(), key: key.into(), invert }));
+        assert_eq!((out("PWM/1", "<raw", false), out("PWM/2", "<speed", true), out("PWM/3", "<raw", false)), (0.5, -0.5, 0.0));
+    }
+
+    #[test]
+    fn an_encoder_gives_counts_and_the_time_between_them() {
+        let mut out = vec![];
+        let s = In { device: "Encoder/3".into(), key: ">count".into(), per_turn: 4096.0, invert: true };
+        sensor(&mut out, Some(&s), 2.5, 0.5);
+        assert_eq!((&out[0]["type"], &out[0]["device"], &out[0]["data"][">count"]), (&json!("Encoder"), &json!("3"), &json!(-10240)));
+        assert!((out[0]["data"][">period"].as_f64().unwrap() + 1.0 / 2048.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn frames_are_read_when_they_are_complete() {
+        let long = [vec![0x81, 126, 1, 0], vec![b'a'; 256]].concat();
+        assert!(frame(&long[..200], 0).is_none());
+        let (kind, last, data, next) = frame(&long, 0).unwrap();
+        assert_eq!((kind, last, data.len(), next), (1, true, 256, 260));
+        assert_eq!(frame(&[0x81, 0x85, 0x37, 0xfa, 0x21, 0x3d, 0x7f, 0x9f, 0x4d, 0x51, 0x58], 0).unwrap().2, b"Hello", "the example of RFC 6455");
+    }
 }

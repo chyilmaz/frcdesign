@@ -162,11 +162,8 @@ impl Mechanism {
             self.push = if self.spins() {
                 match (order.duty, order.speed) {
                     (Some(d), _) => g.effort(d, self.speed, bus),
-                    // A wheel is not braked, it runs out
-                    (None, Some(w)) if w != 0.0 => {
-                        let p = g.force(inertia * (w - self.speed) / 0.02, self.speed, bus);
-                        if p.force * w < 0.0 { Push::default() } else { p }
-                    }
+                    // The controller also brakes to a lower speed; at zero the wheel runs out
+                    (None, Some(w)) if w != 0.0 => g.force(inertia * (w - self.speed) / 0.02, self.speed, bus),
                     _ => Push { force: -self.speed * g.gain() * g.motor.stall_torque / g.motor.stall_current * g.motor.free_current / g.free(), ..Default::default() },
                 }
             } else if let Some(d) = order.duty {
