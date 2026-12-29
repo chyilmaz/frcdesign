@@ -66,11 +66,11 @@ packaged applications, 2026-12-29. The existing application ran one day earlier.
 
 | Value | FRCDesign | Existing | |
 |---|---:|---:|---:|
-| Start, empty | 0.36 to 0.42 s | 2.70 to 3.24 s | 7 times |
-| Start with this robot on the picture | 0.77 to 0.81 s | Not measured; it must start empty first | |
-| First start after an installation, with this robot | 7.7 s with other work on the computer | Not measured | |
-| Memory, empty | 120 MB | 1,364 MB | 11 times |
-| Memory with this robot | 868 to 925 MB | 1,588 MB | 1.8 times |
+| Start, empty | 0.36 to 0.47 s | 2.70 to 3.24 s | 7 times |
+| Start with this robot on the picture | 0.77 to 0.84 s | Not measured; it must start empty first | |
+| First start after an installation, with this robot | 3.2 s, and up to 2 GB of memory | Not measured | |
+| Memory, empty | about 170 MB | 1,364 MB | 8 times |
+| Memory with this robot | 868 to 929 MB | 1,588 MB | 1.8 times |
 | Export STEP | 1.3 to 2.6 s | 31.3 s | 12 to 24 times |
 | Space on the disk | 88 MB and the files of makers | 6.9 GB with the files of makers | |
 | Click to selection | 32 ms, Chrome | 44 ms, packaged | |
@@ -83,9 +83,14 @@ With the efficiency cores only (`taskpolicy -b`), which is about a slow notebook
 0.5 to 0.7 s, the search for items in the same place 18 to 21 s (5.3 s with all cores) and the STEP file 7.8 to 9.5 s. A limit of
 memory was set to 512 MB too, but macOS did not enforce it, so this case is not proven.
 
+Components without a file of the maker are drawn with details since 2026-12-29. For the robot of the templates (569 items) the
+first search for items in the same place takes 2.3 s instead of 1.8 s, and the later ones 2 ms. Components with more than three
+solids are compared by their meshes there, so less than 20 mm³ in them is not reported. After this search and all exports the core
+and the geometry processes keep 2.1 GB instead of 0.9 GB, and a mesh file is larger (STL 81 MB instead of 32 MB).
+
 ## 4. Order for the next functions
 
 1. A bridge, so that a program with motors of CTR Electronics or REV can drive the simulated robot. The program of the team needs it.
 2. Closed chains and solving by dragging.
-3. More exact own shapes for components, and more lessons.
+3. More lessons.
 4. A comparison of wire routes and strength with the existing application, robot by robot.
