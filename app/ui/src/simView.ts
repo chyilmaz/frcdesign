@@ -270,6 +270,8 @@ export class SimView {
       const side = own ? alliance : alliance === "blue" ? "red" : "blue";
       this.bots.push(this.build(start, own && data.leaves.some((l) => !l.hidden && bodies.get(data.shapes[l.shape]?.key ?? "")?.solid), side, data, bodies));
     });
+    // The camera is at the robot from the first picture on
+    this.bots.forEach(({ group }, i) => place(group, new Vector3(...start.state.robots[i]!.at), new Quaternion(...start.state.robots[i]!.rotation)));
     const [, y] = start.state.robots[0]!.at;
     this.stand = start.field.size[1] * (Math.abs(y / start.field.size[1] - 1 / 6) < Math.abs(y / start.field.size[1] - 5 / 6) ? 1 / 6 : 5 / 6);
     this.jump = true;
