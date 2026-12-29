@@ -254,12 +254,18 @@ pub fn documented(c: &Component, long: Option<f64>, drawn: &[Mount]) -> Vec<Moun
     let wide = match c.shape {
         Some(Shape::Cylinder { length, .. }) => Some(length),
         Some(Shape::Wheel { width, .. }) => Some(width),
+        Some(Shape::Turned { ref steps }) => Some(steps.iter().map(|s| s[1]).sum()),
         _ => c.envelope_mm.map(|e| e[2]),
     };
     let long = long.unwrap_or(STOCK_LENGTH);
     match c.shape {
         Some(Shape::HexShaft { across_flats }) => out.extend(both(Kind::Shaft, true, across_flats, [0.0, 0.0, long / 2.0], UP, X, long, true)),
         Some(Shape::Cylinder { diameter, length }) if own && matches!(&*c.category, "bearing" | "shaft") => out.extend(through(Kind::Shaft, false, diameter, length, true)),
+        // The body of a bearing with a flange
+        Some(Shape::Turned { ref steps }) if own && c.category == "bearing" => {
+            let [size, depth] = steps[0];
+            out.push(Mount { kind: Kind::Shaft, hex: false, size, frame: Frame { origin: [0.0; 3], z: [0.0, 0.0, -1.0], x: X }, depth, shoulder: true, drawn: true });
+        }
         Some(Shape::Wheel { width, bore: Some(bore), .. }) if own && c.number("boreHexMm").is_none() => out.extend(through(Kind::Hole, false, bore, width, true)),
         _ => {}
     }
@@ -307,6 +313,15 @@ mod tests {
         assert!(holes.iter().all(|m| (length(m.frame.origin) - 25.4).abs() < 1e-9 && m.frame.z == [0.0, 0.0, -1.0]));
         let boss = kraken.iter().find(|m| m.kind == Kind::Shaft).unwrap();
         assert!(boss.shoulder && boss.base() == [0.0; 3] && (boss.size, boss.depth) == (19.05, 4.76));
+    }
+
+    #[test]
+    fn a_flanged_bearing_goes_in_up_to_its_flange() {
+        let library = Library::builtin();
+        let m = documented(library.get("wcp-bearing-1-2-hex").unwrap(), None, &[]);
+        let body = m.iter().find(|m| m.kind == Kind::Shaft).unwrap();
+        assert!(body.shoulder && (body.size, body.depth) == (28.57, 6.3) && (body.base()[2] - 6.3).abs() < 1e-9, "{body:?}");
+        assert!(m.iter().any(|m| m.kind == Kind::Hole && m.hex && (m.depth - 7.95).abs() < 1e-9));
     }
 
     #[test]

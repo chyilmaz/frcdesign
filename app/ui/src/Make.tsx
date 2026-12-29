@@ -1,11 +1,14 @@
 /** Parts, templates and whole robots from a few numbers, and the calculators. The forms come from the core, see `make` there. */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { call, chooseFile } from "./api";
-import { error, number, t } from "./i18n";
+import { error, label, number, t } from "./i18n";
 import { Check, Dialog, Icon, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, s, say, select, set, shapes, useStore, viewport } from "./store";
 import type { BomLine, Body, Made, SceneData } from "./types";
 import { View } from "./view";
+
+/** Fields whose choices are names of products */
+const PRODUCTS = ["module", "motor", "drive", "other"];
 
 type Value = number | string | boolean;
 type Values = Record<string, Value>;
@@ -111,7 +114,7 @@ function Inputs({ d, fields, values, put, bad }: { d: Def; fields: Field[]; valu
           <div key={f.key} className={`input${wrong === f.key ? " wrong" : ""}`} data-field={f.key}>
             <Row name={name}>
               {f.kind === "number" ? <Num label={name} value={v as number} unit={f.unit || undefined} onChange={(x) => x !== null && set1(x)} />
-                : f.kind === "choice" ? <Pick label={name} value={v as string} onChange={set1} options={f.options.map((o) => [o.key, t(o.name)] as const)} />
+                : f.kind === "choice" ? <Pick label={name} value={v as string} onChange={set1} options={f.options.map((o) => [o.key, PRODUCTS.includes(f.key) ? o.name : label(o.name)] as const)} />
                   : <Text label={name} value={v as string} onChange={set1} />}
             </Row>
             {help}
@@ -125,7 +128,7 @@ function Inputs({ d, fields, values, put, bad }: { d: Def; fields: Field[]; valu
 const Results = ({ info, notes, more }: { info: Info[]; notes: string[]; more?: ReactNode }) => (
   <>
     <dl className="results">
-      {info.map((i, k) => <div key={k}><dt>{t(i.name)}</dt><dd>{number(i.value, Math.abs(i.value) < 10 ? 3 : 2)}{i.unit && ` ${t(i.unit)}`}</dd></div>)}
+      {info.map((i, k) => <div key={k}><dt>{t(i.name)}</dt><dd>{number(i.value, Math.abs(i.value) < 10 ? 3 : 2)}{i.unit && ` ${label(i.unit)}`}</dd></div>)}
       {more}
     </dl>
     {notes.map((n) => <p key={n} className="small muted">{t(n)}</p>)}
@@ -171,7 +174,7 @@ export function MakeDialog({ kind }: { kind: Def["class"] }) {
 function List({ defs, id, onPick, relief }: { defs: Def[]; id: string; onPick: (id: string) => void; relief: boolean }) {
   const [text, setText] = useState("");
   const has = (x: string) => x.toLocaleLowerCase().includes(text.trim().toLocaleLowerCase());
-  const all = [...defs.map((d) => ({ id: d.id, group: d.group, name: t(d.name), about: t(d.about) })), ...(relief ? [{ id: RELIEF, group: "Signs", name: t("Relief from a picture"), about: t("A picture becomes a mesh with heights, for a 3D print.") }] : [])];
+  const all = [...defs.map((d) => ({ id: d.id, group: d.group, name: t(d.name), about: t(d.about) })), ...(relief ? [{ id: RELIEF, group: "Text and signs", name: t("Relief from a picture"), about: t("A picture becomes a mesh with heights, for a 3D print.") }] : [])];
   const found = all.filter((d) => has(d.name) || has(d.about) || has(t(d.group)));
   return (
     <nav className="kinds">

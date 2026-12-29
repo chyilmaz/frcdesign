@@ -17,10 +17,13 @@ Object.assign(window, { missing });
 /** The English text is the key. `{0}` takes the first value. A text without a translation stays English. */
 export function t(text: string, ...values: (string | number)[]): string {
   const translated = (tr as Record<string, string>)[text];
-  if (turkish && !translated) missing.add(text);
+  if (turkish && text && !translated) missing.add(text);
   const found = (turkish && translated) || text;
   return values.reduce<string>((out, v, i) => out.replace(`{${i}}`, String(v)), found);
 }
+
+/** For texts of the core that can also be a unit or a number: without a word they stay as they are */
+export const label = (text: string) => (/\p{L}{4}/u.test(text) || text in tr ? t(text) : text);
 
 /** Errors of the core that have names or numbers in them */
 const ERRORS: [RegExp, string][] = [
