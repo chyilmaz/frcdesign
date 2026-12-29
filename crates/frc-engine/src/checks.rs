@@ -78,7 +78,7 @@ pub fn perimeter(h: &[P]) -> f64 {
 }
 
 /// Distance of a point outside a convex outline, 0 inside
-fn outside(h: &[P], p: P) -> f64 {
+pub(crate) fn outside(h: &[P], p: P) -> f64 {
     if h.len() < 3 {
         return 0.0;
     }
@@ -182,7 +182,7 @@ pub struct Reach {
 }
 
 /// Points that are farthest in many directions. The error of the reach is less than 1 % of the size of the part.
-fn extremes(points: &[[f64; 3]]) -> Vec<[f64; 3]> {
+pub(crate) fn extremes(points: &[[f64; 3]]) -> Vec<[f64; 3]> {
     let mut chosen = std::collections::BTreeSet::new();
     // Even directions on a sphere, by the golden angle
     for n in 0..200 {

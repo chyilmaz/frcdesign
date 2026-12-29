@@ -9,6 +9,7 @@ import { ComponentCard } from "./Left";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
 import { Who } from "./Team";
 import { bodyOf, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, set, useStore,  } from "./store";
+import { PlateStrength } from "./PlateStrength";
 import type { Assembly, Feature, Frame, Instance, Joint, Part, Transform, V3 } from "./types";
 
 export const MATERIALS: { key: string; name: string; density: number; color: string }[] = [];
@@ -114,6 +115,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
             <button className="link" onClick={() => run({ do: "delete_joint", assembly: assembly.id, joint: fixed.id })}>{t("Release")}</button></p>
         )}
         <NewJoint assembly={assembly} instance={instance} has={!!fixed} />
+        <button className="soft" onClick={() => set({ tab: "fits" })}>{t("What fits here")}</button>{" "}
         {instance.source.type !== "component" && <button className="soft" onClick={commands().find((c) => c.id === "screws")!.run}>{t("Put screws in holes")}</button>}
       </section>
       <Who ids={[instance.id, ...(part ? [part.id] : []), ...(fixed ? [fixed.id] : [])]} />
@@ -306,6 +308,7 @@ function PartPanel({ part, path }: { part: Part; path: string[] }) {
       <Row name={t("Colour")}><input type="color" key={`${part.id}${part.color}${part.material}`} defaultValue={part.color ?? material?.color ?? "#a7adb5"} aria-label={t("Colour")} onBlur={(e) => e.target.value !== (part.color ?? material?.color) && put({ color: e.target.value })} /></Row>
       {body?.solid && body.solid.bodies > 1 && <p className="warn small">{t("The part has {0} separate bodies.", body.solid.bodies)}</p>}
       {["tube", "box", "cylinder", "hex_shaft"].includes(part.features.find((f) => f.enabled !== false)?.type ?? "") && <Strength part={part} />}
+      {body?.solid && <PlateStrength part={part} />}
       {body?.solid && <Lighten part={part} leaf={leaf} />}
       <h4>{t("Steps")}</h4>
       <ol className="features">

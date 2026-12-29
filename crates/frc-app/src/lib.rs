@@ -6,18 +6,22 @@ mod cad;
 mod building;
 mod exercises;
 mod files;
+mod fitting;
 mod legacy;
 mod lighter;
 mod link;
 pub mod mcp;
+mod moving;
 mod onshape;
 mod places;
 mod recovery;
 mod secrets;
 mod settings;
 mod sim;
+mod strong;
 mod together;
 mod wiring;
+mod working;
 
 pub use onshape::use_onshape_at;
 pub use secrets::keep_in_memory as keep_secrets_in_memory;
@@ -93,6 +97,8 @@ pub struct App {
     settings: Mutex<Settings>,
     recovery: recovery::Recovery,
     parts: cad::Import,
+    mounts: fitting::Known,
+    motion: moving::Last,
     routes: frc_engine::wiring::Cache,
     assistant: Mutex<assistant::Assistant>,
     together: together::Together,
@@ -199,6 +205,8 @@ impl App {
             imported: Mutex::default(),
             recovery: recovery::Recovery::new(&places.data),
             parts: cad::Import::new(index),
+            mounts: Default::default(),
+            motion: Default::default(),
             routes: Default::default(),
             assistant: Default::default(),
             together: Default::default(),
@@ -479,6 +487,17 @@ impl App {
             "move" => self.move_items(args),
             "mate" => self.mate_faces(args),
             "add_screws" => self.add_screws(args),
+            "fits" => self.fits(args),
+            "works" => self.works(args),
+            "collisions" => self.collisions(args),
+            "plate_strength" => self.plate_strength(args),
+            "frame_strength" => self.frame_strength(args),
+            "shaft_strength" => self.shaft_strength(args),
+            "targets" => self.targets(args),
+            "why" => self.why(args),
+            "suggest_joints" => self.suggest_joints(args),
+            "place_fit" => self.place_fit(args),
+            "snap_points" => self.snap_points(args),
             "mate_holes" => self.mate_holes(args),
             "lighten" => self.lighten(args),
             "pockets" => self.pockets(args),

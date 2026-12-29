@@ -96,6 +96,11 @@ pub enum Command {
     PutNote {
         note: Note,
     },
+    /// Numbers of a team for the checks. `null` removes them.
+    SetData {
+        key: String,
+        value: serde_json::Value,
+    },
     Rename {
         id: Id,
         name: String,
@@ -128,6 +133,9 @@ pub enum Command {
         commands: Vec<Command>,
     },
 }
+
+/// Keys of `SetData`: limits of the checks, points to reach, and forces on the frame
+const DATA: [&str; 3] = ["check_limits", "targets", "loads"];
 
 fn present<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<Option<u16>>, D::Error> {
     Option::<u16>::deserialize(d).map(Some)
@@ -314,6 +322,12 @@ impl Command {
                 touched.push(note.id);
                 put(&mut doc.notes, note.clone(), |n| n.id);
             }
+            Command::SetData { key, value } => {
+                if !DATA.contains(&key.as_str()) {
+                    return Err(Error::Validation(format!("{key} is not data of a project")));
+                }
+                if value.is_null() { doc.extra.remove(key) } else { doc.extra.insert(key.clone(), value.clone()) };
+            }
             Command::Rename { id, name } => {
                 rename(doc, *id, name)?;
                 touched.push(*id);
@@ -382,6 +396,7 @@ impl Command {
             Command::PutMechanism { mechanism } => format!("Set {}", mechanism.name),
             Command::PutWire { wire } => format!("Set {}", wire.name),
             Command::PutNote { note } => format!("Note {}", note.name),
+            Command::SetData { .. } => "Change numbers of a check".into(),
             Command::Rename { name, .. } => format!("Rename to {name}"),
             Command::Delete { ids } => format!("Delete {}", ids.len()),
             Command::Duplicate { instances, .. } => format!("Duplicate {}", instances.len()),

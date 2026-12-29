@@ -2,14 +2,18 @@
 import { useEffect, useState } from "react";
 import { call, raw } from "./api";
 import { Chart } from "./Chart";
+import { Fits } from "./Fits";
 import { error, number, t } from "./i18n";
+import { FrameStrength } from "./FrameStrength";
+import { Motion } from "./Motion";
 import { Icon, Num, Pick, Row, Text } from "./parts";
 import { openSimulation } from "./Sim";
 import { change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
 import type { Component, Finding, Mechanism } from "./types";
 import { showWires, WIRE_FINDINGS, Wiring } from "./Wiring";
+import { Works } from "./Works";
 
-const TABS: [Tab, string][] = [["checks", "Checks"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
+const TABS: [Tab, string][] = [["checks", "Checks"], ["fits", "What fits"], ["motion", "Motion"], ["strength", "Strength"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
 
 /** What a person who starts needs */
 const SIMPLE: Tab[] = ["checks", "bom", "simulate"];
@@ -31,6 +35,9 @@ export function Bottom() {
       </nav>
       <div className="scroll">
         {tab === "checks" && <Checks />}
+        {tab === "fits" && <Fits />}
+        {tab === "motion" && <Motion />}
+        {tab === "strength" && <FrameStrength />}
         {tab === "bom" && <Bom />}
         {tab === "simulate" && <Simulate />}
         {tab === "wiring" && <Wiring />}
@@ -65,6 +72,7 @@ function Checks() {
     v === null ? "" : f.unit === "mm" ? (inches ? `${number(v / 25.4, 2)} in` : `${number(v, 0)} mm`) : f.unit === "kg" ? (inches ? `${number(v / 0.45359237, 2)} lb` : `${number(v, 2)} kg`) : `${number(v)} ${f.unit}`;
   return (
     <>
+      <Works />
       <table>
         <thead><tr><th>{t("Result")}</th><th>{t("Check")}</th><th>{t("Value")}</th><th>{t("Limit")}</th><th>{t("Rule")}</th></tr></thead>
         <tbody>

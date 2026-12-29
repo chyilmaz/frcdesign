@@ -25,6 +25,8 @@ export type Wire = { id: string; name: string; kind?: WireKind; from: WireEnd; t
 export type Note = { id: string; name: string; text: string; source: string };
 export type Doc = {
   name: string; season?: number; root: string; parts: Part[]; assemblies: Assembly[]; mechanisms: Mechanism[]; wires: Wire[]; notes: Note[];
+  /** Numbers of the team for the checks */
+  extra: Record<string, unknown>;
 };
 export type State = {
   document: Doc; path: string | null; dirty: boolean; revision: number;

@@ -11,6 +11,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
 - Nested assemblies, joints with limits that can follow each other, mates of faces and holes, and four templates.
 - Screws with nuts for all holes that meet.
+- "What fits": parts of the library and the project for a hole pattern, a bore or a shaft, with a preview and one click to add them.
+- A dragged part snaps to holes, shafts and faces.
+- "Will it work?": 40 checks for things that teams forget, with a reason, a repair button and numbers that a team can change.
+- Collisions in motion: every position of the joints, the place and the range of each collision; "Why does it not move?"; joints for shafts in bearings.
+- Places on the field of 2026 and own targets: which positions of the joints reach them, or how much is missing.
+- Strength of a plate with its holes as a colour picture, of a frame of tubes with its screws, and of a shaft between bearings.
 - Drill sheet and assembly guide to print.
 - Drawing to print with three views, hidden lines and distances; a guide for the first robot.
 - Triangular pockets that make a plate or a tube lighter.

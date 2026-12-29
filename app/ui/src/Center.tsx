@@ -5,6 +5,7 @@ import { number, t } from "./i18n";
 import { LookTools, SectionBar } from "./Look";
 import { McpBar } from "./Mcp";
 import { Icon } from "./parts";
+import { follow } from "./snapping";
 import { SketchEditor } from "./Sketch";
 import { change, faceOf, leavesUnder, loadSettings, mark, measured, moveSelection, s, say, select, set, showProposal, snapping, type Tool, useStore, viewport } from "./store";
 import { Legend } from "./Versions";
@@ -77,6 +78,7 @@ export function Center() {
   const now = useStore((x) => x.tool);
   const picks = useStore((x) => x.picks);
   const snap = useStore((x) => x.snap);
+  const pull = useStore((x) => x.magnet);
   const settings = useStore((x) => x.settings);
   const simple = !!settings?.simple;
   const steps = t("Steps of {0} mm and {1}°", settings?.step_mm ?? 1, settings?.step_degrees ?? 5);
@@ -87,6 +89,7 @@ export function Center() {
     Object.assign(window, { view }); // for the tests
     view.onClick = (p, e) => void click(p, e);
     view.onMove = (by) => void moveSelection(by);
+    follow(view, () => s.magnet, () => s.values);
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", () => view.theme());
     if (s.settings) loadSettings();
@@ -106,6 +109,7 @@ export function Center() {
           {tools.map(([id, icon, name]) => <button key={id} title={`${name} (${commands().find((c) => c.id === id)?.key})`} aria-label={name} aria-pressed={now === id} onClick={() => tool(id)}><Icon name={icon} size={18} />{simple && <span>{t(SHORT[id]!)}</span>}</button>)}
           <hr />
           <button title={steps} aria-label={steps} aria-pressed={snap} onClick={() => (set({ snap: !snap }), snapping())}><Icon name="dot" size={18} /></button>
+          <button title={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-label={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-pressed={pull} onClick={() => set({ magnet: !pull })}><Icon name="magnet" size={18} /></button>
           <WireSwitch />
           <button title={`${t("Show everything")} (${commands().find((c) => c.id === "fit_all")?.key})`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
         </div>

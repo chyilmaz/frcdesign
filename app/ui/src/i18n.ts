@@ -35,6 +35,7 @@ const ERRORS: [RegExp, string][] = [
   [/^the motor (.+) has no complete data in the library$/, "$1 motorunun verisi kütüphanede eksik"],
   [/^(.+): the provider cannot be reached: .*$/, "$1: sağlayıcıya ulaşılamıyor"],
   [/^(.+) sent version (\d+) before you; get the changes first$/, "$1 senden önce $2. sürümü gönderdi; önce değişiklikleri al"],
+  [/^"(.+)" is not joined to anything that leads to a held part$/, "$1, sabit bir parçaya giden hiçbir şeye bağlı değil"],
   [/^this project is on another server: (.+)$/, "bu proje başka bir sunucuda: $1"],
   [/^Google Drive refused \((\d+)\): (.*)$/, "Google Drive reddetti ($1): $2"],
   [/^Onshape could not translate it: (.*)$/, "Onshape dosyayı çeviremedi: $1"],
