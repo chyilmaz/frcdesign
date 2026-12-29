@@ -4,6 +4,7 @@ import { call } from "./api";
 import { error, isTurkish, number, t } from "./i18n";
 import { MakerFile } from "./Files";
 import { Icon, Num, Pick } from "./parts";
+import { specName, specValue } from "./specs";
 import {
   assemblyOf, attempt, decide, doc, follow, instanceAt, redraw, run, select, set, showProposal, useStore,
 } from "./store";
@@ -159,11 +160,6 @@ export async function place(c: Component, length?: number) {
   if (touched?.[0]) select([touched[0]]);
 }
 
-const specName = (k: string) => k.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
-const spec = (v: any): string =>
-  Array.isArray(v) ? v.map((x) => (typeof x === "object" ? `${x.name}: ${x.ratio}` : x)).join(", ")
-  : typeof v === "object" && v ? Object.entries(v).map(([k, x]) => `${k} ${x}`).join(", ") : typeof v === "boolean" ? (v ? t("yes") : t("no")) : String(v);
-
 export function ComponentCard({ c, placed }: { c: Component; placed?: boolean }) {
   const cut = c.shape?.kind === "tube" || c.shape?.kind === "hex_shaft";
   const [length, setLength] = useState(300);
@@ -175,9 +171,10 @@ export function ComponentCard({ c, placed }: { c: Component; placed?: boolean })
       <dl>
         <dt>{t("Mass")}</dt><dd>{c.massKg ? `${number(c.massKg, 3)} kg` : t("unknown")}</dd>
         {c.envelopeMm && <><dt>{t("Size")}</dt><dd>{c.envelopeMm.map((v) => number(v)).join(" × ")} mm</dd></>}
-        {Object.entries(c.specs).filter(([, v]) => v !== null).map(([k, v]) => (
-          <span key={k} className="pair"><dt>{specName(k)}</dt><dd>{spec(v)}</dd></span>
-        ))}
+        {Object.entries(c.specs).filter(([, v]) => v !== null).map(([k, v]) => {
+          const [name, unit] = specName(k);
+          return <span key={k} className="pair"><dt>{name}</dt><dd>{specValue(v, unit)}</dd></span>;
+        })}
       </dl>
       <MakerFile c={c} />
       <p className="small"><i className={`status ${c.status}`} /> {t(STATUS[c.status]!)}{c.verified && `, ${c.verified}`}</p>

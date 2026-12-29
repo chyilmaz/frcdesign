@@ -333,8 +333,8 @@ fn electronics(shop: &mut Shop, base: &Base, motors: &[(String, Item)]) -> Done 
     let quarter = |x: f64, y: f64, z: f64| lay([x, y, z], Z, Y);
     let hub = shop.bought("Control Hub", "rev-control-hub", quarter(x, -46.5, z))?;
     let battery = shop.bought("Battery", "rev-slim-battery", shift(x, 73.5, z))?;
-    let wire = |shop: &mut Shop, name: String, from: (Item, &'static str), to: (Item, &'static str)| shop.cables.push(Cable { name, from, to, awg: None, breaker: None });
-    wire(shop, "Control Hub power".into(), (battery, "XT30"), (hub, "Battery XT30"));
+    let wire = |shop: &mut Shop, name: String, kind: WireKind, from: (Item, &'static str), to: (Item, &'static str)| shop.cables.push(Cable { name, from, to, kind });
+    wire(shop, "Control Hub power".into(), WireKind::Power, (battery, "XT30"), (hub, "Battery XT30"));
     let mut hubs = vec![hub];
     if motors.len() > 4 {
         // On a shelf above the first one
@@ -347,13 +347,13 @@ fn electronics(shop: &mut Shop, base: &Base, motors: &[(String, Item)]) -> Done 
             tap(shop, &[shelf], [p[0], p[1], z + high], Z, PLATE, 12.0)?;
         }
         let second = shop.bought("Expansion Hub", "rev-expansion-hub", quarter(x, -46.5, z + high + PLATE))?;
-        wire(shop, "Expansion Hub power".into(), (hub, "Battery XT30"), (second, "Battery XT30"));
-        wire(shop, "Expansion Hub data".into(), (hub, "RS485"), (second, "RS485"));
+        wire(shop, "Expansion Hub power".into(), WireKind::Power, (hub, "Battery XT30"), (second, "Battery XT30"));
+        wire(shop, "Expansion Hub data".into(), WireKind::Signal, (hub, "RS485"), (second, "RS485"));
         hubs.push(second);
     }
     for (i, (name, item)) in motors.iter().enumerate() {
-        wire(shop, format!("{name} power"), (hubs[i / 4], "Motor JST-VH"), (*item, "Motor (3.5 mm bullet)"));
-        wire(shop, format!("{name} encoder"), (hubs[i / 4], "Encoder JST-PH 4-pin"), (*item, "Encoder JST-XH 4-pin"));
+        wire(shop, format!("{name} power"), WireKind::Power, (hubs[i / 4], "Motor JST-VH"), (*item, "Motor (3.5 mm bullet)"));
+        wire(shop, format!("{name} encoder"), WireKind::Signal, (hubs[i / 4], "Encoder JST-PH 4-pin"), (*item, "Encoder JST-XH 4-pin"));
     }
     shop.note("Hubs and battery are held with straps or tape, which are not drawn. The main power switch is not in the library.");
     Ok(())

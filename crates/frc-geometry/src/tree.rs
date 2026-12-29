@@ -6,18 +6,18 @@ use frc_model::math::Vec3;
 
 const LEAF: usize = 4;
 
-struct Cell {
-    low: [f32; 3],
-    high: [f32; 3],
+pub(crate) struct Cell {
+    pub(crate) low: [f32; 3],
+    pub(crate) high: [f32; 3],
     /// First triangle of a leaf, or the second child; the first child is the next cell
-    at: u32,
+    pub(crate) at: u32,
     /// Triangles of a leaf; 0 for a cell with children
-    count: u32,
+    pub(crate) count: u32,
 }
 
 pub struct Tree {
-    cells: Vec<Cell>,
-    triangles: Vec<[[f32; 3]; 3]>,
+    pub(crate) cells: Vec<Cell>,
+    pub(crate) triangles: Vec<[[f32; 3]; 3]>,
 }
 
 impl Tree {

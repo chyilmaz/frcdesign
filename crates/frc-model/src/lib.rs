@@ -29,7 +29,7 @@ pub use document::{Document, Units};
 pub use history::History;
 pub use id::Id;
 pub use math::{Frame, Transform};
-pub use mechanism::{Mechanism, MechanismKind, Note, Wire, WireEnd};
+pub use mechanism::{Mechanism, MechanismKind, Note, Wire, WireEnd, WireKind};
 pub use part::{BeltProfile, Bore, Counterbore, EdgeSet, Feature, FeatureKind, MAX_SIZE, MIN_SIZE, Mode, Part, Repeat};
 pub use schema::FORMAT;
 pub use store::{Loaded, load, pack, save, unpack};

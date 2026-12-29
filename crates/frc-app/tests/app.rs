@@ -106,15 +106,7 @@ fn a_complete_project() {
     let run = call(&app, "mechanism_run", json!({ "mechanism": m }));
     assert_eq!(run["run"]["reached"], true);
     assert!((0.8..3.0).contains(&run["run"]["time_s"].as_f64().unwrap()), "{}", run["run"]["time_s"]);
-    let start = call(&app, "drive_start", json!({}));
-    assert!((start["setup"]["frame"][0].as_f64().unwrap() - 0.7).abs() < 0.001, "{start}");
-    let mut state = Value::Null;
-    for _ in 0..60 {
-        state = call(&app, "drive_step", json!({ "input": { "forward": 1.0, "left": 0.0, "turn": 0.0 }, "seconds": 1.0 / 60.0 }));
-    }
-    assert!(state["robot"]["at"][0].as_f64().unwrap() > 0.5, "{state}");
-    call(&app, "drive_stop", json!({}));
-    assert!(error(&app, "drive_step", json!({ "input": { "forward": 1.0, "left": 0.0, "turn": 0.0 }, "seconds": 0.01 })).contains("not running"));
+    simulation(&app);
 
     // Save, open in another run of the application, compare
     let path = dir.join("Robot");
@@ -216,6 +208,38 @@ fn files_go_out_and_come_back() {
 }
 
 #[test]
+fn a_step_assembly_keeps_its_tree() {
+    let dir = folder();
+    let app = app_in(&dir.join("data"));
+    call(&app, "template", chassis());
+    let count = |state: &Value, what: &str| state["document"][what].as_array().unwrap().len();
+    let (before, robot) = (call(&app, "scene", json!({})), dir.join("robot.step"));
+    call(&app, "export", json!({ "format": "step", "path": robot }));
+    let back = || {
+        call(&app, "new", json!({ "name": "Back" }));
+        call(&app, "import_step", json!({ "path": robot }));
+        (call(&app, "state", json!({})), call(&app, "scene", json!({})))
+    };
+    let (state, scene) = back();
+    let places = |scene: &Value| {
+        let mut all: Vec<(String, [i64; 3])> = scene["leaves"].as_array().unwrap().iter()
+            .map(|l| (l["name"].as_str().unwrap().to_owned(), std::array::from_fn(|i| (l["matrix"][12 + i].as_f64().unwrap() * 10.0).round() as i64))).collect();
+        all.sort();
+        all
+    };
+    assert_eq!(places(&scene), places(&before), "every item is at its place with its name");
+    assert_eq!(scene["shapes"].as_array().unwrap().len(), before["shapes"].as_array().unwrap().len());
+    assert!(count(&state, "parts") > 1 && count(&state, "assemblies") > 1, "{state}");
+    // One undo removes it, and a second import finds the files of the first one
+    let keys = |scene: &Value| scene["shapes"].as_array().unwrap().iter().map(|s| s["key"].to_string()).collect::<std::collections::BTreeSet<_>>();
+    let files = || std::fs::read_dir(dir.join("data/assets")).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "step")).count();
+    let first = files();
+    assert_eq!((keys(&back().1), files()), (keys(&scene), first));
+    call(&app, "undo", json!({}));
+    assert_eq!(call(&app, "scene", json!({}))["leaves"].as_array().unwrap().len(), 0);
+}
+
+#[test]
 fn a_missing_step_file_can_be_imported_again() {
     let dir = folder();
     let app = app_in(&dir.join("data"));
@@ -308,9 +332,12 @@ fn a_folder_of_makers_gives_the_real_shapes() {
     let volume = solid["volume"].as_f64().unwrap();
     call(&app, "new", json!({ "name": "Back" }));
     call(&app, "import_step", json!({ "path": dir.join("robot.step") }));
-    let back = body(&app, &call(&app, "scene", json!({}))["shapes"][0]["key"]).0["solid"].clone();
-    near(&json!(back["volume"].as_f64().unwrap() / volume), 2.0);
-    (near(&back["low"][2], -20.0), near(&back["high"][2], 120.0));
+    let scene = call(&app, "scene", json!({}));
+    let back = motor(&scene);
+    near(&json!(back["volume"].as_f64().unwrap() / volume), 1.0);
+    assert_eq!((scene["shapes"].as_array().unwrap().len(), scene["leaves"].as_array().unwrap().len()), (1, 2), "one part that is used twice");
+    near(&json!(scene["leaves"][1]["matrix"][14].as_f64().unwrap() - scene["leaves"][0]["matrix"][14].as_f64().unwrap()), 40.0);
+    assert_eq!(back["faces"][0]["color"], 0x120c040);
 
     // Back to the simple shape
     call(&app, "component_file", json!({ "component": "wcp-kraken-x60" }));
@@ -635,13 +662,14 @@ fn wires_strength_and_the_guide() {
     call(&app, "run", json!({ "command": wire("Across", find("Right rail")) }));
     let a = call(&app, "analysis", json!({}));
     let (up, across) = (&a["wires"][0], &a["wires"][1]);
-    // The rails are 400 mm less one width of 25.4 mm apart
+    // From the middle of one rail along it to a bar, 374.6 mm across, and back: about 325 + 375 + 325 mm, 5 % and 100 mm more
     let length = across["length_mm"].as_f64().unwrap();
-    assert!((length - (400.0 - 25.4) * 1.1).abs() < 1e-6, "{length}");
+    assert!((length - 1176.0).abs() < 40.0 && across["routed"] == true, "{length}");
     let loss = 2.0 * length / 1000.0 * 5.21e-3 * 40.0;
     assert!((across["loss_v"].as_f64().unwrap() / loss - 1.0).abs() < 0.01);
     assert_eq!((&across["moves"], &up["moves"]), (&json!(false), &json!(true)));
-    assert!(up["length_mm"].as_f64().unwrap() > 500.0);
+    // The rail holds the wire half way up, so half of the travel of 500 mm hangs free
+    assert!(up["length_mm"].as_f64().unwrap() > 250.0 * 1.05 + 100.0, "{up}");
 
     let rail = document["parts"].as_array().unwrap().iter().find(|p| p["name"] == "Elevator rail 2x1").unwrap()["id"].clone();
     let r = call(&app, "strength", json!({ "part": rail, "force_n": 100, "support": "one_end" }));
@@ -705,6 +733,65 @@ fn a_plate_gets_pockets_that_keep_away_from_its_edges() {
     assert!(error(&app, "lighten", json!({ "part": id, "pattern": pattern(400.0) })).contains("no pocket"));
     call(&app, "undo", json!({}));
     assert_eq!(call(&app, "state", json!({}))["document"]["parts"], document["parts"]);
+}
+
+#[test]
+fn ribs_go_from_hole_to_hole_and_follow_the_part() {
+    let app = app_in(&folder());
+    let hole = |name: &str, x: f64, y: f64, d: f64| json!({ "name": name, "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[x, y]], "diameter": d });
+    let holes = [(40.0, 50.0, 28.58), (150.0, 60.0, 28.58), (150.0, 150.0, 5.1), (250.0, 40.0, 5.1), (30.0, 170.0, 5.1)];
+    let mut features = vec![json!({ "name": "Plate", "type": "box", "size": [300, 200, 6] })];
+    features.extend(holes.iter().map(|(x, y, d)| hole("Hole", *x, *y, *d)));
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": { "name": "Side plate", "material": "aluminium_6061", "features": features } } }));
+    let part = || call(&app, "state", json!({}))["document"]["parts"][0].clone();
+    let id = part()["id"].clone();
+    let pattern = json!({ "ribs": "holes", "side": 60, "rib": 6, "margin": 8, "pad": 5, "radius": 3.2 });
+    let r = call(&app, "lighten", json!({ "part": id, "pattern": pattern }));
+    let saved = |r: &Value| 1.0 - r["volume"][1].as_f64().unwrap() / r["volume"][0].as_f64().unwrap();
+    assert!((0.3..0.8).contains(&saved(&r)), "{r}");
+    // Each corner has an arc; its middle is at least the wall and the radius away from holes and sides
+    let clear = |holes: &[(f64, f64, f64)]| {
+        let p = part();
+        let step = p["features"].as_array().unwrap().iter().find(|f| f["type"] == "extrude").unwrap().clone();
+        let v = |a: &Value| -> [f64; 3] { std::array::from_fn(|i| a[i].as_f64().unwrap()) };
+        let (o, z, x) = (v(&step["frame"]["origin"]), v(&step["frame"]["z"]), v(&step["frame"]["x"]));
+        let y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2]];
+        let points: std::collections::HashMap<u64, [f64; 2]> = step["sketch"]["points"].as_array().unwrap().iter()
+            .map(|p| (p["id"].as_u64().unwrap(), std::array::from_fn(|i| o[i] + x[i] * p["x"].as_f64().unwrap() + y[i] * p["y"].as_f64().unwrap()))).collect();
+        for c in step["sketch"]["curves"].as_array().unwrap().iter().filter(|c| c["type"] == "line") {
+            let [a, b] = ["a", "b"].map(|k| points[&c[k].as_u64().unwrap()]);
+            for i in 0..=20 {
+                let p: [f64; 2] = std::array::from_fn(|k| a[k] + (b[k] - a[k]) * i as f64 / 20.0);
+                assert!(p[0].min(300.0 - p[0]).min(p[1]).min(200.0 - p[1]) > 8.0 - 1e-6, "{p:?}");
+                assert!(holes.iter().all(|(hx, hy, d)| (p[0] - hx).hypot(p[1] - hy) - d / 2.0 > 5.0 - 1e-6), "{p:?}");
+            }
+        }
+    };
+    clear(&holes);
+    let list = || call(&app, "pockets", json!({ "part": id }));
+    assert_eq!((list().as_array().unwrap().len(), &list()[0]["old"]), (1, &json!(false)));
+    assert!((list()[0]["saved"].as_f64().unwrap() - saved(&r)).abs() < 1e-9);
+
+    // A new hole in the middle of a pocket: the pockets are old, and then they go around it
+    call(&app, "run", json!({ "command": { "do": "put_feature", "part": id, "feature": hole("New", 200.0, 100.0, 10.0) } }));
+    assert_eq!(list()[0]["old"], true);
+    let steps = part()["features"].as_array().unwrap().len();
+    call(&app, "lighten", json!({ "part": id, "feature": r["feature"], "pattern": null }));
+    clear(&[&holes[..], &[(200.0, 100.0, 10.0)]].concat());
+    assert_eq!((part()["features"].as_array().unwrap().len(), &list()[0]["old"]), (steps, &json!(false)));
+    let strong = json!({ "ribs": "holes", "side": 45, "rib": 9, "margin": 10, "radius": 3.2 });
+    let r2 = call(&app, "lighten", json!({ "part": id, "feature": r["feature"], "pattern": strong }));
+    assert!(saved(&r2) < saved(&r));
+    // They stay in the file, and without the step nothing is left of them
+    call(&app, "run", json!({ "command": { "do": "delete_feature", "part": id, "feature": r["feature"] } }));
+    assert!(list().as_array().unwrap().is_empty());
+
+    // Two sides of a tube
+    let tube = json!({ "name": "Tube", "material": "aluminium_6061", "features": [{ "name": "Tube", "type": "tube", "width": 25.4, "height": 50.8, "wall": 3.175, "length": 500 }] });
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": tube } }));
+    let id = call(&app, "state", json!({}))["document"]["parts"][1]["id"].clone();
+    let r = call(&app, "lighten", json!({ "part": id, "pattern": { "ribs": "holes", "side": 45, "rib": 5, "margin": 6, "radius": 3.2 } }));
+    assert!(r["count"].as_u64().unwrap() > 8 && saved(&r) > 0.1, "{r}");
 }
 
 #[test]
@@ -814,4 +901,128 @@ fn rules_of_the_team_are_checked_with_the_rules_of_the_season() {
     let all = call(&app, "analysis", json!({}))["findings"].clone();
     let of = |name: &str| all.as_array().unwrap().iter().find(|f| f["detail"] == name).unwrap()["level"].clone();
     assert_eq!((of("Weight reserve"), of("Low robot")), (json!("error"), json!("pass")));
+}
+
+/// Head and places of the pieces
+fn picture(app: &Arc<App>, name: &str, args: Value) -> (Value, usize) {
+    let b = bytes(app, name, args);
+    let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
+    (serde_json::from_slice(&b[4..4 + n]).unwrap(), (b.len() - 4 - n) / 12)
+}
+
+fn simulation(app: &Arc<App>) {
+    let fields = call(app, "sim_fields", json!({}));
+    assert_eq!(fields.as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect::<Vec<_>>(), ["rebuilt-2026", "practice"]);
+    let own = call(app, "sim_robot", json!({ "field": "rebuilt-2026" }));
+    assert_eq!((&own["lent"], &own["robot"]["intake"]), (&json!([]), &Value::Null), "{own}");
+    let robot = call(app, "sim_robot", json!({ "field": "rebuilt-2026", "borrow": true }));
+    assert!((robot["robot"]["frame"][0].as_f64().unwrap() - 0.7).abs() < 0.001, "{robot}");
+    assert!(robot["range"][1].as_f64().unwrap() > 3.0 && robot["lent"].as_array().unwrap().len() >= 4, "{robot}");
+    assert!((3.0..6.0).contains(&robot["top_speed"].as_f64().unwrap()));
+
+    let start = call(app, "sim_start", json!({ "field": "rebuilt-2026", "start": 1, "borrow": true }));
+    assert_eq!((start["state"]["held"].as_u64(), start["field"]["tags"].as_array().unwrap().len()), (Some(8), 32));
+    let from = start["state"]["robots"][0]["at"][0].as_f64().unwrap();
+    let mut state = Value::Null;
+    for _ in 0..60 {
+        let (s, pieces) = picture(app, "sim_step", json!({ "input": { "forward": -0.5, "field_relative": true }, "seconds": 1.0 / 60.0 }));
+        assert_eq!(pieces, 408 + 48 + 8);
+        state = s;
+    }
+    assert!(state["robots"][0]["at"][0].as_f64().unwrap() < from - 0.8, "{state}");
+    // The lent shooter hits the hub with everything that the robot holds
+    for _ in 0..300 {
+        state = picture(app, "sim_step", json!({ "input": { "aim": true, "shoot": true }, "seconds": 1.0 / 60.0 })).0;
+    }
+    assert!(state["counts"]["scored"].as_u64().unwrap() >= 7, "{state}");
+    let (old, _) = picture(app, "sim_replay", json!({ "t": 0.1 }));
+    assert!((old["t"].as_f64().unwrap() - 0.1).abs() < 0.03);
+    let series = call(app, "sim_series", json!({ "points": 20 }));
+    assert_eq!(series["series"]["lines"][0].as_array().unwrap().len(), series["series"]["lines"][3].as_array().unwrap().len());
+    let dir = folder();
+    for (format, start) in [("csv", &b"Time (s)"[..]), ("wpilog", b"WPILOG")] {
+        let path = dir.join(format!("run.{format}"));
+        call(app, "sim_export", json!({ "path": path, "format": format }));
+        assert!(std::fs::read(&path).unwrap().starts_with(start));
+    }
+    assert!(error(app, "sim_export", json!({ "path": dir.join("a"), "format": "xls" })).contains("format"));
+    call(app, "sim_start", json!({ "field": "practice" }));
+    program(app);
+    call(app, "sim_stop", json!({}));
+    assert!(error(app, "sim_step", json!({ "input": {}, "seconds": 0.01 })).contains("not running"));
+}
+
+/// A server that speaks the documented protocol like a robot program of 2026: it drives with half of the voltage and reads
+/// its encoders. The test with a real WPILib program is `tests/wpilib`.
+fn program(app: &Arc<App>) {
+    use std::io::{Read, Write};
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = server.local_addr().unwrap().to_string();
+    let robot = std::thread::spawn(move || {
+        let (mut s, _) = server.accept().unwrap();
+        let mut head = vec![0u8; 0];
+        let mut one = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") {
+            s.read_exact(&mut one).unwrap();
+            head.push(one[0]);
+        }
+        assert!(head.starts_with(b"GET /wpilibws HTTP/1.1"));
+        s.write_all(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n").unwrap();
+        let mut send = |v: Value| {
+            let t = v.to_string();
+            assert!(t.len() < 126);
+            let mut f = vec![0x81, t.len() as u8];
+            f.extend(t.as_bytes());
+            s.write_all(&f).unwrap();
+        };
+        for n in 1..=8 {
+            send(json!({ "type": "PWM", "device": n.to_string(), "data": { "<init": true, "<speed": if n % 2 == 1 { 0.5 } else { 0.0 } } }));
+        }
+        for n in 0..8 {
+            send(json!({ "type": "Encoder", "device": n.to_string(), "data": { "<init": true } }));
+        }
+        // Reads frames of the client, which are masked and short
+        let (mut count, mut enabled, mut volts, mut axis) = (0, false, 0.0, 0.0);
+        while count < 4096 {
+            let mut h = [0u8; 2];
+            s.read_exact(&mut h).unwrap();
+            assert!(h[1] & 0x80 != 0, "a client masks its frames");
+            let size = match h[1] & 0x7f {
+                126 => {
+                    let mut l = [0u8; 2];
+                    s.read_exact(&mut l).unwrap();
+                    u16::from_be_bytes(l) as usize
+                }
+                n => n as usize,
+            };
+            let mut mask = [0u8; 4];
+            s.read_exact(&mut mask).unwrap();
+            let mut data = vec![0u8; size];
+            s.read_exact(&mut data).unwrap();
+            data.iter_mut().enumerate().for_each(|(i, b)| *b ^= mask[i % 4]);
+            let v: Value = serde_json::from_slice(&data).unwrap();
+            match (v["type"].as_str().unwrap(), v["device"].as_str().unwrap()) {
+                ("Encoder", "0") => count = v["data"][">count"].as_i64().unwrap(),
+                ("DriverStation", _) => enabled = v["data"][">enabled"] == true,
+                ("RoboRIO", _) => volts = v["data"][">vin_voltage"].as_f64().unwrap(),
+                ("Joystick", "0") => axis = v["data"][">axes"][1].as_f64().unwrap_or(0.0),
+                _ => {}
+            }
+        }
+        (enabled, volts, axis)
+    });
+    call(app, "sim_connect", json!({ "address": address }));
+    let mut state = Value::Null;
+    let begin = std::time::Instant::now();
+    while !robot.is_finished() && begin.elapsed().as_secs() < 20 {
+        state = picture(app, "sim_step", json!({ "input": {}, "seconds": 0.02, "pad": { "axes": [0.0, -1.0], "buttons": [true], "pov": -1 } })).0;
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(state["speed"].as_f64().unwrap() > 0.5, "the program drives the robot: {state}");
+    let (enabled, volts, axis) = robot.join().unwrap();
+    assert!(enabled && (8.0..=12.0).contains(&volts) && axis == -1.0, "{enabled} {volts} {axis}");
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    let link = call(app, "sim_link", json!({}));
+    assert_eq!((&link["status"], link["devices"].as_object().unwrap().len()), (&json!("off"), 16), "the program ended: {link}");
+    assert!(link["error"].as_str().unwrap().contains("ended"));
 }

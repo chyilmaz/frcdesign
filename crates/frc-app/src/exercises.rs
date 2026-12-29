@@ -81,8 +81,8 @@ fn build(id: &str, library: &Library) -> Result<Document, String> {
         "wire" => {
             let from = b.device("Power distribution", "rev-pdh", 0.0, Electrical::default())?;
             let to = b.device("Motor controller", "rev-spark-max", 250.0, Electrical { can_id: Some(1), ..Default::default() })?;
-            let end = |instance| WireEnd { instance, port: String::new() };
-            let wire = Wire { id: Id::new(), name: "Drive motor".into(), from: end(from), to: end(to), awg: Some(18), breaker_a: Some(40.0), length_mm: None, extra: Default::default() };
+            let end = |instance| WireEnd { instance, ..Default::default() };
+            let wire = Wire { id: Id::new(), name: "Drive motor".into(), from: end(from), to: end(to), awg: Some(18), kind: Default::default(), channel: None, auto: false, breaker_a: Some(40.0), length_mm: None, extra: Default::default() };
             b.run(Command::PutWire { wire })?;
         }
         _ => return Err("this exercise does not exist".into()),

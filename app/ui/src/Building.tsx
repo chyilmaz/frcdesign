@@ -1,11 +1,11 @@
 /** Builds the first robot item by item. The program shows the next place in blue, and an item that comes near goes there. */
 import { useEffect, useRef, useState } from "react";
 import { call, raw } from "./api";
-import { drive } from "./Bottom";
 import { tool } from "./commands";
 import { mayLeave } from "./Dialogs";
 import { number, t } from "./i18n";
 import { Icon } from "./parts";
+import { openSimulation } from "./Sim";
 import { change, s, select, set, unpack, useStore, viewport } from "./store";
 
 type State = {
@@ -70,9 +70,7 @@ export function Building() {
     viewport.view?.fit();
   };
   const test = async () => {
-    if (!(await change("building_drive"))) return;
-    const m = s.state!.document.mechanisms.find((x) => x.type === "drivetrain");
-    if (m) await drive(true, m.id);
+    if (await change("building_drive")) openSimulation(true);
   };
 
   if (!state || closed || driving) return null;

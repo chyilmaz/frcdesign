@@ -670,4 +670,106 @@ rust::Vec<uint8_t> Document::write_step()
     });
 }
 
+std::unique_ptr<Document> open_step(rust::Slice<const uint8_t> data)
+{
+    return guard([&] {
+        std::istringstream text(std::string(reinterpret_cast<const char*>(data.data()), data.size()));
+        auto out = std::make_unique<Document>();
+        XCAFDoc_DocumentTool::SetLengthUnit(out->doc, 1.0, UnitsMethods_LengthUnit_Millimeter);
+        STEPCAFControl_Reader reader;
+        reader.SetColorMode(true);
+        reader.SetNameMode(true);
+        reader.SetLayerMode(false);
+        if (reader.ReadStream("input", text) != IFSelect_RetDone) throw std::runtime_error("the STEP file could not be read");
+        if (!reader.Transfer(out->doc)) throw std::runtime_error("the STEP file has no shapes");
+        return out;
+    });
+}
+
+static rust::String name_of(const TDF_Label& label)
+{
+    Handle(TDataStd_Name) name;
+    if (!label.FindAttribute(TDataStd_Name::GetID(), name)) return "";
+    const TCollection_ExtendedString& text = name->Get();
+    std::string out(size_t(text.LengthOfCString()) + 1, '\0');
+    char* at = out.data();
+    text.ToUTF8CString(at);
+    return rust::String::lossy(out.c_str());
+}
+
+static uint32_t color_of(const Handle(XCAFDoc_ColorTool)& tool, const TDF_Label& label)
+{
+    Quantity_Color color;
+    for (auto kind : {XCAFDoc_ColorSurf, XCAFDoc_ColorGen}) {
+        if (!tool->GetColor(label, kind, color)) continue;
+        double r, g, b;
+        color.Values(r, g, b, Quantity_TOC_sRGB);
+        const auto byte = [](double v) { return uint32_t(std::lround(std::clamp(v, 0.0, 1.0) * 255)); };
+        return 1u << 24 | byte(r) << 16 | byte(g) << 8 | byte(b);
+    }
+    return 0;
+}
+
+Tree Document::tree()
+{
+    return guard([&] {
+        Tree out;
+        const auto colors = XCAFDoc_DocumentTool::ColorTool(doc->Main());
+        products.clear();
+        const auto place = [&](const TDF_Label& label) {
+            for (size_t i = 0; i < products.size(); i++)
+                if (products[i].IsEqual(label)) return uint32_t(i);
+            products.push_back(label);
+            return uint32_t(products.size() - 1);
+        };
+        const auto use = [&](uint32_t parent, const TDF_Label& label) {
+            TDF_Label product = label;
+            if (XCAFDoc_ShapeTool::IsReference(label)) XCAFDoc_ShapeTool::GetReferredShape(label, product);
+            const gp_Trsf t = XCAFDoc_ShapeTool::GetLocation(label).Transformation();
+            if (t.IsNegative() || std::abs(t.ScaleFactor() - 1.0) > 1e-9) throw std::runtime_error("the STEP file has a mirrored or scaled product");
+            Matrix m;
+            for (int r = 0; r < 3; r++)
+                for (int c = 0; c < 4; c++) m[size_t(r * 4 + c)] = t.Value(r + 1, c + 1);
+            out.uses.push_back(TreeUse{parent, place(product), name_of(label), m, color_of(colors, label)});
+        };
+        NCollection_Sequence<TDF_Label> found;
+        tool(doc)->GetFreeShapes(found);
+        for (const auto& label : found) use(UINT32_MAX, label);
+        // `products` grows while its children are read
+        for (size_t i = 0; i < products.size(); i++) {
+            const TDF_Label label = products[i];
+            const bool assembly = XCAFDoc_ShapeTool::IsAssembly(label);
+            out.products.push_back(TreeProduct{name_of(label), assembly, color_of(colors, label)});
+            if (!assembly) continue;
+            NCollection_Sequence<TDF_Label> children;
+            XCAFDoc_ShapeTool::GetComponents(label, children, false);
+            for (const auto& child : children) use(uint32_t(i), child);
+        }
+        return out;
+    });
+}
+
+rust::Vec<uint8_t> Document::write_product(size_t at)
+{
+    return guard([&] {
+        STEPCAFControl_Writer writer;
+        writer.SetNameMode(true);
+        writer.SetColorMode(true);
+        if (!writer.Transfer(products.at(at))) throw std::runtime_error("a product could not be translated to STEP");
+        std::ostringstream text;
+        if (writer.WriteStream(text) != IFSelect_RetDone) throw std::runtime_error("STEP could not be written");
+        std::string s = text.str();
+        // The same product gives the same file on every computer: without the time in the header
+        for (size_t i = s.find("FILE_NAME("), end = s.find(';', i); i < end && end != std::string::npos; i++) {
+            if (s[i] != 'T' || i < 11 || i + 9 > s.size() || s[i - 11] != '\'' || s[i + 9] != '\'') continue;
+            s.replace(i - 10, 19, "2000-01-01T00:00:00");
+            break;
+        }
+        rust::Vec<uint8_t> out;
+        out.reserve(s.size());
+        for (char c : s) out.push_back(uint8_t(c));
+        return out;
+    });
+}
+
 } // namespace frc

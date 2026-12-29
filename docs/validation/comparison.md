@@ -11,31 +11,33 @@ No code was copied from the existing application.
 | Sketches with constraints, step history, revolve, pattern, mirror, fillet | Yes | No | Only new |
 | Nested assemblies | Yes | No | Only new |
 | Joints and motion | Fixed, rotate, slide, with limits; a joint can follow another one with a ratio (gear, belt, cascade) | Yes | Both |
-| Join holes, automatic screws | Two holes snap, the part turns until the most holes meet, one command adds screws with nuts | Yes, also while dragging and with fit suggestions | Both, old has more |
+| Join holes, automatic screws | Holes, shafts and faces snap while dragging, "What fits" proposes parts, one command adds screws with nuts | The same subjects | Both |
 | Library | 202 components, simple shapes, sources, no maker CAD | 640 with maker CAD, no licence field | New: partial |
 | Templates | 4 | 24 and a wizard | New: partial |
 | Weight, size, motor and wiring rules | Seasons 2010 to 2026 as far as the manual gives the number | 2026 in more detail; also FTC | Both, different |
-| Items in the same place | Exact solids | Yes, also in movement positions | Both |
-| Reach | Height and extension over all joint positions | Yes, with targets on the field | Both, old has more |
-| "Will it work" check | No | Yes | Only old |
+| Items in the same place | Exact solids, also in every position of the joints, with the place and the range | Yes, also in movement positions | Both |
+| Reach | Height and extension over all joint positions, 7 places on the field of 2026 and own targets | Yes, with targets on the field | Both |
+| "Will it work" check | About 40 checks with a reason, many with a repair button | Yes | Both |
 | Mechanism simulation in time with ratios | Yes | Calculators | Both, different |
-| Driving with physics | Yes, without field objects | Movement by hand-written rules, field and points | Both, different |
-| Wiring | List, breaker, wire size, CAN, estimated lengths and voltage loss | Also 3D routes, clips | New: partial |
-| Strength | Bending of one tube, bar or shaft with one force | Yes | Both, old has more |
-| Lightening | Triangular pockets with ribs, away from every edge | Yes | Both |
+| Driving with physics | Yes, with the field of 2026, game pieces, score and match clock | Movement by hand-written rules, field and points | Both, new has more |
+| Wiring | Automatic proposal, breaker channels, wire size, CAN chain, 3D routes with bundles and clips, cut list, voltage loss | The same subjects | Both; the quality of the routes was not compared side by side |
+| Strength | One tube, a plate with its holes, a frame of tubes with screws, a shaft between bearings. No safety value for the screws | Yes | Both; the results were not compared side by side |
+| Lightening | Several patterns of pockets with ribs, away from every edge, and a search for the lightest one | Yes | Both |
 | Drill sheet | Yes, with outline, hole table and scale check | Yes | Both |
 | Build guide | Pages to print, in the order of the joints, without pictures | Yes | Both, old has more |
 | Parts list | CSV | CSV and documents | Both |
 | Export | STEP, STL, OBJ, 3MF, DXF, SVG | STEP, STL, PNG | Both, new has more |
 | Assistant | Yes | No | Only new |
 | Undo, autosave, recovery | Yes | Yes | Both |
-| Lessons and tour | One guide with seven steps for the first robot | Yes, more | Both, old has more |
+| Lessons and tour | A guide, a robot built item by item, exercises with broken robots, a simple window | Yes, more | Both, old has more |
 | English and Turkish | Yes | Yes | Both |
 | Windows | Not built | Package exists, never tested | Not testable here |
 | 2D drawing | Three views, hidden lines, distances of straight edges and holes | No | Only new |
 | Versions, compare, merge | Yes, also in 3D | Versions and compare, no merge | Both, new has more |
 | Accounts, shared projects, backup in a folder | Yes, with an own server; not installed anywhere yet | No | Only new |
-| WPILib connection | No | No | Not implemented |
+| Onshape | Import and export, tested with a stand-in server only | No | Only new |
+| Claude and other MCP programs | Yes | No | Only new |
+| WPILib connection | A WPILib program drives the robot | No | Only new |
 
 ## 2. What was taken over
 
@@ -73,6 +75,6 @@ with simple shapes and 258,152 triangles. So these numbers show what a user gets
 
 ## 4. Order for the next functions
 
-1. More components and more exact own shapes. This is now the largest gap.
-2. Wire routes in 3D; strength of joints and of complete frames.
-3. Field targets for the reach, more lessons, wizard.
+1. More exact own shapes for components.
+2. A bridge, so that a program with motors of CTR Electronics or REV can drive the simulated robot.
+3. A comparison of wire routes and strength with the existing application, robot by robot.

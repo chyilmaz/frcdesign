@@ -9,9 +9,10 @@ import { isTurkish, t } from "./i18n";
 import { ImportedDialog } from "./Imported";
 import { LANGUAGES, SettingsDialog } from "./Settings";
 import { MakeDialog } from "./Make";
-import { Check, Dialog, Pick, Row } from "./parts";
+import { Icon, Check, Dialog, Pick, Row } from "./parts";
 import { attempt, change, s, saveSettings, say, selection, set, useStore } from "./store";
 import { TeamDialog } from "./Team";
+import { OnshapeDialog } from "./Onshape";
 import type { Season, Settings } from "./types";
 import { Merge, Versions } from "./Versions";
 
@@ -38,6 +39,7 @@ export function Dialogs() {
     case "merge": return <Merge />;
     case "team": return <TeamDialog />;
     case "backups": return <Backups />;
+    case "onshape": return <OnshapeDialog />;
     case "imported": return <ImportedDialog />;
     default: return null;
   }
@@ -51,15 +53,21 @@ export async function mayLeave() {
 function Welcome() {
   const settings = useStore((x) => x.settings!);
   const put = (x: Partial<Settings>) => saveSettings({ ...settings, ...x });
+  const ways: [string, string, string, () => void][] = [
+    ["plus", t("New project"), t("Empty or from a template"), () => set({ dialog: "new" })],
+    ["cube", t("Build a robot, item by item"), t("A guide for the first time"), () => startBuilding()],
+    ["send", t("Set up the assistant"), t("Optional, with your own model"), () => set({ dialog: "settings", page: "assistant" })],
+  ];
   return (
-    <Dialog title="FRCDesign" onClose={() => put({ welcomed: true })} actions={
-      <>
-        <button className="soft" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "settings", page: "assistant" }))}>{t("Set up the assistant")}</button>
-        <button className="soft" onClick={() => put({ welcomed: true }).then(startBuilding)}>{t("Build a robot, item by item")}</button>
-        <button className="main" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "new" }))}>{t("New project")}</button>
-      </>
-    }>
-      <p>{t("Design, check and simulate a robot on this computer. No account is needed.")}</p>
+    <Dialog title="FRCDesign" onClose={() => put({ welcomed: true })}>
+      <p className="muted">{t("Design, check and simulate a robot on this computer. No account is needed.")}</p>
+      <div className="ways">
+        {ways.map(([icon, name, what, go]) => (
+          <button key={icon} aria-label={name} onClick={() => put({ welcomed: true }).then(go)}>
+            <i><Icon name={icon} size={20} /></i><b>{name}</b><small>{what}</small>
+          </button>
+        ))}
+      </div>
       <Row name={t("Language")}><Pick value={settings.language} onChange={(language) => put({ language })} options={LANGUAGES.map(([k, n]) => [k, k ? n : t("System")] as const)} /></Row>
       <Check value={settings.inches} onChange={(inches) => put({ inches })}>{t("Show inches too")}</Check>
       <Check value={settings.simple} onChange={(simple) => put({ simple })}>{t("Simple window: fewer buttons, and their names are shown")}</Check>
@@ -100,7 +108,7 @@ export function SeasonNotes({ season }: { season?: Season }) {
 
 const FORMATS = [
   ["step", "STEP", "Exact shapes and assemblies, for other CAD programs"], ["3mf", "3MF", "Triangles with names and colours, for 3D printing"], ["stl", "STL", "Triangles only"],
-  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["drawing", "Drawing", "A page to print, with three views, hidden lines and sizes"], ["guide", "Assembly guide", "Pages to print: what goes on what, in which order"], ["csv", "CSV", "Parts list as a table"],
+  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["drawing", "Drawing", "A page to print, with three views, hidden lines and sizes"], ["guide", "Assembly guide", "Pages to print: what goes on what, in which order"], ["csv", "CSV", "Parts list as a table"], ["wires", "Wire list", "Table of all wires to cut, with lengths and colours"],
 ] as const;
 
 function ExportDialog() {
@@ -110,14 +118,14 @@ function ExportDialog() {
   const flat = format === "dxf" || format === "svg" || format === "html" || format === "drawing";
   const go = () => attempt(async () => {
     const d = s.state!.document;
-    const end = format === "guide" || format === "drawing" ? "html" : format;
-    const path = await chooseFile("save", t("Export"), [{ name: end.toUpperCase(), extensions: [end] }], `${d.name}.${end}`);
+    const end = format === "guide" || format === "drawing" ? "html" : format === "wires" ? "csv" : format;
+    const path = await chooseFile("save", t("Export"), [{ name: end.toUpperCase(), extensions: [end] }], `${d.name}${format === "wires" ? ` ${t("wires")}` : ""}.${end}`);
     if (!path) return;
     const paths = selection();
     const leaf = s.scene.leaves.find((l) => l.path.join().startsWith(paths[0]?.join() ?? "-"));
     const part = leaf && s.scene.shapes[leaf.shape]?.origin.part;
     if (flat && !part) throw t("Choose one part first.");
-    const args = flat ? { part, turkish: isTurkish(), face: s.picks.find((p) => s.scene.leaves[p.leaf]?.path.join() === leaf?.path.join())?.face } : format === "guide" ? { turkish: isTurkish() } : only && paths.length && format !== "csv" ? { items: paths.map((p) => p.at(-1)) } : {};
+    const args = flat ? { part, turkish: isTurkish(), face: s.picks.find((p) => s.scene.leaves[p.leaf]?.path.join() === leaf?.path.join())?.face } : format === "guide" ? { turkish: isTurkish() } : only && paths.length && format !== "csv" && format !== "wires" ? { items: paths.map((p) => p.at(-1)) } : {};
     const r = await call<{ path: string; bytes: number }>("export", { format, path, ...args });
     say(t("Written: {0}", r.path));
     close();
@@ -125,7 +133,7 @@ function ExportDialog() {
   return (
     <Dialog title={t("Export")} onClose={close} actions={<button className="main" onClick={go}>{t("Export")}</button>}>
       <div className="choices">{FORMATS.map(([k, name, text]) => <button key={k} aria-pressed={k === format} onClick={() => setFormat(k)}><b>{t(name)}</b><span>{t(text)}</span></button>)}</div>
-      {!flat && format !== "csv" && format !== "guide" && selected && <Check value={only} onChange={setOnly}>{t("Only the selection")}</Check>}
+      {!flat && format !== "csv" && format !== "guide" && format !== "wires" && selected && <Check value={only} onChange={setOnly}>{t("Only the selection")}</Check>}
       {flat && <p className="small muted">{t("Uses the selected part. Click one of its faces first to export another face.")}</p>}
     </Dialog>
   );

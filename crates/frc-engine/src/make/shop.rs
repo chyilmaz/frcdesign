@@ -79,8 +79,7 @@ pub struct Cable {
     pub name: String,
     pub from: (Item, &'static str),
     pub to: (Item, &'static str),
-    pub awg: Option<u8>,
-    pub breaker: Option<f64>,
+    pub kind: WireKind,
 }
 
 /// A motor that needs power and a number on the CAN bus
@@ -510,7 +509,7 @@ impl<'l> Shop<'l> {
         }
         for w in self.cables {
             let end = |(i, port): (Item, &'static str)| ids[i].map(|id| (id, port)).ok_or("a wire goes to nothing");
-            k.wire(&w.name, end(w.from)?, end(w.to)?, w.awg, w.breaker);
+            k.wire(&w.name, w.kind, end(w.from)?, end(w.to)?);
         }
         for (name, value, unit) in self.info {
             k.tell(name, value, unit);

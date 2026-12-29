@@ -1,0 +1,98 @@
+{
+ "id": "practice",
+ "name": "Practice field",
+ "sources": [],
+ "about": "An empty carpet with a few pieces and blocks. The size is the one of the 2026 field. The blocks are not from a game.",
+ "size": [651.22, 317.69],
+ "rails": {
+  "side": 20.0,
+  "end": 20.0,
+  "solid_end": 20.0,
+  "source": "free choice"
+ },
+ "elements": [
+  {
+   "name": "Block",
+   "box": [24, 24, 24],
+   "at": [365.61, 208.845, 0],
+   "color": "#7d8a99",
+   "source": "free choice",
+   "once": true
+  },
+  {
+   "name": "Block",
+   "box": [24, 24, 24],
+   "at": [365.61, 108.845, 0],
+   "color": "#7d8a99",
+   "source": "free choice",
+   "once": true
+  },
+  {
+   "name": "Ramp",
+   "profile": [
+    [-24.465, 0],
+    [0, 6.513],
+    [24.465, 0]
+   ],
+   "width": 73.0,
+   "at": [455.61, 158.845, 0],
+   "color": "#7d8a99",
+   "climb": true,
+   "source": "The bump of 2026, to practise",
+   "once": true
+  }
+ ],
+ "lines": [
+  {
+   "name": "Centre line",
+   "at": [325.61, 158.845],
+   "size": [2, 317.69],
+   "color": "white",
+   "source": "free choice",
+   "once": true
+  }
+ ],
+ "piece": {
+  "name": "Fuel",
+  "shape": "ball",
+  "diameter": 5.91,
+  "mass_lb": [0.448, 0.5],
+  "color": "#e7b526",
+  "source": "Manual 5.10.1",
+  "drag": 0.5,
+  "drag_source": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag/",
+  "bounce": 0.5,
+  "note": "The bounce and the rolling resistance are not published. They are assumed."
+ },
+ "staging": [
+  {
+   "name": "Pieces",
+   "at": [265.61, 158.845],
+   "count": [4, 6],
+   "area": [60, 90],
+   "source": "free choice",
+   "once": true
+  }
+ ],
+ "preload": {
+  "count": 8,
+  "source": "as 2026"
+ },
+ "starts": [
+  {
+   "name": "Middle",
+   "at": [80, 158.845],
+   "yaw": 0
+  },
+  {
+   "name": "Left",
+   "at": [80, 238.845],
+   "yaw": 0
+  },
+  {
+   "name": "Right",
+   "at": [80, 78.845],
+   "yaw": 0
+  }
+ ]
+}

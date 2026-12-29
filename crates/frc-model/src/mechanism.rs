@@ -106,11 +106,50 @@ impl Mechanism {
 }
 
 /// One end of a wire
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct WireEnd {
     pub instance: Id,
     #[serde(default)]
     pub port: String,
+    /// Assemblies from the robot down to the instance. Only needed if one of them is used more than once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub path: Vec<Id>,
+}
+
+/// What a wire carries, which also gives its colours
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WireKind {
+    /// Plus and minus together
+    #[default]
+    Power,
+    /// Only plus, for example through the main breaker
+    Positive,
+    Negative,
+    /// The three phases of a brushless motor
+    Phase,
+    Can,
+    /// Encoder, switch or another small cable
+    Signal,
+    /// Ethernet or USB
+    Network,
+}
+
+impl WireKind {
+    /// Conductors of the given size; `None` for a finished cable
+    pub fn conductors(self) -> Option<u32> {
+        match self {
+            WireKind::Power | WireKind::Can => Some(2),
+            WireKind::Positive | WireKind::Negative => Some(1),
+            WireKind::Phase => Some(3),
+            WireKind::Signal | WireKind::Network => None,
+        }
+    }
+
+    /// In the power circuit, with a breaker
+    pub fn is_power(self) -> bool {
+        matches!(self, WireKind::Power | WireKind::Positive | WireKind::Negative | WireKind::Phase)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -118,8 +157,16 @@ pub struct Wire {
     #[serde(default)]
     pub id: Id,
     pub name: String,
+    #[serde(default, skip_serializing_if = "usual")]
+    pub kind: WireKind,
     pub from: WireEnd,
     pub to: WireEnd,
+    /// Of the power distribution where the wire starts
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<u8>,
+    /// Made by the automatic wiring, which can replace it. A change by hand clears this.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub auto: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub awg: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -128,6 +175,10 @@ pub struct Wire {
     pub length_mm: Option<f64>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+fn usual(kind: &WireKind) -> bool {
+    *kind == WireKind::Power
 }
 
 impl Wire {

@@ -1,7 +1,7 @@
 //! Owner of the geometry processes. A crash or an endless calculation in OCCT ends only such a process, never the
 //! application. After that the request is not repeated by itself; the next request gets a new process.
 
-use crate::protocol::{Body, Fault, Node, Product, Request, Solid, View};
+use crate::protocol::{Body, Fault, Node, Product, Request, Solid, Split, View};
 use crate::step::{Merge, Root};
 use frc_model::math::Vec3;
 use frc_model::{FeatureKind, Transform};
@@ -165,7 +165,7 @@ impl Engine {
         let (host, reply) = match started {
             Err(e) => (None, Err(Failure::Start(format!("{}: {e}", self.program.display())))),
             Ok(mut host) => {
-                let imports = matches!(request, Request::Build { steps, .. } | Request::Describe { steps } if bought(steps)) || matches!(request, Request::Step { .. });
+                let imports = matches!(request, Request::Build { steps, .. } | Request::Describe { steps } if bought(steps)) || matches!(request, Request::Step { .. } | Request::Split { .. });
                 let reply = host.ask(request, if imports { self.limit.max(IMPORT_LIMIT) } else { self.limit });
                 (matches!(reply, Ok(_) | Err(Failure::Operation(_))).then_some(host), reply)
             }
@@ -345,6 +345,23 @@ impl Engine {
             return Err(bad("OCCT", "a product is missing".into()));
         }
         Ok(out.finish(&places, nodes))
+    }
+
+    /// Products of a STEP file in the assets, each part with its own file
+    pub fn split(&self, sha256: &str) -> Result<(Split, Vec<Vec<u8>>), Failure> {
+        let (answer, bytes) = self.ask(&Request::Split { sha256: sha256.into() })?;
+        let split = Split::deserialize(answer).map_err(|e| Failure::BadAnswer(e.to_string()))?;
+        let (mut files, mut rest) = (vec![], &bytes[..]);
+        for p in &split.products {
+            let (file, after) = rest.split_at_checked(p.size).ok_or_else(|| Failure::BadAnswer("the files are too short".into()))?;
+            files.push(file.to_vec());
+            rest = after;
+        }
+        let known = |i: usize| i < files.len();
+        if !split.uses.iter().all(|u| known(u.child) && u.parent.is_none_or(known) && u.transform.checked().is_ok()) {
+            return Err(Failure::BadAnswer("a product is used that is not there".into()));
+        }
+        Ok((split, files))
     }
 
     pub fn step_file(&self, request: &Request) -> Result<Vec<u8>, Failure> {

@@ -235,6 +235,8 @@ pub struct Made {
     pub command: Command,
     pub info: Vec<Info>,
     pub notes: Vec<&'static str>,
+    /// The robot needs the automatic wiring
+    pub wired: bool,
 }
 
 /// Only the results of a maker or a calculator
@@ -259,7 +261,7 @@ pub fn make(document: &Document, library: &Library, id: &str, given: &Map<String
     let (info, notes) = (std::mem::take(&mut kit.info), std::mem::take(&mut kit.notes));
     let label = if old.is_some() { format!("Change {}", def.name.to_lowercase()) } else { format!("Make {}", def.name.to_lowercase()) };
     let command = kit.finish(document, json!({ "id": id, "name": def.name, "values": values.all() }), def.single, label, into, old)?;
-    Ok(Made { command, info, notes })
+    Ok(Made { command, info, notes, wired: def.id == "robot_frc" && values.text("control") != "none" })
 }
 
 /// Of a part or an assembly

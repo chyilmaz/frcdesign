@@ -197,7 +197,7 @@ fn electronics(shop: &mut Shop, c: &Chassis, pan: Item, control: &str, swerve: b
     let full = |name: &str| format!("There is no space for the electronics ({name}). Use a larger frame, or choose no electronics.");
     let (p, turned) = place(shop, &[&left, &right, &inside], z, [181.0, 167.0, 76.0]).ok_or_else(|| full("battery"))?;
     let flat = on(p, turned).then_local(&lay([0.0, 83.5, 38.0], [0.0, -1.0, 0.0], X));
-    let battery = shop.bought("Battery", "mk-es17-12", flat)?;
+    shop.bought("Battery", "mk-es17-12", flat)?;
     let put = |shop: &mut Shop, name: &str, key: &str, mid: bool| -> Done<Item> {
         let c = shop.component(key)?;
         let size = c.envelope_mm.ok_or_else(|| format!("the size of {:?} is not documented", c.name))?;
@@ -208,7 +208,8 @@ fn electronics(shop: &mut Shop, c: &Chassis, pan: Item, control: &str, swerve: b
     let pdh = put(shop, "Power distribution", "rev-pdh", true)?;
     let brain = put(shop, "Robot controller", control, true)?;
     let motors = shop.motors.clone();
-    let mut drivers = vec![];
+    // Controllers with what they drive
+    let mut drivers: Vec<(Item, Item)> = vec![];
     for m in motors.iter().filter(|m| needs_controller(&m.key)) {
         drivers.push((put(shop, &format!("{} controller", m.name), "rev-spark-max", true)?, m.item));
     }
@@ -220,58 +221,24 @@ fn electronics(shop: &mut Shop, c: &Chassis, pan: Item, control: &str, swerve: b
             }
         }
     }
-    let breaker = put(shop, "Main breaker", "bussmann-cb285-120", false)?;
-    let radio = put(shop, "Radio", "vivid-vh-109", false)?;
-    let light = put(shop, "Robot signal light", "allen-bradley-rsl-855pb", false)?;
+    put(shop, "Main breaker", "bussmann-cb285-120", false)?;
+    put(shop, "Radio", "vivid-vh-109", false)?;
+    put(shop, "Robot signal light", "allen-bradley-rsl-855pb", false)?;
     let gyro = put(shop, "Gyroscope", "ctre-pigeon-2", true)?;
 
+    // The wires come from the automatic wiring, see `Made::wired`
     let number = |id: u8| Electrical { can_id: Some(id), ..Default::default() };
     shop.electrical(pdh, number(1));
     shop.electrical(brain, number(0));
-    shop.electrical(gyro, Electrical { can_id: Some(2), channel: Some(21), breaker_a: Some(10.0), wire_awg: Some(18), ..Default::default() });
-    let wire = |shop: &mut Shop, name: String, from: (Item, &'static str), to: (Item, &'static str), awg: u8, breaker: Option<f64>| shop.cables.push(Cable { name, from, to, awg: Some(awg), breaker });
-    // R615 and R616 of 2026: the main line is 6 AWG or thicker
-    wire(shop, "Battery to main breaker".into(), (battery, "F3 terminals"), (breaker, "Battery side"), 6, None);
-    wire(shop, "Main breaker to power distribution".into(), (breaker, "Load side"), (pdh, "Battery input"), 6, None);
-    const LOW: &str = "Low-current channel (15 A)";
-    const HIGH: &str = "High-current channel (40 A)";
-    wire(shop, "Robot controller power".into(), (pdh, LOW), (brain, "Power"), 18, Some(10.0));
-    wire(shop, "Radio power".into(), (pdh, LOW), (radio, "Power"), 18, Some(10.0));
-    wire(shop, "Gyroscope power".into(), (pdh, LOW), (gyro, "V+/V-"), 18, Some(10.0));
-    let lamp = if control == "ni-roborio-2" { "DIO" } else { "Smart I/O (DIO/PWM/analog)" };
-    wire(shop, "Signal light".into(), (brain, lamp), (light, "Lamp input"), 22, None);
-    let mut loads: Vec<(String, Item, &'static str)> = vec![];
-    for m in &motors {
-        if let Some((d, _)) = drivers.iter().find(|(_, i)| *i == m.item) {
-            loads.push((format!("{} power", m.name), *d, "V+/V-"));
-            wire(shop, format!("{} phases", m.name), (*d, "Phase A/B/C"), (m.item, "Phase A/B/C"), 12, None);
-        } else {
-            loads.push((format!("{} power", m.name), m.item, "V+/V-"));
-        }
+    shop.electrical(gyro, Electrical { can_id: Some(2), breaker_a: Some(10.0), ..Default::default() });
+    let mut loads: Vec<Item> = drivers.iter().map(|d| d.0).collect();
+    loads.extend(motors.iter().filter(|m| !needs_controller(&m.key)).map(|m| m.item));
+    let modules = if swerve && !needs_controller(&c.drive.motor) { 8 } else { 0 };
+    need(loads.len() + modules <= 20, "The power distribution has 20 channels for motors. Use fewer motors.")?;
+    for (n, item) in loads.into_iter().enumerate() {
+        shop.electrical(item, Electrical { can_id: Some(10 + n as u8), breaker_a: Some(40.0), wire_awg: Some(12), ..Default::default() });
     }
-    if swerve {
-        let mut own = drivers.iter().skip(motors.iter().filter(|m| needs_controller(&m.key)).count());
-        for corner in ["Front left", "Back left", "Back right", "Front right"] {
-            let module = shop.find(&format!("{corner} module")).ok_or("a module is missing")?;
-            for (what, power, phases) in [("drive", "Drive motor V+/V-", "Drive motor phases"), ("steer", "Steer motor V+/V-", "Steer motor phases")] {
-                let name = format!("{corner} {what} motor");
-                if let Some((d, _)) = own.next() {
-                    loads.push((format!("{name} power"), *d, "V+/V-"));
-                    shop.cables.push(Cable { name: format!("{name} phases"), from: (*d, "Phase A/B/C"), to: (module, phases), awg: Some(12), breaker: None });
-                } else {
-                    loads.push((format!("{name} power"), module, power));
-                }
-            }
-        }
-    }
-    need(loads.len() <= 20, "The power distribution has 20 channels for motors. Use fewer motors.")?;
-    for (n, (name, item, port)) in loads.into_iter().enumerate() {
-        shop.cables.push(Cable { name, from: (pdh, HIGH), to: (item, port), awg: Some(12), breaker: Some(40.0) });
-        if port == "V+/V-" {
-            shop.electrical(item, Electrical { can_id: Some(10 + n as u8), channel: Some(n as u8), breaker_a: Some(40.0), wire_awg: Some(12), ..Default::default() });
-        }
-    }
-    shop.note("The electronics stand on the belly pan. Tape, ties and the CAN cable are not drawn.");
+    shop.note("The electronics stand on the belly pan. Tape and ties are not drawn.");
     Ok(())
 }
 

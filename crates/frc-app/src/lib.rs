@@ -6,26 +6,35 @@ mod cad;
 mod building;
 mod exercises;
 mod files;
+mod fitting;
 mod legacy;
+mod lighter;
+mod link;
 mod make;
 pub mod mcp;
+mod moving;
+mod onshape;
 mod places;
 mod recovery;
 mod secrets;
 mod settings;
+mod sim;
+mod strong;
 mod together;
+mod wiring;
+mod working;
 
+pub use onshape::use_onshape_at;
 pub use secrets::keep_in_memory as keep_secrets_in_memory;
 pub use settings::Settings;
 pub use together::use_drive_at;
 
-use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, beam, bom, checks, holes, lighten, mass, materials, overlap, rules, season, templates, wires};
+use frc_engine::{Library, Scene, beam, bom, checks, holes, mass, materials, overlap, rules, season, templates};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
-use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, MechanismKind, Transform};
+use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, Transform};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
@@ -83,16 +92,20 @@ pub struct App {
     disk: Mutex<()>,
     /// Steps of the shapes that the window knows by key
     shapes: Mutex<HashMap<String, Vec<FeatureKind>>>,
-    drive: Mutex<Option<Drive>>,
     /// What a project of the older application lost, until the window shows it
     imported: Mutex<Value>,
+    sim: Mutex<Option<Arc<sim::Running>>>,
     settings: Mutex<Settings>,
     recovery: recovery::Recovery,
     parts: cad::Import,
+    mounts: fitting::Known,
+    motion: moving::Last,
+    routes: frc_engine::wiring::Cache,
     assistant: Mutex<assistant::Assistant>,
     together: together::Together,
     cancel: AtomicBool,
     mcp: mcp::Mcp,
+    onshape: onshape::Onshape,
     log: Mutex<VecDeque<LogLine>>,
 }
 
@@ -187,11 +200,15 @@ impl App {
             project: Mutex::new(Project::new(Document::new("Robot"), None, 0)),
             disk: Default::default(),
             shapes: Default::default(),
-            drive: Default::default(),
+            onshape: Default::default(),
+            sim: Default::default(),
             settings: Mutex::new(settings),
             imported: Mutex::default(),
             recovery: recovery::Recovery::new(&places.data),
             parts: cad::Import::new(index),
+            mounts: Default::default(),
+            motion: Default::default(),
+            routes: Default::default(),
             assistant: Default::default(),
             together: Default::default(),
             cancel: AtomicBool::new(false),
@@ -280,7 +297,7 @@ impl App {
 
     fn open_document(&self, document: Document, path: Option<PathBuf>, saved: u64) {
         *self.project() = Project::new(document, path, saved);
-        *lock(&self.drive) = None;
+        *lock(&self.sim) = None;
         lock(&self.assistant).forget();
     }
 
@@ -411,8 +428,9 @@ impl App {
     }
 
     fn whole(&self, document: &Document, values: &HashMap<Id, f64>) -> (Scene, Vec<Option<Arc<Body>>>) {
-        let scene = Scene::of(document, &self.library(), values);
+        let mut scene = Scene::of(document, &self.library(), values);
         let bodies = scene.bodies(&self.engine);
+        self.add_wires(document, &mut scene, &bodies);
         (scene, bodies)
     }
 
@@ -426,65 +444,19 @@ impl App {
         let (mass, extent) = known;
         if !scene.leaves.is_empty() {
             findings.extend(rules::check(&lock(&self.settings).rules, document, &mass, &extent));
-            findings.sort_by_key(|f| f.level);
         }
+        let (wires, more) = self.wire_checks(document, &scene, &bodies, season.as_ref());
+        findings.extend(more);
+        findings.sort_by_key(|f| f.level);
         let ms = started.elapsed().as_secs_f64() * 1e3;
         json!({
             "mass": mass, "extent": extent,
-            "findings": findings, "bom": bom::lines(document, &library, &scene, &bodies), "check_ms": ms, "wires": wires::lengths(document, &library), "parts": scene.leaves.len(),
+            "findings": findings, "bom": bom::lines(document, &library, &scene, &bodies), "check_ms": ms, "wires": wires, "parts": scene.leaves.len(),
         })
     }
 
     fn motor_of(&self, m: &Mechanism) -> Result<Motor, String> {
         self.library().get(&m.motor).and_then(Motor::of).ok_or_else(|| format!("the motor {:?} has no complete data in the library", m.motor))
-    }
-
-    fn drive_start(&self, args: &Value) -> Answer {
-        let document = self.document();
-        let m = match args["mechanism"].as_str() {
-            Some(id) => document.mechanisms.iter().find(|m| m.id.to_string() == id).cloned(),
-            None => document.mechanisms.iter().find(|m| matches!(m.kind, MechanismKind::Drivetrain { .. })).cloned(),
-        };
-        let m = m.ok_or("add a drivetrain first")?;
-        let MechanismKind::Drivetrain { wheel_diameter_mm, robot_mass_kg, friction, wheel_base_mm, track_width_mm, cg_height_mm } = m.kind else {
-            return Err("this mechanism is not a drivetrain".into());
-        };
-        let (scene, bodies) = self.whole(&document, &HashMap::new());
-        let zone = document.season.and_then(season::season).and_then(|s| s.bumper_zone_in).unwrap_or([2.5, 5.75]).map(|v| v * 25.4);
-        let extent = checks::extent(&scene, &bodies, Some(zone));
-        let drawn = mass::report(&document, &self.library(), &scene, &bodies);
-        let mut size = [0, 1, 2].map(|i| (extent.high[i] - extent.low[i]) / 1000.0);
-        if scene.leaves.is_empty() || size.iter().any(|v| *v < 0.05) {
-            size = [(wheel_base_mm + 150.0) / 1000.0, (track_width_mm + 150.0) / 1000.0, (2.0 * cg_height_mm / 1000.0).max(0.2)];
-        }
-        // The size on the floor is the frame; an arm that reaches out does not touch the walls first in this model
-        let span = |i: usize| extent.frame.iter().fold([f64::MAX, f64::MIN], |[a, b], p| [a.min(p[i]), b.max(p[i])]);
-        let sides = if extent.frame.len() > 2 { [span(0), span(1)] } else { [0, 1].map(|i| [extent.low[i], extent.high[i]]) };
-        if extent.frame.len() > 2 {
-            (size[0], size[1]) = ((sides[0][1] - sides[0][0]) / 1000.0, (sides[1][1] - sides[1][0]) / 1000.0);
-        }
-        let middle = sides.map(|[a, b]| (a + b) / 2.0);
-        // The person can use the numbers of the drawing or the ones of the mechanism
-        let from_drawing = args["from_drawing"].as_bool().unwrap_or(false) && drawn.mass_kg > 1.0;
-        let (mass_kg, center, inertia) = if from_drawing {
-            let c = [drawn.center[0] - middle[0], drawn.center[1] - middle[1], drawn.center[2] - extent.low[2]].map(|v| v / 1000.0);
-            (drawn.mass_kg, c, drawn.inertia)
-        } else {
-            let [x, y, z] = size.map(|v| robot_mass_kg / 12.0 * v * v);
-            (robot_mass_kg, [0.0, 0.0, cg_height_mm / 1000.0], [y + z, x + z, x + y])
-        };
-        let field = document.season.and_then(season::season).and_then(|s| s.field_m).unwrap_or([16.5, 8.0]);
-        let setup = drive::Setup {
-            mass_kg, center, inertia, frame: [size[0], size[1]], height: size[2], wheel_base: wheel_base_mm / 1000.0, track_width: track_width_mm / 1000.0,
-            wheel_radius: wheel_diameter_mm / 2000.0, friction, swerve: args["swerve"].as_bool().unwrap_or(true), motors: m.motors, ratio: m.ratio,
-            efficiency: m.efficiency, current_limit_a: m.current_limit_a, field, blocks: vec![([2.0, 0.0], 0.3, 2.0), ([3.0, 1.2], 0.3, 2.0), ([-2.5, -1.0], 0.4, 5.0)],
-        };
-        let started = Drive::new(setup.clone(), self.motor_of(&m)?)?;
-        let state = started.state();
-        *lock(&self.drive) = Some(started);
-        // Moves the drawing so that the middle of the frame on the floor is the origin
-        let origin = if scene.leaves.is_empty() { [0.0; 3] } else { [middle[0], middle[1], extent.low[2]] };
-        Ok(Reply::Json(json!({ "setup": setup, "state": state, "origin_mm": origin, "tip_limit_g": drive::tip_limit(&setup) })))
     }
 
     /// Runs one request. Unknown names and wrong arguments are errors, never a panic.
@@ -516,23 +488,20 @@ impl App {
             "move" => self.move_items(args),
             "mate" => self.mate_faces(args),
             "add_screws" => self.add_screws(args),
+            "fits" => self.fits(args),
+            "works" => self.works(args),
+            "collisions" => self.collisions(args),
+            "plate_strength" => self.plate_strength(args),
+            "frame_strength" => self.frame_strength(args),
+            "shaft_strength" => self.shaft_strength(args),
+            "targets" => self.targets(args),
+            "why" => self.why(args),
+            "suggest_joints" => self.suggest_joints(args),
+            "place_fit" => self.place_fit(args),
+            "snap_points" => self.snap_points(args),
             "mate_holes" => self.mate_holes(args),
-            "lighten" => {
-                let id: Id = arg(args, "part")?;
-                let document = self.document();
-                let part = document.part(id).ok_or("the part does not exist")?;
-                let (steps, _) = frc_geometry::canonical(&part.features);
-                let body = self.engine.body(&steps).map_err(text)?;
-                let (kind, count) = lighten::lighten(&body, arg(args, "face")?, &arg(args, "pattern")?)?;
-                let feature = frc_model::Feature::new(args["name"].as_str().unwrap_or("Pockets"), kind);
-                let (steps, _) = frc_geometry::canonical(&[part.features.clone(), vec![feature.clone()]].concat());
-                let lighter = self.engine.body(&steps).map_err(text)?;
-                if lighter.solid.bodies != body.solid.bodies {
-                    return Err("the pockets would cut the part in pieces".into());
-                }
-                let touched = self.project().history.run(&Command::PutFeature { part: id, feature, at: None }).map_err(text)?;
-                ok(json!({ "touched": touched, "state": self.state(), "count": count, "volume": [body.solid.volume, lighter.solid.volume] }))
-            }
+            "lighten" => self.lighten(args),
+            "pockets" => self.pockets(args),
             "undo" => {
                 self.project().history.undo();
                 ok(self.state())
@@ -593,18 +562,16 @@ impl App {
                 let motor = self.motor_of(&m)?;
                 ok(json!({ "run": mechanism::run(&m, &motor), "ratios": mechanism::ratios(&m, &motor) }))
             }
-            "drive_start" => self.drive_start(args),
-            "drive_step" => {
-                let (input, seconds): (drive::Input, f64) = (arg(args, "input")?, arg(args, "seconds")?);
-                let state = lock(&self.drive).as_mut().ok_or("the simulation is not running")?.step(&input, seconds);
-                ok(json!(state))
-            }
-            "drive_stop" => {
-                *lock(&self.drive) = None;
-                ok(Value::Null)
-            }
+            "wires" => self.wires(args),
+            "wires_propose" => self.propose_wires(),
             "export" => self.export(args),
             "import_step" => self.import_step(&arg::<PathBuf>(args, "path")?),
+            "onshape" => ok(self.onshape()),
+            "onshape_key" => self.onshape_key(args),
+            "onshape_open" => self.onshape_open(args),
+            "onshape_import" => self.onshape_import(args),
+            "onshape_export" => self.onshape_export(args),
+            "onshape_stop" => ok(self.onshape_stop()),
             "import_library" => self.import_library(&arg::<PathBuf>(args, "path")?),
             "connect_parts" => self.connect_parts(args),
             "parts_state" => ok(self.parts_state()),
@@ -698,6 +665,7 @@ impl App {
                 ok(Value::Null)
             }
             "about" => ok(json!({ "version": env!("CARGO_PKG_VERSION"), "format": frc_model::FORMAT, "data": self.places.data })),
+            _ if name.starts_with("sim_") => self.sim_answer(name, args),
             _ => self.together(name, args),
         }
     }
