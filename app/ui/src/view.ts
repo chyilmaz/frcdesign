@@ -7,11 +7,15 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { Batch, cut, dispose, edgeMaterial, COARSE, geometry, MOTION, REST, Stage, surface } from "./stage";
 import { WireLayer } from "./wires";
-import type { Body, Look, Pick, SceneData, Section, Transform, V3 } from "./types";
+import { follow } from "./mouse";
+import type { Body, Look, Mouse, Pick, SceneData, Section, Transform, V3 } from "./types";
 
 const v = (p: V3) => new Vector3(...p);
 /** Angles of the picture. The small one far away looks like a parallel projection, and all tools work as before. */
 const NORMAL = 35, FLAT = 1;
+/** Backgrounds that are the same in a light and in a dark window: sky, lines of the grid */
+const PAPER: Record<string, [string, string, string]> = { white: ["#ffffff", "#b4b9c2", "#d6dae1"], black: ["#000000", "#3b3f46", "#26292e"] };
+const DETAIL: Record<string, number> = { fine: 0.35, coarse: 3 };
 const spread = (fov: number) => Math.tan((fov * Math.PI) / 360);
 /** These draw with the processor, so the picture must be simple */
 const SLOW = /swiftshader|llvmpipe|softpipe|basic render|software/i;
@@ -92,6 +96,7 @@ export class View {
     this.controls.addEventListener("start", () => (this.way = null));
     this.controls.dampingFactor = 0.16;
     canvas.addEventListener("wheel", () => (this.way = null), { passive: true });
+    this.mouse = follow(parent, this.controls);
     this.gizmo = new TransformControls(this.camera, canvas);
     this.gizmo.setSize(0.8);
     this.scene.add(this.gizmo.getHelper());
@@ -115,6 +120,7 @@ export class View {
     this.resize();
   }
   private moved = false;
+  private readonly mouse: (mouse: Mouse) => void;
   private readonly watch = new ResizeObserver(() => this.resize());
 
   /** Gives the graphics memory back; a page can have only some of these */
@@ -130,28 +136,31 @@ export class View {
     this.renderer.domElement.remove();
   }
 
-  /** Takes the colours of the page */
-  theme() {
+  /** Takes the colours of the page. `paper` is for pictures in files: always the sky. */
+  theme(paper = false) {
     const css = getComputedStyle(document.documentElement);
     const color = (name: string) => new Color(css.getPropertyValue(name).trim() || "#888");
     const sky = Object.assign(document.createElement("canvas"), { width: 2, height: 256 });
-    const paper = sky.getContext("2d")!;
-    const fall = paper.createLinearGradient(0, 0, 0, 256);
-    fall.addColorStop(0, `#${color("--view-high").getHexString()}`);
-    fall.addColorStop(1, `#${color("--view").getHexString()}`);
-    paper.fillStyle = fall;
-    paper.fillRect(0, 0, 2, 256);
+    const brush = sky.getContext("2d")!;
+    const fall = brush.createLinearGradient(0, 0, 0, 256);
+    const kind = paper ? "" : (this.look?.background ?? "");
+    const own = PAPER[kind];
+    fall.addColorStop(0, own?.[0] ?? `#${color(kind === "plain" ? "--view" : "--view-high").getHexString()}`);
+    fall.addColorStop(1, own?.[0] ?? `#${color("--view").getHexString()}`);
+    brush.fillStyle = fall;
+    brush.fillRect(0, 0, 2, 256);
     (this.scene.background as Texture | null)?.dispose();
     this.scene.background = Object.assign(new CanvasTexture(sky), { colorSpace: SRGBColorSpace });
     this.edges.uniforms.color!.value = this.fine.uniforms.color!.value = color("--edge");
-    this.fine.uniforms.strength!.value = 0.3;
+    this.edges.uniforms.strength!.value = this.look?.lines ?? 1;
+    this.fine.uniforms.strength!.value = 0.3 * (this.look?.lines ?? 1);
     this.accent = color("--select");
     this.chosen.color = this.accent;
     // The shader writes this colour as it is on the screen
     cut.color.value = color("--cut").convertLinearToSRGB();
     this.wires.theme(this.accent);
     this.grid.clear();
-    const lines = new GridHelper(4000, 40, color("--grid-strong"), color("--grid"));
+    const lines = new GridHelper(4000, Math.round(2000 / (this.look?.grid_mm ?? 100)) * 2, own ? new Color(own[1]) : color("--grid-strong"), own ? new Color(own[2]) : color("--grid"));
     lines.rotation.x = Math.PI / 2;
     lines.position.z = -0.5;
     // The floor has no visible end
@@ -167,9 +176,13 @@ export class View {
   }
 
   /** Takes the settings of the person. `still` is without movement of the camera. */
-  apply(look: Look, still: boolean, speed: number, toPointer: boolean) {
+  apply(look: Look, still: boolean, speed: number, toPointer: boolean, mouse?: Mouse) {
+    const old = this.look;
     this.look = look;
-    this.still = still;
+    if (old?.background !== look.background || old.grid_mm !== look.grid_mm || old.lines !== look.lines) this.theme();
+    if (mouse) this.mouse(mouse);
+    this.marks.children[0]!.visible = look.axes;
+    this.still = still || !look.travel_ms;
     this.controls.enableDamping = !still;
     this.controls.rotateSpeed = speed;
     this.controls.zoomToCursor = toPointer;
@@ -184,7 +197,7 @@ export class View {
     this.simple = simple;
     this.stage.sun.castShadow = this.stage.ground.visible = look.shadows && !simple && this.style.faces;
     this.renderer.shadowMap.needsUpdate = true;
-    this.full = simple ? 1 : Math.min(window.devicePixelRatio, 2);
+    this.full = (simple ? 1 : Math.min(window.devicePixelRatio, 2)) * look.resolution;
     this.light = this.full;
     this.rough = simple;
     this.ratio(this.full);
@@ -206,7 +219,7 @@ export class View {
 
   /** Changes the angle of the picture; the robot keeps its size on the screen */
   private lens(flat: boolean) {
-    const fov = flat ? FLAT : NORMAL;
+    const fov = flat ? FLAT : (this.look?.angle ?? NORMAL);
     if (this.camera.fov === fov) return;
     const by = spread(this.camera.fov) / spread(fov);
     this.way = null;
@@ -244,8 +257,13 @@ export class View {
   invalidate() {
     if (this.waiting) return;
     this.waiting = true;
-    const asked = performance.now();
-    requestAnimationFrame((now) => {
+    let asked = performance.now();
+    const step = (now: number) => {
+      // Fewer pictures in a second, if the person wants it; 2 ms are for a screen that is not exact
+      if (this.look?.pictures_s && now - this.last < 1000 / this.look.pictures_s - 2) {
+        asked = performance.now();
+        return void requestAnimationFrame(step);
+      }
       this.waiting = false;
       const passed = now - this.last;
       this.last = now;
@@ -267,7 +285,8 @@ export class View {
       if (again || goes) this.invalidate();
       clearTimeout(this.rest);
       this.rest = window.setTimeout(() => this.waiting || this.finish(), 160);
-    });
+    };
+    requestAnimationFrame(step);
   }
   /** Another shape in the picture, so its shadow is another one too */
   changed() {
@@ -299,7 +318,7 @@ export class View {
   private glide(now: number): boolean {
     if (!this.way) return false;
     const { from, to, began } = this.way;
-    const k = Math.min(1, Math.max(0, (now - began) / 320));
+    const k = Math.min(1, Math.max(0, (now - began) / (this.look?.travel_ms || 320)));
     const e = 1 - (1 - k) ** 3;
     const [turn, tilt, far, x, y, z] = from.map((a, i) => a + (to[i]! - a) * e) as [number, number, number, number, number, number];
     this.controls.target.set(x, y, z);
@@ -343,7 +362,7 @@ export class View {
     const eye = this.camera.position.clone().applyMatrix4(back);
     const seen = new Frustum().setFromProjectionMatrix(this.camera.projectionMatrix.clone().multiply(this.camera.matrixWorldInverse).multiply(this.robot.matrixWorld));
     const scale = this.renderer.domElement.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
-    for (const b of this.batches) b.arrange(eye, seen, scale, limit);
+    for (const b of this.batches) b.arrange(eye, seen, scale, limit === COARSE ? limit : limit * (DETAIL[this.look?.detail ?? ""] ?? 1));
     this.renderer.render(this.scene, this.camera);
     this.onTurn?.(this.camera);
     this.triangles = this.renderer.info.render.triangles;

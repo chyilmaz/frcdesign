@@ -7,7 +7,7 @@ import { McpBar } from "./Mcp";
 import { Icon } from "./parts";
 import { follow } from "./snapping";
 import { SketchEditor } from "./Sketch";
-import { change, faceOf, leavesUnder, loadSettings, mark, measured, moveSelection, s, say, select, set, showProposal, snapping, type Tool, useStore, viewport } from "./store";
+import { change, faceOf, leavesUnder, loadSettings, mark, measured, moveSelection, s, saveSettings, say, select, set, showProposal, snapping, type Tool, useStore, viewport } from "./store";
 import { Legend } from "./Versions";
 import type { Pick } from "./types";
 import { View } from "./view";
@@ -89,7 +89,7 @@ export function Center() {
     Object.assign(window, { view }); // for the tests
     view.onClick = (p, e) => void click(p, e);
     view.onMove = (by) => void moveSelection(by);
-    follow(view, () => s.magnet, () => s.values);
+    follow(view, () => s.magnet, () => s.values, () => s.settings?.magnet_px ?? 12);
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", () => view.theme());
     if (s.settings) loadSettings();
@@ -109,7 +109,7 @@ export function Center() {
           {tools.map(([id, icon, name]) => <button key={id} title={`${name} (${commands().find((c) => c.id === id)?.key})`} aria-label={name} aria-pressed={now === id} onClick={() => tool(id)}><Icon name={icon} size={18} />{simple && <span>{t(SHORT[id]!)}</span>}</button>)}
           <hr />
           <button title={steps} aria-label={steps} aria-pressed={snap} onClick={() => (set({ snap: !snap }), snapping())}><Icon name="dot" size={18} /></button>
-          <button title={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-label={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-pressed={pull} onClick={() => set({ magnet: !pull })}><Icon name="magnet" size={18} /></button>
+          <button title={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-label={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-pressed={pull} onClick={() => saveSettings({ ...s.settings!, magnet: !pull })}><Icon name="magnet" size={18} /></button>
           <WireSwitch />
           <button title={`${t("Show everything")} (${commands().find((c) => c.id === "fit_all")?.key})`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
         </div>

@@ -10,7 +10,8 @@ import { ImportedDialog } from "./Imported";
 import { LANGUAGES, SettingsDialog } from "./Settings";
 import { MakeDialog } from "./Make";
 import { Icon, Check, Dialog, Pick, Row } from "./parts";
-import { attempt, change, s, saveSettings, say, selection, set, useStore } from "./store";
+import { Projects } from "./Projects";
+import { attempt, change, instanceAt, s, saveSettings, say, selection, set, useStore } from "./store";
 import { assemblyPictures, nowPicture } from "./pictures";
 import { TeamDialog } from "./Team";
 import { OnshapeDialog } from "./Onshape";
@@ -25,6 +26,7 @@ export function Dialogs() {
   if (!welcomed) return <Welcome />;
   switch (dialog) {
     case "new": return <NewProject />;
+    case "projects": return <Projects />;
     case "settings": return <SettingsDialog />;
     case "palette": return <Palette />;
     case "make": return <MakeDialog kind="part" />;
@@ -48,6 +50,8 @@ export function Dialogs() {
 
 /** Asks before unsaved work is replaced */
 export async function mayLeave() {
+  // With saves by themselves nothing is lost, so there is no question
+  if (s.state?.dirty && s.state.path && s.settings?.save_project) return !!(await attempt(async () => (set({ state: await call("save_auto") }), true)));
   return !s.state?.dirty || confirm(t("The project has changes that are not saved. Continue without saving?"), t("Continue"), t("Cancel"));
 }
 
@@ -112,22 +116,30 @@ const FORMATS = [
   ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["drawing", "Drawing", "A page to print, with three views, hidden lines and sizes"], ["guide", "Assembly guide", "Pages to print with pictures: what goes on what, in which order"], ["png", "Picture", "The robot from this side, for a presentation"], ["csv", "CSV", "Parts list as a table"], ["wires", "Wire list", "Table of all wires to cut, with lengths and colours"],
 ] as const;
 
+/** The name of a new file as in the settings. Signs that a file system refuses become a line. */
+export function fileName(more = ""): string {
+  const item = s.selected && instanceAt(s.selected)?.instance.name;
+  const day = new Date();
+  const values: Record<string, string> = { project: s.state!.document.name, item: item || s.state!.document.name, date: [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, "0")).join("-") };
+  const name = (s.settings?.exports.name || "{project}").replace(/\{(project|item|date)\}/g, (_, k) => values[k]!);
+  return [name, more].filter(Boolean).join(" ").replace(/[/\\:*?"<>|]/g, "_").trim() || "FRCDesign";
+}
+
 function ExportDialog() {
   const selected = useStore((x) => x.selected);
-  const [format, setFormat] = useState<(typeof FORMATS)[number][0]>("step");
+  const [format, setFormat] = useState<(typeof FORMATS)[number][0]>(() => FORMATS.find((f) => f[0] === s.settings?.exports.format)?.[0] ?? "step");
   const [only, setOnly] = useState(!!selected);
   const flat = format === "dxf" || format === "svg" || format === "html" || format === "drawing";
   const go = () => attempt(async () => {
-    const d = s.state!.document;
     const end = format === "guide" || format === "drawing" ? "html" : format === "wires" ? "csv" : format;
-    const path = await chooseFile("save", t("Export"), [{ name: end.toUpperCase(), extensions: [end] }], `${d.name}${format === "wires" ? ` ${t("wires")}` : ""}.${end}`);
+    const path = await chooseFile("save", t("Export"), [{ name: end.toUpperCase(), extensions: [end] }], `${fileName(format === "wires" ? t("wires") : "")}.${end}`);
     if (!path) return;
     const paths = selection();
     const leaf = s.scene.leaves.find((l) => l.path.join().startsWith(paths[0]?.join() ?? "-"));
     const part = leaf && s.scene.shapes[leaf.shape]?.origin.part;
     if (flat && !part) throw t("Choose one part first.");
     const args = flat ? { part, turkish: isTurkish(), face: s.picks.find((p) => s.scene.leaves[p.leaf]?.path.join() === leaf?.path.join())?.face } : format === "guide" ? { turkish: isTurkish(), pictures: assemblyPictures() } : format === "png" ? { png: nowPicture() } : only && paths.length && format !== "csv" && format !== "wires" ? { items: paths.map((p) => p.at(-1)) } : {};
-    const r = await call<{ path: string; bytes: number }>("export", { format, path, ...args });
+    const r = await call<{ path: string; bytes: number }>("export", { format, path, fine: s.settings!.exports.fine, ...args });
     say(t("Written: {0}", r.path));
     close();
   });
@@ -184,7 +196,7 @@ function About() {
   const [about, setAbout] = useState<{ version: string; format: number; data: string } | null>(null);
   useEffect(() => void call("about").then(setAbout), []);
   return (
-    <Dialog title="FRCDesign" onClose={close}>
+    <Dialog title="FRCDesign" onClose={close} actions={<button className="soft" onClick={() => set({ dialog: "settings", page: "info" })}>{t("Information about this computer")}</button>}>
       <dl>
         <dt>{t("Version")}</dt><dd>{about?.version}</dd><dt>{t("Project format")}</dt><dd>{about?.format}</dd><dt>{t("Data on this computer")}</dt><dd className="cut">{about?.data}</dd>
       </dl>

@@ -2,7 +2,7 @@
 import { s } from "./store";
 
 export const KEYS: Record<string, string> = {
-  new: "mod+n", open: "mod+o", save: "mod+s", save_as: "mod+shift+s", undo: "mod+z", redo: "mod+shift+z", export: "mod+e", settings: "mod+,", palette: "mod+k",
+  new: "mod+n", open: "mod+o", projects: "mod+shift+o", save: "mod+s", save_as: "mod+shift+s", undo: "mod+z", redo: "mod+shift+z", export: "mod+e", settings: "mod+,", palette: "mod+k",
   copy: "mod+c", paste: "mod+v", duplicate: "mod+d", all: "mod+a", linked: "l", delete: "delete", detach: "u",
   select: "s", move: "m", rotate: "r", mate: "j", measure: "d", turn: "shift+r", tilt: "alt+r",
   fit: "f", fit_all: "shift+f", view0: "1", view1: "2", view2: "3", view3: "4", hide: "h", isolate: "shift+h", show: "alt+h", clear: "x", section: "k", flat: "p", keys: "?",

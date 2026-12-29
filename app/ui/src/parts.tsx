@@ -79,20 +79,25 @@ export function Num({ value, onChange, unit, min, max, whole, empty, label }: {
   );
 }
 
-export function Text({ value, onChange, label, area, placeholder }: {
+export function Text({ value, onChange, label, area, placeholder, focus, onDone }: {
   value: string; onChange: (v: string) => void; label?: string; area?: boolean; placeholder?: string;
+  /** For a field that appears to change a name: it has the focus, and `onDone` comes when the person leaves it */
+  focus?: boolean; onDone?: () => void;
 }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
-  const commit = () => text !== value && onChange(text);
+  const commit = () => {
+    if (text !== value) onChange(text);
+    onDone?.();
+  };
   const all = { "aria-label": label, value: text, placeholder, onBlur: commit };
   if (area) return <textarea {...all} rows={4} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />;
   return (
     <input
-      {...all} spellCheck={false} onChange={(e) => setText(e.target.value)}
+      {...all} autoFocus={focus} onFocus={(e) => focus && e.target.select()} spellCheck={false} onChange={(e) => setText(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") setText(value);
+        if (e.key === "Escape") (setText(value), onDone && (e.preventDefault(), onDone()));
         e.stopPropagation();
       }}
     />

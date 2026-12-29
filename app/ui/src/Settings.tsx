@@ -1,96 +1,147 @@
 /** Settings of this computer. Every change counts at once. */
 import { type ReactNode, useEffect, useState } from "react";
-import { call } from "./api";
+import { call, chooseFile, confirm } from "./api";
 import { BackupSettings } from "./Backup";
 import { commands } from "./commands";
 import { error, number, t } from "./i18n";
+import { Information } from "./Information";
 import { KEYS, keyOf, pressed, shown } from "./keys";
 import { McpSettings } from "./Mcp";
+import { Groups, isStandard, OptionRow, options, reset } from "./options";
 import { Check, Dialog, Icon, Num, Pick, Row, Text } from "./parts";
-import { attempt, loadSettings, look, saveSettings, set, useStore } from "./store";
+import { attempt, loadSettings, s, saveSettings, say, set, takeSettings, useStore } from "./store";
 import { TeamSettings } from "./Team";
 import type { Provider, Settings, TeamRule } from "./types";
 
 export const LANGUAGES = [["", "System"], ["tr", "Türkçe"], ["en", "English"]] as const;
-const ACCENTS: [string, string, string][] = [["", "Red", "#de0136"], ["blue", "Blue", "#0a6cd6"], ["teal", "Teal", "#00807a"], ["purple", "Purple", "#7a3fd0"], ["orange", "Orange", "#c2500a"], ["grey", "Grey", "#5b6068"]];
 
-const PAGES: [id: string, icon: string, name: string, Page: () => ReactNode][] = [
-  ["general", "gear", "General", General], ["view", "eye", "3D view", Picture], ["work", "move", "Work", Work], ["rules", "check", "Team rules", Rules], ["keys", "keys", "Keys", Keys],
-  ["assistant", "send", "Assistant", Assistant], ["team", "group", "Team", () => <TeamSettings />], ["backup", "save", "Backup", () => <BackupSettings />], ["claude", "bolt", "Claude connection", () => <McpSettings />], ["storage", "folder", "Storage", Storage],
+/** `More` stands below the values of the page in `options`; `words` find the page in the search */
+type Page = { id: string; icon: string; name: string; More?: () => ReactNode; words?: string[] };
+const pages = (): Page[] => [
+  { id: "general", icon: "gear", name: t("General"), More: Everything, words: [t("Export settings"), t("Import settings"), t("Reset all settings")] },
+  { id: "view", icon: "eye", name: t("3D view") },
+  { id: "mouse", icon: "select", name: t("Mouse and touchpad"), More: Buttons },
+  { id: "work", icon: "move", name: t("Work") },
+  { id: "keys", icon: "keys", name: t("Keys"), More: Keys, words: [t("Standard keys"), ...commands().filter((c) => c.id in KEYS).map((c) => c.name)] },
+  { id: "saving", icon: "save", name: t("Saving") },
+  { id: "backup", icon: "copy", name: t("Backup"), More: () => <BackupSettings />, words: ["Google Drive"] },
+  { id: "checks", icon: "check", name: t("Checks") },
+  { id: "rules", icon: "measure", name: t("Team rules"), More: Rules, words: [t("Weight reserve")] },
+  { id: "exports", icon: "out", name: t("Files and exports") },
+  { id: "assistant", icon: "send", name: t("Assistant"), More: Assistant, words: [t("Model"), t("API key"), t("Most steps for one request"), t("Most tokens for one request")] },
+  { id: "claude", icon: "bolt", name: t("Claude connection"), More: () => <McpSettings />, words: ["MCP"] },
+  { id: "team", icon: "group", name: t("Team"), More: () => <TeamSettings /> },
+  { id: "privacy", icon: "off", name: t("Privacy"), More: Privacy, words: [t("Forget all projects of the list")] },
+  { id: "storage", icon: "folder", name: t("Storage"), More: Storage, words: [t("Files of makers")] },
+  { id: "info", icon: "cube", name: t("This computer"), More: () => <Information />, words: [t("Copy a report"), t("Version"), t("Graphics"), t("Memory")] },
 ];
 
 const put = (change: Partial<Settings>, now: Settings) => saveSettings({ ...now, ...change });
 const useSettings = () => useStore((x) => x.settings!);
 
 export function SettingsDialog() {
+  const x = useSettings();
   const page = useStore((x) => x.page);
-  const Page = PAGES.find((p) => p[0] === page)![3];
+  const [text, setText] = useState("");
+  const [all, list] = [options(), pages()];
+  const now = list.find((p) => p.id === page) ?? list[0]!;
+  const go = (id: string) => (setText(""), set({ page: id }));
+  const low = (a: string) => a.toLocaleLowerCase();
+  const words = low(text.trim());
+  const has = (a?: string) => !!a && low(a).includes(words);
+  // The page of the open one stays below, so nothing in it is lost
+  const found = words ? list.map((p) => ({ p, own: (all[p.id] ?? []).flatMap((g) => g.options.filter((o) => has(o.name) || has(o.help) || has(g.title) || (o.kind !== "slide" && "options" in o && o.options.some((v) => has(v[1]))))), more: (p.words ?? []).filter(has), name: has(p.name) })).filter((f) => f.own.length || f.more.length || f.name) : [];
+  const ids = (all[now.id] ?? []).flatMap((g) => g.options.map((o) => o.id));
+  const changed = ids.filter((id) => !isStandard(x, id));
   return (
     <Dialog wide="settings" title={t("Settings")} onClose={() => set({ dialog: null })}>
-      <nav>{PAGES.map(([id, icon, name]) => <button key={id} aria-current={id === page || undefined} onClick={() => set({ page: id })}><Icon name={icon} />{t(name)}</button>)}</nav>
-      <div className="page" key={page}><Page /></div>
+      <nav>
+        <div className="search"><Icon name="search" /><input value={text} aria-label={t("Search in the settings")} placeholder={t("Search")} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => (e.stopPropagation(), e.key === "Escape" && text && (e.preventDefault(), setText("")))} /></div>
+        {list.map(({ id, icon, name }) => <button key={id} aria-current={(!words && id === now.id) || undefined} onClick={() => go(id)}><Icon name={icon} /><span className="grow">{name}</span></button>)}
+      </nav>
+      {words ? (
+        <div className="page found">
+          {found.map(({ p, own, more }) => (
+            <section key={p.id}>
+              <h4><button className="link" onClick={() => go(p.id)}>{p.name}</button></h4>
+              {own.map((o) => <OptionRow key={o.id} option={o} />)}
+              {more.map((name) => <button key={name} className="line item" onClick={() => go(p.id)}><span className="grow">{name}</span><Icon name="right" size={14} /></button>)}
+            </section>
+          ))}
+          {!found.length && <p className="muted">{t("Nothing has this name.")}</p>}
+        </div>
+      ) : (
+        <div className="page" key={now.id}>
+          {ids.length > 0 && <header><h3 className="grow">{now.name}</h3><button className="soft" disabled={!changed.length} onClick={() => reset(changed)}>{t("Standard values")}</button></header>}
+          <Groups groups={all[now.id] ?? []} />
+          {now.More && <now.More />}
+        </div>
+      )}
     </Dialog>
   );
 }
 
-/** Some possibilities side by side */
-function Choice<T extends string>({ value, options, onChange, label }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string }) {
-  return <span className="choice" role="group" aria-label={label}>{options.map(([v, name]) => <button key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{name}</button>)}</span>;
-}
+const FILE = [{ name: "JSON", extensions: ["json"] }];
 
-/** A slider that changes the setting when it is released */
-function Slide({ value, min, max, step, text, onChange, label }: { value: number; min: number; max: number; step: number; text: (v: number) => string; onChange: (v: number) => void; label: string }) {
-  const [now, setNow] = useState(value);
-  useEffect(() => setNow(value), [value]);
-  const done = () => now !== value && onChange(now);
-  return <><input type="range" aria-label={label} {...{ min, max, step }} value={now} onChange={(e) => setNow(+e.target.value)} onPointerUp={done} onKeyUp={done} onBlur={done} /><span className="num">{text(now)}</span></>;
-}
-
-function General() {
+/** All settings together: to a file, from a file, back to the first ones */
+function Everything() {
   const x = useSettings();
+  const save = async () => {
+    const path = await chooseFile("save", t("Export settings"), FILE, "frcdesign-settings.json");
+    if (path) attempt(async () => say(t("Written: {0}", (await call("settings_export", { path })).path)));
+  };
+  const open = async () => {
+    const path = await chooseFile("open", t("Import settings"), FILE);
+    if (path) attempt(async () => (takeSettings(await call("settings_import", { path })), say(t("The settings of the file are used now."))));
+  };
+  const first = async () => {
+    if (!(await confirm(t("Reset all settings? Providers, team rules and your notes for the assistant stay."), t("Reset all"), t("Cancel")))) return;
+    const { providers, memory, rules, welcomed, recent, language, mcp, mcp_ask, local_only } = x;
+    await saveSettings({ ...s.standard!, providers, memory, rules, welcomed, recent, language, mcp, mcp_ask, local_only });
+  };
   return (
-    <>
-      <Row name={t("Language")}><Pick label={t("Language")} value={x.language} onChange={(language) => put({ language }, x)} options={LANGUAGES.map(([k, n]) => [k, k ? n : t("System")] as const)} /></Row>
-      <Row name={t("Appearance")}><Choice label={t("Appearance")} value={x.theme} onChange={(theme) => put({ theme }, x)} options={[["", t("System")], ["light", t("Light")], ["dark", t("Dark")]]} /></Row>
-      <Row name={t("Colour")}><span className="colours">{ACCENTS.map(([id, name, color]) => <button key={id} style={{ background: color }} title={t(name)} aria-label={t(name)} aria-pressed={x.look.accent === id} onClick={() => look({ accent: id })} />)}</span></Row>
-      <Row name={t("Size of texts")}><Slide label={t("Size of texts")} value={x.look.size} min={0.85} max={1.4} step={0.05} text={(v) => `${Math.round(v * 100)} %`} onChange={(size) => look({ size })} /></Row>
-      <Row name={t("Movement")}><Choice label={t("Movement")} value={x.look.motion} onChange={(motion) => look({ motion })} options={[["", t("System")], ["full", t("On")], ["off", t("Off")]]} /></Row>
-      <Check value={x.inches} onChange={(inches) => put({ inches }, x)}>{t("Show inches too")}</Check>
-      <Check value={x.simple} onChange={(simple) => put({ simple }, x)}>{t("Simple window: fewer buttons, and their names are shown")}</Check>
-    </>
+    <section>
+      <h4>{t("All settings")}</h4>
+      <div className="line"><button className="soft" onClick={save}>{t("Export settings")}</button><button className="soft" onClick={open}>{t("Import settings")}</button><button className="soft" onClick={first}>{t("Reset all settings")}</button></div>
+      <p className="small muted">{t("The file has no keys, no providers, no notes for the assistant and no list of projects.")}</p>
+    </section>
   );
 }
 
-function Picture() {
-  const x = useSettings().look;
+/** What the buttons do with the present choice */
+function Buttons() {
+  const { buttons, touchpad } = useSettings().mouse;
+  const ctrl = shown("mod+"), shift = shown("shift+");
+  const rows: Record<string, [turn: string, move: string, near: string]> = {
+    "": [t("left button"), t("right button"), t("wheel, or middle button")],
+    onshape: [t("right button"), t("middle button, or {0} and right button", ctrl), t("wheel")],
+    fusion: [t("{0} and middle button", shift), t("middle button"), t("wheel, or {0} and middle button", `${ctrl} ${shift}`)],
+    solidworks: [t("middle button"), t("{0} and middle button", ctrl), t("wheel, or {0} and middle button", shift)],
+    blender: [t("middle button"), t("{0} and middle button", shift), t("wheel, or {0} and middle button", ctrl)],
+  };
+  const [turn, move, near] = rows[buttons] ?? rows[""]!;
   return (
-    <>
-      <Row name={t("Quality")}><Choice label={t("Quality")} value={x.quality} onChange={(quality) => look({ quality })} options={[["", t("Automatic")], ["best", t("Best")], ["fast", t("Fast")]]} /></Row>
-      <p className="small muted">{t("Automatic draws fewer pixels while something moves on a slow computer. The picture at rest is always complete.")}</p>
-      <Row name={t("Items")}><Pick label={t("Items")} value={x.mode} onChange={(mode) => look({ mode })} options={[["edges", t("Faces with edges")], ["plain", t("Faces only")], ["wires", t("Edges only")], ["clear", t("See through")]]} /></Row>
-      <Check value={x.shadows} onChange={(shadows) => look({ shadows })}>{t("Shadows")}</Check>
-      <Check value={x.corners} onChange={(corners) => look({ corners })}>{t("Dark corners where parts touch")}</Check>
-      <Check value={x.grid} onChange={(grid) => look({ grid })}>{t("Grid on the floor")}</Check>
-      <Check value={x.flat} onChange={(flat) => look({ flat })}>{t("Parallel view")}</Check>
-    </>
+    <dl className="buttons">
+      <dt>{t("Turn")}</dt><dd>{turn}</dd><dt>{t("Move")}</dt><dd>{touchpad ? `${move}, ${t("two fingers")}` : move}</dd><dt>{t("Nearer")}</dt><dd>{touchpad ? `${near.replace(t("wheel"), t("pinch"))}` : near}</dd>
+    </dl>
   );
 }
 
-function Work() {
-  const x = useSettings();
+function Privacy() {
+  const forget = async () => {
+    if (!(await confirm(t("Forget all projects of the list? The projects stay where they are."), t("Forget"), t("Cancel")))) return;
+    await attempt(async () => (await call("projects_forget"), await loadSettings()));
+  };
   return (
     <>
-      <h4>{t("Mouse")}</h4>
-      <Check value={x.zoom_to_pointer} onChange={(zoom_to_pointer) => put({ zoom_to_pointer }, x)}>{t("The wheel goes to the pointer")}</Check>
-      <Row name={t("Speed of turning")}><Slide label={t("Speed of turning")} value={x.turn_speed} min={0.3} max={2} step={0.1} text={(v) => `${Math.round(v * 100)} %`} onChange={(turn_speed) => put({ turn_speed }, x)} /></Row>
-      <h4>{t("Steps when you move or turn")}</h4>
-      <Row name={t("Move")}><Num label={t("Step of moves")} unit="mm" value={x.step_mm} min={0} max={100} onChange={(v) => put({ step_mm: v! }, x)} /></Row>
-      <Row name={t("Turn")}><Num label={t("Step of turns")} unit="°" value={x.step_degrees} min={0} max={90} onChange={(v) => put({ step_degrees: v! }, x)} /></Row>
-      <h4>{t("Safety")}</h4>
-      <Check value={x.ask_delete} onChange={(ask_delete) => put({ ask_delete }, x)}>{t("Ask before joined items are deleted")}</Check>
-      <Row name={t("Recovery copy every")}><Num label={t("Recovery copy every")} unit="s" value={x.autosave_s} whole min={1} max={600} onChange={(v) => put({ autosave_s: v! }, x)} /></Row>
-      <Row name={t("Geometry processes")}><Num label={t("Geometry processes")} value={x.processes || null} empty whole min={1} max={12} onChange={(v) => put({ processes: v ?? 0 }, x)} /></Row>
-      <p className="small muted">{t("Empty follows the computer. More processes read part files faster and need more memory. A change counts from the next start.")}</p>
+      <div><button className="soft" onClick={forget}>{t("Forget all projects of the list")}</button></div>
+      <h4>{t("What leaves this computer")}</h4>
+      <ul className="small muted">
+        <li>{t("FRCDesign sends no usage data and no error reports.")}</li>
+        <li>{t("The assistant sends your request and project data only to the provider that you switch on.")}</li>
+        <li>{t("Onshape, Google Drive and the server of the team get data only after you connect them.")}</li>
+        <li>{t("Keys of providers are in the key store of the system and never in a file.")}</li>
+      </ul>
     </>
   );
 }
@@ -126,16 +177,24 @@ function Rules() {
 function Keys() {
   const x = useSettings();
   const [waits, setWaits] = useState<string | null>(null);
+  /** A key that another command has */
+  const [clash, setClash] = useState<{ id: string; key: string; others: string[] } | null>(null);
   const [text, setText] = useState("");
   const all = commands().filter((c) => c.id in KEYS);
+  const users = (key: string, not: string) => all.filter((c) => c.id !== not && keyOf(c.id) === key);
   const bind = (id: string, key: string | null) => {
     const keys = { ...x.keys };
     // The key goes away from the command that had it
-    for (const c of all) if (key && c.id !== id && keyOf(c.id) === key) keys[c.id] = "";
+    for (const c of key ? users(key, id) : []) keys[c.id] = "";
     if (key === null || key === KEYS[id]) delete keys[id];
     else keys[id] = key;
     put({ keys }, x);
-    setWaits(null);
+    (setWaits(null), setClash(null));
+  };
+  const want = (id: string, key: string | null) => {
+    const others = users(key ?? KEYS[id]!, id).map((c) => c.name);
+    if (!others.length) return bind(id, key);
+    (setWaits(null), setClash({ id, key: key ?? KEYS[id]!, others }));
   };
   useEffect(() => {
     if (!waits) return;
@@ -144,25 +203,41 @@ function Keys() {
       e.stopImmediatePropagation();
       if (e.key === "Escape") return setWaits(null);
       const key = pressed(e);
-      if (key) bind(waits, key);
+      if (key) want(waits, key);
     };
     addEventListener("keydown", take, true);
     return () => removeEventListener("keydown", take, true);
   });
-  const found = all.filter((c) => c.name.toLowerCase().includes(text.toLowerCase()));
+  const words = text.toLocaleLowerCase();
+  const same = (id: string) => !!keyOf(id) && [keyOf(id), shown(keyOf(id)).toLocaleLowerCase()].includes(words);
+  // The command with exactly this key is first
+  const found = [...all.filter((c) => same(c.id)), ...all.filter((c) => !same(c.id) && c.name.toLocaleLowerCase().includes(words))];
+  // A file or an older version can have one key two times
+  const double = all.filter((c) => keyOf(c.id) && users(keyOf(c.id), c.id).length);
   return (
     <>
       <div className="line">
-        <div className="search grow"><Icon name="search" /><input value={text} placeholder={t("Search")} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} /></div>
+        <div className="search grow"><Icon name="search" /><input value={text} placeholder={t("Search for a command or a key")} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} /></div>
         <button className="soft" disabled={!Object.keys(x.keys).length} onClick={() => put({ keys: {} }, x)}>{t("Standard keys")}</button>
       </div>
       <p className="small muted">{t("Click a key and press the new one. A key can start only one command.")}</p>
+      {double.length > 0 && <p className="warn small">{t("Two commands have the same key: {0}", double.map((c) => c.name).join(", "))}</p>}
       <div className="keys">
         {found.map((c) => (
           <div key={c.id}>
             <span className="grow">{c.name}</span>
-            {c.id in x.keys && <button className="icon" title={t("Standard key")} aria-label={t("Standard key")} onClick={() => bind(c.id, null)}><Icon name="undo" size={14} /></button>}
-            <button className={`key${waits === c.id ? " waits" : ""}`} aria-label={t("Key of {0}", c.name)} onClick={() => setWaits(c.id)}>{waits === c.id ? t("press…") : keyOf(c.id) ? shown(keyOf(c.id)) : "–"}</button>
+            {clash?.id === c.id ? (
+              <span className="clash" role="alert">
+                <span className="warn small">{t("{0} starts: {1}", shown(clash.key), clash.others.join(", "))}</span>
+                <button className="soft" onClick={() => bind(c.id, clash.key)}>{t("Use it here")}</button><button className="soft" onClick={() => setClash(null)}>{t("Cancel")}</button>
+              </span>
+            ) : (
+              <>
+                {c.id in x.keys && <button className="icon" title={t("Standard key")} aria-label={t("Standard key of {0}", c.name)} onClick={() => want(c.id, null)}><Icon name="undo" size={14} /></button>}
+                {keyOf(c.id) && <button className="icon hide" title={t("No key")} aria-label={t("No key for {0}", c.name)} onClick={() => put({ keys: { ...x.keys, [c.id]: "" } }, x)}><Icon name="x" size={14} /></button>}
+                <button className={`key${waits === c.id ? " waits" : ""}`} aria-label={t("Key of {0}", c.name)} onClick={() => (setClash(null), setWaits(c.id))}>{waits === c.id ? t("press…") : keyOf(c.id) ? shown(keyOf(c.id)) : "–"}</button>
+              </>
+            )}
           </div>
         ))}
       </div>

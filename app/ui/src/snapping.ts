@@ -260,11 +260,11 @@ export function ghost(view: View, body: Body | null, matrix?: Matrix4, text?: st
 // ---- the drag --------------------------------------------------------------------------------------------------------
 
 /** Times of the last drag in ms, for the tests */
-export const timing = { ready: 0, longest: 0, moves: 0, snapped: 0 };
+export const timing = { ready: 0, longest: 0, moves: 0, snapped: 0, near: 0 };
 Object.assign(window, { snapping: timing });
 
 /** Joins the search with the handle of the view. `on` tells if the person wants it now. */
-export function follow(view: View, on: () => boolean, values: () => Record<string, number>) {
+export function follow(view: View, on: () => boolean, values: () => Record<string, number>, points = () => 12) {
   let [now, alt, turn] = [null as Snapper | null, false, 0];
   const key = (e: KeyboardEvent) => e.key === "Alt" && (alt = e.type === "keydown");
   addEventListener("keydown", key);
@@ -289,8 +289,9 @@ export function follow(view: View, on: () => boolean, values: () => Record<strin
     const started = performance.now();
     const names = view.gizmo.axis ?? "XYZ";
     const free = ["X", "Y", "Z"].map((n) => +names.includes(n)) as V3;
-    // About 12 points of the screen
-    const near = Math.max(1.5, Math.min(12, (12 * view.camera.position.distanceTo(view.controls.target) * 2 * Math.tan((view.camera.fov * Math.PI) / 360)) / view.renderer.domElement.clientHeight));
+    // The settings have the points of the screen
+    const near = Math.max(1.5, Math.min(points(), (points() * view.camera.position.distanceTo(view.controls.target) * 2 * Math.tan((view.camera.fov * Math.PI) / 360)) / view.renderer.domElement.clientHeight));
+    timing.near = near;
     const found = now.find(by, free, near);
     show(view.extra, found?.hints ?? []);
     timing.moves++;

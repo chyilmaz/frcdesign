@@ -9,7 +9,7 @@ function light<T>(work: () => T): T {
   const { dataset } = document.documentElement;
   const old = dataset.theme;
   dataset.theme = "light";
-  viewport.view!.theme();
+  viewport.view!.theme(true);
   try {
     return work();
   } finally {
@@ -25,6 +25,10 @@ export const nowPicture = () => {
   const way = camera.position.clone().sub(controls.target).toArray() as V3;
   return viewport.view!.picture(way, null, 3000, 2000);
 };
+
+/** A small picture for the list of projects, or nothing while the view shows something else */
+export const projectPicture = (): string | null =>
+  s.preview || s.driving || s.sketch || !s.scene.leaves.some((l) => !l.hidden) ? null : light(() => viewport.view!.aside(s.scene, s.bodies, () => viewport.view!.picture(FROM, null, 480, 320)));
 
 /** One picture for each assembly in the robot, by the ID of the assembly */
 export function assemblyPictures(most = 40): Record<string, string> {

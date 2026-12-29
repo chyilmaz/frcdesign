@@ -6,6 +6,7 @@ import { BASE, make } from "./features";
 import { error, t } from "./i18n";
 import { KEYS, keyOf, pressed, shown } from "./keys";
 import { cutWith } from "./Look";
+import { keepPicture } from "./Projects";
 import { analyse, assemblyOf, change, leavesUnder, loadLibrary, look, mark, moveSelection, redraw, run, s, say, select, selection, set, attempt, instanceAt, type Tool, viewport } from "./store";
 import type { Imported } from "./types";
 
@@ -37,6 +38,7 @@ export async function save(as = false) {
   await attempt(async () => {
     set({ state: await call("save", { path }) });
     say(t("Saved"));
+    void keepPicture();
   });
 }
 
@@ -107,6 +109,7 @@ export function commands(): Command[] {
   const all: Command[] = [
     { id: "new", name: t("New project"), run: () => set({ dialog: "new" }) },
     { id: "open", name: t("Open project"), run: () => open() },
+    { id: "projects", name: t("Projects"), run: () => set({ dialog: "projects" }) },
     { id: "save", name: t("Save"), run: () => save() },
     { id: "save_as", name: t("Save as"), run: () => save(true) },
     { id: "undo", name: t("Undo"), off: !s.state?.undo.length || !!s.sketch, run: () => change("undo") },
@@ -171,6 +174,7 @@ export function commands(): Command[] {
     { id: "settings", name: t("Settings"), run: () => set({ dialog: "settings" }) },
     { id: "keys", name: t("Keys"), run: () => set({ dialog: "settings", page: "keys" }) },
     { id: "palette", name: t("Commands"), run: () => set({ dialog: "palette" }) },
+    { id: "info", name: t("Information about this computer"), run: () => set({ dialog: "settings", page: "info" }) },
     { id: "about", name: t("About FRCDesign"), run: () => set({ dialog: "about" }) },
   ];
   return all.map((c) => ({ ...c, key: c.id in KEYS && keyOf(c.id) ? shown(keyOf(c.id)) : undefined }));

@@ -18,12 +18,21 @@ import { attempt, loadLibrary, loadSettings, run, s, set, take, useStore, viewpo
 import { followTeam, TeamChip } from "./Team";
 import type { Season } from "./types";
 
+/** What the settings want at the start. A project from the command line is there already and wins. */
+async function first() {
+  const { state, settings } = s;
+  if (state?.path || state?.dirty || !settings?.welcomed) return;
+  if (settings.start === "last" && settings.recent[0]) await open(settings.recent[0]);
+  if (settings.start === "list") set({ dialog: "projects" });
+}
+
 async function start() {
   await loadSettings();
   const [materials] = await Promise.all([call("materials"), loadLibrary()]);
   MATERIALS.splice(0, Infinity, ...materials);
   await take(await call("state"));
   if ((await call<unknown[]>("recovery")).length) set({ dialog: "recovery" });
+  else await first();
   followTeam();
   await showImported();
   document.documentElement.dataset.ready = "";
@@ -124,7 +133,7 @@ function Top() {
         <button className="soft" aria-expanded={menu} onClick={() => setMenu(!menu)}>{t("Menu")}</button>
         {menu && (
           <div className="popup">
-            {["new", "open", "open-old", "save", "save_as", "import", "export", "onshape", "library", "versions", "team", "recovery", "robot", "calculate", "building", "lesson", "exercises", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
+            {["new", "projects", "open", "open-old", "save", "save_as", "import", "export", "onshape", "library", "versions", "team", "recovery", "robot", "calculate", "building", "lesson", "exercises", "settings", "info", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
             {recent.length > 0 && <h4>{t("Recent projects")}</h4>}
             {recent.slice(0, 6).map((p) => <button key={p} title={p} onClick={() => open(p)}><span className="cut">{p.split(/[/\\]/).at(-1)}</span></button>)}
           </div>

@@ -6,6 +6,7 @@ import type {
 } from "./types";
 import type { TeamState } from "./Team";
 import type { View } from "./view";
+import { effective } from "./power";
 import { showWires } from "./Wiring";
 
 export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
@@ -33,6 +34,8 @@ export type Store = {
   overlaps: Overlaps | "busy" | null;
   library: Map<string, Component>;
   settings: Settings | null;
+  /** The ones of a new installation, for the reset */
+  standard: Settings | null;
   keys: Record<string, boolean>;
   assistant: Assistant | null;
   mcp: McpState | null;
@@ -48,7 +51,7 @@ export type Store = {
   busy: number;
   /** Numbers of something that was made and is made again */
   making: { id: string; name: string; old: string; values: Record<string, number | string | boolean> } | null;
-  dialog: "make" | "robot" | "calculate" | "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | "onshape" | null;
+  dialog: "make" | "robot" | "calculate" | "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | "onshape" | "projects" | null;
   /** Page of the settings */
   page: string;
   section: Section | null;
@@ -63,7 +66,7 @@ export type Store = {
 
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, wire: null, also: [], feature: null, joint: null, tool: "select", picks: [],
-  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
+  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, standard: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
   driving: false, values: {}, message: null, busy: 0, making: null, dialog: null, page: "general", section: null, imported: [], snap: true, magnet: true, lesson: false,
 };
 const listeners = new Set<() => void>();
@@ -166,21 +169,38 @@ export async function overlaps() {
 }
 
 let later = 0;
-export function analyse() {
+/** Checks the project after a short time. `asked`: the person wants it, also when the settings do not. */
+export function analyse(asked = false) {
   clearTimeout(later);
+  if (!asked && s.settings && !s.settings.check_auto) return set({ analysis: null, analysing: false });
   later = window.setTimeout(async () => {
     const mine = states;
     set({ analysing: true });
     const analysis = await call<Analysis>("analysis").catch(() => null);
-    if (mine === states) set({ analysis, analysing: false });
+    if (mine !== states) return;
+    set({ analysis, analysing: false });
+    if (s.settings && effective(s.settings).overlaps_auto && !s.overlaps && s.scene.leaves.length > 1) void overlaps();
   }, 250);
+}
+
+let saving = 0;
+/** Saves the project file by itself some time after the last change, if the person wants it */
+export function saveLater() {
+  clearTimeout(saving);
+  const { settings, state } = s;
+  if (!settings?.save_project || !state?.path || !state.dirty) return;
+  saving = window.setTimeout(() => attempt(async () => {
+    const saved = await call<State>("save_auto");
+    // A newer change is on its way, and it starts the next save
+    if (s.state && saved.project === s.state.project && saved.revision === s.state.revision) set({ state: saved });
+  }), settings.save_after_s * 1000);
 }
 
 /** Takes a new state of the document. An answer that comes after a newer one is not taken. */
 export async function take(state: State, outside = false) {
   if (s.state?.project === state.project && state.revision < s.state.revision) return;
   states++;
-  const other = s.state && (s.state.document.root !== state.document.root);
+  const other = s.state && (s.state.document.root !== state.document.root || s.state.project !== state.project);
   const empty = !s.scene.leaves.length;
   // A change is a change of the project, so the view shows the project again
   set({ state, preview: null, ...(other ? { selected: null, wire: null, also: [], values: {}, picks: [], sketch: null, analysis: null, joint: null, feature: null } : {}) });
@@ -188,6 +208,7 @@ export async function take(state: State, outside = false) {
   if (s.selected && !alive(s.selected)) set({ selected: null, feature: null, also: [] });
   set({ also: s.also.filter(alive), picks: [], edges: [], overlaps: null });
   if (s.sketch && !state.document.parts.find((p) => p.id === s.sketch!.part)?.features.some((f) => f.id === s.sketch!.feature)) set({ sketch: null });
+  saveLater();
   await redraw(outside);
   analyse();
   if (other || empty) viewport.view?.fit();
@@ -287,6 +308,9 @@ export const bodyOf = (leaf: number): Body | undefined => s.bodies.get(s.scene.s
 export const faceOf = (p: Pick): Face | undefined => bodyOf(p.leaf)?.solid?.faces[p.face];
 export const edgeOf = (leaf: number, edge: number): Edge | undefined => bodyOf(leaf)?.solid?.edges[edge];
 
+/** A measured length with the digits and the units of the settings */
+export const length = (mm: number) => `${mm.toFixed(s.settings?.decimals ?? 3)} mm${s.settings?.inches ? ` · ${(mm / 25.4).toFixed(Math.min(4, (s.settings.decimals ?? 3) + 1))} in` : ""}`;
+
 /** Distance between two picks: along the normal for parallel planes, between axes for parallel cylinders */
 export function measured(): { text: string; line: [[number, number, number], [number, number, number]] } | null {
   if (s.tool !== "measure" || s.picks.length !== 2) return null;
@@ -303,9 +327,9 @@ export function measured(): { text: string; line: [[number, number, number], [nu
     const n = place(a, fa.normal, 0);
     if (Math.abs(dot(n, place(b, fb.normal, 0))) > 1 - 1e-9) {
       const d = dot(n, sub(b.point, a.point));
-      return { text: `${Math.abs(d).toFixed(3)} mm`, line: [a.point, [0, 1, 2].map((i) => a.point[i]! + n[i]! * d) as [number, number, number]] };
+      return { text: length(Math.abs(d)), line: [a.point, [0, 1, 2].map((i) => a.point[i]! + n[i]! * d) as [number, number, number]] };
     }
-    return { text: `${((Math.acos(Math.min(1, Math.abs(dot(n, place(b, fb.normal, 0))))) * 180) / Math.PI).toFixed(3)}°`, line: [a.point, b.point] };
+    return { text: `${((Math.acos(Math.min(1, Math.abs(dot(n, place(b, fb.normal, 0))))) * 180) / Math.PI).toFixed(s.settings?.decimals ?? 3)}°`, line: [a.point, b.point] };
   }
   if (fa?.surface === "cylinder" && fb?.surface === "cylinder") {
     const [ca, cb, n] = [place(a, fa.center, 1), place(b, fb.center, 1), place(a, fa.axis, 0)];
@@ -313,10 +337,10 @@ export function measured(): { text: string; line: [[number, number, number], [nu
       const d = sub(cb, ca);
       const along = dot(d, n);
       const end = cb.map((v, i) => v - along * n[i]!) as [number, number, number];
-      return { text: `${Math.hypot(...sub(end, ca)).toFixed(3)} mm`, line: [ca, end] };
+      return { text: length(Math.hypot(...sub(end, ca))), line: [ca, end] };
     }
   }
-  return { text: `${Math.hypot(...sub(b.point, a.point)).toFixed(3)} mm`, line: [a.point, b.point] };
+  return { text: length(Math.hypot(...sub(b.point, a.point))), line: [a.point, b.point] };
 }
 
 export const moveSelection = (by: Transform) => change("move", { paths: selection(), by, values: s.values });
@@ -324,23 +348,24 @@ export const moveSelection = (by: Transform) => change("move", { paths: selectio
 // ---- assistant and settings ------------------------------------------------------------------------------------------
 
 export async function loadSettings() {
-  const r = await call<{ settings: Settings; keys: Record<string, boolean> }>("settings");
-  applySettings(r.settings);
-  set({ keys: r.keys });
+  const r = await call<{ settings: Settings; standard: Settings; keys: Record<string, boolean> }>("settings");
+  set({ keys: r.keys, standard: r.standard });
+  takeSettings(r.settings);
 }
 
-function applySettings(settings: Settings) {
+/** Uses settings that the core has already */
+export function takeSettings(settings: Settings) {
   setLanguage(settings.language);
   if (settings.theme) document.documentElement.dataset.theme = settings.theme;
   else delete document.documentElement.dataset.theme;
-  const { look } = settings;
+  const { look } = effective(settings);
   const still = look.motion === "off" || (!look.motion && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  Object.assign(document.documentElement.dataset, { motion: still ? "off" : "on", accent: look.accent });
+  Object.assign(document.documentElement.dataset, { motion: still ? "off" : "on", accent: look.accent, density: look.density });
   document.documentElement.style.fontSize = `${13 * look.size}px`;
-  set({ settings });
+  set({ settings, magnet: settings.magnet });
   const { view } = viewport;
   view?.theme();
-  view?.apply(look, still, settings.turn_speed, settings.zoom_to_pointer);
+  view?.apply(look, still, settings.turn_speed, settings.zoom_to_pointer, settings.mouse);
   snapping();
 }
 
@@ -352,10 +377,11 @@ export const look = (change: Partial<Look>) => saveSettings({ ...s.settings!, lo
 
 export const saveSettings = (settings: Settings) =>
   attempt(async () => {
-    const rules = s.settings?.rules !== settings.rules;
+    const old = s.settings;
     await call("set_settings", { settings });
-    applySettings(settings);
-    if (rules) analyse();
+    takeSettings(settings);
+    if (old?.rules !== settings.rules || old.check_auto !== settings.check_auto || old.overlaps_auto !== settings.overlaps_auto) analyse();
+    saveLater();
   });
 
 export async function loadLibrary() {
