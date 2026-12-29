@@ -33,7 +33,7 @@ No code was copied from the existing application.
 | Undo, autosave, recovery | Yes | Yes | Both |
 | Lessons and tour | A guide, a robot built item by item, exercises with broken robots, a simple window | Yes, more | Both, old has more |
 | English and Turkish | Yes | Yes | Both |
-| Windows | Not built | Package exists, never tested | Not testable here |
+| Windows | Package and installer without signature, tested on one machine | Package exists, never tested | New is tested, old is not |
 | 2D drawing | Three views, hidden lines, distances of straight edges and holes | No | Only new |
 | Versions, compare, merge | Yes, also in 3D | Versions and compare, no merge | Both, new has more |
 | Accounts, shared projects, backup in a folder | Yes, with an own server; not installed anywhere yet | No | Only new |

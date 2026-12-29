@@ -216,7 +216,7 @@ Everything marked *derived* can be deleted and built again.
   main developer, does not use the OCCT assembly document (XCAF) and does not write part names to STEP. FRCDesign needs
   named, nested assemblies.
 - **Verified fact:** on macOS a small `cxx` bridge that we own keeps names and tree in STEP and passes all 54 prototype
-  checks; `cadrum` passes 45 ([phase-1.md](docs/validation/phase-1.md)). Windows is not tested.
+  checks; `cadrum` passes 45 ([phase-1.md](docs/validation/phase-1.md)). Our bridge also passes on Windows ([windows.md](docs/validation/windows.md)).
 - **Verified fact:** a local macOS package starts without the build directories, and its OCCT libraries can be replaced. The
   user must then sign the application again on their computer. A developer signature is not tested.
 - **Provisional decision:** our own bridge, with OCCT as shared libraries (D-12). It becomes final after the

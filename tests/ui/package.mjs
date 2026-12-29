@@ -89,6 +89,9 @@ async function start(data, { args = [], browser = "", cores = 0, low = false, be
     pid: child.pid, port: at, page: page.id, ms, start: JSON.parse(readFileSync(file, "utf8")), js, call, problems, kill, until,
     reload: () => js("window.readAgain?.()"),
     shot: async (name) => {
+      // The window of the first start covers the robot
+      await js(`document.querySelector("dialog header button, dialog [aria-label]")?.click()`);
+      await wait(500);
       if (!pictures) return;
       mkdirSync(pictures, { recursive: true });
       const { data } = await send("Page.captureScreenshot", { format: "png" });

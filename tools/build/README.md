@@ -17,11 +17,11 @@ python3 -m unittest discover -s tools/build                  # tests; FRCDESIGN_
 `occt.py` needs CMake and Ninja. The checksum of the archive is in the script. The installation contains the licence of OCCT
 and `THIRD_PARTY.txt` with the notices of other software in the OCCT source.
 
-The guard gives these settings to each build on macOS and Linux:
+The guard gives these settings to each build. On Windows the compiler gets `/d1trimfile` for the directory names.
 
 | Setting | Reason |
 |---|---|
-| Oldest system macOS 13.3 | Without it, a program needs the macOS version of the build computer |
+| Oldest system macOS 13.3 (macOS) | Without it, a program needs the macOS version of the build computer |
 | Neutral names for the home and the repository directory | Compilers write source paths into programs |
 
 `notices.py` collects the licence texts of Rust and npm packages for a package script. It reports packages without a text.
@@ -48,7 +48,8 @@ The guard gives these settings to each build on macOS and Linux:
 | Windows, Linux | **Not blocked.** A change in a protected directory is found after the build and is an error | Not blocked |
 
 On Windows and Linux, damage to an installation is therefore reported and not prevented. Keep a copy, or build in a
-virtual machine. A blocking method for Windows is part of the Windows validation.
+virtual machine. A blocking method for Windows is still open. Windows can lock a file for a moment, for example
+during a virus scan, so the guard tries a rename or a deletion again for a short time.
 
 The guard protects against mistakes in build scripts. It is not a barrier against hostile code: a build can still read
 files. Apple marks `sandbox-exec` as deprecated; the tests fail if it stops working.

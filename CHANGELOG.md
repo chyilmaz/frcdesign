@@ -8,6 +8,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Application for macOS with one window in English and Turkish, light and dark, and a disk image.
+- Package and installer for Windows 11, without a signature.
 - Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
 - Nested assemblies, joints with limits that can follow each other, mates of faces and holes.
 - Makers: parts from numbers as exact solids that can be changed later, among them gears, pulleys, sprockets, belts, chains,

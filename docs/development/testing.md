@@ -69,6 +69,9 @@ A virtual Windows machine is sufficient for build and function. It is not suffic
 | `node tests/ui/measure.mjs` | Times with the large robot |
 | `node tests/ui/live_model.mjs` | Tasks with a real local model; needs Ollama. Not a pass condition |
 | `tools/release/macos.py check` | The package, installed from the disk image |
+| `tools/release/windows.py check` | The Windows package and its installer |
+| `tools/release/windows.py window [app sim ...]` | The tests of the window in Edge. `SCALE=1` draws fewer pixels on a slow computer |
+| `node tests/ui/package.mjs <program directory> <empty directory> [pictures]` | The packaged Windows program from start to MCP, with crashes and a large robot |
 
 ## Validation records
 
@@ -78,6 +81,7 @@ A virtual Windows machine is sufficient for build and function. It is not suffic
 | [phase-1-benchmarks.md](../validation/phase-1-benchmarks.md) | Speed and memory of the window prototype |
 | [phase-2.md](../validation/phase-2.md), [stage E](../validation/phase-2-stage-e.md) | Document core, plates as solids and their rebuild |
 | [v0.1.0.md](../validation/v0.1.0.md) | Application 0.1.0 |
+| [windows.md](../validation/windows.md) | Application 0.1.0 on Windows |
 | [comparison.md](../validation/comparison.md) | FRCDesign and the existing application |
 | [legacy.md](../validation/legacy.md) | Existing application, with vendor files |
 
