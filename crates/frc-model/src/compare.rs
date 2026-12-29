@@ -333,6 +333,7 @@ pub(crate) fn details(key: &Key, a: &Table, b: &Table) -> Vec<Detail> {
                 }
             }
             d.add("hidden", json!(x.hidden), json!(y.hidden), "");
+            d.add("locked", json!(x.locked), json!(y.locked), "");
             d.add("color", json!(x.color), json!(y.color), "");
             let (from, to) = (x.electrical.clone().unwrap_or_default(), y.electrical.clone().unwrap_or_default());
             d.fields(&object(&from), &object(&to), &[]);
@@ -354,7 +355,7 @@ pub(crate) fn details(key: &Key, a: &Table, b: &Table) -> Vec<Detail> {
                     d.0.push(Detail { field: "axis".into(), step: None, from: Value::Null, to: Value::Null, unit: "" });
                 }
             }
-            d.fields(&x.extra, &y.extra, &[]);
+            d.fields(&x.extra, &y.extra, &["parent_in", "child_in"]);
         }
         (Some(Item::Mechanism(x)), Some(Item::Mechanism(y))) => {
             d.fields(&object(&**x), &object(&**y), &["id", "joint"]);

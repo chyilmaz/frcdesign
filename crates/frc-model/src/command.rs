@@ -3,6 +3,7 @@
 //! A command works on a copy of the document. The copy replaces the document only when the command is complete and the
 //! whole result is valid, so there is no partial change. An item without an ID gets a new one.
 
+use crate::edit::{self, Copies};
 use crate::math::{Frame, Transform};
 use crate::{Assembly, Clip, Document, Error, Feature, Id, Instance, Joint, Mechanism, Note, Part, Result, Source, Wire};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -122,6 +123,31 @@ pub enum Command {
         #[serde(default)]
         by: Transform,
     },
+    /// Copies instances to several places, or to the other side of a plane, with the joints between them
+    Copy {
+        assembly: Id,
+        instances: Vec<Id>,
+        copies: Vec<Copies>,
+        /// A copy whose parent is not copied is joined to the same parent
+        #[serde(default)]
+        join: bool,
+    },
+    /// Makes an assembly of instances. Nothing moves; joints and wires stay.
+    Group {
+        assembly: Id,
+        instances: Vec<Id>,
+        name: String,
+    },
+    /// Puts the content of an assembly in the place of one of its instances. Nothing moves; joints and wires stay.
+    Ungroup {
+        assembly: Id,
+        instance: Id,
+    },
+    /// A locked instance keeps its place and its shape, and cannot be deleted
+    Lock {
+        ids: Vec<Id>,
+        locked: bool,
+    },
     /// Hides or shows instances of any assembly
     Hide {
         ids: Vec<Id>,
@@ -188,6 +214,13 @@ impl Command {
     }
 
     fn run(&self, doc: &mut Document, touched: &mut Vec<Id>) -> Result<()> {
+        let still = matches!(self, Command::Batch { .. } | Command::Lock { .. } | Command::Hide { .. } | Command::Group { .. } | Command::Ungroup { .. });
+        let before = (!still && edit::has_locked(doc)).then(|| doc.clone());
+        self.change(doc, touched)?;
+        before.map_or(Ok(()), |b| edit::keep_locked(&b, doc))
+    }
+
+    fn change(&self, doc: &mut Document, touched: &mut Vec<Id>) -> Result<()> {
         match self {
             Command::SetProject { name, season } => {
                 if let Some(n) = name {
@@ -340,7 +373,7 @@ impl Command {
                 let mut copies = HashMap::new();
                 for id in instances {
                     let old = a.instance(*id).ok_or(Error::NotFound(*id))?;
-                    let mut new = Instance { id: Id::new(), transform: by.then_local(&poses[id]), ..(**old).clone() };
+                    let mut new = Instance { id: Id::new(), transform: by.then_local(&poses[id]), locked: false, ..(**old).clone() };
                     // Two devices with one CAN ID are always a fault
                     if let Some(e) = &mut new.electrical {
                         (e.can_id, e.channel) = (None, None);
@@ -364,6 +397,17 @@ impl Command {
                 a.joints.extend(joints);
             }
             Command::Paste { assembly, clip, by } => clip.paste(doc, *assembly, &by.checked()?, touched)?,
+            Command::Copy { assembly, instances, copies, join } => touched.extend(edit::copy(assembly_mut(doc, *assembly)?, instances, copies, *join)?),
+            Command::Group { assembly, instances, name } => touched.extend(edit::group(doc, *assembly, instances, name)?),
+            Command::Ungroup { assembly, instance } => touched.extend(edit::ungroup(doc, *assembly, *instance)?),
+            Command::Lock { ids, locked } => {
+                for a in &mut doc.assemblies {
+                    if a.instances.iter().any(|i| ids.contains(&i.id) && i.locked != *locked) {
+                        Arc::make_mut(a).instances.iter_mut().filter(|i| ids.contains(&i.id)).for_each(|i| Arc::make_mut(i).locked = *locked);
+                    }
+                }
+                touched.extend(ids);
+            }
             Command::Hide { ids, hidden } => {
                 let wanted: HashSet<&Id> = ids.iter().collect();
                 for a in &mut doc.assemblies {
@@ -401,6 +445,10 @@ impl Command {
             Command::Delete { ids } => format!("Delete {}", ids.len()),
             Command::Duplicate { instances, .. } => format!("Duplicate {}", instances.len()),
             Command::Paste { clip, .. } => format!("Paste {}", clip.instances.len()),
+            Command::Copy { instances, copies, .. } => format!("Copy {}", instances.len() * copies.len()),
+            Command::Group { name, .. } => format!("Group {name}"),
+            Command::Ungroup { .. } => "Dissolve the group".into(),
+            Command::Lock { ids, locked } => format!("{} {}", if *locked { "Lock" } else { "Unlock" }, ids.len()),
             Command::Hide { ids, hidden } => format!("{} {}", if *hidden { "Hide" } else { "Show" }, ids.len()),
             Command::Batch { label, .. } => label.clone(),
         }

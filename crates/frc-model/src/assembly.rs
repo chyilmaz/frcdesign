@@ -52,6 +52,9 @@ pub struct Instance {
     pub transform: Transform,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+    /// Keeps its place and its shape, and cannot be deleted
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -62,7 +65,7 @@ pub struct Instance {
 
 impl Instance {
     pub fn new(name: impl Into<String>, source: Source, transform: Transform) -> Self {
-        Instance { id: Id::new(), name: name.into(), source, transform, hidden: false, color: None, electrical: None, extra: Map::new() }
+        Instance { id: Id::new(), name: name.into(), source, transform, hidden: false, locked: false, color: None, electrical: None, extra: Map::new() }
     }
 
     pub fn validate(&self) -> Result<()> {

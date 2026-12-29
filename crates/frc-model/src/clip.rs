@@ -80,7 +80,7 @@ impl Clip {
         let target = doc.assemblies.iter_mut().find(|a| a.id == assembly).map(Arc::make_mut).ok_or(Error::NotFound(assembly))?;
         let ids: HashMap<Id, Id> = self.instances.iter().map(|i| i.id).chain(self.joints.iter().map(|j| j.id)).map(|id| (id, Id::new())).collect();
         for i in &self.instances {
-            let mut new = Instance { id: ids[&i.id], transform: by.then_local(&i.transform.checked()?), source: renamed(&i.source, &other), ..i.clone() };
+            let mut new = Instance { id: ids[&i.id], transform: by.then_local(&i.transform.checked()?), source: renamed(&i.source, &other), locked: false, ..i.clone() };
             // Two devices with one CAN ID are always a fault
             if let Some(e) = &mut new.electrical {
                 (e.can_id, e.channel) = (None, None);
