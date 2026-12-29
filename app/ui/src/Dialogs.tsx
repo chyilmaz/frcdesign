@@ -6,6 +6,7 @@ import { ExercisesDialog } from "./Exercises";
 import { PartsFolder } from "./Files";
 import { Backups } from "./Backup";
 import { isTurkish, t } from "./i18n";
+import { ImportedDialog } from "./Imported";
 import { LANGUAGES, SettingsDialog } from "./Settings";
 import { Check, Dialog, Num, Pick, Row } from "./parts";
 import { attempt, change, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
@@ -33,6 +34,7 @@ export function Dialogs() {
     case "merge": return <Merge />;
     case "team": return <TeamDialog />;
     case "backups": return <Backups />;
+    case "imported": return <ImportedDialog />;
     default: return null;
   }
 }

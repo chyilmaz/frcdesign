@@ -38,6 +38,8 @@ const ERRORS: [RegExp, string][] = [
   [/^this project is on another server: (.+)$/, "bu proje başka bir sunucuda: $1"],
   [/^Google Drive refused \((\d+)\): (.*)$/, "Google Drive reddetti ($1): $2"],
   [/^the provider cannot be reached: .*$/, "sağlayıcıya ulaşılamıyor"],
+  [/^this is not a project of FRC Tasarım: (.*)$/, "bu bir FRC Tasarım projesi değil: $1"],
+  [/^this project of FRC Tasarım has the format (.+); only format 1 is known$/, "bu FRC Tasarım projesi $1 biçiminde; yalnız biçim 1 biliniyor"],
 ];
 
 export const error = (text: string) => {

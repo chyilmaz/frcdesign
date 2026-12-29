@@ -3,7 +3,7 @@ import { call } from "./api";
 import { BackupChip } from "./Backup";
 import { Bottom } from "./Bottom";
 import { Center } from "./Center";
-import { commands, onKey, open, save } from "./commands";
+import { commands, onKey, open, save, showImported } from "./commands";
 import { Dialogs } from "./Dialogs";
 import { t } from "./i18n";
 import { Exercise } from "./Exercises";
@@ -23,9 +23,10 @@ async function start() {
   await take(await call("state"));
   if ((await call<unknown[]>("recovery")).length) set({ dialog: "recovery" });
   followTeam();
+  await showImported();
   document.documentElement.dataset.ready = "";
   // For projects that are opened from the Finder or the command line
-  Object.assign(window, { openProject: open, readAgain: async () => take(await call("state")) });
+  Object.assign(window, { openProject: open, readAgain: async () => (await take(await call("state")), await showImported()) });
   const { leaves, shapes } = s.scene;
   viewport.view?.draw();
   await call("started", { ms: Math.round(performance.now()), items: leaves.length, shapes: shapes.length, picture: viewport.view?.about() });
@@ -117,7 +118,7 @@ function Top() {
         <button className="soft" aria-expanded={menu} onClick={() => setMenu(!menu)}>{t("Menu")}</button>
         {menu && (
           <div className="popup">
-            {["new", "open", "save", "save_as", "import", "export", "library", "versions", "team", "recovery", "lesson", "exercises", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
+            {["new", "open", "open-old", "save", "save_as", "import", "export", "library", "versions", "team", "recovery", "lesson", "exercises", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
             {recent.length > 0 && <h4>{t("Recent projects")}</h4>}
             {recent.slice(0, 6).map((p) => <button key={p} title={p} onClick={() => open(p)}><span className="cut">{p.split(/[/\\]/).at(-1)}</span></button>)}
           </div>

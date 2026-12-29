@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { call, raw } from "./api";
 import { error, setLanguage } from "./i18n";
 import type {
-  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Look, McpState, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
+  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Imported, Instance, Look, McpState, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
 } from "./types";
 import type { TeamState } from "./Team";
 import type { View } from "./view";
@@ -44,10 +44,12 @@ export type Store = {
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | null;
+  dialog: "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | null;
   /** Page of the settings */
   page: string;
   section: Section | null;
+  /** Differences of the opened project of the older application */
+  imported: Imported[];
   snap: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;
@@ -56,7 +58,7 @@ export type Store = {
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
-  driving: false, values: {}, message: null, busy: 0, dialog: null, page: "general", section: null, snap: true, lesson: false,
+  driving: false, values: {}, message: null, busy: 0, dialog: null, page: "general", section: null, imported: [], snap: true, lesson: false,
 };
 const listeners = new Set<() => void>();
 

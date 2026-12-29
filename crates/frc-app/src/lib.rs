@@ -5,6 +5,7 @@ mod assistant;
 mod cad;
 mod exercises;
 mod files;
+mod legacy;
 pub mod mcp;
 mod places;
 mod recovery;
@@ -19,7 +20,7 @@ pub use together::use_drive_at;
 use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, beam, bom, checks, lighten, mass, materials, overlap, rules, season, templates, wires};
+use frc_engine::{Library, Scene, beam, bom, checks, holes, lighten, mass, materials, overlap, rules, season, templates, wires};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
 use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, MechanismKind, Transform};
@@ -81,6 +82,8 @@ pub struct App {
     /// Steps of the shapes that the window knows by key
     shapes: Mutex<HashMap<String, Vec<FeatureKind>>>,
     drive: Mutex<Option<Drive>>,
+    /// What a project of the older application lost, until the window shows it
+    imported: Mutex<Value>,
     settings: Mutex<Settings>,
     recovery: recovery::Recovery,
     parts: cad::Import,
@@ -184,6 +187,7 @@ impl App {
             shapes: Default::default(),
             drive: Default::default(),
             settings: Mutex::new(settings),
+            imported: Mutex::default(),
             recovery: recovery::Recovery::new(&places.data),
             parts: cad::Import::new(index),
             assistant: Default::default(),
@@ -279,6 +283,9 @@ impl App {
     }
 
     fn open(&self, path: &Path) -> Answer {
+        if let Some(file) = legacy::file(path) {
+            return self.open_legacy(&file);
+        }
         let loaded = {
             let _alone = lock(&self.disk);
             frc_model::load(path).map_err(text)?
@@ -292,6 +299,27 @@ impl App {
         self.open_document(loaded.document, Some(path.into()), 0);
         self.remember(path);
         Ok(Reply::Json(json!({ "recovered": loaded.recovered, "migrated_from": loaded.migrated_from, "state": self.state() })))
+    }
+
+    /// A project of the older application. The next save asks for a new place, so the old file never changes.
+    fn open_legacy(&self, file: &Path) -> Answer {
+        let library = self.library();
+        let known: Mutex<HashMap<String, Option<Arc<Vec<holes::Rim>>>>> = Default::default();
+        let rims = |key: &str| {
+            if let Some(found) = lock(&known).get(key) {
+                return found.clone();
+            }
+            let steps = library.get(key).filter(|c| c.cad.is_some()).and_then(|c| c.features(None));
+            let found = steps.and_then(|f| self.engine.body(&frc_geometry::canonical(&f).0).ok()).map(|b| Arc::new(holes::rims(&b.solid)));
+            lock(&known).insert(key.into(), found.clone());
+            found
+        };
+        let import = legacy::read(&files::read(file)?, &library, &rims)?;
+        self.note("info", format!("{} was opened as a new project", file.display()));
+        self.open_document(import.document, None, u64::MAX);
+        let notes: Vec<Value> = import.notes.iter().map(|(what, left)| json!({ "what": what, "count": left.count, "names": left.names })).collect();
+        *lock(&self.imported) = json!(notes);
+        Ok(Reply::Json(json!({ "legacy": { "notes": notes, "places": import.places, "moves": import.moves }, "state": self.state() })))
     }
 
     /// Puts a path first in the list of recent projects
@@ -479,6 +507,8 @@ impl App {
                 ok(self.state())
             }
             "open" => self.open(&arg::<PathBuf>(args, "path")?),
+            // The window asks after each project that it did not open itself, so the answer comes only once
+            "import_notes" => ok(std::mem::take(&mut *lock(&self.imported))),
             "save" => self.save(arg(args, "path")?),
             "run" => self.run(&arg(args, "command")?),
             "move" => self.move_items(args),
