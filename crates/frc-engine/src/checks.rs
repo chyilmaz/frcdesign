@@ -7,7 +7,7 @@ use crate::mass;
 use crate::scene::{Origin, Scene};
 use crate::season::{Limit, Season};
 use frc_geometry::Body;
-use frc_model::{Document, Electrical, Id, Joint, JointKind, MechanismKind, Source};
+use frc_model::{Document, Electrical, Id, Joint, JointKind, MechanismKind, Source, Transform};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -170,93 +170,178 @@ pub struct Reach {
     pub outside_at: String,
 }
 
-/// Vertices that are farthest in many directions. The error of the reach is less than 1 % of the size of the part.
-fn extremes(body: &Body) -> Vec<[f64; 3]> {
-    let (points, _) = body.rough();
+/// Points that are farthest in many directions. The error of the reach is less than 1 % of the size of the part.
+fn extremes(points: &[[f64; 3]]) -> Vec<[f64; 3]> {
     let mut chosen = std::collections::BTreeSet::new();
     // Even directions on a sphere, by the golden angle
     for n in 0..200 {
         let z: f64 = 1.0 - (2 * n + 1) as f64 / 200.0;
         let (r, a) = ((1.0 - z * z).sqrt(), n as f64 * 2.399963229728653);
-        let d = [(r * a.cos()) as f32, (r * a.sin()) as f32, z as f32];
-        let along = |p: &[f32; 3]| p[0] * d[0] + p[1] * d[1] + p[2] * d[2];
+        let d = [r * a.cos(), r * a.sin(), z];
+        let along = |p: &[f64; 3]| p[0] * d[0] + p[1] * d[1] + p[2] * d[2];
         chosen.extend(points.iter().enumerate().max_by(|a, b| along(a.1).total_cmp(&along(b.1))).map(|(i, _)| i));
     }
-    chosen.into_iter().map(|i| points[i].map(f64::from)).collect()
+    chosen.into_iter().map(|i| points[i]).collect()
 }
 
-/// `None` if no joint with limits can move. `drawn` is the extent of the robot as it is.
-pub fn reach(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], drawn: &Extent) -> Option<Reach> {
-    let joints: Vec<(&Joint, [f64; 2])> = document
-        .assemblies
-        .iter()
-        .flat_map(|a| &a.joints)
-        .filter(|j| j.kind != JointKind::Fixed && j.follows.is_none())
-        .filter_map(|j| Some((j, j.limits.filter(|l| l[1] > l[0])?)))
-        .collect();
-    if joints.is_empty() || !scene.leaves.iter().any(|l| l.moving) {
-        return None;
-    }
-    let mut points: HashMap<usize, Vec<[f64; 3]>> = HashMap::new();
-    for l in scene.leaves.iter().filter(|l| l.moving) {
-        if let Some(b) = &bodies[l.shape] {
-            points.entry(l.shape).or_insert_with(|| extremes(b));
+/// One movement on the way from the robot to an item: `before`, then the joint at `ratio` times the position of the free joint
+#[derive(Clone)]
+struct Movement<'a> {
+    before: Transform,
+    joint: &'a Joint,
+    free: Id,
+    ratio: f64,
+}
+
+/// Items that move as one body, for example an arm with everything on it
+struct Moving<'a> {
+    way: Vec<Movement<'a>>,
+    points: Vec<[f64; 3]>,
+}
+
+/// The movements down to an item, and its place after the last one
+fn way<'a>(document: &'a Document, path: &[Id], free: &HashMap<Id, [f64; 2]>) -> Option<(Vec<Movement<'a>>, Transform)> {
+    let (mut out, mut place) = (vec![], Transform::default());
+    let mut assembly = document.assembly(document.root)?;
+    for id in path {
+        let mut chain = vec![];
+        let mut at = *id;
+        while let Some(j) = assembly.joints.iter().find(|j| j.child == at).filter(|_| chain.len() <= assembly.joints.len()) {
+            chain.push(j);
+            at = j.parent;
         }
-    }
-    // Height above the floor and distance outside the frame; `at` is from 0 to 1 between the limits
-    let measure = |at: &[f64]| -> [f64; 2] {
-        let values = joints.iter().zip(at).map(|((j, [low, high]), k)| (j.id, low + (high - low) * k)).collect();
-        let mut out = [f64::MIN, 0.0f64];
-        for (l, place) in scene.leaves.iter().zip(Scene::places(document, &values)).filter(|(l, _)| l.moving) {
-            for p in points.get(&l.shape).into_iter().flatten().map(|p| place.point(*p)) {
-                out = [out[0].max(p[2] - drawn.low[2]), out[1].max(outside(&drawn.frame, [p[0], p[1]]))];
+        let rest = |id: Id| assembly.instance(id).map(|i| i.transform);
+        place = place.then_local(&rest(at)?);
+        for j in chain.into_iter().rev() {
+            let (mut driver, mut ratio) = (j, 1.0);
+            for _ in 0..assembly.joints.len() {
+                let Some((f, next)) = driver.follows.and_then(|f| Some((f, assembly.joints.iter().find(|j| j.id == f.joint)?))) else { break };
+                (driver, ratio) = (next, ratio * f.ratio);
             }
+            if j.kind != JointKind::Fixed && free.contains_key(&driver.id) {
+                out.push(Movement { before: std::mem::take(&mut place), joint: j, free: driver.id, ratio });
+            } else {
+                place = place.then_local(&j.motion(ratio * driver.value));
+            }
+            place = place.then_local(&rest(j.parent)?.inverse().then_local(&rest(j.child)?));
         }
-        out
+        if let Source::Assembly { id } = &assembly.instance(*id)?.source {
+            assembly = document.assembly(*id)?;
+        }
+    }
+    Some((out, place))
+}
+
+/// The best value of one body, with the positions of its joints from 0 to 1
+fn farthest(body: &Moving, joints: &[(Id, bool, [f64; 2], f64)], measure: impl Fn(&[f64; 3]) -> f64) -> (f64, Vec<f64>) {
+    let value = |at: &[f64]| {
+        let mut place = Transform::default();
+        for m in &body.way {
+            let n = joints.iter().position(|j| j.0 == m.free).expect("the joints are the ones of this way");
+            let [low, high] = joints[n].2;
+            place = place.then_local(&m.before).then_local(&m.joint.motion(m.ratio * (low + (high - low) * at[n])));
+        }
+        body.points.iter().map(|p| measure(&place.point(*p))).fold(f64::MIN, f64::max)
     };
     // Even positions first: the parts of n times an irrational number, another one for each joint
     let step = |n: usize| ((n * n + n + 41) as f64).sqrt().fract();
     let mut starts: Vec<Vec<f64>> = (1..=POSITIONS).map(|i| (0..joints.len()).map(|n| (i as f64 * step(n)).fract()).collect()).collect();
-    starts.push(joints.iter().map(|(j, [low, high])| ((j.value - low) / (high - low)).clamp(0.0, 1.0)).collect());
-    let found: Vec<[f64; 2]> = starts.iter().map(|at| measure(at)).collect();
+    starts.push(joints.iter().map(|(_, _, [low, high], now)| ((now - low) / (high - low)).clamp(0.0, 1.0)).collect());
+    let mut found: Vec<(f64, Vec<f64>)> = starts.into_iter().map(|at| (value(&at), at)).collect();
+    let drawn = found.last().cloned();
+    found.sort_by(|a, b| b.0.total_cmp(&a.0));
     // Then the best ones get better, one joint after the other. A slider is farthest at one of its ends.
-    let best = |goal: usize| {
-        let mut order: Vec<usize> = (0..starts.len()).collect();
-        order.sort_by(|a, b| found[*b][goal].total_cmp(&found[*a][goal]));
-        let mut best = (f64::MIN, vec![]);
-        for start in order.into_iter().take(3).chain([starts.len() - 1]) {
-            let (mut at, mut value) = (starts[start].clone(), found[start][goal]);
-            for _ in 0..4 {
-                let before = value;
-                for n in 0..joints.len() {
-                    let parts = if joints[n].0.kind == JointKind::Revolute { 72 } else { 1 };
-                    let mut next = at.clone();
-                    for k in 0..=parts {
-                        next[n] = k as f64 / parts as f64;
-                        let v = measure(&next)[goal];
-                        if v > value + 1e-6 {
-                            (value, at[n]) = (v, next[n]);
-                        }
+    let mut best = (f64::MIN, vec![]);
+    for (mut now, mut at) in found.into_iter().take(3).chain(drawn) {
+        for _ in 0..4 {
+            let before = now;
+            for n in 0..joints.len() {
+                let parts = if joints[n].1 { 72 } else { 1 };
+                let mut next = at.clone();
+                for k in 0..=parts {
+                    next[n] = k as f64 / parts as f64;
+                    let v = value(&next);
+                    if v > now + 1e-6 {
+                        (now, at[n]) = (v, next[n]);
                     }
                 }
-                if value - before < 0.1 {
-                    break;
+            }
+            if now - before < 0.1 {
+                break;
+            }
+        }
+        if now > best.0 {
+            best = (now, at);
+        }
+    }
+    best
+}
+
+/// `None` if no joint with limits can move. `drawn` is the extent of the robot as it is.
+///
+/// Items that move together are one body, and only the joints on the way to a body count for it. So the work grows with the
+/// number of moving bodies and not with items times joints.
+pub fn reach(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], drawn: &Extent) -> Option<Reach> {
+    let free: HashMap<Id, &Joint> = document
+        .assemblies
+        .iter()
+        .flat_map(|a| &a.joints)
+        .filter(|j| j.kind != JointKind::Fixed && j.follows.is_none() && j.limits.is_some_and(|l| l[1] > l[0]))
+        .map(|j| (j.id, j))
+        .collect();
+    let limits = free.iter().map(|(id, j)| (*id, j.limits.expect("only joints with limits"))).collect();
+    let mut shapes: HashMap<usize, Vec<[f64; 3]>> = HashMap::new();
+    let mut moving: HashMap<Vec<Id>, Moving> = HashMap::new();
+    for leaf in scene.leaves.iter().filter(|l| l.moving) {
+        let Some((way, place)) = way(document, &leaf.path, &limits).filter(|w| !w.0.is_empty()) else { continue };
+        let Some(body) = &bodies[leaf.shape] else { continue };
+        let points = shapes.entry(leaf.shape).or_insert_with(|| extremes(&body.rough().0.iter().map(|p| p.map(f64::from)).collect::<Vec<_>>()));
+        // The same joint can be in the robot more than once, so the assemblies on the way are part of the name
+        let last = way.last().expect("the way is not empty").joint.id;
+        let depth = leaf.path.iter().position(|id| document.instance(*id).is_some_and(|(a, _)| a.joints.iter().any(|j| j.id == last))).unwrap_or(0);
+        let key = leaf.path[..depth].iter().copied().chain(way.iter().map(|m| m.joint.id)).collect();
+        moving.entry(key).or_insert_with(|| Moving { way, points: vec![] }).points.extend(points.iter().map(|p| place.point(*p)));
+    }
+    if moving.is_empty() {
+        return None;
+    }
+    let work: Vec<Moving> = moving.into_values().map(|m| Moving { points: extremes(&m.points), ..m }).collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let text = |joints: &[(Id, bool, [f64; 2], f64)], at: &[f64]| {
+        joints.iter().zip(at).map(|((id, _, [low, high], _), k)| format!("{} {:.0}", free[id].name, low + (high - low) * k)).collect::<Vec<_>>().join(", ")
+    };
+    let one = || {
+        let mut best = Reach { height: f64::MIN, outside: f64::MIN, ..Default::default() };
+        while let Some(m) = work.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+            let mut joints: Vec<(Id, bool, [f64; 2], f64)> = vec![];
+            for w in &m.way {
+                if joints.iter().all(|j| j.0 != w.free) {
+                    joints.push((w.free, free[&w.free].kind == JointKind::Revolute, limits[&w.free], free[&w.free].value));
                 }
             }
-            if value > best.0 {
-                best = (value, at);
+            let (up, at) = farthest(m, &joints, |p| p[2] - drawn.low[2]);
+            if up > best.height {
+                (best.height, best.height_at) = (up, text(&joints, &at));
+            }
+            let (out, at) = farthest(m, &joints, |p| outside(&drawn.frame, [p[0], p[1]]));
+            if out > best.outside {
+                (best.outside, best.outside_at) = (out, text(&joints, &at));
             }
         }
         best
     };
-    let text = |at: &[f64]| joints.iter().zip(at).map(|((j, [low, high]), k)| format!("{} {:.0}", j.name, low + (high - low) * k)).collect::<Vec<_>>().join(", ");
+    let found: Vec<Reach> = std::thread::scope(|s| {
+        let threads: Vec<_> = (0..work.len().min(8)).map(|_| s.spawn(one)).collect();
+        threads.into_iter().map(|t| t.join().expect("the search does not panic")).collect()
+    });
     let mut out = Reach { height: drawn.high[2] - drawn.low[2], outside: drawn.outside, ..Default::default() };
-    let (up, far) = (best(0), best(1));
-    if up.0 > out.height + 0.01 {
-        (out.height, out.height_at) = (up.0, text(&up.1));
-    }
-    if far.0 > out.outside + 0.01 {
-        (out.outside, out.outside_at) = (far.0, text(&far.1));
+    for r in found {
+        if r.height > out.height + 0.01 {
+            (out.height, out.height_at) = (r.height, r.height_at);
+        }
+        if r.outside > out.outside + 0.01 {
+            (out.outside, out.outside_at) = (r.outside, r.outside_at);
+        }
     }
     Some(out)
 }
