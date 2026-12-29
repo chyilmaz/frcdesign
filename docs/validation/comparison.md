@@ -77,6 +77,10 @@ packaged applications, 2026-12-29. The existing application ran one day earlier.
 Own parts are made once and stay on the disk (`*.made` in the assets). Before that, each start with this robot needed 1.7 s and
 1 GB more. Nothing here is 100 times faster as a whole; the wish for it is not reached.
 
+With the efficiency cores only (`taskpolicy -b`), which is about a slow notebook, the same robot opens in 0.15 s, the checks take
+0.5 to 0.7 s, the search for items in the same place 18 to 21 s (5.3 s with all cores) and the STEP file 7.8 to 9.5 s. A limit of
+memory was set to 512 MB too, but macOS did not enforce it, so this case is not proven.
+
 ## 4. Order for the next functions
 
 1. More exact own shapes for components.
