@@ -17,13 +17,21 @@ Object.assign(window, { missing });
 /** The English text is the key. `{0}` takes the first value. A text without a translation stays English. */
 export function t(text: string, ...values: (string | number)[]): string {
   const translated = (tr as Record<string, string>)[text];
-  if (turkish && !translated) missing.add(text);
+  if (turkish && text && !translated) missing.add(text);
   const found = (turkish && translated) || text;
   return values.reduce<string>((out, v, i) => out.replace(`{${i}}`, String(v)), found);
 }
 
+/** For texts of the core that can also be a unit or a number: without a word they stay as they are */
+export const label = (text: string) => (/\p{L}{4}/u.test(text) || text in tr ? t(text) : text);
+
 /** Errors of the core that have names or numbers in them */
 const ERRORS: [RegExp, string][] = [
+  [/^it must be from (\S+) to (\S+)( \S+|°)?$/, "$1 ile $2$3 arasında olmalı"],
+  [/^a gear of pair (\d+) hits shaft (\d+)\. Use other teeth or a smaller bend\.$/, "$1. çiftin bir dişlisi $2. mile çarpıyor. Başka diş sayıları veya daha küçük bir büküm kullan."],
+  [/^no (M4 )?screw of the library has a length from (\S+) to (\S+) mm$/, "kütüphanede $2 ile $3 mm arasında $1vida yok"],
+  [/^the mounting holes of "(.+)" are not documented$/, "$1 için bağlantı delikleri belgelenmemiş"],
+  [/^at most (\d+) characters$/, "en çok $1 karakter"],
   [/^the sketch cannot be solved: (.*)$/, "eskiz çözülemiyor: $1"],
   [/^(?:sketch: )?the sketch has no closed outline: (.*)$/, "eskizde kapalı çizgi yok: $1"],
   [/^(.+) must be from (\S+) to (\S+) mm, got (.+)$/, "$1 en az $2, en çok $3 mm olabilir; verilen $4"],
@@ -48,7 +56,10 @@ const ERRORS: [RegExp, string][] = [
   [/^this project of FRC Tasarım has the format (.+); only format 1 is known$/, "bu FRC Tasarım projesi $1 biçiminde; yalnız biçim 1 biliniyor"],
 ];
 
-export const error = (text: string) => {
+export const error = (text: string): string => {
+  // An error of the makers begins with the name of the field
+  const [, field, rest] = (turkish && !(text in tr) && text.match(/^([^:]+): (.+)$/)) || [];
+  if (field && field in tr && !ERRORS.some(([r]) => r.test(text))) return `${t(field)}: ${error(rest!)}`;
   const found = turkish && !(text in tr) && ERRORS.find(([r]) => r.test(text));
   if (found) return text.replace(...found);
   return turkish && !(text in tr) ? text : t(text);

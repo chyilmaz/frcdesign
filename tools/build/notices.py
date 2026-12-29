@@ -43,6 +43,13 @@ def modules(directory):
             yield name, p["version"], p.get("license"), address, texts(Path(directory) / place)
 
 
+def fonts(directory):
+    """Fonts whose outlines are in the program: each has its licence as <name>-OFL.txt"""
+    for path in sorted(Path(directory).glob("*-OFL.txt")):
+        name = path.name.removesuffix("-OFL.txt")
+        yield f"{name} (outlines)", "1", "OFL-1.1", f"https://github.com/jpt/{name.lower()}", [path.read_text(encoding="utf-8")]
+
+
 def write(packages, file):
     """One file with each text once. Returns the packages without a licence entry and those without a licence text."""
     packages = sorted(set((*p[:4], tuple(p[4])) for p in packages))

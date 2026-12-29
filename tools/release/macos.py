@@ -112,6 +112,7 @@ def build(guard):
         *notices.crates(APP / "Cargo.toml", "frcdesign", target),
         *notices.crates(REPO / "Cargo.toml", "frc-geometry-worker", target),
         *notices.modules(REPO / "app/ui"),
+        *notices.fonts(REPO / "data/fonts"),
     ]
     unlicensed, without_text = notices.write(packages, licences / "THIRD_PARTY.txt")
     shutil.copy2(notices.rust_library(), licences / "RUST_LIBRARY.html")

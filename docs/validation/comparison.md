@@ -12,8 +12,10 @@ No code was copied from the existing application.
 | Nested assemblies | Yes | No | Only new |
 | Joints and motion | Fixed, rotate, slide, with limits; a joint can follow another one with a ratio (gear, belt, cascade) | Yes | Both |
 | Join holes, automatic screws | Holes, shafts and faces snap while dragging, "What fits" proposes parts, one command adds screws with nuts | The same subjects | Both |
-| Library | 202 components, simple shapes, sources, no maker CAD | 640 with maker CAD, no licence field | New: partial |
-| Templates | 4 | 24 and a wizard | New: partial |
+| Library | 243 components, simple shapes, sources, no maker CAD | 640 with maker CAD, no licence field | New: partial |
+| Parts from numbers | 26 makers as exact solids whose numbers can be changed later: gears, belt pulleys, sprockets, belt and chain sets, gearbox plates, gussets, boxes, text and more. A picture becomes a mesh, not a solid | The same subjects as meshes, without sprockets, chains and gearbox plates | Both, new has more |
+| Calculators | 11 | 14 | Both; the other subjects are a part of the simulation, the wiring and the strength |
+| Templates | 22 and a wizard for FRC and FTC with 6 example robots | 24 and a wizard | Both |
 | Weight, size, motor and wiring rules | Seasons 2010 to 2026 as far as the manual gives the number | 2026 in more detail; also FTC | Both, different |
 | Items in the same place | Exact solids, also in every position of the joints, with the place and the range | Yes, also in movement positions | Both |
 | Reach | Height and extension over all joint positions, 7 places on the field of 2026 and own targets | Yes, with targets on the field | Both |
@@ -52,7 +54,7 @@ Ideas only, with an own implementation.
 | Reach | R105 and R107 also apply while a mechanism moves | `reach` in `checks.rs` |
 | Assembly guide | The workshop needs an order of work | `guide.rs` |
 | Lengths of wires, strength, pockets | A team buys wire and makes parts lighter | `wires.rs`, `beam.rs`, `lighten.rs`. Own formulas, tested against tables and calculations by hand |
-| Templates | A beginner starts with a robot and not with an empty window | `crates/frc-engine/src/templates.rs`, four templates |
+| Templates, makers and the wizard | A beginner starts with a robot and not with an empty window | `crates/frc-engine/src/make`, own structure; a test builds each one at its default, smallest and largest numbers and searches for items in the same place |
 | Source for each mass | A team can check the number | Each component has its source and state |
 
 Code can be ported only after the [permission](../release/provenance.md#3-permission-for-transferred-code) of its authors.

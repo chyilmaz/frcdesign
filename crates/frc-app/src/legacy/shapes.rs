@@ -535,7 +535,7 @@ fn model(m: &mut Made, maker: &str, v: &Values, centroid: Vec3) {
                 let kind = get("olcu") as usize;
                 let module_mm = [25.4 / 20.0, 25.4 / 32.0, 0.8, 1.0, 1.5, 2.0][kind.min(5)];
                 let pressure_angle = if kind == 0 { 14.5 } else { 20.0 };
-                m.put("Gear", FeatureKind::Gear { frame: at(0.0), teeth: n as u32, module_mm, width: en, pressure_angle, bore: Bore::None });
+                m.put("Gear", FeatureKind::Gear { frame: at(0.0), teeth: n as u32, module_mm, width: en, pressure_angle, backlash: 0.0, bore: Bore::None });
                 en
             } else {
                 // Pitch of the belt, and how far its pitch line is outside the pulley

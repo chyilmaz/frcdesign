@@ -22,7 +22,20 @@
    "stallTorqueNm": 2.6,
    "stallCurrentA": 105,
    "freeCurrentA": 1.8,
-   "peakPowerW": 406
+   "peakPowerW": 406,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     90,
+     180,
+     270
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "depthMm": 5.5,
+    "pilotMm": 19.05
+   }
   },
   "ports": [
    {
@@ -45,6 +58,11 @@
    {
     "url": "https://www.revrobotics.com/rev-21-1650/",
     "what": "mass, dimensions, part number",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/content/docs/REV-21-1650-DR.pdf",
+    "what": "mounting holes, their depth and the pilot",
     "retrieved": "2026-12-29"
    }
   ],
@@ -134,7 +152,20 @@
    "stallTorqueNm": 0.97,
    "stallCurrentA": 100,
    "freeCurrentA": 1.4,
-   "peakPowerW": 279
+   "peakPowerW": 279,
+   "mount": {
+    "circleMm": 25.0,
+    "anglesDeg": [
+     0,
+     90,
+     180,
+     270
+    ],
+    "thread": "M3",
+    "threadDiameterMm": 3.0,
+    "depthMm": 4.75,
+    "pilotMm": 13.0
+   }
   },
   "ports": [
    {
@@ -152,6 +183,11 @@
    {
     "url": "https://docs.revrobotics.com/brushless/neo/550",
     "what": "electrical and mechanical specifications, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/content/docs/REV-21-1651-DR.pdf",
+    "what": "mounting holes, their depth and the pilot",
     "retrieved": "2026-12-29"
    }
   ],
@@ -185,7 +221,21 @@
    "stallTorqueNm": 3.6,
    "stallCurrentA": 211,
    "freeCurrentA": 3.6,
-   "peakPowerW": 640
+   "peakPowerW": 640,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     45,
+     135,
+     180,
+     225,
+     315
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "depthMm": 6.3
+   }
   },
   "ports": [
    {
@@ -198,6 +248,11 @@
    {
     "url": "https://docs.revrobotics.com/brushless/neo/vortex",
     "what": "electrical and mechanical specifications, mass, docked length",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/content/docs/REV-21-1652-REV-11-2159-DR.pdf",
+    "what": "mounting holes and their depth",
     "retrieved": "2026-12-29"
    }
   ],
@@ -231,7 +286,27 @@
    "stallTorqueNm": 7.09,
    "stallCurrentA": 366,
    "freeCurrentA": 2,
-   "peakPowerW": 1108
+   "peakPowerW": 1108,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     30,
+     60,
+     90,
+     120,
+     150,
+     180,
+     210,
+     240,
+     270,
+     300,
+     330
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "depthMm": 6.35,
+    "pilotMm": 19.05
+   }
   },
   "ports": [
    {
@@ -287,7 +362,27 @@
    "stallTorqueNm": 9.37,
    "stallCurrentA": 483,
    "freeCurrentA": 2,
-   "peakPowerW": 1405
+   "peakPowerW": 1405,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     30,
+     60,
+     90,
+     120,
+     150,
+     180,
+     210,
+     240,
+     270,
+     300,
+     330
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "depthMm": 6.35,
+    "pilotMm": 19.05
+   }
   },
   "ports": [
    {
@@ -343,7 +438,27 @@
    "stallTorqueNm": 4.11,
    "stallCurrentA": 279,
    "freeCurrentA": 3,
-   "peakPowerW": 835
+   "peakPowerW": 835,
+   "mount": {
+    "circleMm": 34.925,
+    "anglesDeg": [
+     30,
+     60,
+     90,
+     120,
+     150,
+     180,
+     210,
+     240,
+     270,
+     300,
+     330
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "depthMm": 6.35,
+    "pilotMm": 19.05
+   }
   },
   "ports": [
    {
@@ -399,7 +514,27 @@
    "stallTorqueNm": 5.01,
    "stallCurrentA": 329,
    "freeCurrentA": 3,
-   "peakPowerW": 966
+   "peakPowerW": 966,
+   "mount": {
+    "circleMm": 34.925,
+    "anglesDeg": [
+     30,
+     60,
+     90,
+     120,
+     150,
+     180,
+     210,
+     240,
+     270,
+     300,
+     330
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "depthMm": 6.35,
+    "pilotMm": 19.05
+   }
   },
   "ports": [
    {
@@ -455,7 +590,21 @@
    "stallTorqueNm": 4.69,
    "stallCurrentA": 257,
    "freeCurrentA": 1.5,
-   "peakPowerW": 783
+   "peakPowerW": 783,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     60,
+     120,
+     180,
+     240,
+     300
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "pilotMm": 19.05
+   }
   },
   "ports": [
    {
@@ -478,6 +627,11 @@
    {
     "url": "https://store.ctr-electronics.com/products/falcon-500-powered-by-talon-fx",
     "what": "part number",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://documents.andymark.com/7ccf30aa854034d4ded634333b2450cc534c4b9b4436957905817cb30ff35d69/am-6515%20Falcon%20500%20Brushless%20Motor%20with%20Long%20Shaft.PDF",
+    "what": "mounting holes and the pilot; the depth of the holes is not stated",
     "retrieved": "2026-12-29"
    }
   ],
@@ -511,7 +665,21 @@
    "stallTorqueNm": 5.84,
    "stallCurrentA": 304,
    "freeCurrentA": 1.5,
-   "peakPowerW": 929
+   "peakPowerW": 929,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     60,
+     120,
+     180,
+     240,
+     300
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "pilotMm": 19.05
+   }
   },
   "ports": [
    {
@@ -534,6 +702,11 @@
    {
     "url": "https://store.ctr-electronics.com/products/falcon-500-powered-by-talon-fx",
     "what": "part number",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://documents.andymark.com/7ccf30aa854034d4ded634333b2450cc534c4b9b4436957905817cb30ff35d69/am-6515%20Falcon%20500%20Brushless%20Motor%20with%20Long%20Shaft.PDF",
+    "what": "mounting holes and the pilot; the depth of the holes is not stated",
     "retrieved": "2026-12-29"
    }
   ],
@@ -1544,9 +1717,20 @@
   "manufacturer": "Eaton Bussmann",
   "partNumber": "CB285-120",
   "category": "power",
-  "massKg": null,
-  "envelopeMm": null,
-  "shape": null,
+  "massKg": 0.109,
+  "envelopeMm": [
+   73.66,
+   48.26,
+   38.1
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    73.66,
+    48.26,
+    38.1
+   ]
+  },
   "specs": {
    "ratedCurrentA": 120,
    "voltageMaxV": 48,
@@ -1569,10 +1753,15 @@
     "url": "https://store.ctr-electronics.com/products/120-amp-breaker",
     "what": "current and voltage rating, stud size",
     "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.andymark.com/am-0282a",
+    "what": "dimensions and mass",
+    "retrieved": "2026-12-29"
    }
   ],
-  "verified": null,
-  "status": "partial",
+  "verified": "2026-12-29",
+  "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/120-amp-breaker",
   "description_en": "Main robot breaker and power switch with M6 studs.",
@@ -2772,7 +2961,26 @@
     189.99
    ],
    "height": 172.97,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 66.675,
+    "flange": 25.4,
+    "lower": [
+     36.576,
+     44.45
+    ],
+    "upper": [
+     95.25,
+     100.01
+    ],
+    "tubeFrom": 107.95,
+    "leg": 169.93,
+    "holes": [
+     114.3,
+     139.7,
+     165.1
+    ]
+   }
   },
   "specs": {
    "driveRatios": [
@@ -2814,7 +3022,7 @@
    },
    {
     "url": "https://drive.google.com/file/d/1fNr419RdcNv3LdQK1J76l6ttHvvl1ztj/view",
-    "what": "layout drawing: envelope",
+    "what": "layout drawing: envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length, wheel axis 2.625 in from both sides; holes for the tubes and thickness of the upper plate measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -2823,7 +3031,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.swervedrivespecialties.com/products/mk4i-swerve-module",
   "description_en": "Inverted 4 in swerve module; mass with two NEO motors. L1+ to L3+ need the 16T kit.",
-  "description_tr": "Ters motorlu 4 inç swerve modülü; ağırlık iki NEO ile. L1+...L3+ için 16T kiti gerekir."
+  "description_tr": "Ters motorlu 4 inç swerve modülü; ağırlık iki NEO ile. L1+...L3+ için 16T kiti gerekir.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "sds-mk4n",
@@ -2844,7 +3074,26 @@
     228.6
    ],
    "height": 172.97,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 66.675,
+    "flange": 25.4,
+    "lower": [
+     36.576,
+     44.45
+    ],
+    "upper": [
+     95.25,
+     100.01
+    ],
+    "tubeFrom": 107.95,
+    "leg": 169.93,
+    "holes": [
+     114.3,
+     139.7,
+     165.1
+    ]
+   }
   },
   "specs": {
    "driveRatios": [
@@ -2873,7 +3122,7 @@
    },
    {
     "url": "https://drive.google.com/file/d/1tUy3qTbur9CD35cT2MM5XPbw8M8Ygdl7/view",
-    "what": "layout drawing: envelope",
+    "what": "layout drawing: envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing; holes for the tubes and thickness of the upper plate measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -2882,7 +3131,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.swervedrivespecialties.com/products/mk4n-swerve-module",
   "description_en": "Narrow 4 in swerve module; mass with Kraken motors.",
-  "description_tr": "Dar 4 inç swerve modülü; ağırlık Kraken motorlarla."
+  "description_tr": "Dar 4 inç swerve modülü; ağırlık Kraken motorlarla.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "sds-mk5i",
@@ -2903,7 +3174,25 @@
     189.23
    ],
    "height": 156.72,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 66.675,
+    "flange": 25.4,
+    "lower": [
+     36.576,
+     44.45
+    ],
+    "upper": [
+     95.25,
+     100.01
+    ],
+    "tubeFrom": 107.95,
+    "leg": 158.75,
+    "holes": [
+     114.3,
+     152.4
+    ]
+   }
   },
   "specs": {
    "driveRatios": [
@@ -2933,7 +3222,7 @@
    },
    {
     "url": "https://cdn.shopify.com/s/files/1/0065/4308/1590/files/MK5i_Layout_Drawing_REV.pdf",
-    "what": "envelope without connectors",
+    "what": "envelope without connectors; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing; holes for the tubes and thickness of the upper plate measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -2942,7 +3231,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.swervedrivespecialties.com/products/mk5i-swerve-module",
   "description_en": "Low 4 in swerve module; ready-to-run mass with motors and encoder.",
-  "description_tr": "Alçak 4 inç swerve modülü; ağırlık motor ve enkoder dahil."
+  "description_tr": "Alçak 4 inç swerve modülü; ağırlık motor ve enkoder dahil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "sds-mk5n",
@@ -2963,7 +3274,25 @@
     190.5
    ],
    "height": 156.72,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 66.675,
+    "flange": 25.4,
+    "lower": [
+     36.576,
+     44.45
+    ],
+    "upper": [
+     95.25,
+     100.01
+    ],
+    "tubeFrom": 107.95,
+    "leg": 158.75,
+    "holes": [
+     114.3,
+     152.4
+    ]
+   }
   },
   "specs": {
    "driveRatios": [
@@ -2992,7 +3321,7 @@
    },
    {
     "url": "https://cdn.shopify.com/s/files/1/0065/4308/1590/files/MK5n_Layout_Drawing_REV1.pdf",
-    "what": "envelope",
+    "what": "envelope; slot of the frame tubes (1.44 in, 2.00 in, 3.75 in), leg length; wheel axis and tube end are scaled from the drawing; holes for the tubes and thickness of the upper plate measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -3001,7 +3330,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.swervedrivespecialties.com/products/mk5n-swerve-module",
   "description_en": "Narrow low swerve module; ready-to-run mass with motors and encoder.",
-  "description_tr": "Dar ve alçak swerve modülü; ağırlık motor ve enkoder dahil."
+  "description_tr": "Dar ve alçak swerve modülü; ağırlık motor ve enkoder dahil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "rev-maxswerve",
@@ -3082,7 +3433,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-3005/",
   "description_en": "Compact 3 in swerve module with NEO 550 steering.",
-  "description_tr": "NEO 550 yönlendirmeli kompakt 3 inç swerve modülü."
+  "description_tr": "NEO 550 yönlendirmeli kompakt 3 inç swerve modülü.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2i",
@@ -3177,7 +3550,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2i",
   "description_en": "Inverted 4 x 2 in swerve module; mass without motors.",
-  "description_tr": "Ters motorlu 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil."
+  "description_tr": "Ters motorlu 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2t",
@@ -3272,7 +3667,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2t",
   "description_en": "Thin 4 x 2 in swerve module; mass without motors.",
-  "description_tr": "İnce 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil."
+  "description_tr": "İnce 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2c",
@@ -3367,7 +3784,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2c",
   "description_en": "Compact 4 x 2 in swerve module; mass without motors.",
-  "description_tr": "Kompakt 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil."
+  "description_tr": "Kompakt 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2s",
@@ -3450,7 +3889,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2-s",
   "description_en": "Small 3.5 in swerve module; mass without motors and encoder.",
-  "description_tr": "Küçük 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil."
+  "description_tr": "Küçük 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2st",
@@ -3533,7 +3994,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2st",
   "description_en": "Low thin 3.5 in swerve module; mass without motors and encoder.",
-  "description_tr": "Alçak ve ince 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil."
+  "description_tr": "Alçak ve ince 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "ttb-thrifty-swerve",
@@ -3593,7 +4076,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.thethriftybot.com/products/thrifty-swerve",
   "description_en": "All-gear swerve module; mass with two Kraken X60. Envelope is not on the page.",
-  "description_tr": "Tamamen dişlili swerve modülü; ağırlık iki Kraken X60 ile. Dış ölçü sayfada yok."
+  "description_tr": "Tamamen dişlili swerve modülü; ağırlık iki Kraken X60 ile. Dış ölçü sayfada yok.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "ttb-thrifty-swerve-narrow",
@@ -3614,7 +4119,26 @@
     171.45
    ],
    "height": 171.48,
-   "wheelDiameter": 101.6
+   "wheelDiameter": 101.6,
+   "slot": {
+    "toEdge": 63.5,
+    "flange": 25.4,
+    "lower": [
+     33.35,
+     42.88
+    ],
+    "upper": [
+     93.68,
+     103.2
+    ],
+    "tubeFrom": 107.95,
+    "leg": 171.45,
+    "holes": [
+     114.3,
+     139.7,
+     165.1
+    ]
+   }
   },
   "specs": {
    "driveRatios": [
@@ -3661,7 +4185,7 @@
    },
    {
     "url": "https://cdn.shopify.com/s/files/1/0795/8446/1099/files/TTB-1706N_Drawing.pdf",
-    "what": "envelope (height is the sum of four drawing dimensions)",
+    "what": "envelope (height is the sum of four drawing dimensions); slot of the frame tubes (1.313 in, 0.375 in, 2.000 in), leg length; wheel axis and tube end are scaled from the drawing; holes for the tubes measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -3670,7 +4194,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.thethriftybot.com/products/thrifty-swerve-narrow-module",
   "description_en": "Narrow all-gear swerve module; mass without motors.",
-  "description_tr": "Dar, tamamen dişlili swerve modülü; ağırlığa motorlar dahil değil."
+  "description_tr": "Dar, tamamen dişlili swerve modülü; ağırlığa motorlar dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "rev-compliant-2in-hex",
@@ -4397,16 +4943,16 @@
   "category": "gearbox",
   "massKg": 0.261,
   "envelopeMm": [
-   38.1,
+   61.93,
    50.8,
-   61.93
+   38.1
   ],
   "shape": {
    "kind": "box",
    "size": [
-    38.1,
+    61.93,
     50.8,
-    61.93
+    38.1
    ]
   },
   "specs": {
@@ -4434,6 +4980,17 @@
     "4:1": 270,
     "5:1": 240,
     "9:1": 180
+   },
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     45,
+     180,
+     225
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826
    }
   },
   "sources": [
@@ -4446,14 +5003,205 @@
     "url": "https://docs.revrobotics.com/ion-build/motion/maxplanetary-system/load-ratings",
     "what": "torque ratings",
     "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/content/docs/REV-21-2104-DR.pdf",
+    "what": "mounting holes of the output side; their depth is not stated",
+    "retrieved": "2026-12-29"
    }
   ],
   "verified": "2026-12-29",
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-2100/",
-  "description_en": "Modular planetary gearbox with 1/2 in hex output; envelope and mass are for zero stages.",
-  "description_tr": "1/2 inç altıgen çıkışlı modüler planet redüktör; ölçü ve ağırlık kademesiz gövdeye ait."
+  "description_en": "Modular planetary gearbox with 1/2 in hex output; envelope and mass are for zero stages. The length is the one without a stage.",
+  "description_tr": "1/2 inç altıgen çıkışlı modüler planet redüktör; ölçü ve ağırlık kademesiz gövdeye ait. Uzunluk, kademesiz uzunluktur."
+ },
+ {
+  "id": "rev-maxplanetary-1-stage",
+  "name": "MAXPlanetary Gearbox, 1 stage of 5:1",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "gearbox",
+  "massKg": 0.399,
+  "envelopeMm": [
+   61.93,
+   50.8,
+   50.8
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    61.93,
+    50.8,
+    50.8
+   ]
+  },
+  "specs": {
+   "stages": 1,
+   "ratio": 5,
+   "lengthMm": 50.8,
+   "boreHexMm": 12.7,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     45,
+     180,
+     225
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826
+   },
+   "socketDepthMm": 11.1
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-21-2100/",
+    "what": "dimensions, mass, ratios",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/ion-build/motion/maxplanetary-system/load-ratings",
+    "what": "torque ratings",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/content/docs/REV-21-2104-DR.pdf",
+    "what": "mounting holes of the output side; their depth is not stated",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-2100/",
+  "description_en": "Base kit with 1 cartridge of 5:1. The mass is the sum of the documented ones. Z = 0 is the output side, the motor is at the other end.",
+  "description_tr": "Temel kit ve 1 adet 5:1 kartuş. Kütle, belgelenmiş kütlelerin toplamıdır. Z = 0 çıkış tarafıdır, motor öbür uçtadır."
+ },
+ {
+  "id": "rev-maxplanetary-2-stage",
+  "name": "MAXPlanetary Gearbox, 2 stages of 5:1",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "gearbox",
+  "massKg": 0.537,
+  "envelopeMm": [
+   61.93,
+   50.8,
+   63.5
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    61.93,
+    50.8,
+    63.5
+   ]
+  },
+  "specs": {
+   "stages": 2,
+   "ratio": 25,
+   "lengthMm": 63.5,
+   "boreHexMm": 12.7,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     45,
+     180,
+     225
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826
+   },
+   "socketDepthMm": 11.1
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-21-2100/",
+    "what": "dimensions, mass, ratios",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/ion-build/motion/maxplanetary-system/load-ratings",
+    "what": "torque ratings",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/content/docs/REV-21-2104-DR.pdf",
+    "what": "mounting holes of the output side; their depth is not stated",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-2100/",
+  "description_en": "Base kit with 2 cartridges of 5:1. The mass is the sum of the documented ones. Z = 0 is the output side, the motor is at the other end.",
+  "description_tr": "Temel kit ve 2 adet 5:1 kartuş. Kütle, belgelenmiş kütlelerin toplamıdır. Z = 0 çıkış tarafıdır, motor öbür uçtadır."
+ },
+ {
+  "id": "rev-maxplanetary-3-stage",
+  "name": "MAXPlanetary Gearbox, 3 stages of 5:1",
+  "manufacturer": "REV Robotics",
+  "partNumber": null,
+  "category": "gearbox",
+  "massKg": 0.675,
+  "envelopeMm": [
+   61.93,
+   50.8,
+   76.2
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    61.93,
+    50.8,
+    76.2
+   ]
+  },
+  "specs": {
+   "stages": 3,
+   "ratio": 125,
+   "lengthMm": 76.2,
+   "boreHexMm": 12.7,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     45,
+     180,
+     225
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826
+   },
+   "socketDepthMm": 11.1
+  },
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-21-2100/",
+    "what": "dimensions, mass, ratios",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/ion-build/motion/maxplanetary-system/load-ratings",
+    "what": "torque ratings",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.revrobotics.com/content/docs/REV-21-2104-DR.pdf",
+    "what": "mounting holes of the output side; their depth is not stated",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-21-2100/",
+  "description_en": "Base kit with 3 cartridges of 5:1. The mass is the sum of the documented ones. Z = 0 is the output side, the motor is at the other end.",
+  "description_tr": "Temel kit ve 3 adet 5:1 kartuş. Kütle, belgelenmiş kütlelerin toplamıdır. Z = 0 çıkış tarafıdır, motor öbür uçtadır."
  },
  {
   "id": "rev-max-90",
@@ -5377,18 +6125,27 @@
    7.95
   ],
   "shape": {
-   "kind": "cylinder",
-   "diameter": 28.57,
-   "length": 7.95
+   "kind": "turned",
+   "steps": [
+    [
+     28.57,
+     6.3
+    ],
+    [
+     31.2,
+     1.65
+    ]
+   ]
   },
   "specs": {
    "boreHexMm": 12.7,
+   "flangeDiameterMm": 31.2,
    "outerDiameterMm": 28.57
   },
   "sources": [
    {
     "url": "https://store.ctr-electronics.com/products/wcp-flanged-ball-bearings",
-    "what": "dimensions",
+    "what": "dimensions; the flange is measured in the STEP file of the maker",
     "retrieved": "2026-12-29"
    }
   ],
@@ -5552,7 +6309,8 @@
    "lengthMm": 12.7,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -5604,7 +6362,8 @@
    "lengthMm": 25.4,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -5656,7 +6415,8 @@
    "lengthMm": 50.8,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -5930,7 +6690,8 @@
    "lengthMm": 9.525,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -5977,7 +6738,8 @@
    "lengthMm": 12.7,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6024,7 +6786,8 @@
    "lengthMm": 15.875,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6071,7 +6834,8 @@
    "lengthMm": 19.05,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6118,7 +6882,8 @@
    "lengthMm": 25.4,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6165,7 +6930,8 @@
    "lengthMm": 31.75,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6212,7 +6978,8 @@
    "lengthMm": 38.1,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6259,7 +7026,8 @@
    "lengthMm": 44.45,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6306,7 +7074,8 @@
    "lengthMm": 50.8,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6353,7 +7122,8 @@
    "lengthMm": 63.5,
    "headDiameterMm": 11.1,
    "headHeightMm": 3.353,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6400,7 +7170,8 @@
    "lengthMm": 12.7,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6447,7 +7218,8 @@
    "lengthMm": 19.05,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6494,7 +7266,8 @@
    "lengthMm": 25.4,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6541,7 +7314,8 @@
    "lengthMm": 31.75,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6588,7 +7362,8 @@
    "lengthMm": 38.1,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6635,7 +7410,8 @@
    "lengthMm": 44.45,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6682,7 +7458,8 @@
    "lengthMm": 15.875,
    "headDiameterMm": 9.525,
    "headHeightMm": 6.35,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6729,7 +7506,8 @@
    "lengthMm": 25.4,
    "headDiameterMm": 9.525,
    "headHeightMm": 6.35,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6776,7 +7554,8 @@
    "lengthMm": 38.1,
    "headDiameterMm": 9.525,
    "headHeightMm": 6.35,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6823,7 +7602,8 @@
    "lengthMm": 44.45,
    "headDiameterMm": 9.525,
    "headHeightMm": 6.35,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6870,7 +7650,8 @@
    "lengthMm": 50.8,
    "headDiameterMm": 9.525,
    "headHeightMm": 6.35,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6917,7 +7698,8 @@
    "lengthMm": 63.5,
    "headDiameterMm": 9.525,
    "headHeightMm": 6.35,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -6964,7 +7746,8 @@
    "lengthMm": 76.2,
    "headDiameterMm": 9.525,
    "headHeightMm": 6.35,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7011,7 +7794,8 @@
    "lengthMm": 9.525,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7058,7 +7842,8 @@
    "lengthMm": 12.7,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7105,7 +7890,8 @@
    "lengthMm": 15.875,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7152,7 +7938,8 @@
    "lengthMm": 19.05,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7199,7 +7986,8 @@
    "lengthMm": 22.225,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7246,7 +8034,8 @@
    "lengthMm": 25.4,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7293,7 +8082,8 @@
    "lengthMm": 28.575,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7340,7 +8130,8 @@
    "lengthMm": 31.75,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7387,7 +8178,8 @@
    "lengthMm": 34.925,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7434,7 +8226,8 @@
    "lengthMm": 38.1,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7481,7 +8274,8 @@
    "lengthMm": 44.45,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7528,7 +8322,8 @@
    "lengthMm": 50.8,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7575,7 +8370,8 @@
    "lengthMm": 57.15,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7622,7 +8418,8 @@
    "lengthMm": 63.5,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7669,7 +8466,8 @@
    "lengthMm": 69.85,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7716,7 +8514,8 @@
    "lengthMm": 76.2,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7763,7 +8562,8 @@
    "lengthMm": 9.525,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7810,7 +8610,8 @@
    "lengthMm": 12.7,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7857,7 +8658,8 @@
    "lengthMm": 15.875,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7904,7 +8706,8 @@
    "lengthMm": 19.05,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7951,7 +8754,8 @@
    "lengthMm": 22.225,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -7998,7 +8802,8 @@
    "lengthMm": 25.4,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8045,7 +8850,8 @@
    "lengthMm": 28.575,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8092,7 +8898,8 @@
    "lengthMm": 31.75,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8139,7 +8946,8 @@
    "lengthMm": 34.925,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8186,7 +8994,8 @@
    "lengthMm": 38.1,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8233,7 +9042,8 @@
    "lengthMm": 41.275,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8280,7 +9090,8 @@
    "lengthMm": 44.45,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8327,7 +9138,8 @@
    "lengthMm": 47.625,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8374,7 +9186,8 @@
    "lengthMm": 50.8,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8421,7 +9234,8 @@
    "lengthMm": 57.15,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8468,7 +9282,8 @@
    "lengthMm": 63.5,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8515,7 +9330,8 @@
    "lengthMm": 69.85,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8562,7 +9378,8 @@
    "lengthMm": 76.2,
    "headDiameterMm": 9.169,
    "headHeightMm": 2.565,
-   "headType": "button"
+   "headType": "button",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8609,7 +9426,8 @@
    "lengthMm": 9.525,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8656,7 +9474,8 @@
    "lengthMm": 15.875,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8703,7 +9522,8 @@
    "lengthMm": 22.225,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8750,7 +9570,8 @@
    "lengthMm": 28.575,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8797,7 +9618,8 @@
    "lengthMm": 31.75,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8844,7 +9666,8 @@
    "lengthMm": 34.925,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8891,7 +9714,8 @@
    "lengthMm": 38.1,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8938,7 +9762,8 @@
    "lengthMm": 41.275,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -8985,7 +9810,8 @@
    "lengthMm": 44.45,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9032,7 +9858,8 @@
    "lengthMm": 47.625,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9079,7 +9906,8 @@
    "lengthMm": 57.15,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9126,7 +9954,8 @@
    "lengthMm": 63.5,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9173,7 +10002,8 @@
    "lengthMm": 69.85,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9220,7 +10050,8 @@
    "lengthMm": 76.2,
    "headDiameterMm": 7.925,
    "headHeightMm": 4.826,
-   "headType": "socket"
+   "headType": "socket",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9259,7 +10090,8 @@
    "threadDiameterMm": 4.826,
    "threadsPerInch": 32,
    "acrossFlatsMm": 9.525,
-   "nutType": "jam"
+   "nutType": "jam",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9299,7 +10131,8 @@
    "threadsPerInch": 20,
    "acrossFlatsMm": 11.113,
    "heightMm": 8.331,
-   "nutType": "nylock"
+   "nutType": "nylock",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9344,7 +10177,8 @@
    "threadsPerInch": 32,
    "acrossFlatsMm": 9.525,
    "heightMm": 6.325,
-   "nutType": "nylock"
+   "nutType": "nylock",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9384,7 +10218,8 @@
    "threadsPerInch": 20,
    "acrossFlatsMm": 11.113,
    "heightMm": 5.537,
-   "nutType": "nylock_jam"
+   "nutType": "nylock_jam",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9424,7 +10259,8 @@
    "threadsPerInch": 32,
    "acrossFlatsMm": 9.525,
    "heightMm": 4.75,
-   "nutType": "nylock_jam"
+   "nutType": "nylock_jam",
+   "material": "steel"
   },
   "sources": [
    {
@@ -9476,5 +10312,2220 @@
   "cadUrl": "https://wcproducts.com/products/wcp-0326",
   "description_en": "#10-32 thin lock nut, 100-pack. Size not stated by the shop.",
   "description_tr": "#10-32 ince kilitli somun, 100 adetlik paket. Mağaza ölçü vermiyor."
+ },
+ {
+  "id": "gobilda-5203-223",
+  "name": "5203 Yellow Jacket Gear Motor, 223 RPM (26.9:1)",
+  "manufacturer": "goBILDA",
+  "partNumber": "5203-2402-0027",
+  "category": "motor",
+  "massKg": 0.437,
+  "envelopeMm": [
+   37.5,
+   37.5,
+   116.4
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 37.5,
+   "length": 116.4
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 223,
+   "stallTorqueNm": 3.727,
+   "stallCurrentA": 9.2,
+   "freeCurrentA": 0.25,
+   "gearRatio": 26.9,
+   "gearboxDiameterMm": 36,
+   "gearboxLengthMm": 41.6,
+   "shaftProfile": "8mm_rex",
+   "shaftDiameterMm": 8,
+   "shaftAcrossFlatsMm": 7,
+   "shaftLengthMm": 23.5,
+   "mountPatternMm": 16,
+   "mountThread": "M4x0.7",
+   "mountThreadDepthMm": 10,
+   "encoderCountsPerMotorRev": 28,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "thread": "M4x0.7",
+    "threadDiameterMm": 4,
+    "depthMm": 10
+   }
+  },
+  "ports": [
+   {
+    "name": "Motor (3.5 mm bullet)",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Encoder JST-XH 4-pin",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-26-9-1-ratio-24mm-length-8mm-rex-shaft-223-rpm-3-3-5v-encoder/",
+    "what": "speed, torque, currents, mass, ratio, part number",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1485/7548/5203-2402-0027-Schematic__93905__76437.1746574816.png?c=1",
+    "what": "maker drawing: dimensions, shaft, mounting pattern",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-26-9-1-ratio-24mm-length-8mm-rex-shaft-223-rpm-3-3-5v-encoder/",
+  "description_en": "FTC brushed DC gear motor. Speed and torque are at the gearbox output; length excludes the 23.5 mm shaft. Torque converted from 38.0 kg·cm.",
+  "description_tr": "FTC için fırçalı DC redüktörlü motor. Hız ve tork redüktör çıkışındadır; boya 23,5 mm mil dahil değil. Tork 38,0 kg·cm değerinden çevrildi."
+ },
+ {
+  "id": "gobilda-5203-312",
+  "name": "5203 Yellow Jacket Gear Motor, 312 RPM (19.2:1)",
+  "manufacturer": "goBILDA",
+  "partNumber": "5203-2402-0019",
+  "category": "motor",
+  "massKg": 0.437,
+  "envelopeMm": [
+   37.5,
+   37.5,
+   116.4
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 37.5,
+   "length": 116.4
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 312,
+   "stallTorqueNm": 2.383,
+   "stallCurrentA": 9.2,
+   "freeCurrentA": 0.25,
+   "gearRatio": 19.2,
+   "gearboxDiameterMm": 36,
+   "gearboxLengthMm": 41.6,
+   "shaftProfile": "8mm_rex",
+   "shaftDiameterMm": 8,
+   "shaftAcrossFlatsMm": 7,
+   "shaftLengthMm": 23.5,
+   "mountPatternMm": 16,
+   "mountThread": "M4x0.7",
+   "mountThreadDepthMm": 10,
+   "encoderCountsPerMotorRev": 28,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "thread": "M4x0.7",
+    "threadDiameterMm": 4,
+    "depthMm": 10
+   }
+  },
+  "ports": [
+   {
+    "name": "Motor (3.5 mm bullet)",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Encoder JST-XH 4-pin",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-19-2-1-ratio-24mm-length-8mm-rex-shaft-312-rpm-3-3-5v-encoder/",
+    "what": "speed, torque, currents, mass, ratio, part number",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1488/7569/5203-2402-0019-Schematic__22281__89887.1746574715.png?c=1",
+    "what": "maker drawing: dimensions, shaft, mounting pattern",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.gobilda.com/content/spec_sheets/5203-2402-0019_spec_sheet.pdf",
+    "what": "electrical values",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-19-2-1-ratio-24mm-length-8mm-rex-shaft-312-rpm-3-3-5v-encoder/",
+  "description_en": "FTC brushed DC gear motor. Speed and torque are at the gearbox output; length excludes the 23.5 mm shaft. Torque converted from 24.3 kg·cm.",
+  "description_tr": "FTC için fırçalı DC redüktörlü motor. Hız ve tork redüktör çıkışındadır; boya 23,5 mm mil dahil değil. Tork 24,3 kg·cm değerinden çevrildi."
+ },
+ {
+  "id": "gobilda-5203-435",
+  "name": "5203 Yellow Jacket Gear Motor, 435 RPM (13.7:1)",
+  "manufacturer": "goBILDA",
+  "partNumber": "5203-2402-0014",
+  "category": "motor",
+  "massKg": 0.438,
+  "envelopeMm": [
+   37.5,
+   37.5,
+   116.4
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 37.5,
+   "length": 116.4
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 435,
+   "stallTorqueNm": 1.834,
+   "stallCurrentA": 9.2,
+   "freeCurrentA": 0.25,
+   "gearRatio": 13.7,
+   "gearboxDiameterMm": 36,
+   "gearboxLengthMm": 41.6,
+   "shaftProfile": "8mm_rex",
+   "shaftDiameterMm": 8,
+   "shaftAcrossFlatsMm": 7,
+   "shaftLengthMm": 23.5,
+   "mountPatternMm": 16,
+   "mountThread": "M4x0.7",
+   "mountThreadDepthMm": 10,
+   "encoderCountsPerMotorRev": 28,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "thread": "M4x0.7",
+    "threadDiameterMm": 4,
+    "depthMm": 10
+   }
+  },
+  "ports": [
+   {
+    "name": "Motor (3.5 mm bullet)",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Encoder JST-XH 4-pin",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-13-7-1-ratio-24mm-length-8mm-rex-shaft-435-rpm-3-3-5v-encoder/",
+    "what": "speed, torque, currents, mass, ratio, part number",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1490/7589/5203-2402-0014-Schematic__56601__65743.1746574612.png?c=1",
+    "what": "maker drawing: dimensions, shaft, mounting pattern",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.gobilda.com/content/spec_sheets/5203-2402-0014_spec_sheet.pdf",
+    "what": "electrical values",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-13-7-1-ratio-24mm-length-8mm-rex-shaft-435-rpm-3-3-5v-encoder/",
+  "description_en": "FTC brushed DC gear motor. Speed and torque are at the gearbox output; length excludes the 23.5 mm shaft. Torque converted from 18.7 kg·cm.",
+  "description_tr": "FTC için fırçalı DC redüktörlü motor. Hız ve tork redüktör çıkışındadır; boya 23,5 mm mil dahil değil. Tork 18,7 kg·cm değerinden çevrildi."
+ },
+ {
+  "id": "gobilda-5203-1150",
+  "name": "5203 Yellow Jacket Gear Motor, 1150 RPM (5.2:1)",
+  "manufacturer": "goBILDA",
+  "partNumber": "5203-2402-0005",
+  "category": "motor",
+  "massKg": 0.399,
+  "envelopeMm": [
+   37.5,
+   37.5,
+   107.5
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 37.5,
+   "length": 107.5
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 1150,
+   "stallTorqueNm": 0.775,
+   "stallCurrentA": 9.2,
+   "freeCurrentA": 0.25,
+   "gearRatio": 5.2,
+   "gearboxDiameterMm": 36,
+   "gearboxLengthMm": 32.7,
+   "shaftProfile": "8mm_rex",
+   "shaftDiameterMm": 8,
+   "shaftAcrossFlatsMm": 7,
+   "shaftLengthMm": 23.5,
+   "mountPatternMm": 16,
+   "mountThread": "M4x0.7",
+   "mountThreadDepthMm": 10,
+   "encoderCountsPerMotorRev": 28,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "thread": "M4x0.7",
+    "threadDiameterMm": 4,
+    "depthMm": 10
+   }
+  },
+  "ports": [
+   {
+    "name": "Motor (3.5 mm bullet)",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Encoder JST-XH 4-pin",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-5-2-1-ratio-24mm-length-8mm-rex-shaft-1150-rpm-3-3-5v-encoder/",
+    "what": "speed, torque, currents, mass, ratio, part number",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1491/7608/5203-2402-0005-Schematic__89319__75415.1746574576.png?c=1",
+    "what": "maker drawing: dimensions, shaft, mounting pattern",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://www.gobilda.com/content/spec_sheets/5203-2402-0005_spec_sheet.pdf",
+    "what": "electrical values",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-5-2-1-ratio-24mm-length-8mm-rex-shaft-1150-rpm-3-3-5v-encoder/",
+  "description_en": "FTC brushed DC gear motor. Speed and torque are at the gearbox output; length excludes the 23.5 mm shaft. Torque converted from 7.9 kg·cm.",
+  "description_tr": "FTC için fırçalı DC redüktörlü motor. Hız ve tork redüktör çıkışındadır; boya 23,5 mm mil dahil değil. Tork 7,9 kg·cm değerinden çevrildi."
+ },
+ {
+  "id": "gobilda-5000-rex",
+  "name": "5000 Series 12 VDC Motor, 8 mm REX Pinion Shaft",
+  "manufacturer": "goBILDA",
+  "partNumber": "5000-0002-4008",
+  "category": "motor",
+  "massKg": 0.254,
+  "envelopeMm": [
+   42.8,
+   42.8,
+   81.8
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 37.5,
+   "length": 81.8
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 5800,
+   "freeSpeedTheoreticalRpm": 6000,
+   "stallTorqueNm": 0.1442,
+   "stallCurrentA": 9.2,
+   "freeCurrentA": 0.25,
+   "shaftProfile": "8mm_rex",
+   "shaftDiameterMm": 8,
+   "shaftAcrossFlatsMm": 7,
+   "shaftLengthMm": 32,
+   "mountPatternMm": 16,
+   "mountOuterPatternMm": 32,
+   "mountThread": "M4x0.7",
+   "mountThreadDepthMm": 5,
+   "encoderCountsPerMotorRev": 28,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "thread": "M4x0.7",
+    "threadDiameterMm": 4,
+    "depthMm": 5
+   }
+  },
+  "ports": [
+   {
+    "name": "Motor",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Encoder",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/5000-series-12vdc-motor-with-8mm-rex-pinion-shaft/",
+    "what": "speed, torque, currents, mass, part number",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1439/7127/5000-0002-4008-Schematic__03980__61255.1762204307.png?c=1",
+    "what": "maker drawing: dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/5000-series-12vdc-motor-with-8mm-rex-pinion-shaft/",
+  "description_en": "Direct-drive motor without gearbox; free speed is the tested value. Length includes the motor mount (about 81.8 mm), not the 32 mm shaft.",
+  "description_tr": "Redüktörsüz motor; boştaki hız test değeridir. Boya motor bağlantı parçası dahildir (yaklaşık 81,8 mm), 32 mm mil dahil değildir."
+ },
+ {
+  "id": "gobilda-servo-2000-torque",
+  "name": "2000 Series Dual Mode Servo (25-2, Torque)",
+  "manufacturer": "goBILDA",
+  "partNumber": "2000-0025-0002",
+  "category": "motor",
+  "massKg": 0.06,
+  "envelopeMm": [
+   54.3,
+   20,
+   43.9
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    54.3,
+    20,
+    43.9
+   ]
+  },
+  "specs": {
+   "actuatorType": "servo",
+   "nominalVoltageV": 6,
+   "freeSpeedRpm": 50,
+   "stallTorqueNm": 2.118,
+   "stallCurrentA": 2.5,
+   "freeCurrentA": 0.16,
+   "voltageMinV": 4.8,
+   "voltageMaxV": 7.4,
+   "freeSpeedAt4V8Rpm": 40,
+   "stallTorqueAt4V8Nm": 1.687,
+   "freeSpeedAt7V4Rpm": 60,
+   "stallTorqueAt7V4Nm": 2.471,
+   "gearRatio": 300,
+   "splineTeeth": 25,
+   "maxRotationDeg": 300,
+   "caseLengthMm": 40.3,
+   "mountHoleSpacingMm": 48,
+   "mountHoleSpacingWidthMm": 9.9
+  },
+  "ports": [
+   {
+    "name": "Servo connector 3-pin",
+    "type": "pwm",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/2000-series-dual-mode-servo-25-2-torque/",
+    "what": "torque, speed, currents, voltage, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1190/5967/2000-0025-0002-goBILDA-Schematic__94019__02696.1701992705.png?c=1",
+    "what": "maker drawing: dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/2000-series-dual-mode-servo-25-2-torque/",
+  "description_en": "Standard-size servo; main values are at 6 V. The box includes the mounting ears and the 4 mm spline.",
+  "description_tr": "Standart boy servo; ana değerler 6 V içindir. Kutuya bağlantı kulakları ve 4 mm dişli mil dahildir."
+ },
+ {
+  "id": "gobilda-mecanum-96",
+  "name": "96 mm Mecanum Wheel (70A)",
+  "manufacturer": "goBILDA",
+  "partNumber": "3213-3606-0002",
+  "category": "wheel",
+  "massKg": 0.207,
+  "envelopeMm": [
+   96,
+   96,
+   38
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 96,
+   "width": 38,
+   "bore": 14
+  },
+  "specs": {
+   "boreMm": 14,
+   "mountHoleMm": 4,
+   "rollerDurometerShoreA": 70,
+   "mountPatternMm": 16,
+   "mountOuterPatternMm": 32,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "threadDiameterMm": 4
+   }
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/96mm-mecanum-wheel-set-70a-durometer-bearing-supported-rollers/",
+    "what": "part number, mass, material, durometer",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1445/7189/3606-0000-0096-Schematic__33111__00804.1701993088.png?c=1",
+    "what": "maker drawing: diameter, width, bore, hole pattern",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/96mm-mecanum-wheel-set-70a-durometer-bearing-supported-rollers/",
+  "description_en": "Mecanum wheel with bearing supported rollers. Sold as a set; mass is for one wheel.",
+  "description_tr": "Rulmanlı makaralı mecanum teker. Set olarak satılır; kütle tek teker içindir."
+ },
+ {
+  "id": "gobilda-mecanum-104-gripforce",
+  "name": "104 mm GripForce Mecanum Wheel (40A)",
+  "manufacturer": "goBILDA",
+  "partNumber": "3625-0202-0104",
+  "category": "wheel",
+  "massKg": 0.236,
+  "envelopeMm": [
+   104,
+   104,
+   38
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 104,
+   "width": 38,
+   "bore": 14
+  },
+  "specs": {
+   "boreMm": 14,
+   "mountHoleMm": 4,
+   "rollerDurometerShoreA": 40,
+   "rollerCount": 11,
+   "mountPatternMm": 16,
+   "mountOuterPatternMm": 32,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "threadDiameterMm": 4
+   }
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/gripforce-mecanum-wheel-set-o104mm-40a-durometer-rollers/",
+    "what": "part number, mass, material, durometer",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/2233/13307/3625-0202-0104-Schematic__33435.1725656134.png?c=1",
+    "what": "maker drawing: diameter, width, bore, hole pattern",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/gripforce-mecanum-wheel-set-o104mm-40a-durometer-rollers/",
+  "description_en": "Mecanum wheel with silicone rollers. Sold as a set; mass is for one wheel.",
+  "description_tr": "Silikon makaralı mecanum teker. Set olarak satılır; kütle tek teker içindir."
+ },
+ {
+  "id": "gobilda-rhino-96",
+  "name": "96 mm Rhino Wheel (30A)",
+  "manufacturer": "goBILDA",
+  "partNumber": "3614-0014-0096",
+  "category": "wheel",
+  "massKg": 0.142,
+  "envelopeMm": [
+   96,
+   96,
+   32
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 96,
+   "width": 32,
+   "bore": 14
+  },
+  "specs": {
+   "boreMm": 14,
+   "mountHoleMm": 4,
+   "durometerShoreA": 30,
+   "mountPatternMm": 16,
+   "mountOuterPatternMm": 32,
+   "holeGridMm": 8,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "threadDiameterMm": 4
+   }
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/3614-series-rhino-wheel-14mm-bore-96mm-diameter-30a-durometer/",
+    "what": "part number, mass, material, durometer",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1592/8357/3614-0014-0096-Schematic__60307__83678.1701993442.png?c=1",
+    "what": "maker drawing: diameter, width, bore, hole pattern",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/3614-series-rhino-wheel-14mm-bore-96mm-diameter-30a-durometer/",
+  "description_en": "Traction wheel with rubber tread.",
+  "description_tr": "Kauçuk kaplı çekiş tekeri."
+ },
+ {
+  "id": "gobilda-omni-96",
+  "name": "96 mm Omni Wheel (50A)",
+  "manufacturer": "goBILDA",
+  "partNumber": "3624-0014-0096",
+  "category": "wheel",
+  "massKg": 0.119,
+  "envelopeMm": [
+   96,
+   96,
+   24
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 96,
+   "width": 24,
+   "bore": 14
+  },
+  "specs": {
+   "boreMm": 14,
+   "mountHoleMm": 4,
+   "rollerDurometerShoreA": 50,
+   "mountPatternMm": 16,
+   "mountOuterPatternMm": 32,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "threadDiameterMm": 4
+   }
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/96mm-omni-wheel-14mm-bore-50a-durometer/",
+    "what": "part number, mass, material, durometer",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/2278/13497/3624-0014-0096-Schematic__16716__13353.1728656571.png?c=1",
+    "what": "maker drawing: diameter, width, bore, hole pattern",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/96mm-omni-wheel-14mm-bore-50a-durometer/",
+  "description_en": "Double-row omni wheel, the replacement of the 3604 series. Width is the sum of the drawing dimensions 12 + 4 + 8 mm.",
+  "description_tr": "3604 serisinin yerini alan çift sıralı omni teker. Genişlik, çizimdeki 12 + 4 + 8 mm ölçülerinin toplamıdır."
+ },
+ {
+  "id": "gobilda-omni-96-3604",
+  "name": "3604 Series 96 mm Omni Wheel (70A)",
+  "manufacturer": "goBILDA",
+  "partNumber": "3604-0014-0096",
+  "category": "wheel",
+  "massKg": 0.096,
+  "envelopeMm": [
+   96,
+   96,
+   15
+  ],
+  "shape": {
+   "kind": "wheel",
+   "diameter": 96,
+   "width": 15,
+   "bore": 14
+  },
+  "specs": {
+   "boreMm": 14,
+   "mountHoleMm": 4,
+   "rollerDurometerShoreA": 70,
+   "mountPatternMm": 16,
+   "mountOuterPatternMm": 32,
+   "hubWidthMm": 10,
+   "discontinued": true,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "threadDiameterMm": 4
+   }
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/3604-series-omni-wheel-14mm-bore-96mm-diameter/",
+    "what": "part number, mass, material, durometer",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/587/3613/3604-0014-0096-Schematic__93838__05652.1701991953.png?c=1",
+    "what": "maker drawing: diameter, width, bore, hole pattern",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/3604-series-omni-wheel-14mm-bore-96mm-diameter/",
+  "description_en": "Discontinued single-row omni wheel. Width is the roller diameter; the hub is 10 mm.",
+  "description_tr": "Üretimi biten tek sıralı omni teker. Genişlik makara çapıdır; göbek 10 mm."
+ },
+ {
+  "id": "gobilda-1120-11-hole",
+  "name": "1120 U-Channel, 11 Hole, 288 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1120-0011-0288",
+  "category": "structure",
+  "massKg": 0.183,
+  "envelopeMm": [
+   48,
+   48,
+   288
+  ],
+  "shape": {
+   "kind": "channel",
+   "width": 48,
+   "height": 48,
+   "wall": 2.5,
+   "length": 288,
+   "largeHole": 14,
+   "smallHole": 4,
+   "pitch": 24,
+   "grid": 8
+  },
+  "specs": {
+   "profile": "u_channel",
+   "widthMm": 48,
+   "heightMm": 48,
+   "wallMm": 2.5,
+   "innerWidthMm": 43,
+   "lengthMm": 288,
+   "largeHoleCount": 11,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1120-series-u-channel-11-hole-288mm-length/",
+    "what": "part number, length, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/254/1948/1120-0011-0288-Schematic__96324__18721.1701991440.png?c=1",
+    "what": "maker drawing of the 11 hole part: cross section, hole pattern of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1120-series-u-channel-11-hole-288mm-length/",
+  "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
+  "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
+ },
+ {
+  "id": "gobilda-1120-12-hole",
+  "name": "1120 U-Channel, 12 Hole, 312 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1120-0012-0312",
+  "category": "structure",
+  "massKg": 0.206,
+  "envelopeMm": [
+   48,
+   48,
+   312
+  ],
+  "shape": {
+   "kind": "channel",
+   "width": 48,
+   "height": 48,
+   "wall": 2.5,
+   "length": 312,
+   "largeHole": 14,
+   "smallHole": 4,
+   "pitch": 24,
+   "grid": 8
+  },
+  "specs": {
+   "profile": "u_channel",
+   "widthMm": 48,
+   "heightMm": 48,
+   "wallMm": 2.5,
+   "innerWidthMm": 43,
+   "lengthMm": 312,
+   "largeHoleCount": 12,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1120-series-u-channel-12-hole-312mm-length/",
+    "what": "part number, length, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/254/1948/1120-0011-0288-Schematic__96324__18721.1701991440.png?c=1",
+    "what": "maker drawing of the 11 hole part: cross section, hole pattern of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1120-series-u-channel-12-hole-312mm-length/",
+  "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
+  "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
+ },
+ {
+  "id": "gobilda-1120-13-hole",
+  "name": "1120 U-Channel, 13 Hole, 336 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1120-0013-0336",
+  "category": "structure",
+  "massKg": 0.222,
+  "envelopeMm": [
+   48,
+   48,
+   336
+  ],
+  "shape": {
+   "kind": "channel",
+   "width": 48,
+   "height": 48,
+   "wall": 2.5,
+   "length": 336,
+   "largeHole": 14,
+   "smallHole": 4,
+   "pitch": 24,
+   "grid": 8
+  },
+  "specs": {
+   "profile": "u_channel",
+   "widthMm": 48,
+   "heightMm": 48,
+   "wallMm": 2.5,
+   "innerWidthMm": 43,
+   "lengthMm": 336,
+   "largeHoleCount": 13,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1120-series-u-channel-13-hole-336mm-length/",
+    "what": "part number, length, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/254/1948/1120-0011-0288-Schematic__96324__18721.1701991440.png?c=1",
+    "what": "maker drawing of the 11 hole part: cross section, hole pattern of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1120-series-u-channel-13-hole-336mm-length/",
+  "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
+  "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
+ },
+ {
+  "id": "gobilda-1120-14-hole",
+  "name": "1120 U-Channel, 14 Hole, 360 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1120-0014-0360",
+  "category": "structure",
+  "massKg": 0.237,
+  "envelopeMm": [
+   48,
+   48,
+   360
+  ],
+  "shape": {
+   "kind": "channel",
+   "width": 48,
+   "height": 48,
+   "wall": 2.5,
+   "length": 360,
+   "largeHole": 14,
+   "smallHole": 4,
+   "pitch": 24,
+   "grid": 8
+  },
+  "specs": {
+   "profile": "u_channel",
+   "widthMm": 48,
+   "heightMm": 48,
+   "wallMm": 2.5,
+   "innerWidthMm": 43,
+   "lengthMm": 360,
+   "largeHoleCount": 14,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1120-series-u-channel-14-hole-360mm-length/",
+    "what": "part number, length, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/254/1948/1120-0011-0288-Schematic__96324__18721.1701991440.png?c=1",
+    "what": "maker drawing of the 11 hole part: cross section, hole pattern of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1120-series-u-channel-14-hole-360mm-length/",
+  "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
+  "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
+ },
+ {
+  "id": "gobilda-1120-15-hole",
+  "name": "1120 U-Channel, 15 Hole, 384 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1120-0015-0384",
+  "category": "structure",
+  "massKg": 0.253,
+  "envelopeMm": [
+   48,
+   48,
+   384
+  ],
+  "shape": {
+   "kind": "channel",
+   "width": 48,
+   "height": 48,
+   "wall": 2.5,
+   "length": 384,
+   "largeHole": 14,
+   "smallHole": 4,
+   "pitch": 24,
+   "grid": 8
+  },
+  "specs": {
+   "profile": "u_channel",
+   "widthMm": 48,
+   "heightMm": 48,
+   "wallMm": 2.5,
+   "innerWidthMm": 43,
+   "lengthMm": 384,
+   "largeHoleCount": 15,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1120-series-u-channel-15-hole-384mm-length/",
+    "what": "part number, length, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/254/1948/1120-0011-0288-Schematic__96324__18721.1701991440.png?c=1",
+    "what": "maker drawing of the 11 hole part: cross section, hole pattern of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1120-series-u-channel-15-hole-384mm-length/",
+  "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
+  "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
+ },
+ {
+  "id": "gobilda-1120-16-hole",
+  "name": "1120 U-Channel, 16 Hole, 408 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1120-0016-0408",
+  "category": "structure",
+  "massKg": 0.268,
+  "envelopeMm": [
+   48,
+   48,
+   408
+  ],
+  "shape": {
+   "kind": "channel",
+   "width": 48,
+   "height": 48,
+   "wall": 2.5,
+   "length": 408,
+   "largeHole": 14,
+   "smallHole": 4,
+   "pitch": 24,
+   "grid": 8
+  },
+  "specs": {
+   "profile": "u_channel",
+   "widthMm": 48,
+   "heightMm": 48,
+   "wallMm": 2.5,
+   "innerWidthMm": 43,
+   "lengthMm": 408,
+   "largeHoleCount": 16,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1120-series-u-channel-16-hole-408mm-length/",
+    "what": "part number, length, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/254/1948/1120-0011-0288-Schematic__96324__18721.1701991440.png?c=1",
+    "what": "maker drawing of the 11 hole part: cross section, hole pattern of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1120-series-u-channel-16-hole-408mm-length/",
+  "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
+  "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
+ },
+ {
+  "id": "gobilda-1120-17-hole",
+  "name": "1120 U-Channel, 17 Hole, 432 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1120-0017-0432",
+  "category": "structure",
+  "massKg": 0.284,
+  "envelopeMm": [
+   48,
+   48,
+   432
+  ],
+  "shape": {
+   "kind": "channel",
+   "width": 48,
+   "height": 48,
+   "wall": 2.5,
+   "length": 432,
+   "largeHole": 14,
+   "smallHole": 4,
+   "pitch": 24,
+   "grid": 8
+  },
+  "specs": {
+   "profile": "u_channel",
+   "widthMm": 48,
+   "heightMm": 48,
+   "wallMm": 2.5,
+   "innerWidthMm": 43,
+   "lengthMm": 432,
+   "largeHoleCount": 17,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1120-series-u-channel-17-hole-432mm-length/",
+    "what": "part number, length, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/254/1948/1120-0011-0288-Schematic__96324__18721.1701991440.png?c=1",
+    "what": "maker drawing of the 11 hole part: cross section, hole pattern of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1120-series-u-channel-17-hole-432mm-length/",
+  "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
+  "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
+ },
+ {
+  "id": "gobilda-1121-11-hole",
+  "name": "1121 Low-Side U-Channel, 11 Hole, 288 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1121-0011-0288",
+  "category": "structure",
+  "massKg": 0.098,
+  "envelopeMm": [
+   48,
+   12,
+   288
+  ],
+  "shape": {
+   "kind": "channel",
+   "width": 48,
+   "height": 12,
+   "wall": 2.5,
+   "length": 288,
+   "largeHole": 14,
+   "smallHole": 4,
+   "pitch": 24,
+   "grid": 8
+  },
+  "specs": {
+   "profile": "u_channel",
+   "widthMm": 48,
+   "heightMm": 12,
+   "wallMm": 2.5,
+   "innerWidthMm": 43,
+   "lengthMm": 288,
+   "largeHoleCount": 11,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1121-series-low-side-u-channel-11-hole-288mm-length/",
+    "what": "part number, length, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/262/2048/1121-0011-0288-Schematic__56777__91514.1701991476.png?c=1",
+    "what": "maker drawing of the 11 hole part: cross section, hole pattern of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1121-series-low-side-u-channel-11-hole-288mm-length/",
+  "description_en": "Aluminum U-channel, 48 x 12 mm, 2.5 mm wall, open on one side.",
+  "description_tr": "Alüminyum U profil, 48 x 12 mm, 2,5 mm et, bir yüzü açık."
+ },
+ {
+  "id": "gobilda-1121-17-hole",
+  "name": "1121 Low-Side U-Channel, 17 Hole, 432 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1121-0017-0432",
+  "category": "structure",
+  "massKg": 0.146,
+  "envelopeMm": [
+   48,
+   12,
+   432
+  ],
+  "shape": {
+   "kind": "channel",
+   "width": 48,
+   "height": 12,
+   "wall": 2.5,
+   "length": 432,
+   "largeHole": 14,
+   "smallHole": 4,
+   "pitch": 24,
+   "grid": 8
+  },
+  "specs": {
+   "profile": "u_channel",
+   "widthMm": 48,
+   "heightMm": 12,
+   "wallMm": 2.5,
+   "innerWidthMm": 43,
+   "lengthMm": 432,
+   "largeHoleCount": 17,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1121-series-low-side-u-channel-17-hole-432mm-length/",
+    "what": "part number, length, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/262/2048/1121-0011-0288-Schematic__56777__91514.1701991476.png?c=1",
+    "what": "maker drawing of the 11 hole part: cross section, hole pattern of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1121-series-low-side-u-channel-17-hole-432mm-length/",
+  "description_en": "Aluminum U-channel, 48 x 12 mm, 2.5 mm wall, open on one side.",
+  "description_tr": "Alüminyum U profil, 48 x 12 mm, 2,5 mm et, bir yüzü açık."
+ },
+ {
+  "id": "gobilda-1123-plate-3x7",
+  "name": "1123 Pattern Plate, 3 x 7 Hole, 96 x 192 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1123-0096-0192",
+  "category": "structure",
+  "massKg": 0.082,
+  "envelopeMm": [
+   192,
+   96,
+   2.5
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    192,
+    96,
+    2.5
+   ]
+  },
+  "specs": {
+   "thicknessMm": 2.5,
+   "largeHoleDiameterMm": 14,
+   "holePitchMm": 24,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1123-series-pattern-plate-3-x-7-hole-96-x-192mm/",
+    "what": "part number, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1681/8771/1123-0096-0192-Schematic__67786__45613.1701993574.png?c=1",
+    "what": "maker drawing: dimensions, thickness, hole pattern",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1123-series-pattern-plate-3-x-7-hole-96-x-192mm/",
+  "description_en": "Aluminum pattern plate with 14 mm holes on a 24 mm pitch.",
+  "description_tr": "24 mm aralıklı 14 mm delikli alüminyum desen plakası."
+ },
+ {
+  "id": "gobilda-1116-grid-11x29",
+  "name": "1116 Grid Plate, 11 x 29 Hole, 88 x 232 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "1116-0088-0232",
+  "category": "structure",
+  "massKg": 0.111,
+  "envelopeMm": [
+   232,
+   88,
+   2.5
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    232,
+    88,
+    2.5
+   ]
+  },
+  "specs": {
+   "thicknessMm": 2.5,
+   "holeGridMm": 8,
+   "smallHoleDiameterMm": 4,
+   "material": "aluminium"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1116-series-grid-plate-11-x-29-hole-88-x-232mm/",
+    "what": "part number, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/222/1614/1116-0088-0232-Schematic__05370__32609.1701991335.png?c=1",
+    "what": "maker drawing: dimensions, thickness, grid",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1116-series-grid-plate-11-x-29-hole-88-x-232mm/",
+  "description_en": "Aluminum plate with 4 mm holes on an 8 mm grid.",
+  "description_tr": "8 mm ızgarada 4 mm delikli alüminyum plaka."
+ },
+ {
+  "id": "gobilda-hyper-hub-8mm-rex",
+  "name": "1310 Hyper Hub, 8 mm REX Bore",
+  "manufacturer": "goBILDA",
+  "partNumber": "1310-0016-4008",
+  "category": "power_transmission",
+  "massKg": 0.023,
+  "envelopeMm": [
+   30.7,
+   30.7,
+   22
+  ],
+  "shape": {
+   "kind": "turned",
+   "steps": [
+    [
+     14,
+     2
+    ],
+    [
+     30.7,
+     20
+    ]
+   ]
+  },
+  "specs": {
+   "boreProfile": "8mm_rex",
+   "boreAcrossFlatsMm": 7,
+   "mountPatternMm": 16,
+   "mountThread": "M4x0.7",
+   "mountThreadDepthMm": 8,
+   "pilotDiameterMm": 14,
+   "pilotLengthMm": 2,
+   "bodyLengthMm": 20,
+   "material": "aluminium",
+   "boreHexMm": 7,
+   "mount": {
+    "circleMm": 22.627,
+    "anglesDeg": [
+     45,
+     135,
+     225,
+     315
+    ],
+    "thread": "M4x0.7",
+    "threadDiameterMm": 4,
+    "depthMm": 8,
+    "fromMm": 2
+   }
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1310-series-hyper-hub-8mm-rex-bore/",
+    "what": "part number, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1228/11873/1310-0016-4008-Schematic__25024.1715800139.png?c=1",
+    "what": "maker drawing: dimensions, thread, pilot",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1310-series-hyper-hub-8mm-rex-bore/",
+  "description_en": "Clamping hub with a 16 mm square M4 pattern. Length is 20 mm body + 2 mm pilot; diameter is the swept circle.",
+  "description_tr": "16 mm kare M4 desenli sıkmalı göbek. Boy 20 mm gövde + 2 mm faturadır; çap dönüş dairesidir."
+ },
+ {
+  "id": "gobilda-rex-shaft-8mm-120",
+  "name": "8 mm REX Shaft with E-Clip, 120 mm",
+  "manufacturer": "goBILDA",
+  "partNumber": "2106-4008-1200",
+  "category": "shaft",
+  "massKg": 0.038,
+  "envelopeMm": [
+   120,
+   8,
+   8
+  ],
+  "shape": {
+   "kind": "hex_shaft",
+   "acrossFlats": 7
+  },
+  "specs": {
+   "shaftProfile": "8mm_rex",
+   "shaftDiameterMm": 8,
+   "stockLengthMm": 120,
+   "endThread": "M4x0.7",
+   "endThreadDepthMm": 10,
+   "clipClearanceDiameterMm": 12.3,
+   "material": "stainless_steel"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/2106-series-stainless-steel-rex-shaft-8mm-diameter-120mm-length/",
+    "what": "part number, mass, length, profile",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/867w/products/1552/8127/2106-4008-1200-Schematic__17215__76337.1701993369.png?c=1",
+    "what": "maker drawing: dimensions",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/2106-series-stainless-steel-rex-shaft-8mm-diameter-120mm-length/",
+  "description_en": "7 mm hex shaft with corners ground to 8 mm; it also turns in a round 8 mm bearing.",
+  "description_tr": "Köşeleri 8 mm çapa taşlanmış 7 mm altıgen mil; yuvarlak 8 mm rulmanda da döner."
+ },
+ {
+  "id": "gobilda-bearing-8mm-rex",
+  "name": "1611 Flanged Bearing, 8 mm REX, 14 mm OD",
+  "manufacturer": "goBILDA",
+  "partNumber": "1611-0514-4008",
+  "category": "bearing",
+  "massKg": 0.0035,
+  "envelopeMm": [
+   15,
+   15,
+   5
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 14,
+   "length": 5
+  },
+  "specs": {
+   "boreHexMm": 7,
+   "boreProfile": "8mm_rex",
+   "outerDiameterMm": 14,
+   "flangeDiameterMm": 15,
+   "flangeThicknessMm": 1
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/1611-series-flanged-ball-bearing-8mm-rex-id-x-14mm-od-5mm-thickness-2-pack/",
+    "what": "part number, mass, size",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/original/products/1378/6743/1611-0514-4008-Schematic__41397__23889.1701992951.png?c=1",
+    "what": "maker drawing: flange, bore",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/1611-series-flanged-ball-bearing-8mm-rex-id-x-14mm-od-5mm-thickness-2-pack/",
+  "description_en": "Flanged bearing for the 14 mm holes of the channel. Mass is for one bearing.",
+  "description_tr": "Profildeki 14 mm delikler için flanşlı rulman. Kütle tek rulman içindir."
+ },
+ {
+  "id": "gobilda-shcs-m4-8",
+  "name": "M4 x 8 mm Socket Head Screw",
+  "manufacturer": "goBILDA",
+  "partNumber": "2800-0004-0008",
+  "category": "fastener",
+  "massKg": 0.0017,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4,
+   "length": 8,
+   "headDiameter": 7,
+   "headHeight": 4
+  },
+  "specs": {
+   "threadDiameterMm": 4,
+   "threadPitchMm": 0.7,
+   "lengthMm": 8,
+   "headDiameterMm": 7,
+   "headHeightMm": 4,
+   "hexKeyMm": 3,
+   "headType": "socket",
+   "threadsPerInch": 36.286,
+   "material": "steel"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-8mm-length/",
+    "what": "part number, length, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/original/products/2220/12640/2800-0004-0012-Schematic__59992__00624__55020__56291.1720539051.jpg?c=1",
+    "what": "maker drawing of the 12 mm screw: head size of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-8mm-length/",
+  "description_en": "Zinc plated steel M4 x 0.7 screw. Mass is for one screw.",
+  "description_tr": "Çinko kaplı çelik M4 x 0,7 imbus cıvata. Kütle tek cıvata içindir."
+ },
+ {
+  "id": "gobilda-shcs-m4-10",
+  "name": "M4 x 10 mm Socket Head Screw",
+  "manufacturer": "goBILDA",
+  "partNumber": "2800-0004-0010",
+  "category": "fastener",
+  "massKg": 0.0018,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4,
+   "length": 10,
+   "headDiameter": 7,
+   "headHeight": 4
+  },
+  "specs": {
+   "threadDiameterMm": 4,
+   "threadPitchMm": 0.7,
+   "lengthMm": 10,
+   "headDiameterMm": 7,
+   "headHeightMm": 4,
+   "hexKeyMm": 3,
+   "headType": "socket",
+   "threadsPerInch": 36.286,
+   "material": "steel"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-10mm-length/",
+    "what": "part number, length, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/original/products/2220/12640/2800-0004-0012-Schematic__59992__00624__55020__56291.1720539051.jpg?c=1",
+    "what": "maker drawing of the 12 mm screw: head size of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-10mm-length/",
+  "description_en": "Zinc plated steel M4 x 0.7 screw. Mass is for one screw.",
+  "description_tr": "Çinko kaplı çelik M4 x 0,7 imbus cıvata. Kütle tek cıvata içindir."
+ },
+ {
+  "id": "gobilda-shcs-m4-12",
+  "name": "M4 x 12 mm Socket Head Screw",
+  "manufacturer": "goBILDA",
+  "partNumber": "2800-0004-0012",
+  "category": "fastener",
+  "massKg": 0.002,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4,
+   "length": 12,
+   "headDiameter": 7,
+   "headHeight": 4
+  },
+  "specs": {
+   "threadDiameterMm": 4,
+   "threadPitchMm": 0.7,
+   "lengthMm": 12,
+   "headDiameterMm": 7,
+   "headHeightMm": 4,
+   "hexKeyMm": 3,
+   "headType": "socket",
+   "threadsPerInch": 36.286,
+   "material": "steel"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-12mm-length/?sku=2800-0004-0012",
+    "what": "part number, length, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/original/products/2220/12640/2800-0004-0012-Schematic__59992__00624__55020__56291.1720539051.jpg?c=1",
+    "what": "maker drawing of the 12 mm screw: head size of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-12mm-length/?sku=2800-0004-0012",
+  "description_en": "Zinc plated steel M4 x 0.7 screw. Mass is for one screw.",
+  "description_tr": "Çinko kaplı çelik M4 x 0,7 imbus cıvata. Kütle tek cıvata içindir."
+ },
+ {
+  "id": "gobilda-shcs-m4-16",
+  "name": "M4 x 16 mm Socket Head Screw",
+  "manufacturer": "goBILDA",
+  "partNumber": "2800-0004-0016",
+  "category": "fastener",
+  "massKg": 0.0023,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4,
+   "length": 16,
+   "headDiameter": 7,
+   "headHeight": 4
+  },
+  "specs": {
+   "threadDiameterMm": 4,
+   "threadPitchMm": 0.7,
+   "lengthMm": 16,
+   "headDiameterMm": 7,
+   "headHeightMm": 4,
+   "hexKeyMm": 3,
+   "headType": "socket",
+   "threadsPerInch": 36.286,
+   "material": "steel"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-16mm-length/",
+    "what": "part number, length, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/original/products/2220/12640/2800-0004-0012-Schematic__59992__00624__55020__56291.1720539051.jpg?c=1",
+    "what": "maker drawing of the 12 mm screw: head size of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-16mm-length/",
+  "description_en": "Zinc plated steel M4 x 0.7 screw. Mass is for one screw.",
+  "description_tr": "Çinko kaplı çelik M4 x 0,7 imbus cıvata. Kütle tek cıvata içindir."
+ },
+ {
+  "id": "gobilda-shcs-m4-20",
+  "name": "M4 x 20 mm Socket Head Screw",
+  "manufacturer": "goBILDA",
+  "partNumber": "2800-0004-0020",
+  "category": "fastener",
+  "massKg": 0.0026,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4,
+   "length": 20,
+   "headDiameter": 7,
+   "headHeight": 4
+  },
+  "specs": {
+   "threadDiameterMm": 4,
+   "threadPitchMm": 0.7,
+   "lengthMm": 20,
+   "headDiameterMm": 7,
+   "headHeightMm": 4,
+   "hexKeyMm": 3,
+   "headType": "socket",
+   "threadsPerInch": 36.286,
+   "material": "steel"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-20mm-length-25-pack/",
+    "what": "part number, length, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/original/products/2220/12640/2800-0004-0012-Schematic__59992__00624__55020__56291.1720539051.jpg?c=1",
+    "what": "maker drawing of the 12 mm screw: head size of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-20mm-length-25-pack/",
+  "description_en": "Zinc plated steel M4 x 0.7 screw. Mass is for one screw.",
+  "description_tr": "Çinko kaplı çelik M4 x 0,7 imbus cıvata. Kütle tek cıvata içindir."
+ },
+ {
+  "id": "gobilda-shcs-m4-30",
+  "name": "M4 x 30 mm Socket Head Screw",
+  "manufacturer": "goBILDA",
+  "partNumber": "2800-0004-0030",
+  "category": "fastener",
+  "massKg": 0.0034,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "screw",
+   "diameter": 4,
+   "length": 30,
+   "headDiameter": 7,
+   "headHeight": 4
+  },
+  "specs": {
+   "threadDiameterMm": 4,
+   "threadPitchMm": 0.7,
+   "lengthMm": 30,
+   "headDiameterMm": 7,
+   "headHeightMm": 4,
+   "hexKeyMm": 3,
+   "headType": "socket",
+   "threadsPerInch": 36.286,
+   "material": "steel"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/2800-series-zinc-plated-steel-socket-head-screw-m4-x-0-7mm-30mm-length-25-pack/",
+    "what": "part number, length, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/original/products/2220/12640/2800-0004-0012-Schematic__59992__00624__55020__56291.1720539051.jpg?c=1",
+    "what": "maker drawing of the 12 mm screw: head size of the series",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/2800-series-zinc-plated-steel-socket-head-screw-m4-x-0-7mm-30mm-length-25-pack/",
+  "description_en": "Zinc plated steel M4 x 0.7 screw. Mass is for one screw.",
+  "description_tr": "Çinko kaplı çelik M4 x 0,7 imbus cıvata. Kütle tek cıvata içindir."
+ },
+ {
+  "id": "gobilda-nylock-m4",
+  "name": "M4 Nylock Nut",
+  "manufacturer": "goBILDA",
+  "partNumber": "2812-0004-0007",
+  "category": "fastener",
+  "massKg": 0.00078,
+  "envelopeMm": null,
+  "shape": {
+   "kind": "nut",
+   "acrossFlats": 7,
+   "height": 4.85,
+   "diameter": 4
+  },
+  "specs": {
+   "threadDiameterMm": 4,
+   "threadPitchMm": 0.7,
+   "acrossFlatsMm": 7,
+   "heightMm": 4.85,
+   "nutType": "nylock",
+   "threadsPerInch": 36.286,
+   "material": "steel"
+  },
+  "sources": [
+   {
+    "url": "https://www.gobilda.com/m4-x-0-7mm-nylock-nut/?sku=2812-0004-0007-25pk",
+    "what": "part number, mass, material",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://cdn11.bigcommerce.com/s-x56mtydx1w/images/stencil/original/products/2201/12604/2812-0004-0007-Schematic__01896__01330__07790__26173.1720212902.jpg?c=1",
+    "what": "maker drawing: across flats, height",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.gobilda.com/m4-x-0-7mm-nylock-nut/?sku=2812-0004-0007-25pk",
+  "description_en": "Zinc plated steel M4 nylon insert lock nut. Mass is for one nut.",
+  "description_tr": "Çinko kaplı çelik M4 naylonlu (fiberli) somun. Kütle tek somun içindir."
+ },
+ {
+  "id": "rev-control-hub",
+  "name": "Control Hub",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-31-1595",
+  "category": "electronics",
+  "massKg": 0.209,
+  "envelopeMm": [
+   143,
+   103,
+   29.5
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    143,
+    103,
+    29.5
+   ]
+  },
+  "specs": {
+   "voltageMinV": 8,
+   "voltageMaxV": 15,
+   "motorPorts": 4,
+   "motorPortContinuousA": 10,
+   "motorPortMaxA": 20,
+   "servoPorts": 6,
+   "servoVoltageV": 5,
+   "servoPairMaxA": 2,
+   "servoTotalMaxA": 5,
+   "mountPatternMm": 16
+  },
+  "ports": [
+   {
+    "name": "Battery XT30",
+    "type": "power_in",
+    "count": 2
+   },
+   {
+    "name": "Motor JST-VH",
+    "type": "motor_phase",
+    "count": 4
+   },
+   {
+    "name": "Encoder JST-PH 4-pin",
+    "type": "encoder",
+    "count": 4
+   },
+   {
+    "name": "Servo",
+    "type": "pwm",
+    "count": 6
+   },
+   {
+    "name": "Digital channel",
+    "type": "dio",
+    "count": 8
+   },
+   {
+    "name": "Analog channel",
+    "type": "analog",
+    "count": 4
+   },
+   {
+    "name": "I2C",
+    "type": "i2c",
+    "count": 4
+   },
+   {
+    "name": "RS485",
+    "type": "rs485",
+    "count": 2
+   },
+   {
+    "name": "+5 V output",
+    "type": "power_out",
+    "count": 2
+   },
+   {
+    "name": "USB-A",
+    "type": "usb",
+    "count": 2
+   },
+   {
+    "name": "USB-C",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://docs.revrobotics.com/duo-control/control-system-overview/control-hub-basics",
+    "what": "dimensions, mass, ports, electrical limits",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://docs.revrobotics.com/duo-control/control-system-overview/control-hub-basics",
+  "description_en": "FTC robot controller with 4 motor and 6 servo ports.",
+  "description_tr": "4 motor ve 6 servo portlu FTC robot denetleyicisi."
+ },
+ {
+  "id": "rev-expansion-hub",
+  "name": "Expansion Hub",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-31-1153",
+  "category": "electronics",
+  "massKg": 0.209,
+  "envelopeMm": [
+   143,
+   103,
+   29.5
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    143,
+    103,
+    29.5
+   ]
+  },
+  "specs": {
+   "voltageMinV": 8,
+   "voltageMaxV": 15,
+   "motorPorts": 4,
+   "motorPortContinuousA": 10,
+   "motorPortMaxA": 20,
+   "servoPorts": 6,
+   "servoVoltageV": 5,
+   "servoPairMaxA": 2,
+   "servoTotalMaxA": 5,
+   "mountPatternMm": 16
+  },
+  "ports": [
+   {
+    "name": "Battery XT30",
+    "type": "power_in",
+    "count": 2
+   },
+   {
+    "name": "Motor JST-VH",
+    "type": "motor_phase",
+    "count": 4
+   },
+   {
+    "name": "Encoder JST-PH 4-pin",
+    "type": "encoder",
+    "count": 4
+   },
+   {
+    "name": "Servo",
+    "type": "pwm",
+    "count": 6
+   },
+   {
+    "name": "Digital channel",
+    "type": "dio",
+    "count": 8
+   },
+   {
+    "name": "Analog channel",
+    "type": "analog",
+    "count": 4
+   },
+   {
+    "name": "I2C",
+    "type": "i2c",
+    "count": 4
+   },
+   {
+    "name": "RS485",
+    "type": "rs485",
+    "count": 2
+   },
+   {
+    "name": "+5 V output",
+    "type": "power_out",
+    "count": 2
+   },
+   {
+    "name": "USB Mini-B",
+    "type": "usb",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-31-1153/",
+    "what": "part number, dimensions, ports",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/duo-control/control-system-overview/expansion-hub-basics",
+    "what": "dimensions, mass, ports, electrical limits",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-31-1153/",
+  "description_en": "Adds 4 motor and 6 servo ports to a Control Hub.",
+  "description_tr": "Control Hub'a 4 motor ve 6 servo portu ekler."
+ },
+ {
+  "id": "rev-slim-battery",
+  "name": "12 V Slim Battery",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-31-1302",
+  "category": "power",
+  "massKg": 0.567,
+  "envelopeMm": [
+   113.5,
+   90.5,
+   23
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    113.5,
+    90.5,
+    23
+   ]
+  },
+  "specs": {
+   "nominalVoltageV": 12,
+   "capacityAh": 3,
+   "chemistry": "nimh",
+   "fuseA": 20,
+   "maxDischargeC": 10
+  },
+  "ports": [
+   {
+    "name": "XT30",
+    "type": "power_out",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-31-1302/",
+    "what": "dimensions, mass, voltage, capacity, fuse",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://ftc-resources.firstinspires.org/ftc/archive/2026/game/cm-html",
+    "what": "R601: legal 12 V NiMH battery list",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": "2026-12-29",
+  "status": "verified",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-31-1302/",
+  "description_en": "FTC robot battery with XT30 connector and 20 A fuse; dimensions are the maximum.",
+  "description_tr": "XT30 konnektörlü, 20 A sigortalı FTC robot aküsü; ölçüler azami değerdir."
+ },
+ {
+  "id": "rev-hd-hex",
+  "name": "HD Hex Motor (no gearbox)",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-41-1291",
+  "category": "motor",
+  "massKg": 0.234,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 6000,
+   "stallTorqueNm": 0.105,
+   "stallCurrentA": 8.5,
+   "freeCurrentA": 0.4,
+   "peakPowerW": 15,
+   "bodyDiameterMm": 37,
+   "encoderCountsPerMotorRev": 28
+  },
+  "ports": [
+   {
+    "name": "Motor",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Encoder",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/REV-41-1291/",
+    "what": "electrical values, mass, diameter",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/duo-build/motion/motors/hd-hex-motor",
+    "what": "electrical values, mass, diameter",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/REV-41-1291/",
+  "description_en": "37 mm brushed DC motor of REV DUO; the length is not stated.",
+  "description_tr": "REV DUO'nun 37 mm fırçalı DC motoru; boyu yazmıyor."
+ },
+ {
+  "id": "rev-hd-hex-40-1",
+  "name": "HD Hex Motor 40:1 Spur Gearbox",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-41-1301",
+  "category": "motor",
+  "massKg": 0.35,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 150,
+   "stallTorqueNm": 4.2,
+   "stallCurrentA": 8.5,
+   "freeCurrentA": 0.4,
+   "gearRatio": 40,
+   "shaftHexMm": 5,
+   "shaftLengthMm": 40
+  },
+  "ports": [
+   {
+    "name": "Motor",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Encoder",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-41-1301/",
+    "what": "speed, torque, mass, shaft",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/duo-build/motion/motors/hd-hex-motor",
+    "what": "currents of the bare motor",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-41-1301/",
+  "description_en": "HD Hex motor with 40:1 spur gearbox. The currents are of the bare motor.",
+  "description_tr": "40:1 düz dişli redüktörlü HD Hex motor. Akımlar redüktörsüz motorun değerleridir."
+ },
+ {
+  "id": "rev-core-hex",
+  "name": "Core Hex Motor",
+  "manufacturer": "REV Robotics",
+  "partNumber": "REV-41-1300",
+  "category": "motor",
+  "massKg": 0.1984,
+  "envelopeMm": null,
+  "shape": null,
+  "specs": {
+   "nominalVoltageV": 12,
+   "freeSpeedRpm": 125,
+   "stallTorqueNm": 3.2,
+   "stallCurrentA": 4.4,
+   "gearRatio": 72,
+   "shaftHexMm": 5
+  },
+  "ports": [
+   {
+    "name": "Motor",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Encoder",
+    "type": "encoder",
+    "count": 1
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.revrobotics.com/rev-41-1300/",
+    "what": "speed, torque, current, mass",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://docs.revrobotics.com/duo-build/motion/motors/core-hex-motor",
+    "what": "speed, torque, current, mass",
+    "retrieved": "2026-12-29"
+   }
+  ],
+  "verified": null,
+  "status": "partial",
+  "dataLicence": "facts from maker page",
+  "cadUrl": "https://www.revrobotics.com/rev-41-1300/",
+  "description_en": "Right-angle gear motor with 5 mm female hex output; size and free current are not stated.",
+  "description_tr": "5 mm dişi altıgen çıkışlı dik açılı redüktörlü motor; ölçüsü ve boştaki akımı yazmıyor."
  }
 ]

@@ -161,3 +161,19 @@ fn a_rule_that_breaks_is_told_to_the_model_and_the_person() {
     assert!(asked.lock().unwrap()[2].to_string().contains("Automatic check of your draft"));
     assert!(!stop.load(Ordering::Relaxed));
 }
+
+#[test]
+fn the_assistant_makes_a_template_and_changes_its_numbers() {
+    let (provider, asked) = model(vec![
+        calls(&[("list_makers", json!({})), ("list_makers", json!({ "id": "gear" }))]),
+        calls(&[("make", json!({ "id": "gear", "fields": { "teeth": 40 }, "z_mm": 100 })), ("make", json!({ "id": "gear", "fields": { "teeth": 2 } }))]),
+        calls(&[("make", json!({ "id": "gear", "fields": { "teeth": 60 }, "old": "Gear" }))]),
+        (200, text("made")),
+    ]);
+    let o = work(&task("a gear"), &robot(), &Library::builtin(), &engine(), &[(provider, None)], &AtomicBool::new(false), &|_| {}).unwrap();
+    let all = results(&asked);
+    assert!(all.contains("robot_frc") && all.contains("Number of teeth: it must be from 8 to 300"), "{all}");
+    let draft = o.draft.unwrap();
+    assert_eq!(draft.parts.len(), 1, "{all}");
+    assert!(matches!(draft.parts[0].features[0].kind, frc_model::FeatureKind::Gear { teeth: 60, .. }), "{all}");
+}

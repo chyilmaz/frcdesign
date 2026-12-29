@@ -11,8 +11,9 @@ const IN: f64 = 25.4;
 const LENGTH: f64 = 700.0;
 const WIDTH: f64 = 650.0;
 const FLOOR: f64 = 60.0;
-/// Half of the free space between the frame and the middle of a module of 190 mm
-const EDGE: f64 = IN + 95.0;
+/// Side of a module, and the distance from the outside of the frame to its wheel
+const MODULE: f64 = 190.0;
+const EDGE: f64 = IN + 67.2;
 /// An item so near to its place goes there. More than the usual step of the handles, less than the size of any item.
 const NEAR_MM: f64 = 20.0;
 const SEASON: u16 = 2026;
@@ -46,7 +47,7 @@ fn tube(name: &str, length: f64) -> Part {
 fn parts() -> Vec<Part> {
     let mut pan = Part { material: "aluminium_5052".into(), ..Part::plate("Belly pan", LENGTH, WIDTH, 2.0) };
     // Open corners for the wheels
-    let cut = 2.0 * EDGE - IN + 1.0;
+    let cut = IN + MODULE + 1.0;
     for (n, [x, y]) in [[0.0, 0.0], [LENGTH - cut, 0.0], [0.0, WIDTH - cut], [LENGTH - cut, WIDTH - cut]].into_iter().enumerate() {
         let kind = frc_model::FeatureKind::Box { frame: frc_model::Frame { origin: [x, y, 0.0], ..Default::default() }, size: [cut, cut, 2.0], mode: frc_model::Mode::Cut };
         pan.features.push(frc_model::Feature::new(format!("Corner {}", n + 1), kind));
@@ -69,7 +70,12 @@ fn steps() -> Vec<Step> {
     let side = |y| lay([1.0, 0.0, 0.0], [-x, y, z]);
     let cross = |x| lay([0.0, 1.0, 0.0], [x, IN - y, z]);
     let device = |x, y| at([x, y, FLOOR]);
-    let module = |name, sx: f64, sy: f64| item(name, Component("sds-mk4i"), at([sx * (x - EDGE), sy * (y - EDGE), 0.0]), at([sx * 300.0, sy * 60.0, 0.0]));
+    // The library shows the module of the front left corner; the others are turned
+    let turned = |sx: f64, sy: f64| match (sx > 0.0, sy > 0.0) { (true, true) => 0.0, (false, true) => 90.0, (false, false) => 180.0, (true, false) => 270.0 };
+    let module = |name, sx: f64, sy: f64| {
+        let place = at([sx * (x - EDGE), sy * (y - EDGE), 0.0]).then_local(&Transform::turn([0.0, 0.0, 1.0], f64::to_radians(turned(sx, sy))));
+        item(name, Component("sds-mk4i"), place, at([sx * 300.0, sy * 60.0, 0.0]))
+    };
     vec![
         one("first_rail", item("Left rail", Part("Side rail 2x1"), side(y - IN / 2.0), at([0.0; 3]))),
         one("second_rail", item("Right rail", Part("Side rail 2x1"), side(IN / 2.0 - y), at([0.0, -200.0, 0.0]))),

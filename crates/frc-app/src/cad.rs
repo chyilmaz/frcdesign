@@ -12,13 +12,20 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+use std::f64::consts::FRAC_1_SQRT_2;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 const UP: Vec3 = [0.0, 0.0, 1.0];
 /// Changes when `orient` or the translation gives another place, so the files are looked at again
-const PLACES: u32 = 2;
+const PLACES: u32 = 3;
+/// Files that are drawn for another corner or lie on a side: measured against the shape of the library, with the rails of a chassis
+const KNOWN: &[(&str, Vec3, [f64; 4])] = &[
+    ("ee5e74af75e1b89fde94e37dbfbafc0b1e131a018c08cb906877d75cc1a34720", [66.675, 66.675, 0.0], [0.5, 0.5, 0.5, 0.5]), // SDS MK4i
+    ("851d74862df53842ce5b504b82f471dd0b9d75ec64f40aa4bca930e444a5eb9a", [66.675, 66.675, 0.0565], [0.5, 0.5, 0.5, 0.5]), // SDS MK4n
+    ("4a4e60917abe8e7fb617d1a0c2b2d4e2537af1b06d4df6fef7b3f14851c43b7c", [0.0, 0.127, 72.859], [FRAC_1_SQRT_2, 0.0, 0.0, FRAC_1_SQRT_2]), // MK battery
+];
 
 /// `parts.json` in the data directory
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -257,7 +264,8 @@ impl App {
         let file_name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         let step = |place| [FeatureKind::Step { sha256: sha256.clone(), file_name: file_name.clone(), place: Some(place) }];
         let raw = self.engine.describe(&step(Transform::default())).map_err(text)?;
-        let place = orient::place(category, &raw, up);
+        let known = KNOWN.iter().find(|k| k.0 == sha256).map(|k| Transform { at: k.1, rotation: k.2 });
+        let place = known.unwrap_or_else(|| orient::place(category, &raw, up));
         let steps = step(place);
         debug_assert!(bought(&steps));
         let body = self.engine.body(&steps).map_err(text)?;

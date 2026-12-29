@@ -192,7 +192,7 @@ test("a template makes a robot that is checked against the season", async () => 
   await b.press("Template", ".top");
   await shot("06-template");
   await b.press("Add to robot", "dialog");
-  await becomes((d) => root(d).instances.some((i) => i.name.includes("Chassis")), "a chassis");
+  await becomes((d) => root(d).instances.some((i) => i.name === "Swerve drive"), "a chassis");
   await closed();
   await b.press("Template", ".top");
   await b.press("Arm", "dialog");

@@ -8,7 +8,7 @@ use super::devices::{Device, Drive, Panel, Role, panel};
 use super::terminals;
 use crate::season::{Season, WireRow, seasons};
 use frc_model::math::{Vec3, length, sub};
-use frc_model::{Command, Document, Id, Wire, WireEnd, WireKind};
+use frc_model::{Command, Document, Id, Source, Wire, WireEnd, WireKind};
 use serde::Serialize;
 use std::collections::HashSet;
 
@@ -336,6 +336,10 @@ pub fn propose(document: &Document, devices: &[Device], season: Option<&Season>)
         }
     }
     can(&mut plan, &mut out, brain, power.filter(|p| panel(&devices[*p]).can));
+    // The hub of an FTC robot does the work of all the missing devices
+    if document.assemblies.iter().flat_map(|a| &a.instances).any(|i| matches!(&i.source, Source::Component { key, .. } if key == "rev-control-hub")) {
+        out.missing.clear();
+    }
     finish(document, plan.wires, &mut out);
     out
 }

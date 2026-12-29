@@ -92,6 +92,8 @@ pub enum Segment {
     /// Through `mid`
     Arc { from: [f64; 2], mid: [f64; 2], to: [f64; 2] },
     Circle { center: [f64; 2], radius: f64 },
+    /// Cubic, with two control points. Steps with a calculated outline use it; a sketch has no such curve.
+    Bezier { from: [f64; 2], c1: [f64; 2], c2: [f64; 2], to: [f64; 2] },
 }
 
 /// An outer outline with its holes
@@ -110,13 +112,13 @@ impl Sketch {
         ids.max().map_or(1, |n| n.saturating_add(1))
     }
 
-    fn add_point(&mut self, [x, y]: [f64; 2]) -> u32 {
+    pub fn add_point(&mut self, [x, y]: [f64; 2]) -> u32 {
         let id = self.next_id();
         self.points.push(Point { id, x, y });
         id
     }
 
-    fn add_curve(&mut self, kind: CurveKind) -> u32 {
+    pub fn add_curve(&mut self, kind: CurveKind) -> u32 {
         let id = self.next_id();
         self.curves.push(Curve { id, kind, construction: false });
         id
@@ -401,7 +403,7 @@ impl Segment {
     /// First and last point; equal for a circle
     fn ends(&self) -> ([f64; 2], [f64; 2]) {
         match self {
-            Segment::Line { from, to } | Segment::Arc { from, to, .. } => (*from, *to),
+            Segment::Line { from, to } | Segment::Arc { from, to, .. } | Segment::Bezier { from, to, .. } => (*from, *to),
             Segment::Circle { center, radius } => ([center[0] + radius, center[1]], [center[0] + radius, center[1]]),
         }
     }
@@ -410,6 +412,7 @@ impl Segment {
         match self {
             Segment::Line { from, to } => Segment::Line { from: to, to: from },
             Segment::Arc { from, mid, to } => Segment::Arc { from: to, mid, to: from },
+            Segment::Bezier { from, c1, c2, to } => Segment::Bezier { from: to, c1: c2, c2: c1, to: from },
             circle => circle,
         }
     }
@@ -431,6 +434,11 @@ pub fn flatten(outline: &[Segment]) -> Vec<[f64; 2]> {
                 }
                 None => out.push(from),
             },
+            Segment::Bezier { from, c1, c2, to } => out.extend((0..6).map(|i| {
+                let t = i as f64 / 6.0;
+                let k = [(1.0 - t).powi(3), 3.0 * t * (1.0 - t).powi(2), 3.0 * t * t * (1.0 - t), t.powi(3)];
+                std::array::from_fn(|n| k[0] * from[n] + k[1] * c1[n] + k[2] * c2[n] + k[3] * to[n])
+            })),
         }
     }
     out
@@ -471,7 +479,7 @@ fn inside(p: [f64; 2], polygon: &[[f64; 2]]) -> bool {
 }
 
 /// Sorts closed lines into outer lines and the holes directly inside them
-fn nest(loops: Vec<Vec<Segment>>) -> Result<Vec<Region>> {
+pub fn nest(loops: Vec<Vec<Segment>>) -> Result<Vec<Region>> {
     let flat: Vec<Vec<[f64; 2]>> = loops.iter().map(|l| flatten(l)).collect();
     if flat.iter().any(|f| area(f).abs() < 1e-9) {
         return Err(Error::Validation("the sketch has an outline without area".into()));

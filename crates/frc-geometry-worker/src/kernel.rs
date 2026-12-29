@@ -6,10 +6,12 @@ pub use ffi::*;
 mod ffi {
     /// One edge of an outline
     struct Segment {
-        /// 0 line from `a` to `b`, 1 arc from `a` through `mid` to `b`, 2 circle with the centre `a` and the axis `mid`
+        /// 0 line from `a` to `b`, 1 arc from `a` through `mid` to `b`, 2 circle with the centre `a` and the axis `mid`,
+        /// 3 cubic Bezier curve from `a` to `b` with the control points `mid` and `mid2`
         kind: u8,
         a: [f64; 3],
         mid: [f64; 3],
+        mid2: [f64; 3],
         b: [f64; 3],
         radius: f64,
         wire: u32,

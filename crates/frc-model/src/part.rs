@@ -35,6 +35,49 @@ pub enum Bore {
     },
 }
 
+/// Teeth of a synchronous belt
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BeltProfile {
+    Htd5m,
+    Htd3m,
+    Gt2_3m,
+    Gt2_2m,
+}
+
+/// Groove of a pulley in millimetres: a bottom arc on the middle line, a flank arc whose centre is `shift` on the other
+/// side of that line, and a round edge
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Groove {
+    pub pitch: f64,
+    /// From the outside of the pulley to the pitch line of the belt
+    pub line: f64,
+    pub depth: f64,
+    pub bottom: f64,
+    pub flank: f64,
+    pub edge: f64,
+    pub shift: f64,
+}
+
+impl BeltProfile {
+    /// Sources of the numbers: docs/release/provenance.md
+    pub fn groove(self) -> Groove {
+        let (pitch, line, depth, bottom, flank, edge, shift) = match self {
+            BeltProfile::Htd5m => (5.0, 0.5715, 2.16, 1.6, 1.6, 0.48, 0.0),
+            BeltProfile::Htd3m => (3.0, 0.381, 1.21, 0.89, 0.89, 0.26, 0.0),
+            BeltProfile::Gt2_3m => (3.0, 0.381, 1.14, 0.85, 1.52, 0.25, 0.61),
+            BeltProfile::Gt2_2m => (2.0, 0.254, 0.75, 0.555, 1.0, 0.15, 0.4),
+        };
+        Groove { pitch, line, depth, bottom, flank, edge, shift }
+    }
+
+    /// Outside radius of a pulley
+    pub fn outside(self, teeth: u32) -> f64 {
+        let g = self.groove();
+        g.pitch * teeth as f64 / std::f64::consts::TAU - g.line
+    }
+}
+
 /// Edges for a fillet or a chamfer. An edge that is not found is an error; another edge is never chosen instead.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -162,8 +205,35 @@ pub enum FeatureKind {
         width: f64,
         #[serde(default = "pressure_angle")]
         pressure_angle: f64,
+        /// Every tooth is thinner by this, so two gears turn freely at their exact distance
+        #[serde(default, skip_serializing_if = "no_play")]
+        backlash: f64,
         #[serde(default)]
         bore: Bore,
+    },
+    /// Pulley of a synchronous belt without flanges, centred on the frame origin
+    Pulley {
+        #[serde(default)]
+        frame: Frame,
+        teeth: u32,
+        profile: BeltProfile,
+        width: f64,
+        /// Makes every groove wider and deeper, for printed pulleys
+        #[serde(default, skip_serializing_if = "no_play")]
+        clearance: f64,
+        #[serde(default)]
+        bore: Bore,
+    },
+    /// Letters from the frame along its normal. The middle of the text is at the origin.
+    Text {
+        #[serde(default)]
+        frame: Frame,
+        text: String,
+        /// Of a capital letter
+        height: f64,
+        depth: f64,
+        #[serde(default)]
+        mode: Mode,
     },
     /// Roller chain sprocket, centred on the frame origin
     Sprocket {
@@ -207,6 +277,10 @@ fn full_turn() -> f64 {
 
 fn pressure_angle() -> f64 {
     20.0
+}
+
+fn no_play(v: &f64) -> bool {
+    *v == 0.0
 }
 
 fn yes() -> bool {
@@ -266,8 +340,8 @@ impl FeatureKind {
     pub fn makes_solid(&self) -> bool {
         use FeatureKind::*;
         match self {
-            Box { mode, .. } | Cylinder { mode, .. } | Extrude { mode, .. } | Revolve { mode, .. } => *mode == Mode::Add,
-            Tube { .. } | HexShaft { .. } | Gear { .. } | Sprocket { .. } | Step { .. } => true,
+            Box { mode, .. } | Cylinder { mode, .. } | Extrude { mode, .. } | Revolve { mode, .. } | Text { mode, .. } => *mode == Mode::Add,
+            Tube { .. } | HexShaft { .. } | Gear { .. } | Pulley { .. } | Sprocket { .. } | Step { .. } => true,
             _ => false,
         }
     }
@@ -296,7 +370,7 @@ impl FeatureKind {
         use FeatureKind::*;
         match self {
             Box { frame, .. } | Tube { frame, .. } | Cylinder { frame, .. } | HexShaft { frame, .. } | Extrude { frame, .. }
-            | Revolve { frame, .. } | Hole { frame, .. } | Gear { frame, .. } | Sprocket { frame, .. } => Some(frame),
+            | Revolve { frame, .. } | Hole { frame, .. } | Gear { frame, .. } | Sprocket { frame, .. } | Pulley { frame, .. } | Text { frame, .. } => Some(frame),
             _ => None,
         }
     }
@@ -385,14 +459,31 @@ impl FeatureKind {
                 place(*center)?;
                 direction(*normal)
             }
-            Gear { teeth, module_mm, width, pressure_angle, bore, .. } => {
+            Gear { teeth, module_mm, width, pressure_angle, backlash, bore, .. } => {
                 count("teeth", *teeth, 8, 400)?;
                 size("module", *module_mm)?;
                 size("width", *width)?;
                 if !(10.0..=30.0).contains(pressure_angle) {
                     return Err(Error::Validation(format!("the pressure angle must be from 10 to 30 degrees, got {pressure_angle}")));
                 }
+                if !(0.0..=0.5 * module_mm).contains(backlash) {
+                    return Err(Error::Validation("the play of the teeth must be from 0 to half of the module".into()));
+                }
                 bore.validate(module_mm * (*teeth as f64 - 2.5))
+            }
+            Pulley { teeth, profile, width, clearance, bore, .. } => {
+                count("teeth", *teeth, 10, 200)?;
+                size("width", *width)?;
+                let g = profile.groove();
+                if !(0.0..=0.1 * g.pitch).contains(clearance) {
+                    return Err(Error::Validation("the clearance is too large for this belt".into()));
+                }
+                bore.validate(2.0 * (profile.outside(*teeth) - g.depth - clearance))
+            }
+            Text { text, height, depth, .. } => {
+                size("height", *height)?;
+                size("depth", *depth)?;
+                crate::text::check(text)
             }
             Sprocket { teeth, pitch, roller, width, bore, .. } => {
                 count("teeth", *teeth, 8, 200)?;
@@ -554,7 +645,7 @@ mod tests {
 
     #[test]
     fn a_bore_must_fit() {
-        let gear = |bore| FeatureKind::Gear { frame: Frame::default(), teeth: 20, module_mm: 1.27, width: 12.7, pressure_angle: 14.5, bore };
+        let gear = |bore| FeatureKind::Gear { frame: Frame::default(), teeth: 20, module_mm: 1.27, width: 12.7, pressure_angle: 14.5, backlash: 0.0, bore };
         assert!(gear(Bore::Hex { across_flats: 12.7 }).validate().is_ok());
         assert!(gear(Bore::Round { diameter: 24.0 }).validate().is_err());
     }

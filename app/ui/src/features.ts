@@ -3,6 +3,8 @@ import type { Face, Feature, Frame, Part, Solid, V3 } from "./types";
 
 export type FieldSpec =
   | { kind: "mm" | "deg" | "count" | "plain"; at: string; name: string; min?: number; max?: number; empty?: boolean }
+  | { kind: "choice"; at: string; name: string; options: [string, string][] }
+  | { kind: "text"; at: string; name: string }
   | { kind: "frame" | "mode" | "bore" | "axis" | "step" | "edges" | "point" | "flag" | "holes" | "sketch"; at: string; name: string };
 
 const mm = (at: string, name: string, min = 0.001): FieldSpec => ({ kind: "mm", at, name, min });
@@ -24,7 +26,12 @@ export const KINDS: Record<string, { name: string; fields: FieldSpec[] }> = {
   linear_pattern: { name: "Linear pattern", fields: [step, { kind: "axis", at: "direction", name: "Direction" }, mm("spacing", "Spacing"), { kind: "count", at: "count", name: "Count", min: 2, max: 500 }] },
   circular_pattern: { name: "Circular pattern", fields: [step, { kind: "axis", at: "axis", name: "Axis" }, { kind: "point", at: "center", name: "Centre" }, { kind: "count", at: "count", name: "Count", min: 2, max: 500 }, { kind: "deg", at: "angle", name: "Angle", min: 0.1, max: 360 }] },
   mirror: { name: "Mirror", fields: [step, { kind: "axis", at: "normal", name: "Normal" }, { kind: "point", at: "center", name: "Centre" }] },
-  gear: { name: "Gear", fields: [{ kind: "count", at: "teeth", name: "Teeth", min: 6, max: 400 }, { kind: "plain", at: "module_mm", name: "Module", min: 0.1 }, mm("width", "Width"), { kind: "deg", at: "pressure_angle", name: "Pressure angle", min: 10, max: 30 }, bore, frame] },
+  gear: { name: "Gear", fields: [{ kind: "count", at: "teeth", name: "Teeth", min: 6, max: 400 }, { kind: "plain", at: "module_mm", name: "Module", min: 0.1 }, mm("width", "Width"), { kind: "deg", at: "pressure_angle", name: "Pressure angle", min: 10, max: 30 }, { kind: "mm", at: "backlash", name: "Play between the teeth", min: 0 }, bore, frame] },
+  pulley: { name: "Belt pulley", fields: [
+    { kind: "count", at: "teeth", name: "Teeth", min: 10, max: 400 }, { kind: "choice", at: "profile", name: "Belt", options: [["htd5m", "HTD 5 mm"], ["htd3m", "HTD 3 mm"], ["gt2_3m", "GT2, 3 mm"], ["gt2_2m", "GT2, 2 mm"]] },
+    mm("width", "Width"), { kind: "mm", at: "clearance", name: "Extra width of the grooves", min: 0 }, bore, frame,
+  ] },
+  text: { name: "Text", fields: [{ kind: "text", at: "text", name: "Text" }, mm("height", "Height of the letters"), mm("depth", "Depth"), mode, frame] },
   sprocket: { name: "Sprocket", fields: [{ kind: "count", at: "teeth", name: "Teeth", min: 7, max: 200 }, mm("pitch", "Chain pitch"), mm("roller", "Roller"), mm("width", "Width"), bore, frame] },
   step: { name: "STEP file", fields: [] },
 };
@@ -96,6 +103,8 @@ export function make(type: string, part?: Part, solid?: Solid, face?: Face, edge
     case "circular_pattern": return { ...base, feature: last, center: solid?.center ?? [0, 0, 0], axis: [0, 0, 1], count: 6, angle: 360 };
     case "mirror": return { ...base, feature: last, center: solid?.center ?? [0, 0, 0], normal: [1, 0, 0] };
     case "gear": return { ...base, frame, teeth: 24, module_mm: 1.27, width: 12.7, pressure_angle: 20, bore: { shape: "hex", across_flats: 12.7 } };
+    case "pulley": return { ...base, frame, teeth: 24, profile: "htd5m", width: 16, bore: { shape: "hex", across_flats: 12.7 } };
+    case "text": return { ...base, frame, text: "FRC", height: 20, depth: 2, mode: "add" };
     default: return { ...base, frame, teeth: 16, pitch: 6.35, roller: 3.302, width: 2.8, bore: { shape: "hex", across_flats: 12.7 } };
   }
 }

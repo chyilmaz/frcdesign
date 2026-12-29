@@ -9,7 +9,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Application for macOS with one window in English and Turkish, light and dark, and a disk image.
 - Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
-- Nested assemblies, joints with limits that can follow each other, mates of faces and holes, and four templates.
+- Nested assemblies, joints with limits that can follow each other, mates of faces and holes.
+- Makers: parts from numbers as exact solids that can be changed later, among them gears, pulleys, sprockets, belts, chains,
+  gearbox plates, gussets, boxes and text; a relief from a picture as a mesh.
+- 22 templates for drive bases, intakes, elevators, arms, shooters, a turret, a conveyor, a climber and FTC, with joints,
+  mechanisms and screws; a robot wizard for FRC and FTC with electronics and wires; 11 calculators.
 - Screws with nuts for all holes that meet.
 - "What fits": parts of the library and the project for a hole pattern, a bore or a shaft, with a preview and one click to add them.
 - A dragged part snaps to holes, shafts and faces.
@@ -23,7 +27,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Strength of tubes and shafts, and the voltage loss of wires.
 - Automatic wiring: devices, breaker channels, wire sizes and the CAN chain as one proposal; routes in 3D along the parts and over
   joints, with bundles, clips and rings in holes; lengths, cut list, copper mass and checks from these routes.
-- Library of 202 components with sources, and seasons from 2010 to 2027.
+- Library of 243 components with sources, and seasons from 2010 to 2027.
 - Checks for weight, size, motors, wiring and CAN, the reach of all joints, and a search for items in the same place.
 - Simulation of mechanisms with ratios.
 - Simulation screen: the drawn robot on the field of 2026 or a practice field, with motors, current limits, battery, tipping,

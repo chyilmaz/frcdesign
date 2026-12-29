@@ -49,6 +49,7 @@ function Tree() {
       {!d.assemblies.some((a) => a.instances.length) && (
         <div className="hint">
           <p>{t("The robot is empty.")}</p>
+          <button className="soft" onClick={() => set({ dialog: "robot" })}>{t("Robot wizard")}</button>
           <button className="soft" onClick={() => set({ dialog: "template" })}>{t("Start from a template")}</button>
         </div>
       )}

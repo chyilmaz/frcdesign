@@ -52,15 +52,18 @@ impl App {
         Ok(Reply::Json(json!({ "wires": routes.drawn(&document, &values), "clips": clips, "grommets": grommets, "lost": routes.lost, "ms": routes.ms, "spots": routes.spots })))
     }
 
+    pub(crate) fn proposal(&self, document: &Document) -> (wiring::Proposal, Vec<devices::Device>) {
+        let library = self.library();
+        let scene = Scene::of(document, &library, &HashMap::new());
+        let bodies = scene.bodies(&self.engine);
+        let found = devices::find(document, &library, &scene, &bodies);
+        let season = document.season.and_then(season::season);
+        (wiring::propose(document, &found, season.as_ref()), found)
+    }
+
     /// The person accepts the command of the proposal with `run`
     pub(crate) fn propose_wires(&self) -> Answer {
-        let document = self.document();
-        let library = self.library();
-        let scene = Scene::of(&document, &library, &HashMap::new());
-        let bodies = scene.bodies(&self.engine);
-        let found = devices::find(&document, &library, &scene, &bodies);
-        let season = document.season.and_then(season::season);
-        let proposal = wiring::propose(&document, &found, season.as_ref());
+        let (proposal, found) = self.proposal(&self.document());
         Ok(Reply::Json(json!({ "proposal": proposal, "found": found })))
     }
 }

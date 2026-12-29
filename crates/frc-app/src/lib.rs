@@ -10,6 +10,7 @@ mod fitting;
 mod legacy;
 mod lighter;
 mod link;
+mod make;
 pub mod mcp;
 mod moving;
 mod onshape;
@@ -515,6 +516,7 @@ impl App {
                 let command = templates::build(&self.document(), &self.library(), &template)?;
                 self.run(&command)
             }
+            "makers" | "make_preview" | "make_facts" | "calculate" | "make" | "relief" => self.make_request(name, args),
             "sketch_solve" => {
                 let mut sketch: Sketch = arg(args, "sketch")?;
                 let free = sketch.solve().map_err(|e| e.text())?.free;

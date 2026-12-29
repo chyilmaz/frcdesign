@@ -1,6 +1,6 @@
 //! Mass and centre of mass of the robot.
 
-use crate::library::Component;
+use crate::library::{Component, Shape};
 use crate::materials::material_of;
 use crate::scene::{Origin, Scene};
 use crate::Library;
@@ -40,7 +40,9 @@ pub fn mass_of(origin: &Origin, body: Option<&Body>, document: &Document, librar
 
 fn component_mass(c: &Component, body: Option<&Body>) -> Option<f64> {
     if !c.has_length() {
-        return c.mass_kg;
+        // The shape of a screw or a nut is near the real one, so its documented material gives a mass
+        let steel = || matches!(c.shape, Some(Shape::Screw { .. } | Shape::Nut { .. })).then(|| material_of(c.specs.get("material")?.as_str()?)).flatten();
+        return c.mass_kg.or_else(|| Some(steel()?.density * body?.solid.volume * 1e-9));
     }
     // Stock is cut to a length. Its documented mass for each metre includes the holes of the stock; without it the
     // documented material and the shape give the mass.
