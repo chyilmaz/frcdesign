@@ -871,14 +871,26 @@ impl Bundle {
                 }
             }
             let mut points: Vec<(Vec3, Vec3)> = vec![];
+            let mut shifts: Vec<Vec3> = vec![];
             for i in 0..=legs.len() {
                 let (before, after) = (i.checked_sub(1).map(|i| &legs[i]), legs.get(i));
                 let Some(at) = after.map(|l| l.from).or(before.map(|l| l.to)) else { break };
                 // The nodes before the terminals and at the joints stay where they are
                 let fixed = i == 0 || i == legs.len();
                 let out = after.or(before).map_or([0.0, 0.0, 1.0], |l| l.out);
-                points.push((if fixed { at } else { add(at, shift(before, after, slot)) }, out));
+                points.push((at, out));
+                shifts.push(if fixed { [0.0; 3] } else { shift(before, after, slot) });
             }
+            // The search looked at the middle of the bundle. Where the place beside it is not free, the wire goes nearer to the middle.
+            for part in [0.5, 0.0, 0.0] {
+                let placed: Vec<Vec3> = points.iter().zip(&shifts).map(|(p, s)| add(p.0, *s)).collect();
+                let tight: Vec<usize> = (1..placed.len()).filter(|i| !net.world.free(placed[i - 1], placed[*i])).flat_map(|i| [i - 1, i]).collect();
+                if tight.is_empty() {
+                    break;
+                }
+                tight.into_iter().for_each(|i| shifts[i] = scale(shifts[i], part));
+            }
+            points.iter_mut().zip(shifts).for_each(|(p, s)| p.0 = add(p.0, s));
             if points.is_empty() {
                 let node = net.nodes[end as usize];
                 points.push((node.at, node.out));
@@ -1000,7 +1012,7 @@ impl Routes {
                 line.extend(placed);
             }
             let out = by[c.runs[0].group].direction(c.runs[0].points[0].1);
-            Drawn { wire: c.wire, points: smooth(&line, 14.0).into_iter().map(small).collect(), out: small(out) }
+            Drawn { wire: c.wire, points: smooth(&line, 10.0).into_iter().map(small).collect(), out: small(out) }
         }).collect()
     }
 

@@ -71,7 +71,7 @@ export function Wiring() {
   const copper = useStore((x) => x.analysis?.mass.wires_kg);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const row = useRef<HTMLTableRowElement>(null);
-  useEffect(() => row.current?.scrollIntoView({ block: "nearest" }), [chosen]);
+  useEffect(() => void row.current?.scrollIntoView({ block: "nearest" }), [chosen]);
   const all = d.assemblies.flatMap((a) => a.instances.filter((i) => i.source.type === "component").map((i) => ({ a, i, c: library.get((i.source as { key: string }).key) })));
   const devices = all.filter(({ c }) => c?.specs.canDevice === true);
   const electric = all.filter(({ c }) => c && ["motor", "motor_controller", "sensor", "electronics", "power", "pneumatics", "swerve_module"].includes(c.category));
@@ -176,7 +176,7 @@ function ProposalDialog({ p, onClose }: { p: Proposal; onClose: () => void }) {
       {p.kept_by_hand > 0 && <p className="small">{t("Your own {0} wires stay.", p.kept_by_hand)}</p>}
       {p.missing.length > 0 && (
         <><h4 className="warn">{t("Not in the drawing")}</h4>
-          <ul className="small">{p.missing.map((m) => <li key={m.key}>{m.count > 1 && `${m.count} × `}{t(ROLES[m.role] ?? m.role)} <span className="muted">{t("for example {0}", library.get(m.key)?.name ?? m.key)}</span></li>)}</ul></>
+          <ul className="small missing">{p.missing.map((m) => <li key={m.key}>{m.count > 1 && `${m.count} × `}{t(ROLES[m.role] ?? m.role)} <span className="muted">{t("for example {0}", library.get(m.key)?.name ?? m.key)}</span></li>)}</ul></>
       )}
       {p.notes.map((n) => <p key={n.code + n.detail} className="small muted">{t(NOTES[n.code] ?? n.code, n.items.length, n.detail)}</p>)}
       {p.wires.length > 0 && (

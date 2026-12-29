@@ -229,6 +229,27 @@ fn a_robot_gets_all_its_wires_in_one_step() {
     let routes = call(&app, "wires", json!({}));
     assert_eq!(routes["lost"], json!([]));
     assert!(routes["wires"].as_array().unwrap().iter().all(|w| points(w).iter().all(|p| p[2] > 0.0)), "no wire is below the floor");
+    // No wire goes through the box of a device that is not at its end
+    let scene = call(&app, "scene", json!({}));
+    let mut boxes = vec![];
+    for l in scene["leaves"].as_array().unwrap() {
+        let shape = &scene["shapes"][l["shape"].as_u64().unwrap() as usize];
+        if !shape["origin"]["component"].is_string() || shape["key"].is_null() {
+            continue;
+        }
+        let Ok(Reply::Bytes(b)) = app.invoke("body", &json!({ "key": shape["key"] })) else { panic!("no body") };
+        let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
+        let solid = serde_json::from_slice::<Value>(&b[4..4 + n]).unwrap()["solid"].clone();
+        let v = |k: &str, by: f64| -> P { std::array::from_fn(|i| solid[k][i].as_f64().unwrap() + l["matrix"][12 + i].as_f64().unwrap() + by) };
+        boxes.push((l["path"].as_array().unwrap().last().unwrap().clone(), v("low", 1.0), v("high", -1.0)));
+    }
+    assert!(boxes.len() >= 8);
+    for (w, line) in wires.iter().zip(routes["wires"].as_array().unwrap()) {
+        assert_eq!(w["id"], line["wire"]);
+        for (id, low, high) in boxes.iter().filter(|b| b.0 != w["from"]["instance"] && b.0 != w["to"]["instance"]) {
+            assert!(!along(&points(line)).iter().any(|p| inside(p, *low, *high)), "{} goes through {id}", w["name"]);
+        }
+    }
     let a = call(&app, "analysis", json!({}));
     assert!(a["wires"].as_array().unwrap().iter().all(|l| l["routed"] == true));
     let copper: f64 = a["wires"].as_array().unwrap().iter().filter_map(|l| l["copper_kg"].as_f64()).sum();
