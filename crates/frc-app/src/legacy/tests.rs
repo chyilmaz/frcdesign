@@ -83,7 +83,7 @@ fn machine() -> Value {
         "notes": [{ "id": "n", "text": "Look here\nagain", "part": "arm", "done": true }, { "id": "m", "text": "Later", "part": null, "done": false }],
         "hidden": ["slide"],
         "wires": [
-            { "id": "w1", "kind": "guc", "core": "arti", "a": "base", "b": "arm", "awg": 12, "breaker": 40, "via": ["base2"], "slack": 10 },
+            { "id": "w1", "kind": "guc", "core": "arti", "a": "base", "b": "arm", "awg": 12, "breaker": 40, "via": ["base2", "nothing"], "slack": 25 },
             { "id": "w2", "kind": "can", "a": "base", "b": "nothing", "awg": 22, "breaker": null, "via": [], "slack": 0 },
         ],
         "checks": { "season": "frc-2026", "bumper": { "x": 1 } },
@@ -116,6 +116,9 @@ fn movements_become_joints_that_turn_the_same_way() {
     assert_eq!(lift.limits, Some([-10_000.0, 300.0]));
     let kinds = [What::OneLimit, What::Stuck, What::Loops, What::LostJoints, What::Belts, What::Poses, What::Extras, What::WireRoutes, What::Settings];
     assert_eq!(kinds.map(|w| count(&i, w)), [1, 1, 1, 2, 1, 1, 1, 1, 1]);
+    // The wire keeps its way, except the part that is not in the project
+    let wire = &i.document.wires[0];
+    assert_eq!((wire.via.iter().map(|e| e.instance).collect::<Vec<_>>(), wire.slack_percent, wire.awg, wire.breaker_a, wire.auto), (vec![i.places["base2"][0]], Some(25.0), Some(12), Some(40.0), false));
 }
 
 #[test]

@@ -2,13 +2,14 @@
 //!
 //! Rules of the 2026 manual: battery, breaker and power distribution with 6 AWG (R609), the robot controller and the radio
 //! alone on channels with 10 A that are not switched (R615 to R617), one wire for each terminal (R618), one motor controller
-//! for each breaker (R621), and the size of the wire by the breaker (R622).
+//! for each breaker (R621), and the size of the wire by the breaker (R622). For the robots of FTC see `ftc.rs`.
 
-use super::devices::{Device, Drive, Panel, Role, panel};
+use super::devices::{Device, Drive, Panel, Role, is_ftc, panel, robots};
+use super::ftc;
 use super::terminals;
 use crate::season::{Season, WireRow, seasons};
 use frc_model::math::{Vec3, length, sub};
-use frc_model::{Command, Document, Id, Source, Wire, WireEnd, WireKind};
+use frc_model::{Command, Document, Id, Wire, WireEnd, WireKind};
 use serde::Serialize;
 use std::collections::HashSet;
 
@@ -152,14 +153,18 @@ struct Unit {
     port: &'static str,
 }
 
-struct Plan<'a> {
-    devices: &'a [Device],
+pub(super) struct Plan<'a> {
+    pub(super) devices: &'a [Device],
     rows: Vec<WireRow>,
     by_hand: Vec<&'a Wire>,
-    wires: Vec<Wire>,
+    pub(super) wires: Vec<Wire>,
 }
 
-impl Plan<'_> {
+impl<'a> Plan<'a> {
+    pub(super) fn new(document: &'a Document, devices: &'a [Device], rows: Vec<WireRow>) -> Plan<'a> {
+        Plan { devices, rows, by_hand: document.wires.iter().filter(|w| !w.auto).map(|w| &**w).collect(), wires: vec![] }
+    }
+
     fn is(&self, end: &WireEnd, device: usize) -> bool {
         let e = &self.devices[device].end;
         end.instance == e.instance && (end.path.is_empty() || e.path.is_empty() || end.path == e.path)
@@ -174,22 +179,54 @@ impl Plan<'_> {
         })
     }
 
+    /// The device at the other end of a wire of a person
+    pub(super) fn joined(&self, kind: WireKind, device: usize) -> Option<usize> {
+        self.by_hand.iter().filter(|w| w.kind == kind).find_map(|w| {
+            let other = if self.is(&w.from, device) { &w.to } else if self.is(&w.to, device) { &w.from } else { return None };
+            (0..self.devices.len()).find(|i| self.is(other, *i))
+        })
+    }
+
     #[allow(clippy::too_many_arguments)]
-    fn put(&mut self, name: String, kind: WireKind, from: (usize, &str), to: (usize, &str), awg: Option<u8>, breaker_a: Option<f64>, channel: Option<u8>) {
+    pub(super) fn put(&mut self, name: String, kind: WireKind, from: (usize, &str), to: (usize, &str), awg: Option<u8>, breaker_a: Option<f64>, channel: Option<u8>) {
         if self.made(&[kind], from.0, to.0, to.1) {
             return;
         }
         let end = |(d, port): (usize, &str)| WireEnd { port: port.into(), ..self.devices[d].end.clone() };
-        let wire = Wire { id: Id::new(), name, kind, from: end(from), to: end(to), channel, auto: true, awg, breaker_a, length_mm: None, extra: Default::default() };
+        let wire = Wire { id: Id::new(), name, kind, from: end(from), to: end(to), channel, auto: true, awg, breaker_a, length_mm: None, ..Default::default() };
         self.wires.push(wire);
     }
 }
 
 pub fn propose(document: &Document, devices: &[Device], season: Option<&Season>) -> Proposal {
-    let mut out = Proposal { devices: devices.len(), ..Default::default() };
+    let mut out = Proposal { devices: devices.len(), kept_by_hand: document.wires.iter().filter(|w| !w.auto).count(), ..Default::default() };
+    let mut wires = vec![];
+    for robot in robots(devices) {
+        let own: Vec<Device> = robot.into_iter().map(|i| devices[i].clone()).collect();
+        let one = if is_ftc(&own) { ftc::propose(document, &own) } else { propose_one(document, &own, season) };
+        wires.extend(one.wires);
+        for m in one.missing {
+            match out.missing.iter_mut().find(|o| (o.role, o.key) == (m.role, m.key)) {
+                Some(o) => o.count += m.count,
+                None => out.missing.push(m),
+            }
+        }
+        for n in one.notes {
+            match out.notes.iter_mut().find(|o| (o.code, &o.detail) == (n.code, &n.detail)) {
+                Some(o) => o.items.extend(n.items),
+                None => out.notes.push(n),
+            }
+        }
+    }
+    finish(document, wires, &mut out);
+    out
+}
+
+/// The wires of one robot, without the comparison with the wires that exist
+fn propose_one(document: &Document, devices: &[Device], season: Option<&Season>) -> Proposal {
+    let mut out = Proposal::default();
     let (rows, year) = rows(season);
-    let mut plan = Plan { devices, rows, by_hand: document.wires.iter().filter(|w| !w.auto).map(|w| &**w).collect(), wires: vec![] };
-    out.kept_by_hand = plan.by_hand.len();
+    let mut plan = Plan::new(document, devices, rows);
     let all = |role: Role| -> Vec<usize> { (0..devices.len()).filter(|i| devices[*i].role == role).collect() };
     let one = |role: Role| all(role).first().copied();
     let ids = |list: &[usize]| list.iter().map(|i| devices[*i].end.instance).collect::<Vec<_>>();
@@ -336,11 +373,7 @@ pub fn propose(document: &Document, devices: &[Device], season: Option<&Season>)
         }
     }
     can(&mut plan, &mut out, brain, power.filter(|p| panel(&devices[*p]).can));
-    // The hub of an FTC robot does the work of all the missing devices
-    if document.assemblies.iter().flat_map(|a| &a.instances).any(|i| matches!(&i.source, Source::Component { key, .. } if key == "rev-control-hub")) {
-        out.missing.clear();
-    }
-    finish(document, plan.wires, &mut out);
+    out.wires = plan.wires;
     out
 }
 

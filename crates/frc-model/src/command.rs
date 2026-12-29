@@ -449,6 +449,14 @@ fn release_joints(doc: &mut Document, before: &Document) {
     }
 }
 
+/// A wire stays when an item on its way is gone; it only does not go there any more
+pub(crate) fn forget_via(doc: &mut Document) {
+    let left: HashSet<Id> = doc.assemblies.iter().flat_map(|a| a.instances.iter().map(|i| i.id)).collect();
+    for w in doc.wires.iter_mut().filter(|w| !w.via.iter().all(|e| e.is_in(&left))) {
+        Arc::make_mut(w).via.retain(|e| e.is_in(&left));
+    }
+}
+
 fn j_of(assembly: &Assembly, id: Id) -> Option<&Joint> {
     assembly.joints.iter().find(|j| j.id == id)
 }
@@ -491,7 +499,8 @@ fn delete(doc: &mut Document, ids: &[Id]) -> Result<()> {
         }
     }
     let left: HashSet<Id> = doc.assemblies.iter().flat_map(|a| a.instances.iter().map(|i| i.id)).collect();
-    doc.wires.retain(|w| !gone.contains(&w.id) && [&w.from, &w.to].into_iter().all(|e| left.contains(&e.instance) && e.path.iter().all(|id| left.contains(id))));
+    doc.wires.retain(|w| !gone.contains(&w.id) && w.from.is_in(&left) && w.to.is_in(&left));
+    forget_via(doc);
     release_joints(doc, &before);
     Ok(())
 }

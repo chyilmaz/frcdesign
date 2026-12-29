@@ -127,7 +127,7 @@ mod tests {
 
     #[test]
     fn copper_of_one_metre() {
-        let wire = |kind, awg| Wire { id: Id::new(), name: "W".into(), kind, from: Default::default(), to: Default::default(), channel: None, auto: false, awg, breaker_a: None, length_mm: None, extra: Default::default() };
+        let wire = |kind, awg| Wire { id: Id::new(), name: "W".into(), kind, from: Default::default(), to: Default::default(), channel: None, auto: false, awg, breaker_a: None, length_mm: None, ..Default::default() };
         // 12 AWG has 3.31 mm², so 29.6 g for each metre (tables of round copper wire)
         let g = copper_kg(&wire(WireKind::Positive, Some(12)), 1000.0).unwrap() * 1e3;
         assert!((g - 29.6).abs() < 0.2, "{g}");

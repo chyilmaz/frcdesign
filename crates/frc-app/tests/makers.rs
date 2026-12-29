@@ -189,6 +189,10 @@ fn the_example_robots_pass_their_season() {
         call("make", json!({ "id": id, "fields": preset.values }));
         let a = call("analysis", json!({}));
         let bad: Vec<&Value> = a["findings"].as_array().unwrap().iter().filter(|f| {
+            // The library has no power switch for FTC, and the program must say that the robot needs one
+            if id == "robot_ftc" && f["code"] == "device_missing" {
+                return !f["detail"].as_str().unwrap().starts_with("REV-31-1387");
+            }
             // Near a limit, or an intake that goes out while it works: this is as it should be
             // The wire to a claw on an elevator is long and moves; the program gives advice for it
             let known = ["perimeter", "extension", "reach", "wire_loss", "wire_pinched"].iter().any(|c| f["code"].as_str().unwrap().starts_with(c));
@@ -202,6 +206,11 @@ fn the_example_robots_pass_their_season() {
             assert!(wires.iter().any(|w| w == "Battery plus") && wires.iter().any(|w| w.starts_with("CAN 1")) && wires.len() > 15, "{wires:?}");
             call("undo", json!({}));
             assert_eq!(call("state", json!({}))["document"]["wires"], json!([]), "one step back takes the robot and its wires");
+        }
+        if id == "robot_ftc" {
+            let motors = wires.iter().filter(|w| w.ends_with("motor power")).count();
+            assert!(wires.iter().any(|w| w == "Control Hub power") && motors >= 4 && wires.iter().filter(|w| w.ends_with("motor encoder")).count() == motors, "{wires:?}");
+            assert!(a["wires"].as_array().unwrap().iter().all(|w| w["routed"] == true), "{}", preset.name);
         }
         let mass = a["mass"]["mass_kg"].as_f64().unwrap();
         assert!(weight.contains(&mass), "{}: {mass} kg", preset.name);

@@ -174,12 +174,6 @@ impl<'a> Kit<'a> {
         id
     }
 
-    pub fn wire(&mut self, name: &str, kind: WireKind, from: (Id, &str), to: (Id, &str)) {
-        let id = self.id("wire", name);
-        let end = |(instance, port): (Id, &str)| WireEnd { instance, port: port.into(), path: vec![] };
-        self.more.push(Command::PutWire { wire: Wire { id, name: name.into(), kind, from: end(from), to: end(to), channel: None, auto: false, awg: None, breaker_a: None, length_mm: None, extra: Map::new() } });
-    }
-
     pub fn tell(&mut self, name: &'static str, value: f64, unit: &'static str) {
         self.info.push(Info { name, value, unit });
     }

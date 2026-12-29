@@ -1,15 +1,18 @@
 //! Checks of the wires against the devices and the ways.
 
 use super::auto::{MAIN_AWG, Missing};
-use super::devices::{Device, Role, panel};
-use super::routes::Routes;
+use super::devices::{Device, Role, is_ftc, panel, robots};
+use super::circuit;
+use super::routes::{Cable, Routes};
 use crate::checks::{Finding, Level, finding};
-use crate::wires::Length;
+use crate::wires::{Length, copper};
 use frc_model::{Document, Id, Wire, WireEnd, WireKind};
 use std::collections::{HashMap, HashSet};
 
 /// Volts that one wire may lose at the current of its breaker: 5 % of 12 V. This is advice of this program and not a rule.
 const LOSS: f64 = 0.6;
+/// A piece that lies on nothing for longer than this can get caught. This is advice of this program and not a rule.
+const HANGS: f64 = 300.0;
 /// Longest bus for 1 Mbit/s, can-cia.org "CANopen lower layers"
 const CAN_MM: f64 = 25_000.0;
 
@@ -63,7 +66,8 @@ pub fn check(document: &Document, devices: &[Device], routes: &Routes, lengths: 
     both("channel_unknown", Level::Error, unknown, None, None, "");
     both("breaker_channel", Level::Error, small, None, None, "A");
     both("channel_switched", Level::Error, switched, None, None, "");
-    let main: Vec<&Wire> = wires.iter().copied().filter(|w| matches!(w.kind, WireKind::Positive | WireKind::Negative) && w.awg.is_none_or(|a| a > MAIN_AWG)).collect();
+    let small: Vec<Id> = robots(devices).into_iter().map(|r| r.into_iter().map(|i| devices[i].clone()).collect::<Vec<_>>()).filter(|r| is_ftc(r)).flatten().map(|d| d.end.instance).collect();
+    let main: Vec<&Wire> = wires.iter().copied().filter(|w| matches!(w.kind, WireKind::Positive | WireKind::Negative) && !small.contains(&w.from.instance) && w.awg.is_none_or(|a| a > MAIN_AWG)).collect();
     both("main_wire", if main.iter().any(|w| w.awg.is_some()) { Level::Error } else { Level::Unknown }, main, None, Some(MAIN_AWG as f64), "");
     let of: HashMap<Id, &Length> = lengths.iter().map(|l| (l.wire, l)).collect();
     let loss = |w: &Wire| of.get(&w.id).and_then(|l| l.loss_v).unwrap_or(0.0);
@@ -72,10 +76,24 @@ pub fn check(document: &Document, devices: &[Device], routes: &Routes, lengths: 
     both("wire_loss", Level::Warning, high, Some(most), Some(LOSS), "V");
 
     // Ways
-    let lost: Vec<&Wire> = wires.iter().copied().filter(|w| w.length_mm.is_none() && routes.lost.contains(&w.id)).collect();
-    both("wire_no_route", Level::Warning, lost, None, None, "");
-    let tight: Vec<&Wire> = wires.iter().copied().filter(|w| routes.cable(w.id).is_some_and(|c| !c.pinched.is_empty())).collect();
-    both("wire_pinched", Level::Warning, tight, None, None, "");
+    let of_cable = |test: &dyn Fn(&Wire, &Cable) -> bool| wires.iter().copied().filter(|w| routes.cable(w.id).is_some_and(|c| test(w, c))).collect::<Vec<_>>();
+    both("wire_pinched", Level::Warning, of_cable(&|_, c| !c.pinched.is_empty()), None, None, "");
+    both("wire_through", Level::Error, of_cable(&|_, c| !c.buried.is_empty()), None, None, "");
+    // Not even the copper has space to turn
+    let gap = |c: &Cable| c.squeezed.unwrap_or(f64::INFINITY);
+    let tight = of_cable(&|w, c| gap(c) < copper(w.awg.unwrap_or(18)));
+    let least = tight.iter().filter_map(|w| routes.cable(w.id)).map(gap).fold(f64::INFINITY, f64::min);
+    both("wire_tight", Level::Warning, tight, Some(least), None, "mm");
+    let loose = of_cable(&|_, c| c.hangs > HANGS);
+    let most = loose.iter().filter_map(|w| routes.cable(w.id)).map(|c| c.hangs).fold(0.0, f64::max);
+    both("wire_hangs", Level::Warning, loose, Some(most), Some(HANGS), "mm");
+    both("wire_via", Level::Warning, wires.iter().copied().filter(|w| routes.astray.contains(&w.id)).collect(), None, None, "");
+    let lost = |code: &str| wires.iter().copied().filter(|w| routes.lost.iter().zip(&routes.why).any(|(id, y)| *id == w.id && y.code() == code)).collect::<Vec<_>>();
+    // A measured length does not help a wire that a shaft winds up
+    both("wire_joint_endless", Level::Error, lost("wire_joint_endless"), None, None, "");
+    for code in ["wire_end_closed", "wire_no_route"] {
+        both(code, Level::Warning, lost(code).into_iter().filter(|w| w.length_mm.is_none()).collect(), None, None, "");
+    }
 
     if year == Some(2026) {
         for f in &mut out {
@@ -87,6 +105,7 @@ pub fn check(document: &Document, devices: &[Device], routes: &Routes, lengths: 
         let detail = missing.iter().map(|m| if m.count > 1 { format!("{} × {}", m.count, m.key) } else { m.key.into() }).collect::<Vec<_>>().join(", ");
         out.push(Finding { value: Some(missing.iter().map(|m| m.count).sum::<usize>() as f64), detail, ..finding("device_missing", Level::Warning) });
     }
+    circuit::check(devices, &wires, year, &mut out);
     can(devices, &wires, &of, &mut out);
     out
 }

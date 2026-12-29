@@ -5,7 +5,7 @@ use super::devices::Device;
 use super::world::World;
 use crate::scene::Origin;
 use frc_model::math::{Vec3, add, scale, sub};
-use frc_model::{Wire, WireEnd};
+use frc_model::{Wire, WireEnd, WireKind};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -86,9 +86,25 @@ pub fn ends(world: &World, wires: &[&Wire], leaf: impl Fn(&WireEnd) -> Option<us
         let mut make = |side: usize, me: usize, port: &str, other: Vec3| -> End {
             let l = &world.scene.leaves[me];
             let key = if let Origin::Component(k) = &world.scene.shapes[l.shape].origin { &**k } else { "" };
-            if let Some((at, dir)) = known(key, world.local(me).1[2] - world.local(me).0[2], port, w.channel.filter(|_| side == 0 && port.is_empty())) {
-                let at = outside(at, dir, world.local(me));
-                return End { leaf: me, at: l.transform.point(at), out: l.transform.direction(dir), estimated: false };
+            let high = world.local(me).1[2] - world.local(me).0[2];
+            // A wire of a person can have no port; then the kind of the wire says it, if there is only one possibility
+            let usual: &[&str] = match w.kind {
+                _ if !port.is_empty() => &[],
+                WireKind::Can => &["CAN"],
+                WireKind::Phase => &["Phases"],
+                WireKind::Positive => if side == 0 { &["+", "Load"] } else { &["+", "Battery"] },
+                WireKind::Negative => &["−"],
+                WireKind::Power if side == 1 => &["Power"],
+                WireKind::Network => &["Ethernet"],
+                _ => &[],
+            };
+            let port = usual.iter().find(|p| of(key, high).is_some_and(|k| k.ends.iter().any(|e| e.ports.iter().any(|x| x == *p)))).copied().unwrap_or(port);
+            if let Some((at, dir)) = known(key, high, port, w.channel.filter(|_| side == 0 && port.is_empty())) {
+                let (at, out) = (l.transform.point(outside(at, dir, world.local(me))), l.transform.direction(dir));
+                // A device that is drawn in another part has its terminal there; then another side is better
+                if world.within(add(at, scale(out, 0.6))).is_none_or(|i| i == me) {
+                    return End { leaf: me, at, out, estimated: false };
+                }
             }
             if world.bounds[me].is_none() {
                 // The library has no size of it
@@ -174,7 +190,7 @@ fn nearest(world: &World, me: usize, target: Vec3) -> (Vec3, Vec3, (usize, bool)
     for (_, axis, up) in &faces {
         let (at, out) = place(*axis, *up);
         // A side that stands on another item takes no wire
-        if world.hit(add(at, scale(out, 0.5)), add(at, scale(out, 25.0)), |i| i != me).is_none() && at[2] > world.floor + 8.0 {
+        if world.hit(add(at, scale(out, 0.5)), add(at, scale(out, 25.0)), |i| i != me).is_none() && world.within(add(at, scale(out, 0.5))).is_none_or(|i| i == me) && at[2] > world.floor + 8.0 {
             return (at, out, (*axis, *up));
         }
     }

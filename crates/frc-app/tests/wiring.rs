@@ -329,3 +329,281 @@ fn a_moving_part_must_not_touch_a_wire() {
     run(&app, json!({ "do": "put_joint", "assembly": document(&app)["root"], "joint": { "name": "Down", "kind": "slider", "parent": post, "child": foot, "origin": [0, 0, 0], "axis": [0, 0, -1], "limits": [0, 193] } }));
     assert_eq!(findings(&app)["wire_pinched"]["detail"], "W");
 }
+
+/// Three blocks on a plate; the middle one is far beside the straight way
+fn row(app: &Arc<App>) -> [Value; 3] {
+    block(app, "Base", [600.0, 500.0, 5.0], [-300.0, -250.0, 0.0]);
+    [("A", [-240.0, -200.0, 5.0]), ("B", [200.0, -200.0, 5.0]), ("Post", [-20.0, 150.0, 5.0])].map(|(name, at)| block(app, name, [40.0, 40.0, 30.0], at))
+}
+
+#[test]
+fn a_wire_goes_along_a_chosen_part_with_its_own_slack() {
+    let app = app();
+    let [a, b, post] = row(&app);
+    wire(&app, "W", &a, &b, json!({}));
+    let near_post = |app: &Arc<App>| along(&points(&call(app, "wires", json!({}))["wires"][0])).iter().any(|p| inside(p, [-30.0, 140.0, 0.0], [30.0, 200.0, 50.0]));
+    let length = |app: &Arc<App>| call(app, "analysis", json!({}))["wires"][0]["length_mm"].as_f64().unwrap();
+    let (straight, way) = (length(&app), long(&points(&call(&app, "wires", json!({}))["wires"][0])));
+    assert!(!near_post(&app));
+
+    let mut w = document(&app)["wires"][0].clone();
+    w["slack_percent"] = json!(50);
+    run(&app, json!({ "do": "put_wire", "wire": w }));
+    let loose = length(&app);
+    assert!((loose - straight - 0.45 * way).abs() < 25.0, "{straight} and {loose} for {way}");
+    w["slack_percent"] = Value::Null;
+    w["via"] = json!([{ "instance": post }]);
+    run(&app, json!({ "do": "put_wire", "wire": w }));
+    assert!(near_post(&app) && length(&app) > straight + 250.0, "{straight} and {}", length(&app));
+    // The part goes away, the wire stays and takes the short way again; undo brings both back
+    run(&app, json!({ "do": "delete", "ids": [post] }));
+    assert_eq!((document(&app)["wires"][0].get("via"), length(&app)), (None, straight));
+    call(&app, "undo", json!({}));
+    assert_eq!(document(&app)["wires"][0]["via"][0]["instance"], post);
+    // An item that hangs in the air far away gives a finding and not a wire without a way
+    assert!(!findings(&app).contains_key("wire_via"));
+}
+
+#[test]
+fn a_wire_without_a_way_has_a_reason() {
+    let app = app();
+    block(&app, "Base", [600.0, 300.0, 5.0], [-300.0, -150.0, 0.0]);
+    let a = block(&app, "A", [40.0, 40.0, 30.0], [-240.0, -20.0, 5.0]);
+    let post = block(&app, "Post", [40.0, 40.0, 100.0], [100.0, -20.0, 5.0]);
+    let turret = block(&app, "Turret", [200.0, 200.0, 5.0], [20.0, -100.0, 110.0]);
+    let motor = block(&app, "Motor", [40.0, 40.0, 40.0], [100.0, 40.0, 115.0]);
+    let root = document(&app)["root"].clone();
+    let joint = |name: &str, kind: &str, parent: &Value, child: &Value| run(&app, json!({ "do": "put_joint", "assembly": root, "joint": { "name": name, "kind": kind, "parent": parent, "child": child, "origin": [120, 0, 105], "axis": [0, 0, 1] } }))[0].clone();
+    joint("Screws", "fixed", &turret, &motor);
+    let turn = joint("Turntable", "revolute", &post, &turret);
+    wire(&app, "W", &a, &motor, json!({}));
+    let r = call(&app, "wires", json!({}));
+    assert_eq!((r["lost"].as_array().unwrap().len(), &r["why"]), (1, &json!([{ "endless": turn }])));
+    let f = findings(&app);
+    assert_eq!((f["wire_joint_endless"]["level"].as_str(), f["wire_joint_endless"]["detail"].as_str()), (Some("error"), Some("W")));
+    assert!(!f.contains_key("wire_no_route"));
+
+    // Two plates that nothing joins, far from each other
+    let app = self::app();
+    let (a, b) = (block(&app, "A", [100.0, 100.0, 5.0], [0.0, 0.0, 0.0]), block(&app, "B", [100.0, 100.0, 5.0], [3000.0, 0.0, 0.0]));
+    wire(&app, "W", &a, &b, json!({}));
+    assert_eq!(call(&app, "wires", json!({}))["why"], json!(["no_way"]));
+    assert_eq!(findings(&app)["wire_no_route"]["detail"], "W");
+}
+
+#[test]
+fn a_wire_is_never_in_the_material_of_a_shaft_or_beside_it() {
+    // The joint of an arm goes through a tube and a shaft that fills it, so the axis is inside of material
+    let app = app();
+    block(&app, "Base", [500.0, 400.0, 5.0], [-250.0, -200.0, 0.0]);
+    let bar = |z: [f64; 3], origin: P, d: f64, l: f64| json!([{ "name": "Body", "type": "cylinder", "frame": { "origin": origin, "z": z, "x": [1, 0, 0] }, "diameter": d, "length": l }]);
+    let sides = [-60.0, 50.0].map(|y| block(&app, "Side", [80.0, 10.0, 260.0], [-40.0, y, 5.0]));
+    let shaft = part(&app, "Shaft", bar([0.0, 1.0, 0.0], [0.0, 0.0, 0.0], 30.0, 160.0), [0.0, -80.0, 220.0]);
+    let arm = block(&app, "Arm", [250.0, 40.0, 30.0], [16.0, -20.0, 205.0]);
+    let a = block(&app, "A", [40.0, 40.0, 30.0], [-200.0, -20.0, 5.0]);
+    let load = block(&app, "Load", [40.0, 40.0, 40.0], [220.0, -20.0, 235.0]);
+    let root = document(&app)["root"].clone();
+    for (name, kind, parent, child, limits) in [("S", "fixed", &sides[0], &shaft, Value::Null), ("L", "fixed", &arm, &load, Value::Null), ("Turn", "revolute", &sides[0], &arm, json!([-60, 60]))] {
+        run(&app, json!({ "do": "put_joint", "assembly": root, "joint": { "name": name, "kind": kind, "parent": parent, "child": child, "origin": [0, 0, 220], "axis": [0, 1, 0], "limits": limits } }));
+    }
+    wire(&app, "W", &a, &load, json!({}));
+    let r = call(&app, "wires", json!({}));
+    assert_eq!(r["lost"], json!([]));
+    for p in along(&points(&r["wires"][0])) {
+        let in_shaft = p[1].abs() < 79.0 && p[0].hypot(p[2] - 220.0) < 14.5;
+        assert!(!in_shaft && !inside(&p, [-39.0, -59.0, 5.0], [39.0, -51.0, 264.0]) && !inside(&p, [-39.0, 51.0, 5.0], [39.0, 59.0, 264.0]), "{p:?}");
+    }
+    assert!(!findings(&app).contains_key("wire_through"));
+}
+
+#[test]
+fn a_terminal_close_to_another_part_still_has_a_way() {
+    let app = app();
+    block(&app, "Base", [600.0, 300.0, 5.0], [-300.0, -150.0, 0.0]);
+    let first = component(&app, "First", "rev-spark-max", [0.0, 0.0, 5.0]);
+    let power = component(&app, "PDH", "rev-pdh", [-180.0, 0.0, 5.0]);
+    let size = {
+        let scene = call(&app, "scene", json!({}));
+        let leaf = scene["leaves"].as_array().unwrap().iter().find(|l| l["path"][0] == first).unwrap();
+        let key = scene["shapes"][leaf["shape"].as_u64().unwrap() as usize]["key"].clone();
+        let Ok(Reply::Bytes(b)) = app.invoke("body", &json!({ "key": key })) else { panic!("no body") };
+        let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
+        let solid = serde_json::from_slice::<Value>(&b[4..4 + n]).unwrap()["solid"].clone();
+        let v = |k: &str| -> P { std::array::from_fn(|i| solid[k][i].as_f64().unwrap()) };
+        (v("low"), v("high"))
+    };
+    // Walls 1.5 mm before each side of the controller, as in a row of controllers
+    let (low, high) = size;
+    let (wide, deep, tall) = (high[0] - low[0], high[1] - low[1], high[2] - low[2]);
+    block(&app, "Left", [10.0, deep, tall], [low[0] - 11.5, low[1], 5.0 + low[2]]);
+    block(&app, "Right", [10.0, deep, tall], [high[0] + 1.5, low[1], 5.0 + low[2]]);
+    block(&app, "Front", [wide, 10.0, tall], [low[0], low[1] - 11.5, 5.0 + low[2]]);
+    block(&app, "Back", [wide, 10.0, tall], [low[0], high[1] + 1.5, 5.0 + low[2]]);
+    wire(&app, "W", &power, &first, json!({ "channel": 0 }));
+    assert_eq!(call(&app, "wires", json!({}))["lost"], json!([]));
+    let f = findings(&app);
+    assert!(f.contains_key("wire_tight"), "2.05 mm of copper do not fit into 1.5 mm: {:?}", f.keys());
+    assert!(!f.contains_key("wire_through"));
+}
+
+#[test]
+fn holes_for_cables_make_the_wires_shorter() {
+    let app = app();
+    let (a, b) = table(&app, None);
+    for i in 0..3 {
+        wire(&app, &format!("W{i}"), &a, &b, json!({ "channel": i }));
+    }
+    let total = |app: &Arc<App>| call(app, "analysis", json!({}))["wires"].as_array().unwrap().iter().map(|w| w["length_mm"].as_f64().unwrap()).sum::<f64>();
+    let before = total(&app);
+    let r = call(&app, "wire_holes", json!({ "wall": 1.5 }));
+    let holes = r["found"]["holes"].as_array().unwrap();
+    assert_eq!(holes.len(), 1, "{r:#}");
+    let (d, inner) = (holes[0]["diameter"].as_f64().unwrap(), holes[0]["inner"].as_f64().unwrap());
+    // Three wires of 12 AWG are about 4 mm thick each
+    assert!((8.0..16.0).contains(&inner) && d == inner + 3.0 && holes[0]["wires"].as_array().unwrap().len() == 3, "{r:#}");
+    assert!((holes[0]["thickness"].as_f64().unwrap() - 6.0).abs() < 0.01);
+    let steps = call(&app, "state", json!({}))["undo"].as_array().unwrap().len();
+    run(&app, r["command"].clone());
+    let wires = call(&app, "wires", json!({}));
+    assert_eq!((wires["lost"].as_array().unwrap().len(), wires["grommets"].as_array().unwrap().len(), wires["grommets"][0]["wires"].as_u64()), (0, 1, Some(3)));
+    let after = total(&app);
+    assert!(before - after > 3.0 * 150.0, "{before} and {after}");
+    assert!((before - after - r["found"]["saved_mm"].as_f64().unwrap()).abs() < 150.0, "{before}, {after} and {}", r["found"]["saved_mm"]);
+    assert_eq!(call(&app, "wire_holes", json!({ "wall": 1.5 }))["command"], Value::Null, "one hole is enough");
+    assert_eq!(call(&app, "state", json!({}))["undo"].as_array().unwrap().len(), steps + 1);
+    call(&app, "undo", json!({}));
+    assert_eq!(total(&app), before);
+    assert!(app.invoke("wire_holes", &json!({ "wall": -1 })).is_err());
+}
+
+#[test]
+fn the_power_circuit_is_checked() {
+    let app = app();
+    let id = chassis(&app);
+    let radio = component(&app, "Radio", "vivid-vh-109", [130.0, 230.0, 60.0]);
+    wire(&app, "Around", &id["Battery"], &id["PDH"], json!({ "kind": "positive", "awg": 6, "breaker_a": 120 }));
+    wire(&app, "Brain", &id["PDH"], &id["roboRIO"], json!({ "channel": 20, "breaker_a": 15 }));
+    wire(&app, "Radio fuse", &id["PDH"], &radio, json!({ "channel": 21, "breaker_a": 5, "awg": 18 }));
+    let f = findings(&app);
+    let is = |code: &str| (f[code]["level"].as_str().unwrap(), f[code]["rule"].as_str(), f[code]["detail"].as_str().unwrap());
+    assert_eq!(is("main_bypass"), ("error", Some("R609"), "Around"));
+    assert_eq!(is("main_minus"), ("error", None, "PDH"));
+    let dark = is("device_no_power").2;
+    assert!(dark.contains("Arm controller") && dark.contains("Arm motor") && !dark.contains("roboRIO") && !dark.contains("PDH") && !dark.contains("Battery"), "{dark}");
+    let fuses: Vec<Value> = call(&app, "analysis", json!({}))["findings"].as_array().unwrap().iter().filter(|f| f["code"] == "small_fuse").map(|f| json!([f["rule"], f["value"], f["limit"], f["detail"]])).collect();
+    assert_eq!(json!(fuses), json!([["R615", 15.0, 10.0, "Brain"], ["R617", 5.0, 10.0, "Radio fuse"]]));
+    assert!(!f.contains_key("controller_2026"));
+
+    // A connector between the two does not hide it, and the right way is no finding
+    let mut w = document(&app)["wires"][0].clone();
+    let plug = block(&app, "Plug", [30.0, 30.0, 20.0], [0.0, 60.0, 66.0]);
+    w["to"] = json!({ "instance": plug });
+    run(&app, json!({ "do": "put_wire", "wire": w }));
+    assert!(!findings(&app).contains_key("main_bypass"));
+    wire(&app, "Second half", &plug, &id["PDH"], json!({ "kind": "positive", "awg": 6, "breaker_a": 120 }));
+    assert_eq!(findings(&app)["main_bypass"]["detail"], "Around, Second half");
+    run(&app, json!({ "do": "delete", "ids": [plug] }));
+    let r = call(&app, "wires_propose", json!({}));
+    run(&app, r["proposal"]["command"].clone());
+    let f = findings(&app);
+    assert!(["main_bypass", "main_minus", "device_no_power"].iter().all(|c| !f.contains_key(*c)), "{f:#?}");
+
+    // Each season has its controller
+    run(&app, json!({ "do": "set_project", "season": 2027 }));
+    assert_eq!(findings(&app)["controller_2027"]["detail"], "roboRIO");
+    component(&app, "Systemcore", "limelight-systemcore", [0.0, 230.0, 160.0]);
+    run(&app, json!({ "do": "delete", "ids": [id["roboRIO"]] }));
+    assert!(!findings(&app).contains_key("controller_2027"));
+    run(&app, json!({ "do": "set_project", "season": 2026 }));
+    let f = findings(&app);
+    assert_eq!((f["controller_2026"]["rule"].as_str(), f["controller_2026"]["detail"].as_str()), (Some("R701"), Some("Systemcore")));
+}
+
+/// Hubs, battery, motors and servos of an FTC robot on a plate; the switch is a part of the team with the right name
+fn ftc(app: &Arc<App>, motors: usize, servos: usize) -> HashMap<String, Value> {
+    call(app, "new", json!({ "name": "FTC" }));
+    block(app, "Deck", [440.0, 440.0, 4.0], [-220.0, -220.0, 60.0]);
+    let mut out = HashMap::new();
+    let mut add = |name: String, key: &str, at: P| out.insert(name.clone(), component(app, &name, key, at));
+    add("Control Hub".into(), "rev-control-hub", [-80.0, 0.0, 64.0]);
+    add("Battery".into(), "rev-slim-battery", [80.0, 0.0, 64.0]);
+    for i in 0..motors {
+        add(format!("Motor {}", i + 1), "gobilda-5203-312", [-180.0 + 50.0 * i as f64, 170.0, 100.0]);
+    }
+    for i in 0..servos {
+        add(format!("Servo {}", i + 1), "gobilda-servo-2000-torque", [-180.0 + 50.0 * i as f64, -170.0, 100.0]);
+    }
+    out
+}
+
+#[test]
+fn an_ftc_robot_gets_its_wires() {
+    let app = app();
+    let id = ftc(&app, 5, 2);
+    let propose = || call(&app, "wires_propose", json!({}))["proposal"].clone();
+    let r = propose();
+    let missing: Vec<&str> = r["missing"].as_array().unwrap().iter().map(|m| m["role"].as_str().unwrap()).collect();
+    assert_eq!(missing, ["main_breaker", "hub"], "the switch, and a hub for the fifth motor");
+    component(&app, "Expansion Hub", "rev-expansion-hub", [-80.0, 0.0, 120.0]);
+    let switch = block(&app, "Power switch", [30.0, 20.0, 20.0], [150.0, 100.0, 64.0]);
+    let r = propose();
+    assert_eq!((&r["missing"], &r["notes"]), (&json!([]), &json!([])));
+    let wires = r["wires"].as_array().unwrap();
+    let mut names: Vec<&str> = wires.iter().map(|w| w["name"].as_str().unwrap()).collect();
+    names.retain(|n| !n.starts_with("Motor"));
+    assert_eq!(names, ["Battery", "Control Hub power", "Expansion Hub power", "Expansion Hub data", "Servo 1 servo cable", "Servo 2 servo cable"]);
+    let of = |name: &str| wires.iter().find(|w| w["name"] == name).unwrap();
+    // All power goes through the switch
+    assert!(of("Battery")["to"]["instance"] == switch && of("Control Hub power")["from"]["instance"] == switch);
+    assert_eq!((of("Battery")["awg"].as_u64(), of("Battery")["breaker_a"].as_f64(), of("Motor 1 power")["awg"].as_u64()), (Some(18), Some(20.0), Some(18)));
+    let on_first = wires.iter().filter(|w| w["name"].as_str().unwrap().ends_with("power") && w["from"]["instance"] == id["Control Hub"] && w["name"].as_str().unwrap().starts_with("Motor")).count();
+    assert!((1..=4).contains(&on_first), "a hub has four motor ports, not {on_first}");
+    run(&app, r["command"].clone());
+    assert_eq!((propose()["command"].clone(), call(&app, "wires", json!({}))["lost"].clone()), (Value::Null, json!([])));
+    let f = findings(&app);
+    let wrong: Vec<&String> = f.iter().filter(|(_, f)| f["level"] == "error" || f["level"] == "warning").map(|x| x.0).collect();
+    assert!(wrong.iter().all(|c| ["wire_hangs"].contains(&c.as_str())), "{wrong:?}");
+
+    // What the rules of FTC do not allow
+    wire(&app, "Around", &id["Battery"], &id["Control Hub"], json!({ "awg": 20, "breaker_a": 20 }));
+    component(&app, "Third hub", "rev-expansion-hub", [-80.0, 0.0, 180.0]);
+    let f = findings(&app);
+    let is = |code: &str| (f[code]["level"].as_str().unwrap(), f[code]["rule"].as_str().unwrap(), f[code]["detail"].as_str().unwrap());
+    assert_eq!(is("main_switch_bypass"), ("error", "FTC R603", "Around"));
+    assert_eq!(is("ftc_wire"), ("error", "FTC R609", "Around"));
+    assert_eq!(is("hub_count"), ("error", "FTC R701", "Expansion Hub, Third hub"));
+    assert_eq!(f["device_no_power"]["detail"], "Third hub");
+    for i in 0..9 {
+        let servo = &id[if i % 2 == 0 { "Servo 1" } else { "Servo 2" }];
+        let motor = &id[&format!("Motor {}", i % 5 + 1)];
+        wire(&app, &format!("M{i}"), &id["Control Hub"], motor, json!({ "awg": 18, "breaker_a": null }));
+        wire(&app, &format!("S{i}"), &id["Control Hub"], servo, json!({ "kind": "signal", "breaker_a": null }));
+    }
+    let f = findings(&app);
+    assert_eq!((f["hub_ports"]["rule"].as_str(), f["hub_ports"]["limit"].as_f64(), f["hub_ports"]["detail"].as_str()), (Some("FTC R505"), Some(8.0), Some("Control Hub")));
+}
+
+#[test]
+fn two_robots_in_one_project_have_two_circuits() {
+    let app = app();
+    chassis(&app);
+    let first = call(&app, "wires_propose", json!({}))["proposal"].clone();
+    for (name, key, at) in [
+        ("Battery 2", "mk-es17-12", [3000.0, 0.0, 60.0]), ("Breaker 2", "bussmann-cb285-120", [3000.0, 130.0, 60.0]), ("PDH 2", "rev-pdh", [3000.0, -170.0, 60.0]),
+        ("roboRIO 2", "ni-roborio-2", [3000.0, 230.0, 60.0]), ("Kraken", "wcp-kraken-x60", [3200.0, 0.0, 60.0]),
+    ] {
+        component(&app, name, key, at);
+    }
+    let r = call(&app, "wires_propose", json!({}))["proposal"].clone();
+    let count = |r: &Value| r["wires"].as_array().unwrap().len();
+    // Plus, plus, minus, the controller, the motor, and CAN from the controller to the motor and the power distribution
+    assert_eq!(count(&r), count(&first) + 7, "{:#}", r["wires"]);
+    let place = |v: &Value| document(&app)["assemblies"][0]["instances"].as_array().unwrap().iter().find(|i| i["id"] == *v).map(|i| i["transform"]["at"][0].as_f64().unwrap() > 1500.0);
+    for w in r["wires"].as_array().unwrap() {
+        let [a, b] = ["from", "to"].map(|e| place(&w[e]["instance"]).unwrap_or(false));
+        assert_eq!(a, b, "{}", w["name"]);
+    }
+    run(&app, r["command"].clone());
+    let f = findings(&app);
+    assert!(!f.contains_key("channel_shared") && !f.contains_key("main_bypass"), "{f:#?}");
+}

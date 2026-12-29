@@ -152,7 +152,7 @@ impl WireKind {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Wire {
     #[serde(default)]
     pub id: Id,
@@ -173,19 +173,45 @@ pub struct Wire {
     pub breaker_a: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub length_mm: Option<f64>,
+    /// Items that the wire goes along on its way, in this order
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub via: Vec<WireEnd>,
+    /// Longer than its way by this part; without a value the program uses its own
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slack_percent: Option<f64>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
 
+/// Largest slack and largest number of items on the way, so a wrong number cannot stop the program
+pub const MOST_SLACK: f64 = 200.0;
+pub const MOST_VIA: usize = 20;
+
 fn usual(kind: &WireKind) -> bool {
     *kind == WireKind::Power
+}
+
+impl WireEnd {
+    /// True if everything that this end names is in the list
+    pub fn is_in(&self, instances: &std::collections::HashSet<Id>) -> bool {
+        self.path.iter().chain([&self.instance]).all(|id| instances.contains(id))
+    }
 }
 
 impl Wire {
     pub fn validate(&self) -> Result<()> {
         check_name(&self.name)?;
         let numbers = [self.breaker_a, self.length_mm].into_iter().flatten().all(|v| v.is_finite() && v > 0.0);
-        if numbers { Ok(()) } else { Err(Error::Validation(format!("wire {:?}: a value must be positive", self.name))) }
+        if !numbers {
+            return Err(Error::Validation(format!("wire {:?}: a value must be positive", self.name)));
+        }
+        if self.slack_percent.is_some_and(|v| !(0.0..=MOST_SLACK).contains(&v)) {
+            return Err(Error::Validation(format!("wire {:?}: the slack must be from 0 to {MOST_SLACK} %", self.name)));
+        }
+        if self.via.len() > MOST_VIA {
+            return Err(Error::Validation(format!("wire {:?} can go along {MOST_VIA} parts at most", self.name)));
+        }
+        Ok(())
     }
 }
 

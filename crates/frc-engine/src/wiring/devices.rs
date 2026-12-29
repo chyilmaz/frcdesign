@@ -4,7 +4,7 @@ use crate::library::Component;
 use crate::scene::{Leaf, Origin, Scene};
 use crate::Library;
 use frc_geometry::Body;
-use frc_model::math::{Vec3, scale, add};
+use frc_model::math::{Vec3, add, length, scale, sub};
 use frc_model::{Document, Electrical, Id, MechanismKind, Transform, WireEnd};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -14,10 +14,13 @@ use std::sync::Arc;
 #[serde(rename_all = "snake_case")]
 pub enum Role {
     Battery,
+    /// In FTC the main power switch
     MainBreaker,
     Distribution,
-    /// roboRIO or Systemcore
+    /// roboRIO, Systemcore or a Control Hub
     Controller,
+    /// Expansion Hub of FTC
+    Hub,
     Radio,
     SignalLight,
     MotorController,
@@ -30,6 +33,7 @@ pub enum Role {
     /// Splits one channel into small ones
     PowerModule,
     ServoHub,
+    Servo,
     Lights,
     Camera,
     /// Small device that gets power
@@ -90,12 +94,14 @@ const NOT_A_DEVICE: &[&str] = &[
 
 /// The first line with a word in the name wins
 const NAMES: &[(Role, bool, &[&str])] = &[
-    (Role::MainBreaker, false, &["main breaker", "cb185", "cb285", "ana sigorta", "120 a breaker", "120a breaker"]),
+    (Role::MainBreaker, false, &["main breaker", "cb185", "cb285", "ana sigorta", "120 a breaker", "120a breaker", "power switch", "main switch", "ana salter", "rev-31-1387", "3103-0005-0001"]),
     (Role::Battery, false, &["battery", "batarya", "aku", "es17-12"]),
     (Role::PowerModule, false, &["mini power module"]),
     (Role::Distribution, true, &["power distribution hub", "pdh", "powerhub"]),
     (Role::Distribution, false, &["pdp 2", "distribution panel 2"]),
     (Role::Distribution, true, &["power distribution", "pdp", "guc dagitim", "ampd"]),
+    (Role::Hub, false, &["expansion hub"]),
+    (Role::Controller, false, &["control hub"]),
     (Role::Controller, true, &["roborio", "systemcore", "robot controller"]),
     (Role::Radio, false, &["vh-109", "robot radio"]),
     (Role::SignalLight, false, &["signal light", "855pb", "rsl"]),
@@ -114,7 +120,7 @@ const MOTORS: &[(Drive, &[&str])] = &[
     (Drive::Integrated, &["kraken", "falcon 500", "talon fx "]),
     (Drive::Docked, &["vortex"]),
     (Drive::Brushless, &["neo", "minion", "pulsar"]),
-    (Drive::Brushed, &["cim", "775", "bag motor", "redline"]),
+    (Drive::Brushed, &["cim", "775", "bag motor", "redline", "yellow jacket", "hd hex", "core hex", "neverest", "torquenado"]),
 ];
 
 fn drive(text: &str) -> Option<Drive> {
@@ -147,6 +153,9 @@ fn words(name: &str, c: Option<&Component>) -> String {
 fn role(name: &str, c: Option<&Component>) -> Option<(Role, bool, Option<Drive>)> {
     let text = words(name, c);
     match c.map(|c| &*c.category) {
+        Some("motor") if c.is_some_and(|c| !c.ports.is_empty() && c.ports.iter().all(|p| p["type"] == "pwm")) || (text.contains("servo") && drive(&text).is_none()) => {
+            return Some((Role::Servo, false, None));
+        }
         Some("motor") => {
             let d = motor_of(c?)?;
             return Some((Role::Motor, d == Drive::Integrated, Some(d)));
@@ -222,6 +231,36 @@ pub fn find(document: &Document, library: &Library, scene: &Scene, bodies: &[Opt
     out
 }
 
+impl Device {
+    pub fn is_control_hub(&self) -> bool {
+        self.role == Role::Controller && self.what.contains("control hub")
+    }
+}
+
+/// The hubs of FTC do the work of the power distribution
+pub fn is_ftc(devices: &[Device]) -> bool {
+    devices.iter().any(|d| d.is_control_hub() || d.role == Role::Hub) && !devices.iter().any(|d| d.role == Role::Distribution)
+}
+
+/// The robots of a project, each with its devices. A rule allows one power distribution (R609 of FRC 2026) and one robot controller
+/// (R701 of FTC), so a project with more than one of both has more robots that stand beside each other. A device belongs to the nearest.
+pub fn robots(devices: &[Device]) -> Vec<Vec<usize>> {
+    let of = |role: Role| -> Vec<usize> { (0..devices.len()).filter(|i| devices[*i].role == role).collect() };
+    let (power, brains, batteries) = (of(Role::Distribution), of(Role::Controller), of(Role::Battery));
+    let middles = match (power.len(), brains.len(), batteries.len()) {
+        (2.., 2.., _) | (2.., _, 2..) => &power,
+        (0, 2.., 2..) => &brains,
+        _ => return vec![(0..devices.len()).collect()],
+    };
+    let mut out = vec![vec![]; middles.len()];
+    for (i, d) in devices.iter().enumerate() {
+        let far = |m: usize| length(sub(devices[m].center, d.center));
+        let near = (0..middles.len()).min_by(|a, b| far(middles[*a]).total_cmp(&far(middles[*b]))).unwrap_or(0);
+        out[near].push(i);
+    }
+    out
+}
+
 /// Loads and limits of the channels of a power distribution
 #[derive(Clone, Debug, PartialEq)]
 pub struct Panel {
@@ -284,6 +323,12 @@ mod tests {
             ("viair-90c", (Role::Compressor, false, None)),
             ("limelight-4", (Role::Camera, false, None)),
             ("rev-servo-hub", (Role::ServoHub, true, None)),
+            ("rev-control-hub", (Role::Controller, false, None)),
+            ("rev-expansion-hub", (Role::Hub, false, None)),
+            ("rev-slim-battery", (Role::Battery, false, None)),
+            ("gobilda-5203-312", (Role::Motor, false, Some(Drive::Brushed))),
+            ("rev-core-hex", (Role::Motor, false, Some(Drive::Brushed))),
+            ("gobilda-servo-2000-torque", (Role::Servo, false, None)),
         ] {
             assert_eq!(of(key), Some(want), "{key}");
         }
@@ -293,6 +338,7 @@ mod tests {
         assert_eq!(named("MK ES17-12 akü"), Some(Role::Battery));
         assert_eq!(named("Ana sigorta 120 A"), Some(Role::MainBreaker));
         assert_eq!(named("Kraken X60 #3"), Some(Role::Motor));
+        assert_eq!(named("Ana şalter"), Some(Role::MainBreaker));
         for name in ["Yatay akü yuvası", "Akü fişi SB50", "Battery holder", "Kraken X60 plate", "Side rail 2x1", "Corsl", "Neoprene pad"] {
             assert_eq!(named(name), None, "{name}");
         }

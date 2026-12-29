@@ -564,6 +564,7 @@ impl App {
                 ok(json!({ "run": mechanism::run(&m, &motor), "ratios": mechanism::ratios(&m, &motor) }))
             }
             "wires" => self.wires(args),
+            "wire_holes" => self.wire_holes(args),
             "wires_propose" => self.propose_wires(),
             "export" => self.export(args),
             "import_step" => self.import_step(&arg::<PathBuf>(args, "path")?),

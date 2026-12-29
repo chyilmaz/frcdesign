@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { call, raw } from "./api";
 import { error, setLanguage } from "./i18n";
 import type {
-  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Imported, Instance, Look, McpState, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
+  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Imported, Instance, Look, LostWire, McpState, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
 } from "./types";
 import type { TeamState } from "./Team";
 import type { View } from "./view";
@@ -20,6 +20,8 @@ export type Store = {
   /** Path of the selected instance */
   selected: string[] | null;
   wire: string | null;
+  /** Wires without a way */
+  lost: Record<string, LostWire>;
   /** More instances in the same assembly */
   also: string[][];
   feature: string | null;
@@ -62,7 +64,7 @@ export type Store = {
 };
 
 export let s: Store = {
-  state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, wire: null, also: [], feature: null, joint: null, tool: "select", picks: [],
+  state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, wire: null, lost: {}, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
   driving: false, values: {}, message: null, busy: 0, making: null, dialog: null, page: "general", section: null, imported: [], snap: true, magnet: true, lesson: false,
 };

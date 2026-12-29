@@ -23,7 +23,7 @@ const SAME = "#a4a9b3";
 
 const FIELD: Record<string, string> = {
   name: "Name", season: "Season", material: "Material", color: "Colour", mass_kg: "Weighed mass", shows: "Shape", length: "Length", assembly: "Assembly", hidden: "Hidden",
-  can_id: "CAN ID", can_bus: "CAN bus", channel: "Power channel", breaker_a: "Breaker", wire_awg: "Wire size", awg: "Wire size", length_mm: "Length", joined_to: "Joined to", kind: "Kind",
+  can_id: "CAN ID", can_bus: "CAN bus", channel: "Power channel", breaker_a: "Breaker", wire_awg: "Wire size", awg: "Wire size", length_mm: "Length", via: "Goes along", slack_percent: "Slack", joined_to: "Joined to", kind: "Kind",
   position: "Position", lowest: "Lower limit", highest: "Upper limit", follows: "Moves with", ratio: "Ratio", axis: "Axis", from: "From", to: "To", joint: "Joint", motor: "Motor",
   motors: "Motors", efficiency: "Efficiency", current_limit_a: "Current limit", text: "Text", source: "Source", place: "Place", direction: "Direction", sketch: "Sketch",
   dimension: "Dimension in the sketch", enabled: "On", points: "Holes", repeats: "Repeated step", width: "Width", height: "Height", wall: "Wall", diameter: "Diameter", depth: "Depth",

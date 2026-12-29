@@ -4,10 +4,10 @@ use crate::{Answer, App, Reply};
 use frc_engine::checks::Finding;
 use frc_engine::season::{self, Season};
 use frc_engine::wires::{self, Length};
-use frc_engine::wiring::{self, check, devices, list};
+use frc_engine::wiring::{self, check, devices, list, routes::holes::feature};
 use frc_engine::Scene;
 use frc_geometry::Body;
-use frc_model::Document;
+use frc_model::{Command, Document};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -49,7 +49,20 @@ impl App {
         let bodies = if document.wires.is_empty() { vec![] } else { Scene::of(&document, &library, &HashMap::new()).bodies(&self.engine) };
         let routes = self.routes.routes(&document, &library, &bodies);
         let (clips, grommets) = routes.marks(&document, &values);
-        Ok(Reply::Json(json!({ "wires": routes.drawn(&document, &values), "clips": clips, "grommets": grommets, "lost": routes.lost, "ms": routes.ms, "spots": routes.spots })))
+        Ok(Reply::Json(json!({ "wires": routes.drawn(&document, &values), "clips": clips, "grommets": grommets, "lost": routes.lost, "ms": routes.ms, "spots": routes.spots,
+            "why": routes.why })))
+    }
+
+    /// Holes in the plates of the team that make the wires shorter, and the command that cuts them
+    pub(crate) fn wire_holes(&self, args: &Value) -> Answer {
+        let wall = args["wall"].as_f64().filter(|w| (0.0..=10.0).contains(w)).ok_or("the wall of the grommet must be from 0 to 10 mm")?;
+        let document = self.document();
+        let library = self.library();
+        let bodies = Scene::of(&document, &library, &HashMap::new()).bodies(&self.engine);
+        let found = self.routes.holes(&document, &library, &bodies, wall);
+        let commands: Vec<Command> = found.holes.iter().map(|h| Command::PutFeature { part: h.part, feature: feature(h), at: None }).collect();
+        let command = (!commands.is_empty()).then(|| Command::Batch { label: "Cut holes for cables".into(), commands });
+        Ok(Reply::Json(json!({ "found": found, "command": command })))
     }
 
     pub(crate) fn proposal(&self, document: &Document) -> (wiring::Proposal, Vec<devices::Device>) {

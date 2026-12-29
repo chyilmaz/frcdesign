@@ -1,10 +1,11 @@
 /** Wiring tab, the wires in the picture and the automatic wiring */
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { call } from "./api";
 import { number, t } from "./i18n";
 import { Dialog, Icon, Num, Pick, Text } from "./parts";
 import { attempt, mark, pathOf, run, s, select, set, useStore, viewport } from "./store";
 import type { Device, Proposal, Wire, WireKind, WirePlaces } from "./types";
+import { HolesDialog, WireMore } from "./WireMore";
 import { COLORS } from "./wires";
 
 /** Texts of the checks in `wiring/check.rs` */
@@ -12,18 +13,24 @@ export const WIRE_FINDINGS: Record<string, string> = {
   wire_no_breaker: "Power wire without a breaker", channel_unknown: "The power distribution does not have this channel", breaker_channel: "The channel is too small for this breaker",
   channel_switched: "The robot controller and the radio must not be on a channel that can be switched off", main_wire: "Main wire: 6 AWG or thicker",
   wire_loss: "Wires that lose more than 5 % at the current of the breaker; this is advice", wire_no_route: "No free way for a wire; its length is an estimate",
-  wire_pinched: "A moving part touches the wire", device_missing: "Devices that the robot still needs", can_not_connected: "CAN device without a CAN wire",
+  wire_end_closed: "Other parts close the terminal of a wire", wire_joint_endless: "The wire goes over a joint that turns without an end and winds it up",
+  wire_pinched: "A moving part touches the wire", wire_through: "The wire goes through a part", wire_tight: "Less space before the terminal than the wire is thick",
+  wire_hangs: "Long pieces of wire hang free; this is advice", wire_via: "The wire cannot go along the chosen part", device_no_power: "Device without a power wire",
+  main_bypass: "These wires go around the main breaker", main_switch_bypass: "These wires go around the main power switch", main_minus: "The power distribution has no minus wire to the battery",
+  small_fuse: "The robot controller and the radio need a breaker of 10 A", controller_2026: "Only a roboRIO may control a robot of 2026", controller_2027: "Teams must use Systemcore in 2027",
+  hub_count: "FTC allows one Control Hub and one Expansion Hub", ftc_wire: "FTC: 18 AWG or thicker for the battery and motors, 22 AWG for a Core Hex motor", hub_ports: "Too many motors or servos on one hub",
+  device_missing: "Devices that the robot still needs", can_not_connected: "CAN device without a CAN wire",
   can_branch: "CAN goes in more than two directions here; it must be one line", can_end_open: "The last CAN device needs a resistor of 120 Ω", can_too_long: "CAN bus is too long for 1 Mbit/s",
 };
 const KINDS: Record<WireKind, string> = { power: "Power", positive: "Main plus", negative: "Main minus", phase: "Motor phases", can: "CAN", signal: "Signal", network: "Network, USB" };
 const NOTES: Record<string, string> = {
   rule_year: "This season has no wire sizes yet, so the ones of {1} are used.", module_motor_unknown: "Modules without a known motor: choose it in the drivetrain.",
   controller_unused: "Motor controllers without a motor: {0}", no_channel: "No free power channel for {0} devices.", panel_numbers: "Compare the channel numbers with your power distribution; its maker shows none.",
-  can_end_open: "The last CAN device needs a resistor of 120 Ω.", canivore_unused: "Write the name of the CAN bus at the devices that belong to the CANivore.",
+  hub_full: "The hubs have no free port for {1} motors or servos.", can_end_open: "The last CAN device needs a resistor of 120 Ω.", canivore_unused: "Write the name of the CAN bus at the devices that belong to the CANivore.",
 };
 const ROLES: Record<string, string> = {
   battery: "Battery", main_breaker: "Main breaker", distribution: "Power distribution", controller: "Robot controller", radio: "Radio", signal_light: "Robot signal light",
-  motor_controller: "Motor controller", can_bridge: "CAN bus adapter",
+  motor_controller: "Motor controller", can_bridge: "CAN bus adapter", hub: "Expansion Hub",
 };
 
 let [shown, busy, again] = [true, false, false];
@@ -39,6 +46,7 @@ export async function showWires() {
     const data = wires.length && !s.preview ? await call<WirePlaces>("wires", { values: s.values }).catch(() => null) : null;
     view.wires.load(data, wires);
     view.wires.show(shown);
+    set({ lost: Object.fromEntries(data?.lost.map((id, i) => [id, data.why[i]!]) ?? []) });
     view.changed();
   } finally {
     busy = false;
@@ -70,6 +78,7 @@ export function Wiring() {
   const lengths = useStore((x) => x.analysis?.wires);
   const copper = useStore((x) => x.analysis?.mass.wires_kg);
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [holes, setHoles] = useState(false);
   const row = useRef<HTMLTableRowElement>(null);
   useEffect(() => void row.current?.scrollIntoView({ block: "nearest" }), [chosen]);
   const all = d.assemblies.flatMap((a) => a.instances.filter((i) => i.source.type === "component").map((i) => ({ a, i, c: library.get((i.source as { key: string }).key) })));
@@ -101,7 +110,7 @@ export function Wiring() {
     const l = lengths?.find((x) => x.wire === id);
     if (!l || l.given) return undefined;
     if (!l.routed) return t("Estimated along the frame, for the longest position. Write the measured length here.");
-    return t("Length of the way in the drawing, 5 % more and 50 mm for each end.") + (l.estimated_end ? ` ${t("One end is only at the nearest side of the device.")}` : "");
+    return t("Length of the way in the drawing, {0} % more and 50 mm for each end.", d.wires.find((w) => w.id === id)?.slack_percent ?? 5) + (l.estimated_end ? ` ${t("One end is only at the nearest side of the device.")}` : "");
   };
   return (
     <div className="columns">
@@ -122,6 +131,7 @@ export function Wiring() {
       <div>
         <div className="line"><h4 className="grow">{t("Wires")}</h4>
           <button className="main" onClick={propose}>{t("Wire automatically")}</button>
+          <button className="soft" disabled={!d.wires.length} onClick={() => setHoles(true)}>{t("Holes for cables")}</button>
           <button className="soft" disabled={names.length < 2} onClick={() => put({ name: t("Wire {0}", d.wires.length + 1), from: { instance: names[0]![0], port: "" }, to: { instance: names[1]![0], port: "" }, breaker_a: 40, awg: 12 })}>{t("Add a wire")}</button></div>
         <table className="wires">
           {d.wires.length > 0 && <thead><tr><th /><th>{t("Name")}</th><th>{t("Kind")}</th><th>{t("From")}</th><th>{t("To")}</th><th>{t("Channel")}</th><th>{t("Breaker")}</th><th>AWG</th><th>{t("Length")}</th><th>{t("Loss")}</th><th /></tr></thead>}
@@ -130,7 +140,8 @@ export function Wiring() {
               const l = lengths?.find((x) => x.wire === w.id);
               const kind = w.kind ?? "power";
               return (
-              <tr key={w.id} ref={chosen === w.id ? row : undefined} data-wire={w.id} aria-selected={chosen === w.id} onClick={() => chosen !== w.id && selectWire(w.id)}>
+              <Fragment key={w.id}>
+              <tr ref={chosen === w.id ? row : undefined} data-wire={w.id} aria-selected={chosen === w.id} onClick={() => chosen !== w.id && selectWire(w.id)}>
                 <td><Swatch kind={kind} /></td>
                 <td><Text value={w.name} onChange={(name) => put({ name }, w)} /></td>
                 <td><Pick label={t("Kind")} value={kind} onChange={(k) => put({ kind: k }, w)} options={(Object.keys(KINDS) as WireKind[]).map((k) => [k, t(KINDS[k])] as const)} /></td>
@@ -145,6 +156,8 @@ export function Wiring() {
                 <td className="num">{l && l.loss_v !== null && `${number(l.loss_v, 2)} V`}</td>
                 <td><button className="icon" aria-label={t("Delete")} onClick={(e) => (e.stopPropagation(), run({ do: "delete", ids: [w.id] }))}><Icon name="trash" size={14} /></button></td>
               </tr>
+              {chosen === w.id && <tr className="more"><td /><td colSpan={10}><WireMore w={w} d={d} put={(x) => put(x, w)} /></td></tr>}
+              </Fragment>
               );
             })}
           </tbody>
@@ -152,6 +165,7 @@ export function Wiring() {
         {!d.wires.length && <p className="hint">{t("Place the battery, the power distribution, the robot controller and the motors. Then the program can propose all wires.")}</p>}
         {total.size > 0 && <p className="small muted">{t("To buy, of each colour:")} {[...total].sort(([a], [b]) => a - b).map(([awg, m]) => `AWG ${awg}: ${number(m, 1)} m`).join(" · ")}. {!!copper && t("Copper: {0} kg.", number(copper, 2))} {t("Loss is at the current of the breaker, there and back.")}</p>}
       </div>
+      {holes && <HolesDialog onClose={() => setHoles(false)} />}
       {proposal && <ProposalDialog p={proposal} onClose={() => setProposal(null)} />}
     </div>
   );

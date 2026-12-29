@@ -2,7 +2,9 @@
 
 pub mod auto;
 pub mod check;
+mod circuit;
 pub mod devices;
+mod ftc;
 pub mod list;
 pub mod routes;
 mod surface;

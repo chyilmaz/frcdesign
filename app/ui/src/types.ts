@@ -23,7 +23,9 @@ export type Mechanism = {
 };
 export type WireEnd = { instance: string; port: string; path?: string[] };
 export type WireKind = "power" | "positive" | "negative" | "phase" | "can" | "signal" | "network";
-export type Wire = { id: string; name: string; kind?: WireKind; from: WireEnd; to: WireEnd; channel?: number; auto?: boolean; awg?: number; breaker_a?: number; length_mm?: number };
+export type Wire = { id: string; name: string; kind?: WireKind; from: WireEnd; to: WireEnd; channel?: number; auto?: boolean; awg?: number; breaker_a?: number; length_mm?: number; via?: WireEnd[]; slack_percent?: number };
+/** Why a wire has no way: an item closes its terminal, a joint turns without an end, or there is no space */
+export type LostWire = "no_way" | { closed: string } | { endless: string };
 export type Note = { id: string; name: string; text: string; source: string };
 export type Doc = {
   name: string; season?: number; root: string; parts: Part[]; assemblies: Assembly[]; mechanisms: Mechanism[]; wires: Wire[]; notes: Note[];
@@ -82,7 +84,10 @@ export type WireLength = { wire: string; length_mm: number; given: boolean; rout
 /** Of a clip: width and height. Of a ring: diameter and 0. */
 type WireMark = { at: V3; along: V3; out: V3; size: [number, number]; wires: number };
 /** Lines of the wires in the coordinates of the robot */
-export type WirePlaces = { wires: { wire: string; points: V3[]; out: V3 }[]; clips: WireMark[]; grommets: WireMark[]; lost: string[]; ms: number; spots: number };
+export type WirePlaces = { wires: { wire: string; points: V3[]; out: V3 }[]; clips: WireMark[]; grommets: WireMark[]; lost: string[]; why: LostWire[]; ms: number; spots: number };
+export type CableHoles = {
+  found: { holes: { part: string; uses: number; diameter: number; inner: number; wires: string[] }[]; skipped: number; saved_mm: number }; command: object | null;
+};
 export type Proposal = {
   wires: Wire[]; new: number; removed: number; kept_by_hand: number; devices: number; missing: { role: string; count: number; key: string }[];
   notes: { code: string; items: string[]; detail: string }[]; command: object | null;

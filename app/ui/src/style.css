@@ -274,6 +274,7 @@ dialog.make { width: 1160px; height: 760px; } .make > .body { flex: 1; min-heigh
 .stages { display: grid; gap: 2px; margin: 4px 0; padding: 0; list-style: none; } .stages li { display: flex; align-items: center; gap: 10px; padding: 7px 4px; color: var(--muted); transition: color .2s; } .stages li > span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--fill); transition: background .25s; }
 .stages .now { color: var(--fg); font-weight: 600; } .stages .now small { margin-left: auto; font-weight: 400; } .stages .done > span { background: var(--accent); color: #fff; } .stages .busy { margin: 0; } .list.pick { display: grid; max-height: 260px; }
 table.wires { min-width: 900px; } table.wires td { padding: 3px 4px; } table.wires .narrow { width: 78px; } table.wires tr[aria-selected=true] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+table.wires .more td { padding: 2px 4px 8px; } table.wires .more p { margin: 4px 0; } table.wires .more .line { flex-wrap: wrap; gap: 8px; } .via { gap: 0; }
 .swatch { display: inline-flex; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); } .swatch i { width: 6px; height: 14px; }
 .columns > * { min-width: 0; overflow-x: auto; }
 .missing { margin: 4px 0; padding-left: 18px; }

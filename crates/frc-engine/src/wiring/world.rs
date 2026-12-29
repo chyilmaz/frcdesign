@@ -155,6 +155,28 @@ impl<'a> World<'a> {
         None
     }
 
+    /// The item whose material is at this point. A line that is completely in the material of a shaft hits nothing, so places need this look.
+    pub fn within(&self, p: Vec3) -> Option<usize> {
+        let holds = |b: &Bounds| (0..3).all(|i| p[i] >= b.0[i] && p[i] <= b.1[i]);
+        let mut stack = if self.cells.is_empty() { vec![] } else { vec![0usize] };
+        while let Some(me) = stack.pop() {
+            let c = &self.cells[me];
+            if !holds(&c.bounds) {
+                continue;
+            }
+            if c.count == 0 {
+                stack.extend([c.at, me + 1]);
+                continue;
+            }
+            for &i in &self.order[c.at..c.at + c.count] {
+                if self.bounds[i].as_ref().is_some_and(holds) && self.bodies[i].is_some_and(|b| b.tree().holds(self.back[i].point(p))) {
+                    return Some(i);
+                }
+            }
+        }
+        None
+    }
+
     /// Box of an item in its own coordinates
     pub fn local(&self, i: usize) -> Bounds {
         self.bodies[i].map_or(([0.0; 3], [0.0; 3]), |b| (b.solid.low, b.solid.high))

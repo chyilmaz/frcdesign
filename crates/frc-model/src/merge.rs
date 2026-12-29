@@ -386,6 +386,7 @@ fn build(table: &Table, sides: [&Document; 2], notices: &mut Vec<Noticed>) -> Do
             Item::Note(n) => doc.notes.push(n.clone()),
         }
     }
+    crate::command::forget_via(&mut doc);
     let joints: HashSet<Id> = doc.assemblies.iter().flat_map(|a| a.joints.iter().map(|j| j.id)).collect();
     // Each side can have its own joint for the same movement of the same item
     let replaced = |id: Id| {

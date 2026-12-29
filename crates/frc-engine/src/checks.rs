@@ -9,7 +9,7 @@ use crate::season::{Limit, Season};
 use frc_geometry::Body;
 use frc_model::{Document, Electrical, Id, Joint, JointKind, MechanismKind, Source, Transform, WireKind};
 use serde::Serialize;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -448,8 +448,8 @@ fn robot(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], seaso
 fn wiring(document: &Document, library: &Library, scene: &Scene, season: Option<&Season>, out: &mut Vec<Finding>) {
     let mut by_number: HashMap<(String, String, u8), Vec<(Id, String)>> = HashMap::new();
     let (mut without, mut devices) = (vec![], 0);
-    let mut channels: HashMap<u8, Vec<Id>> = HashMap::new();
-    let mut wired: HashSet<(u8, Id)> = HashSet::new();
+    // A project with two robots has two power distributions; a device alone does not say which one
+    let mut channels: HashMap<u8, Vec<(Id, Option<Id>)>> = HashMap::new();
     for leaf in &scene.leaves {
         let Some(&id) = leaf.path.last() else { continue };
         let Some((_, instance)) = document.instance(id) else { continue };
@@ -457,7 +457,7 @@ fn wiring(document: &Document, library: &Library, scene: &Scene, season: Option<
         let Some(c) = library.get(key) else { continue };
         let e = instance.electrical.clone().unwrap_or_default();
         if let Some(n) = e.channel {
-            channels.entry(n).or_default().push(id);
+            channels.entry(n).or_default().push((id, None));
         }
         if !c.is_can_device() {
             continue;
@@ -489,14 +489,25 @@ fn wiring(document: &Document, library: &Library, scene: &Scene, season: Option<
         if let Some(n) = w.channel {
             let list = channels.entry(n).or_default();
             // The channel of the device and of its wire are the same thing
-            match list.iter().position(|id| *id == w.to.instance && !wired.contains(&(n, *id))) {
-                Some(_) => wired.insert((n, w.to.instance)),
-                None => { list.push(w.to.instance); wired.insert((n, w.to.instance)) }
-            };
+            match list.iter_mut().find(|(id, from)| *id == w.to.instance && from.is_none()) {
+                Some(device) => device.1 = Some(w.from.instance),
+                None => list.push((w.to.instance, Some(w.from.instance))),
+            }
         }
     }
-    for (n, items) in channels.into_iter().filter(|(_, l)| l.len() > 1) {
-        out.push(Finding { items, value: Some(n as f64), ..finding("channel_shared", Level::Warning) });
+    for (n, list) in channels {
+        let mut from: Vec<Option<Id>> = list.iter().map(|x| x.1).collect();
+        from.sort();
+        from.dedup();
+        if from.len() > 1 {
+            from.retain(|f| f.is_some());
+        }
+        for f in from {
+            let items: Vec<Id> = list.iter().filter(|x| x.1 == f || x.1.is_none()).map(|x| x.0).collect();
+            if items.len() > 1 {
+                out.push(Finding { items, value: Some(n as f64), ..finding("channel_shared", Level::Warning) });
+            }
+        }
     }
 
     let mut wires_ok = 0;

@@ -82,14 +82,6 @@ pub struct Drive {
     pub kind: MechanismKind,
 }
 
-#[derive(Clone)]
-pub struct Cable {
-    pub name: String,
-    pub from: (Item, &'static str),
-    pub to: (Item, &'static str),
-    pub kind: WireKind,
-}
-
 /// A motor that needs power and a number on the CAN bus
 #[derive(Clone)]
 pub struct Powered {
@@ -107,7 +99,6 @@ pub struct Shop<'l> {
     sections: Vec<Section>,
     pub moves: Vec<Move>,
     pub drives: Vec<Drive>,
-    pub cables: Vec<Cable>,
     pub motors: Vec<Powered>,
     pub group: Group,
     pub info: Vec<(&'static str, f64, &'static str)>,
@@ -127,7 +118,7 @@ impl<'l> Shop<'l> {
     pub fn new(library: &'l Library) -> Shop<'l> {
         Shop {
             library, pieces: vec![], rigid: vec![Rigid { section: 0, base: None, with: 0 }], sections: vec![Section { name: String::new(), on: None }], moves: vec![],
-            drives: vec![], cables: vec![], motors: vec![], group: 0, info: vec![], notes: vec![],
+            drives: vec![], motors: vec![], group: 0, info: vec![], notes: vec![],
         }
     }
 
@@ -515,10 +506,6 @@ impl<'l> Shop<'l> {
         self.put(k, 0, &mut ids, &mut joints)?;
         for d in self.drives {
             k.mechanism(&d.name, &d.motor, d.motors, d.ratio, d.limit, d.joint.and_then(|j| joints[j]), d.kind);
-        }
-        for w in self.cables {
-            let end = |(i, port): (Item, &'static str)| ids[i].map(|id| (id, port)).ok_or("a wire goes to nothing");
-            k.wire(&w.name, w.kind, end(w.from)?, end(w.to)?);
         }
         for (name, value, unit) in self.info {
             k.tell(name, value, unit);

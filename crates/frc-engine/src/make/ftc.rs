@@ -320,23 +320,20 @@ fn robot(k: &mut Kit, v: &Values) -> Done {
         motors.push(("Arm motor".into(), item));
     }
     if power {
-        electronics(shop, &base, &motors)?;
+        electronics(shop, &base, motors.len() > 4)?;
     }
     shop.note("The rules of FTC allow 8 motors and an 18 in cube at the start. Read the manual of your season.");
     std::mem::replace(shop, Shop::new(k.library)).finish(k)
 }
 
-fn electronics(shop: &mut Shop, base: &Base, motors: &[(String, Item)]) -> Done {
+fn electronics(shop: &mut Shop, base: &Base, second: bool) -> Done {
     shop.section("Electronics", base.deck);
     let z = base.top;
     let x = base.x[1] - 60.5;
     let quarter = |x: f64, y: f64, z: f64| lay([x, y, z], Z, Y);
-    let hub = shop.bought("Control Hub", "rev-control-hub", quarter(x, -46.5, z))?;
-    let battery = shop.bought("Battery", "rev-slim-battery", shift(x, 73.5, z))?;
-    let wire = |shop: &mut Shop, name: String, kind: WireKind, from: (Item, &'static str), to: (Item, &'static str)| shop.cables.push(Cable { name, from, to, kind });
-    wire(shop, "Control Hub power".into(), WireKind::Power, (battery, "XT30"), (hub, "Battery XT30"));
-    let mut hubs = vec![hub];
-    if motors.len() > 4 {
+    shop.bought("Control Hub", "rev-control-hub", quarter(x, -46.5, z))?;
+    shop.bought("Battery", "rev-slim-battery", shift(x, 73.5, z))?;
+    if second {
         // On a shelf above the first one
         let high = 33.0;
         let shelf = shop.flat_plate("Shelf", &[round_box(x - 60.0, -118.0, 120.0, 143.0, 4.0)], PLATE, z + high);
@@ -346,15 +343,9 @@ fn electronics(shop: &mut Shop, base: &Base, motors: &[(String, Item)]) -> Done 
             tap(shop, &[base.deck], p, scale(Z, -1.0), PLATE, 12.0)?;
             tap(shop, &[shelf], [p[0], p[1], z + high], Z, PLATE, 12.0)?;
         }
-        let second = shop.bought("Expansion Hub", "rev-expansion-hub", quarter(x, -46.5, z + high + PLATE))?;
-        wire(shop, "Expansion Hub power".into(), WireKind::Power, (hub, "Battery XT30"), (second, "Battery XT30"));
-        wire(shop, "Expansion Hub data".into(), WireKind::Signal, (hub, "RS485"), (second, "RS485"));
-        hubs.push(second);
+        shop.bought("Expansion Hub", "rev-expansion-hub", quarter(x, -46.5, z + high + PLATE))?;
     }
-    for (i, (name, item)) in motors.iter().enumerate() {
-        wire(shop, format!("{name} power"), WireKind::Power, (hubs[i / 4], "Motor JST-VH"), (*item, "Motor (3.5 mm bullet)"));
-        wire(shop, format!("{name} encoder"), WireKind::Signal, (hubs[i / 4], "Encoder JST-PH 4-pin"), (*item, "Encoder JST-XH 4-pin"));
-    }
+    // The wires come from the automatic wiring, see `Made::wired`
     shop.note("Hubs and battery are held with straps or tape, which are not drawn. The main power switch is not in the library.");
     Ok(())
 }

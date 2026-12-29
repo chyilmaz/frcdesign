@@ -114,6 +114,26 @@ impl Tree {
         any
     }
 
+    /// Where a line goes into the material the first time and out again, as distances along `way`
+    pub fn first(&self, from: Vec3, way: Vec3) -> Option<[f64; 2]> {
+        let mut hits = vec![];
+        self.cross(from, way, [0.0, f64::INFINITY], |k, into| hits.push((k, into)));
+        hits.sort_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
+        let (near, into) = *hits.first()?;
+        let (far, _) = *hits.iter().find(|h| !h.1)?;
+        into.then_some([near, far])
+    }
+
+    /// True if the point is in the material. Three lines decide, because the surface of a maker file can be a little open.
+    pub fn holds(&self, p: Vec3) -> bool {
+        let votes = [[0.271, 0.137, 0.953], [-0.913, 0.331, 0.237], [0.179, -0.947, 0.267]].into_iter().filter(|way| {
+            let mut depth = 0;
+            self.cross(p, *way, [0.0, f64::INFINITY], |_, into| depth += if into { -1 } else { 1 });
+            depth > 0
+        });
+        votes.count() > 1
+    }
+
     /// Pieces of the line that are in the material. `None` if the surface is open there.
     fn inside(&self, from: Vec3, way: Vec3, hits: &mut Vec<(f64, bool)>, out: &mut Vec<[f64; 2]>) -> Option<()> {
         hits.clear();
@@ -212,6 +232,8 @@ mod tests {
     #[test]
     fn a_line_is_blocked_by_material() {
         let a = cube([0.0; 3], [40.0, 30.0, 20.0], false);
+        assert!(a.holds([5.0, 5.0, 5.0]) && !a.holds([5.0, 5.0, -5.0]) && !a.holds([45.0, 5.0, 5.0]));
+        assert!(a.first([5.0, 5.0, -5.0], [0.0, 0.0, 1.0]).is_some_and(|[n, f]| (n - 5.0).abs() < 1e-6 && (f - 25.0).abs() < 1e-6));
         assert!(a.blocks([5.0, 5.0, -5.0], [5.0, 5.0, 5.0]) && !a.blocks([5.0, 5.0, -5.0], [5.0, 5.0, -1.0]) && !a.blocks([45.0, 5.0, -5.0], [45.0, 5.0, 25.0]));
     }
 }

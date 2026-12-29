@@ -115,8 +115,11 @@ impl Document {
             }
         }
         for w in &self.wires {
-            if ![&w.from, &w.to].into_iter().all(|e| instances.contains(&e.instance) && e.path.iter().all(|id| instances.contains(id))) {
+            if !w.from.is_in(&instances) || !w.to.is_in(&instances) {
                 return Err(Error::Validation(format!("wire {:?} ends at a device that does not exist", w.name)));
+            }
+            if !w.via.iter().all(|e| e.is_in(&instances)) {
+                return Err(Error::Validation(format!("wire {:?} goes along a part that does not exist", w.name)));
             }
         }
         let joints: HashSet<Id> = self.assemblies.iter().flat_map(|a| a.joints.iter().map(|j| j.id)).collect();

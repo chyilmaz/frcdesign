@@ -363,7 +363,9 @@ pub(crate) fn details(key: &Key, a: &Table, b: &Table) -> Vec<Detail> {
         (Some(Item::Wire(x)), Some(Item::Wire(y))) => {
             d.add("from", json!(a.end(&x.from)), json!(b.end(&y.from)), "");
             d.add("to", json!(a.end(&x.to)), json!(b.end(&y.to)), "");
-            d.fields(&object(&**x), &object(&**y), &["id", "from", "to"]);
+            let via = |t: &Table, w: &Wire| w.via.iter().map(|e| t.end(e)).collect::<Vec<_>>().join(", ");
+            d.add("via", json!(via(a, x)), json!(via(b, y)), "");
+            d.fields(&object(&**x), &object(&**y), &["id", "from", "to", "via"]);
         }
         (Some(Item::Note(x)), Some(Item::Note(y))) => d.fields(&object(&**x), &object(&**y), &["id"]),
         _ => {}

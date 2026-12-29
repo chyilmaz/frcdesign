@@ -163,6 +163,10 @@ struct OldWire {
     breaker: Option<f64>,
     #[serde(default)]
     via: Vec<String>,
+    /// Percent of the way
+    slack: Option<f64>,
+    #[serde(default)]
+    auto: bool,
 }
 
 #[derive(Deserialize)]
@@ -850,13 +854,15 @@ impl Work<'_> {
                 ("can", _) => ("CAN", WireKind::Can),
                 _ => ("Signal", WireKind::Signal),
             };
-            if !w.via.is_empty() {
+            let via: Vec<WireEnd> = w.via.iter().filter_map(|p| names.get(&**p)).map(|(id, _)| WireEnd { instance: *id, ..Default::default() }).take(frc_model::MOST_VIA).collect();
+            if via.len() < w.via.len() {
                 self.notes.add(What::WireRoutes, "");
             }
             let end = |instance: &Id| WireEnd { instance: *instance, ..Default::default() };
             let wire = Wire {
                 id: Id::new(), name: name(&format!("{kind}: {from} - {to}"), kind), from: end(a), to: end(b), awg: Some(w.awg),
-                breaker_a: w.breaker.filter(|v| *v > 0.0), length_mm: None, kind: carries, channel: None, auto: false, extra: Default::default(),
+                breaker_a: w.breaker.filter(|v| *v > 0.0), length_mm: None, kind: carries, channel: None, auto: w.auto && via.is_empty(), via,
+                slack_percent: w.slack.map(|s| s.clamp(0.0, frc_model::MOST_SLACK)), extra: Default::default(),
             };
             self.document.wires.push(Arc::new(wire));
         }

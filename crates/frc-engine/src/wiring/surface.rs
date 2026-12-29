@@ -19,7 +19,7 @@ const FACES: usize = 100;
 /// Something that is nearer in front of a face makes it an inner one, like the inside of a tube
 const INSIDE: f64 = 150.0;
 /// A hole for a wire with its grommet
-const HOLE: f64 = 6.0;
+pub const HOLE: f64 = 6.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
