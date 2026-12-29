@@ -30,9 +30,10 @@ before(async () => {
   await b.until("view.batches.length > 3");
 });
 after(async () => {
-  assert.deepEqual(b.problems, []);
-  await b.close();
-  s.stop();
+  const problems = b?.problems;
+  await b?.close();
+  s?.stop();
+  assert.deepEqual(problems, []);
 });
 
 test("the cube looks from its faces and corners", async () => {
@@ -107,7 +108,7 @@ test("a quarter turn keeps the place", async () => {
   await b.js("document.activeElement.blur()");
   await b.press("css:.leaf .name", ".left");
   const [old] = (await root()).instances;
-  const middle = () => b.js("(() => { const { min, max } = view.bounds(); return [min.x + max.x, min.y + max.y, min.z + max.z]; })()");
+  const middle = () => b.js(`(() => { const { min, max } = view.bounds(new Set(view.data.leaves.flatMap((l, i) => (l.path[0] === "${old.id}" ? [i] : [])))); return [min.x + max.x, min.y + max.y, min.z + max.z]; })()`);
   const before = await middle();
   await b.key("R", { code: "KeyR", modifiers: 8 });
   await becomes(async () => JSON.stringify((await root()).instances[0].transform.rotation) !== JSON.stringify(old.transform.rotation), "a turn");
@@ -123,6 +124,7 @@ test("the settings change the window at once and stay", async () => {
   await becomes(async () => (await settings()).look.accent === "blue", "blue");
   await b.until(`getComputedStyle(document.documentElement).getPropertyValue("--accent-fill").trim() === "#0a6cd6"`);
   await b.press("Dark", "dialog");
+  await b.until(`document.documentElement.dataset.theme === "dark" && getComputedStyle(document.querySelector(".link, .top a")).color === "rgb(90, 169, 255)"`);
   await shot("55-settings-dark");
   await b.press("System", "dialog [aria-label=Appearance]");
   await b.press("Red", "dialog");

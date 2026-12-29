@@ -21,11 +21,11 @@
   --view: #202226; --edge: #0c0d0f; --grid: #2b2e33; --grid-strong: #3b3f46; --select: #ff4663; --cut: #8f3a48;
 }
 /* Other colours: a deep one for light, a bright one for dark */
-[data-accent=blue] { --accent: light-dark(#0a6cd6, #5aa9ff); --accent-fill: #0a6cd6; --select: light-dark(#0a6cd6, #4aa0ff); --cut: light-dark(#a3c6ee, #2f5785); }
-[data-accent=teal] { --accent: light-dark(#00807a, #3fcfc4); --accent-fill: #00807a; --select: light-dark(#009a92, #3fcfc4); --cut: light-dark(#9ad4d0, #23645f); }
-[data-accent=purple] { --accent: light-dark(#7a3fd0, #b98cff); --accent-fill: #7a3fd0; --select: light-dark(#8447e0, #b98cff); --cut: light-dark(#cdb6ef, #5b3f8c); }
-[data-accent=orange] { --accent: light-dark(#b84a06, #ff9c57); --accent-fill: #c2500a; --select: light-dark(#e06a10, #ff9c57); --cut: light-dark(#f0c09c, #84502a); }
-[data-accent=grey] { --accent: light-dark(#4d5259, #c3c8d0); --accent-fill: #5b6068; --select: light-dark(#f0a000, #ffb928); --cut: light-dark(#c2c6cc, #565c66); }
+:root:root:root[data-accent=blue] { --accent: light-dark(#0a6cd6, #5aa9ff); --accent-fill: #0a6cd6; --select: light-dark(#0a6cd6, #4aa0ff); --cut: light-dark(#a3c6ee, #2f5785); }
+:root:root:root[data-accent=teal] { --accent: light-dark(#00807a, #3fcfc4); --accent-fill: #00807a; --select: light-dark(#009a92, #3fcfc4); --cut: light-dark(#9ad4d0, #23645f); }
+:root:root:root[data-accent=purple] { --accent: light-dark(#7a3fd0, #b98cff); --accent-fill: #7a3fd0; --select: light-dark(#8447e0, #b98cff); --cut: light-dark(#cdb6ef, #5b3f8c); }
+:root:root:root[data-accent=orange] { --accent: light-dark(#b84a06, #ff9c57); --accent-fill: #c2500a; --select: light-dark(#e06a10, #ff9c57); --cut: light-dark(#f0c09c, #84502a); }
+:root:root:root[data-accent=grey] { --accent: light-dark(#4d5259, #c3c8d0); --accent-fill: #5b6068; --select: light-dark(#f0a000, #ffb928); --cut: light-dark(#c2c6cc, #565c66); }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { height: 100%; }
 body { overflow: hidden; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; cursor: default; }

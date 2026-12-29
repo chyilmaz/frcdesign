@@ -4,7 +4,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
-import { Batch, cut, dispose, edgeMaterial, geometry, MOTION, REST, Stage, surface } from "./stage";
+import { Batch, cut, dispose, edgeMaterial, COARSE, geometry, MOTION, REST, Stage, surface } from "./stage";
 import type { Body, DriveStart, DriveState, Look, Pick, Pose, SceneData, Section, Transform, V3 } from "./types";
 
 const v = (p: V3) => new Vector3(...p);
@@ -14,9 +14,19 @@ const spread = (fov: number) => Math.tan((fov * Math.PI) / 360);
 /** These draw with the processor, so the picture must be simple */
 const SLOW = /swiftshader|llvmpipe|softpipe|basic render|software/i;
 
+/** Smooth edges cost a processor that draws alone most of its time */
+function slow(): boolean {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return SLOW.test(name);
+}
+
 /** The viewport. Units are millimetres, Z is up. It draws only when something changed. */
 export class View {
-  readonly renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+  private readonly weak = slow();
+  readonly renderer = new WebGLRenderer({ antialias: !this.weak, powerPreference: "high-performance", preserveDrawingBuffer: true });
   readonly camera = new PerspectiveCamera(NORMAL, 1, 1, 100000);
   readonly controls: OrbitControls;
   readonly gizmo: TransformControls;
@@ -131,12 +141,13 @@ export class View {
       Object.assign(this.material, { transparent: clear, opacity: clear ? 0.16 : 1, depthWrite: !clear });
       this.material.needsUpdate = true;
     }
-    const simple = look.quality === "fast" || (!look.quality && SLOW.test(this.about().renderer));
+    const simple = look.quality === "fast" || (!look.quality && this.weak);
     this.simple = simple;
     this.stage.sun.castShadow = this.stage.ground.visible = look.shadows && !simple && this.style.faces;
     this.renderer.shadowMap.needsUpdate = true;
     this.full = simple ? 1 : Math.min(window.devicePixelRatio, 2);
     this.light = this.full;
+    this.rough = simple;
     this.ratio(this.full);
     this.lens(look.flat);
     this.paint();
@@ -146,6 +157,8 @@ export class View {
   /** Pixels for one point of the window: at rest, and while something moves on a slow computer */
   private full = Math.min(window.devicePixelRatio, 2);
   private light = this.full;
+  /** Coarse meshes while something moves */
+  private rough = false;
   private pace = 16;
 
   private ratio(r: number) {
@@ -203,10 +216,15 @@ export class View {
       // A slow computer gets fewer pixels while something moves, and all of them again at rest
       if (!this.look?.quality) {
         this.pace += (Math.min(performance.now() - asked, 200) - this.pace) * 0.15;
-        if (this.pace > 32 && this.light > 0.5) [this.light, this.pace] = [Math.max(0.5, this.light * 0.75), 20];
+        if (this.pace > 32) {
+          if (!this.rough) this.rough = true;
+          else this.light = Math.max(0.5, this.light * 0.75);
+          this.pace = 20;
+        }
       }
       this.ratio(this.light);
-      this.draw();
+      this.fine.visible = !this.rough;
+      this.draw(this.rough ? COARSE : MOTION);
       if (again || goes) this.invalidate();
       clearTimeout(this.rest);
       this.rest = window.setTimeout(() => this.waiting || this.finish(), 160);
@@ -218,6 +236,7 @@ export class View {
   /** The better picture, when nothing moves any more */
   private finish() {
     this.ratio(this.full);
+    this.fine.visible = true;
     this.draw(REST);
     const plain = this.simple || !this.look?.corners || this.plane || this.material.transparent || !this.style.faces;
     if (this.batches.length && !plain) this.stage.corners([this.grid, this.marks, this.gizmo.getHelper(), this.stage.ground, ...this.batches.map((b) => b.lines)], this.size * 0.045);

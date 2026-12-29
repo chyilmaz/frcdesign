@@ -127,7 +127,8 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
     answer: (text) => (answer = text),
     shot: async (file) => writeFileSync(file, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64")),
     close: async () => {
-      await send("Browser.close").catch(() => {});
+      // Chrome can end before it answers
+      await Promise.race([send("Browser.close").catch(() => {}), new Promise((r) => (socket.onclose = r)), wait(3000)]);
       chrome.kill();
     },
   };

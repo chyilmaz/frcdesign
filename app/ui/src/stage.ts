@@ -11,6 +11,8 @@ import type { Body } from "./types";
 
 /** Error on the screen that nobody sees, in pixels of the display: at rest and while the camera moves */
 const REST = 0.35, MOTION = 1.6;
+/** For a computer that is too slow for that: what is smaller than this is not drawn */
+const COARSE = 5;
 
 /** The cut of the section view: the colour of the inside, and 1 while there is a cut */
 export const cut = { on: { value: 0 }, color: { value: new Color() } };
@@ -168,8 +170,8 @@ export class Batch {
     for (let k = 0; k < this.leaves.length; k++) {
       const s = this.spheres[k]!;
       let level = -1;
-      if (seen.intersectsSphere(s)) {
-        const pixels = scale / Math.max(1, eye.distanceTo(s.center) - s.radius);
+      const pixels = scale / Math.max(1, eye.distanceTo(s.center) - s.radius);
+      if (seen.intersectsSphere(s) && !(limit === COARSE && s.radius * 2 * pixels < COARSE)) {
         for (level = this.levels.length - 1; level > 0 && this.levels[level]!.error * pixels > limit; level--);
       }
       if (level !== this.now[k]) [this.now[k], changed] = [level, true];
@@ -355,4 +357,4 @@ class Occlusion {
   }
 }
 
-export { MOTION, REST };
+export { COARSE, MOTION, REST };
