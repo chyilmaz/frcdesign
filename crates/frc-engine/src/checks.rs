@@ -7,9 +7,9 @@ use crate::mass;
 use crate::scene::{Origin, Scene};
 use crate::season::{Limit, Season};
 use frc_geometry::Body;
-use frc_model::{Document, Electrical, Id, Joint, JointKind, MechanismKind, Source, Transform};
+use frc_model::{Document, Electrical, Id, Joint, JointKind, MechanismKind, Source, Transform, WireKind};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -357,7 +357,7 @@ pub fn reach(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], d
     Some(out)
 }
 
-fn finding(code: &'static str, level: Level) -> Finding {
+pub(crate) fn finding(code: &'static str, level: Level) -> Finding {
     Finding { code, level, rule: None, value: None, limit: None, unit: "", items: vec![], detail: String::new() }
 }
 
@@ -448,6 +448,7 @@ fn wiring(document: &Document, library: &Library, scene: &Scene, season: Option<
     let mut by_number: HashMap<(String, String, u8), Vec<(Id, String)>> = HashMap::new();
     let (mut without, mut devices) = (vec![], 0);
     let mut channels: HashMap<u8, Vec<Id>> = HashMap::new();
+    let mut wired: HashSet<(u8, Id)> = HashSet::new();
     for leaf in &scene.leaves {
         let Some(&id) = leaf.path.last() else { continue };
         let Some((_, instance)) = document.instance(id) else { continue };
@@ -482,12 +483,24 @@ fn wiring(document: &Document, library: &Library, scene: &Scene, season: Option<
     } else if devices > 0 && !out.iter().any(|f| f.code == "can_duplicate") {
         out.push(Finding { value: Some(devices as f64), ..finding("can_ok", Level::Pass) });
     }
+    // One terminal takes one wire, also if both go to the same device
+    for w in document.wires.iter().filter(|w| w.kind == WireKind::Power) {
+        if let Some(n) = w.channel {
+            let list = channels.entry(n).or_default();
+            // The channel of the device and of its wire are the same thing
+            match list.iter().position(|id| *id == w.to.instance && !wired.contains(&(n, *id))) {
+                Some(_) => wired.insert((n, w.to.instance)),
+                None => { list.push(w.to.instance); wired.insert((n, w.to.instance)) }
+            };
+        }
+    }
     for (n, items) in channels.into_iter().filter(|(_, l)| l.len() > 1) {
         out.push(Finding { items, value: Some(n as f64), ..finding("channel_shared", Level::Warning) });
     }
 
     let mut wires_ok = 0;
-    for w in &document.wires {
+    // The main wires have their own check, see `wiring::check`
+    for w in document.wires.iter().filter(|w| !matches!(w.kind, WireKind::Positive | WireKind::Negative)) {
         let ends = vec![w.from.instance, w.to.instance];
         let Some(breaker) = w.breaker_a else { continue };
         if let Some(limit) = season.and_then(|s| s.breaker.as_ref()).filter(|l| breaker > l.value) {

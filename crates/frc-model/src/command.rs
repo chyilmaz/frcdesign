@@ -476,7 +476,7 @@ fn delete(doc: &mut Document, ids: &[Id]) -> Result<()> {
         }
     }
     let left: HashSet<Id> = doc.assemblies.iter().flat_map(|a| a.instances.iter().map(|i| i.id)).collect();
-    doc.wires.retain(|w| !gone.contains(&w.id) && left.contains(&w.from.instance) && left.contains(&w.to.instance));
+    doc.wires.retain(|w| !gone.contains(&w.id) && [&w.from, &w.to].into_iter().all(|e| left.contains(&e.instance) && e.path.iter().all(|id| left.contains(id))));
     release_joints(doc, &before);
     Ok(())
 }

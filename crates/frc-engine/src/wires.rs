@@ -1,8 +1,9 @@
-//! Estimated length of the power wires, and the voltage that they lose.
+//! Length of the wires, from their ways or as an estimate, and the voltage that they lose.
 
+use crate::wiring::{Routes, list};
 use crate::{Library, Scene};
 use frc_model::math::sub;
-use frc_model::{Document, Id, JointKind};
+use frc_model::{Document, Id, JointKind, WireKind};
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -10,11 +11,19 @@ use std::collections::HashMap;
 const COPPER: f64 = 0.017_24;
 /// For bends and the ends, on the way along the directions of the frame
 const MORE: f64 = 1.1;
+/// Added to a way: a part of it because a wire is never tight, and some for each end to strip and to make a new end once
+const LOOSE: f64 = 1.05;
+const END: f64 = 50.0;
+
+/// mm² of a solid round wire
+pub fn area(awg: u8) -> f64 {
+    let diameter = 0.127 * 92f64.powf((36.0 - awg as f64) / 39.0);
+    std::f64::consts::PI * diameter * diameter / 4.0
+}
 
 /// Of one metre of solid copper, in Ω
 pub fn resistance(awg: u8) -> f64 {
-    let diameter = 0.127 * 92f64.powf((36.0 - awg as f64) / 39.0);
-    COPPER / (std::f64::consts::PI * diameter * diameter / 4.0)
+    COPPER / area(awg)
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -24,14 +33,25 @@ pub struct Length {
     pub length_mm: f64,
     /// True if the person measured it
     pub given: bool,
+    /// From the way through the robot; false for an estimate
+    pub routed: bool,
+    /// The place of an end is only the nearest face of the device
+    pub estimated_end: bool,
     /// A joint changes the distance, so the wire needs a loop or a chain
     pub moves: bool,
     /// In both conductors at the current of the breaker
     pub loss_v: Option<f64>,
+    pub copper_kg: Option<f64>,
 }
 
-/// The longest way of every wire with the joints at their values, at both limits, and with each joint at its limits
-pub fn lengths(document: &Document, library: &Library) -> Vec<Length> {
+impl Length {
+    pub fn how(&self) -> &'static str {
+        if self.given { "measured" } else if self.routed { "route" } else { "estimate" }
+    }
+}
+
+/// The length to cut. A wire without a way has an estimate: the longest distance with the joints at their values, at both limits, and with each joint at its limits
+pub fn lengths(document: &Document, library: &Library, routes: &Routes) -> Vec<Length> {
     if document.wires.is_empty() {
         return vec![];
     }
@@ -60,9 +80,13 @@ pub fn lengths(document: &Document, library: &Library) -> Vec<Length> {
         }
     }
     let of = |(w, range): (&std::sync::Arc<frc_model::Wire>, Option<[f64; 2]>)| {
-        let length_mm = w.length_mm.or(range.map(|r| r[1] * MORE))?;
-        let loss_v = w.awg.zip(w.breaker_a).map(|(awg, a)| 2.0 * length_mm / 1000.0 * resistance(awg) * a);
-        Some(Length { wire: w.id, length_mm, given: w.length_mm.is_some(), moves: range.is_some_and(|r| r[1] - r[0] > 1.0), loss_v })
+        let cable = routes.cable(w.id);
+        let cut = cable.map(|c| ((c.length * LOOSE + 2.0 * END) / 10.0).ceil() * 10.0);
+        let length_mm = w.length_mm.or(cut).or(range.map(|r| r[1] * MORE))?;
+        let ways = if matches!(w.kind, WireKind::Positive | WireKind::Negative) { 1.0 } else { 2.0 };
+        let loss_v = w.awg.zip(w.breaker_a).map(|(awg, a)| ways * length_mm / 1000.0 * resistance(awg) * a);
+        let moves = range.is_some_and(|r| r[1] - r[0] > 1.0);
+        Some(Length { wire: w.id, length_mm, given: w.length_mm.is_some(), routed: cable.is_some(), estimated_end: cable.is_some_and(|c| c.estimated.contains(&true)), moves, loss_v, copper_kg: list::copper_kg(w, length_mm) })
     };
     document.wires.iter().zip(range).filter_map(of).collect()
 }

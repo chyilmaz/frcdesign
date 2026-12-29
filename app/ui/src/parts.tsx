@@ -161,7 +161,7 @@ const PATHS: Record<string, string> = {
   gear: "M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2", save: "M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7",
   open: "M3 6h7l2 2h9v3M3 6v13h16l3-8H7l-4 8", send: "M4 12l16-8-6 16-3-7z", stop: "M7 7h10v10H7z", play: "M7 4l13 8-13 8z", car: "M4 14l2-6h12l2 6v4H4zM7 18v2M17 18v2",
   up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", right: "M9 6l6 6-6 6", trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14", copy: "M8 8h12v12H8zM16 8V4H4v12h4",
-  sketch: "M4 20l1-4L16 5l3 3L8 19zM4 20h16", out: "M12 15V3M8 7l4-4 4 4M4 14v7h16v-7", search: "M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5", dot: "M12 10a2 2 0 100 4 2 2 0 000-4z",
+  sketch: "M4 20l1-4L16 5l3 3L8 19zM4 20h16", out: "M12 15V3M8 7l4-4 4 4M4 14v7h16v-7", cable: "M3 7c6 0 6 10 12 10h6M3 17c6 0 6-10 12-10h6", search: "M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5", dot: "M12 10a2 2 0 100 4 2 2 0 000-4z",
 };
 
 export const Icon = ({ name, size = 16 }: { name: string; size?: number }) => (

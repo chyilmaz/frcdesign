@@ -5,7 +5,8 @@ import { Chart } from "./Chart";
 import { error, number, t } from "./i18n";
 import { Icon, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
-import type { Component, Finding, Mechanism, Wire } from "./types";
+import type { Component, Finding, Mechanism } from "./types";
+import { showWires, WIRE_FINDINGS, Wiring } from "./Wiring";
 
 const TABS: [Tab, string][] = [["checks", "Checks"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
 
@@ -42,6 +43,7 @@ export function Bottom() {
 // ---- checks ----------------------------------------------------------------------------------------------------------
 
 const FINDINGS: Record<string, string> = {
+  ...WIRE_FINDINGS,
   weight: "Weight without bumpers and battery", weight_incomplete: "Weight: {0} items have no known mass, so the robot is heavier",
   weight_not_published: "This season has no published weight limit here", start_height: "Height at the start, if this is the starting position",
   height: "Height as drawn", perimeter: "Frame perimeter", extension: "Parts outside the frame, as drawn", drive_motors: "Drive motors",
@@ -246,6 +248,7 @@ function play(samples: Sample[], joint: string, scale: number) {
     const at = samples[next < 0 ? samples.length - 1 : next]!;
     set({ values: { ...s.values, [joint]: at.position * scale } });
     viewport.view?.place(new Float32Array(await raw("poses", { values: s.values })));
+    void showWires();
     if (next >= 0) return void requestAnimationFrame(step);
     await new Promise((r) => setTimeout(r, 900));
     if (mine !== playing) return;
@@ -274,80 +277,6 @@ export async function drive(on: boolean, mechanism?: string, options: object = {
       viewport.view?.fit([-1, -1.3, 0.9]);
     }
   });
-}
-
-// ---- wiring ----------------------------------------------------------------------------------------------------------
-
-function Wiring() {
-  const d = useStore((x) => x.state!.document);
-  const library = useStore((x) => x.library);
-  const all = d.assemblies.flatMap((a) => a.instances.filter((i) => i.source.type === "component").map((i) => ({ a, i, c: library.get((i.source as { key: string }).key) })));
-  const devices = all.filter(({ c }) => c?.specs.canDevice === true);
-  const electric = all.filter(({ c }) => c && ["motor", "motor_controller", "sensor", "electronics", "power", "pneumatics", "swerve_module"].includes(c.category));
-  const put = (w: Partial<Wire>, old?: Wire) => run({ do: "put_wire", wire: { ...old, ...w } });
-  const number_ = () => {
-    // Free numbers in the order of the tree; numbers that exist stay
-    const used = new Set(devices.map(({ i }) => i.electrical?.can_id));
-    let n = 1;
-    const commands = devices.filter(({ i }) => i.electrical?.can_id === undefined).map(({ a, i }) => {
-      while (used.has(n)) n++;
-      used.add(n);
-      return { do: "put_instance", assembly: a.id, instance: { ...i, electrical: { ...i.electrical, can_id: n } } };
-    });
-    if (commands.length) run({ do: "batch", label: t("Give CAN IDs"), commands });
-  };
-  const lengths = useStore((x) => x.analysis?.wires);
-  const total = new Map<number, number>();
-  for (const w of d.wires) {
-    const found = lengths?.find((l) => l.wire === w.id);
-    if (w.awg && found) total.set(w.awg, (total.get(w.awg) ?? 0) + found.length_mm / 1000);
-  }
-  const names = electric.map(({ i }) => [i.id, i.name] as const);
-  return (
-    <div className="columns">
-      <div>
-        <div className="line"><h4 className="grow">{t("CAN devices")}</h4><button className="soft" disabled={!devices.some(({ i }) => i.electrical?.can_id === undefined)} onClick={number_}>{t("Give missing IDs")}</button></div>
-        <table>
-          <tbody>
-            {devices.map(({ a, i, c }) => (
-              <tr key={i.id}>
-                <td><button className="link" onClick={() => select(pathOf(i.id))}>{i.name}</button></td><td className="muted">{c!.name}</td>
-                <td><Num label="CAN ID" value={i.electrical?.can_id} whole empty min={0} max={62} onChange={(v) => run({ do: "put_instance", assembly: a.id, instance: { ...i, electrical: { ...i.electrical, can_id: v ?? undefined } } })} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!devices.length && <p className="hint">{t("Place motor controllers or sensors from the library.")}</p>}
-      </div>
-      <div>
-        <div className="line"><h4 className="grow">{t("Power wires")}</h4>
-          <button className="soft" disabled={names.length < 2} onClick={() => put({ name: t("Wire {0}", d.wires.length + 1), from: { instance: names[0]![0], port: "" }, to: { instance: names[1]![0], port: "" }, breaker_a: 40, awg: 12 })}>{t("Add a wire")}</button></div>
-        <table>
-          {d.wires.length > 0 && <thead><tr><th>{t("Name")}</th><th>{t("From")}</th><th>{t("To")}</th><th>{t("Breaker")}</th><th>AWG</th><th>{t("Length")}</th><th>{t("Loss")}</th><th /></tr></thead>}
-          <tbody>
-            {d.wires.map((w) => {
-              const l = lengths?.find((x) => x.wire === w.id);
-              return (
-              <tr key={w.id}>
-                <td><Text value={w.name} onChange={(name) => put({ name }, w)} /></td>
-                <td><Pick label={t("From")} value={w.from.instance} onChange={(instance) => put({ from: { ...w.from, instance } }, w)} options={names} /></td>
-                <td><Pick label={t("To")} value={w.to.instance} onChange={(instance) => put({ to: { ...w.to, instance } }, w)} options={names} /></td>
-                <td><Num label={t("Breaker")} value={w.breaker_a} unit="A" empty min={1} max={200} onChange={(v) => put({ breaker_a: v ?? undefined }, w)} /></td>
-                <td><Num label="AWG" value={w.awg} whole empty min={1} max={30} onChange={(v) => put({ awg: v ?? undefined }, w)} /></td>
-                <td title={l?.given ? undefined : t("Estimated along the frame, for the longest position. Write the measured length here.")}>
-                  <Num label={t("Length")} value={l && Math.round(l.length_mm)} unit={l && !l.given ? "≈ mm" : "mm"} empty min={1} onChange={(v) => put({ length_mm: v ?? undefined }, w)} />{l?.moves && <span className="warn"> {t("moves")}</span>}
-                </td>
-                <td className="num">{l && l.loss_v !== null && `${number(l.loss_v, 2)} V`}</td>
-                <td><button className="icon" aria-label={t("Delete")} onClick={() => run({ do: "delete", ids: [w.id] })}><Icon name="trash" size={14} /></button></td>
-              </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {total.size > 0 && <p className="small muted">{t("To buy, of each colour:")} {[...total].sort(([a], [b]) => a - b).map(([awg, m]) => `AWG ${awg}: ${number(m, 1)} m`).join(" · ")}. {t("Loss is at the current of the breaker, in both wires.")}</p>}
-      </div>
-    </div>
-  );
 }
 
 // ---- history and log -------------------------------------------------------------------------------------------------

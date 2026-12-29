@@ -20,7 +20,7 @@ No code was copied from the existing application.
 | "Will it work" check | No | Yes | Only old |
 | Mechanism simulation in time with ratios | Yes | Calculators | Both, different |
 | Driving with physics | Yes, without field objects | Movement by hand-written rules, field and points | Both, different |
-| Wiring | List, breaker, wire size, CAN, estimated lengths and voltage loss | Also 3D routes, clips | New: partial |
+| Wiring | Automatic proposal, breaker channels, wire size, CAN chain, 3D routes with bundles and clips, cut list, voltage loss | The same subjects | Both; the quality of the routes was not compared side by side |
 | Strength | Bending of one tube, bar or shaft with one force | Yes | Both, old has more |
 | Lightening | Triangular pockets with ribs, away from every edge | Yes | Both |
 | Drill sheet | Yes, with outline, hole table and scale check | Yes | Both |
@@ -74,5 +74,5 @@ with simple shapes and 258,152 triangles. So these numbers show what a user gets
 ## 4. Order for the next functions
 
 1. More components and more exact own shapes. This is now the largest gap.
-2. Wire routes in 3D; strength of joints and of complete frames.
+2. Strength of joints and of complete frames.
 3. Field targets for the reach, more lessons, wizard.
