@@ -8,10 +8,12 @@
 
 mod assembly;
 mod command;
+pub mod compare;
 mod document;
 mod history;
 mod id;
 pub mod math;
+pub mod merge;
 mod mechanism;
 mod part;
 mod schema;
@@ -27,7 +29,7 @@ pub use math::{Frame, Transform};
 pub use mechanism::{Mechanism, MechanismKind, Note, Wire, WireEnd};
 pub use part::{Bore, Counterbore, EdgeSet, Feature, FeatureKind, MAX_SIZE, MIN_SIZE, Mode, Part, Repeat};
 pub use schema::FORMAT;
-pub use store::{Loaded, load, save};
+pub use store::{Loaded, load, pack, save, unpack};
 
 use std::fmt;
 
