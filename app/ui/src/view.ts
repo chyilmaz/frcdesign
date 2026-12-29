@@ -1,6 +1,7 @@
 import {
-  AxesHelper, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, Frustum, GridHelper, Group, Line, LineBasicMaterial, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
+  AxesHelper, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, Frustum, GridHelper, Group, Line,
+  LineBasicMaterial, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Sprite,
+  SpriteMaterial, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
@@ -112,7 +113,15 @@ export class View {
   theme() {
     const css = getComputedStyle(document.documentElement);
     const color = (name: string) => new Color(css.getPropertyValue(name).trim() || "#888");
-    this.scene.background = color("--view");
+    const sky = Object.assign(document.createElement("canvas"), { width: 2, height: 256 });
+    const paper = sky.getContext("2d")!;
+    const fall = paper.createLinearGradient(0, 0, 0, 256);
+    fall.addColorStop(0, `#${color("--view-high").getHexString()}`);
+    fall.addColorStop(1, `#${color("--view").getHexString()}`);
+    paper.fillStyle = fall;
+    paper.fillRect(0, 0, 2, 256);
+    (this.scene.background as Texture | null)?.dispose();
+    this.scene.background = Object.assign(new CanvasTexture(sky), { colorSpace: SRGBColorSpace });
     this.edges.uniforms.color!.value = this.fine.uniforms.color!.value = color("--edge");
     this.fine.uniforms.strength!.value = 0.3;
     this.accent = color("--select");
@@ -124,6 +133,13 @@ export class View {
     const lines = new GridHelper(4000, 40, color("--grid-strong"), color("--grid"));
     lines.rotation.x = Math.PI / 2;
     lines.position.z = -0.5;
+    // The floor has no visible end
+    const drawn = lines.material as LineBasicMaterial;
+    Object.assign(drawn, { transparent: true, depthWrite: false });
+    drawn.onBeforeCompile = (x) => {
+      x.vertexShader = x.vertexShader.replace("void main() {", "varying vec2 vFloor; void main() { vFloor = position.xz;");
+      x.fragmentShader = x.fragmentShader.replace("void main() {", "varying vec2 vFloor; void main() {").replace("#include <opaque_fragment>", "diffuseColor.a *= smoothstep(1950.0, 500.0, length(vFloor));\n#include <opaque_fragment>");
+    };
     this.grid.add(lines);
     this.paint();
     this.invalidate();
@@ -398,7 +414,7 @@ export class View {
       b.leaves.forEach((leaf, k) => {
         const green = this.tint.get(leaf);
         const chosen = this.selected.has(leaf);
-        b.paint(k, base.set(this.data.leaves[leaf]!.color), tint.set(chosen ? this.accent : (green ?? 0)), chosen ? 0.72 : green ? 0.85 : 0);
+        b.paint(k, base.set(this.data.leaves[leaf]!.color), tint.set(chosen ? this.accent : (green ?? 0)), chosen ? 0.5 : green ? 0.85 : 0);
       });
     }
     this.solid.clear();
