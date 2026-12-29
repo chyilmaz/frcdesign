@@ -216,6 +216,38 @@ fn files_go_out_and_come_back() {
 }
 
 #[test]
+fn a_step_assembly_keeps_its_tree() {
+    let dir = folder();
+    let app = app_in(&dir.join("data"));
+    call(&app, "template", chassis());
+    let count = |state: &Value, what: &str| state["document"][what].as_array().unwrap().len();
+    let (before, robot) = (call(&app, "scene", json!({})), dir.join("robot.step"));
+    call(&app, "export", json!({ "format": "step", "path": robot }));
+    let back = || {
+        call(&app, "new", json!({ "name": "Back" }));
+        call(&app, "import_step", json!({ "path": robot }));
+        (call(&app, "state", json!({})), call(&app, "scene", json!({})))
+    };
+    let (state, scene) = back();
+    let places = |scene: &Value| {
+        let mut all: Vec<(String, [i64; 3])> = scene["leaves"].as_array().unwrap().iter()
+            .map(|l| (l["name"].as_str().unwrap().to_owned(), std::array::from_fn(|i| (l["matrix"][12 + i].as_f64().unwrap() * 10.0).round() as i64))).collect();
+        all.sort();
+        all
+    };
+    assert_eq!(places(&scene), places(&before), "every item is at its place with its name");
+    assert_eq!(scene["shapes"].as_array().unwrap().len(), before["shapes"].as_array().unwrap().len());
+    assert!(count(&state, "parts") > 1 && count(&state, "assemblies") > 1, "{state}");
+    // One undo removes it, and a second import finds the files of the first one
+    let keys = |scene: &Value| scene["shapes"].as_array().unwrap().iter().map(|s| s["key"].to_string()).collect::<std::collections::BTreeSet<_>>();
+    let files = || std::fs::read_dir(dir.join("data/assets")).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "step")).count();
+    let first = files();
+    assert_eq!((keys(&back().1), files()), (keys(&scene), first));
+    call(&app, "undo", json!({}));
+    assert_eq!(call(&app, "scene", json!({}))["leaves"].as_array().unwrap().len(), 0);
+}
+
+#[test]
 fn a_missing_step_file_can_be_imported_again() {
     let dir = folder();
     let app = app_in(&dir.join("data"));
@@ -308,9 +340,12 @@ fn a_folder_of_makers_gives_the_real_shapes() {
     let volume = solid["volume"].as_f64().unwrap();
     call(&app, "new", json!({ "name": "Back" }));
     call(&app, "import_step", json!({ "path": dir.join("robot.step") }));
-    let back = body(&app, &call(&app, "scene", json!({}))["shapes"][0]["key"]).0["solid"].clone();
-    near(&json!(back["volume"].as_f64().unwrap() / volume), 2.0);
-    (near(&back["low"][2], -20.0), near(&back["high"][2], 120.0));
+    let scene = call(&app, "scene", json!({}));
+    let back = motor(&scene);
+    near(&json!(back["volume"].as_f64().unwrap() / volume), 1.0);
+    assert_eq!((scene["shapes"].as_array().unwrap().len(), scene["leaves"].as_array().unwrap().len()), (1, 2), "one part that is used twice");
+    near(&json!(scene["leaves"][1]["matrix"][14].as_f64().unwrap() - scene["leaves"][0]["matrix"][14].as_f64().unwrap()), 40.0);
+    assert_eq!(back["faces"][0]["color"], 0x120c040);
 
     // Back to the simple shape
     call(&app, "component_file", json!({ "component": "wcp-kraken-x60" }));

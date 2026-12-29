@@ -28,6 +28,8 @@ pub enum Request {
     Describe { steps: Vec<FeatureKind> },
     /// The bytes are the STEP file. `nodes` refer to products, and after them to earlier nodes; the last node is the root.
     Step { products: Vec<Product>, nodes: Vec<Node> },
+    /// Products of a STEP file in the assets. The answer is a [`Split`]; the bytes are one STEP file for each part.
+    Split { sha256: String },
     /// The answer is the volume that `a` and `b` share, in mm³. `transform` places `b` in the coordinates of `a`.
     Overlap { a: Vec<FeatureKind>, b: Vec<FeatureKind>, transform: Transform },
     /// The answer is one [`View`] for each pair of a direction to the viewer and a direction to the right
@@ -44,6 +46,33 @@ pub struct Product {
     pub steps: Vec<FeatureKind>,
     /// Red, green, blue from 0 to 1
     pub color: Vec3,
+}
+
+/// What is in a STEP file with several products. Numbers are places in `products`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Split {
+    pub products: Vec<SplitProduct>,
+    pub uses: Vec<SplitUse>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SplitProduct {
+    pub name: String,
+    pub assembly: bool,
+    /// 0x1rrggbb, or 0 when the file gave no colour
+    pub color: u32,
+    /// Bytes of its own file; nothing for an assembly
+    pub size: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SplitUse {
+    /// `None` at the top of the file
+    pub parent: Option<usize>,
+    pub child: usize,
+    pub name: String,
+    pub transform: Transform,
+    pub color: u32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

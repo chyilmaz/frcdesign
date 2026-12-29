@@ -16,6 +16,7 @@ using Matrix = std::array<double, 12>;
 struct Segment;
 struct SolidData;
 struct ViewData;
+struct Tree;
 
 struct Shape {
     TopoDS_Shape shape;
@@ -62,8 +63,13 @@ struct Document {
     size_t add_assembly(rust::Str name);
     void add_child(size_t parent, size_t child, rust::Str name, Matrix m);
     rust::Vec<uint8_t> write_step();
+    /// All products of a document that was read, and where they are used. A product that is used often is there once.
+    Tree tree();
+    /// One product alone, with its colours
+    rust::Vec<uint8_t> write_product(size_t at);
 };
 std::unique_ptr<Document> document();
+std::unique_ptr<Document> open_step(rust::Slice<const uint8_t> data);
 /// OCCT writes statistics to stdout, which carries the answers of this process
 void quiet();
 
