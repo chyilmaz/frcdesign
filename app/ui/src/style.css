@@ -178,7 +178,7 @@ dialog header { display: flex; align-items: center; padding: 12px 12px 4px 18px;
 progress { width: 100%; accent-color: var(--accent); }
 
 /* Versions, merge and team */
-dialog.big { width: 820px; } dialog.big .body { min-height: 0; }
+dialog .body, .grid1 { grid-template-columns: minmax(0, 1fr); } dialog.big { width: 820px; } dialog.big .body { min-height: 0; }
 .tight { margin: 0; flex-wrap: nowrap; } .swatch { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 3px; }
 .split { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 16px; height: min(480px, calc(100vh - 230px)); }
 .split > * { display: flex; flex-direction: column; min-height: 0; } .split > .hint { justify-content: center; align-items: center; text-align: center; }
@@ -192,6 +192,6 @@ dialog.big { width: 820px; } dialog.big .body { min-height: 0; }
 .legend { display: flex; align-items: center; gap: 14px; max-width: calc(100% - 24px); padding: 6px 8px 6px 15px; } .legend span { display: flex; align-items: center; gap: 6px; } .legend b { max-width: 260px; }
 .chip { margin-left: 4px; } .state { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 9px; background: var(--muted); } .state.good { background: var(--ok); } .state.wait { background: var(--accent); }
 .grid1 { display: grid; gap: 6px; align-content: start; } .split.short { height: min(340px, calc(100vh - 380px)); } .short:not(.split) { min-height: 200px; max-height: min(340px, calc(100vh - 380px)); overflow: auto; }
-.short.list { display: flex; flex-direction: column; } dialog .tabs { padding: 5px 0; } .accounts td.end { display: flex; justify-content: flex-end; gap: 6px; } .accounts td:first-child { width: 45%; padding-left: 0; } .accounts select { width: 150px; }
+.short.list { display: flex; flex-direction: column; } dialog .tabs { padding: 5px 0; } .accounts td.end { padding-right: 0; text-align: right; } .accounts td.end > * + * { margin-left: 6px; } .accounts td:first-child { width: 45%; padding-left: 0; } .accounts select { width: 150px; }
 .code { padding: 8px 11px; border-radius: 9px; background: var(--fill); } .code code { flex: 1; font: 600 15px ui-monospace, Menlo, monospace; user-select: text; -webkit-user-select: text; }
 .who { list-style: none; display: grid; gap: 5px; } dialog .missing ul { max-height: 110px; overflow: auto; }

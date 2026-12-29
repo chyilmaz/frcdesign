@@ -26,7 +26,7 @@ const test = (name, work) => step(name, async () => {
   try {
     await work();
   } catch (e) {
-    e.message += `\n  window: ${await text(".toast")}`;
+    e.message += `\n  window: ${await text(".toast")}\n  log: ${(await s.call("log")).slice(-4).map((l) => l.text).join("; ")}`;
     if (shots) await b.shot(join(shots, `t-FAIL-${name.slice(0, 24).replaceAll(" ", "-")}.png`));
     if (shots && b2) await b2.shot(join(shots, `t-FAIL-${name.slice(0, 24).replaceAll(" ", "-")}-2.png`));
     throw e;
@@ -216,7 +216,8 @@ test("accounts: the first one, an invitation, and the second person", async () =
   // Codes and rights
   await field(b, "Who gets the invitation", "Eve");
   await b.press("Invite", "dialog");
-  await b.press("Take back", "dialog");
+  await b.until(`/Eve invited/.test(document.querySelector(".accounts table").textContent) && !/Bora invited/.test(document.querySelector(".accounts table").textContent)`);
+  await b.press("css:.accounts tr:last-child button", "dialog");
   await b.until(`![...document.querySelectorAll(".accounts button")].some((x) => x.textContent === "Take back")`);
   await b.press("Close", "dialog");
   await closed();

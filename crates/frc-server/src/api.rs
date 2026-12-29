@@ -149,7 +149,9 @@ impl Server {
             // Administrators
             "users" => {
                 admin(&user)?;
-                let codes: Vec<Value> = state.accounts.invites.iter().map(|(k, i)| json!({ "id": &k[..16], "note": i.note, "reset": i.reset.is_some(), "admin": i.admin, "until": i.until })).collect();
+                let mut invites: Vec<_> = state.accounts.invites.iter().collect();
+                invites.sort_by_key(|(k, i)| (std::cmp::Reverse(i.until), *k));
+                let codes: Vec<Value> = invites.into_iter().map(|(k, i)| json!({ "id": &k[..16], "note": i.note, "reset": i.reset.is_some(), "admin": i.admin, "until": i.until })).collect();
                 Ok(json!({ "users": state.accounts.users.iter().map(person).collect::<Vec<_>>(), "codes": codes }))
             }
             "invite" => {

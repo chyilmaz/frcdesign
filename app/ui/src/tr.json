@@ -251,7 +251,7 @@
  "The copy is open as a new project. Save it where you want.": "Kopya yeni proje olarak açıldı. İstediğin yere kaydet.",
  "Copies of projects": "Proje kopyaları",
  "There is no copy yet.": "Henüz kopya yok.",
- "{0} copies": "{0} kopya",
+ "Copies: {0}": "Kopya sayısı: {0}",
  "the folder for backups is not there": "yedek klasörü yerinde yok",
  "choose a folder first": "önce klasör seç",
  "this backup does not exist": "bu yedek yok",

@@ -123,13 +123,13 @@ export function Backups() {
     if (ok) (set({ dialog: null }), say(t("The copy is open as a new project. Save it where you want.")));
   };
   const line = (c: Copy, args: object) => (
-    <div key={`${c.at}${c.drive ?? ""}`} className="line tight"><span className="grow">{when(c.at)} <small className="muted">{c.bytes !== null && `${number(c.bytes / 1024, 0)} KB`}</small></span><button className="soft" onClick={() => restore(args)}>{t("Open")}</button></div>
+    <div key={`${c.at}${c.drive ?? ""}`} className="line tight"><span className="grow">{when(c.at)} <small className="muted">{c.bytes !== null && `${number(Math.ceil(c.bytes / 1024), 0)} KB`}</small></span><button className="soft" onClick={() => restore(args)}>{t("Open")}</button></div>
   );
   return (
     <Dialog wide title={t("Copies of projects")} onClose={() => set({ dialog: null })}>
       {!all && <i className="busy" />}
       {all && !all.folder.length && !all.drive.length && <p className="muted">{t("There is no copy yet.")}</p>}
-      {all?.folder.map((p) => <details key={p.dir} open={all.folder.length === 1}><summary><b>{p.name}</b> · {t("{0} copies", p.copies.length)}</summary>{p.copies.map((c) => line(c, { dir: p.dir, at: c.at }))}</details>)}
+      {all?.folder.map((p) => <details key={p.dir} open={all.folder.length === 1}><summary><b>{p.name}</b> · {t("Copies: {0}", p.copies.length)}</summary>{p.copies.map((c) => line(c, { dir: p.dir, at: c.at }))}</details>)}
       {!!all?.drive.length && <><h4>Google Drive</h4>{all.drive.map((c) => <div key={c.drive}>{line({ ...c, bytes: c.bytes }, { drive: c.drive })}<small className="muted">{c.name}</small></div>)}</>}
     </Dialog>
   );

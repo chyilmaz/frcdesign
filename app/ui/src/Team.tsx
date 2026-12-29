@@ -74,8 +74,11 @@ export function TeamSettings() {
   return team.account && team.signed_in ? <Me account={team.account} /> : <Enter account={team.account} secure={team.secure_store} />;
 }
 
+/** The address after signing out */
+let address = "";
+
 function Enter({ account, secure }: { account: Account | null; secure: boolean }) {
-  const [server, setServer] = useState(account?.server ?? "");
+  const [server, setServer] = useState(account?.server ?? address);
   const [found, setFound] = useState<{ server: string; open: boolean; ready: boolean } | null>(null);
   const [code, setCode] = useState<boolean | null>(null);
   const [form, setForm] = useState({ code: "", login: account?.login ?? "", name: "", password: "", again: "" });
@@ -124,6 +127,7 @@ function Enter({ account, secure }: { account: Account | null; secure: boolean }
 
 function Me({ account }: { account: Account }) {
   const [open, setOpen] = useState<"password" | "accounts" | null>(null);
+  address = account.server;
   const everywhere = async () => {
     if (await confirm(t("Sign out on all computers?"), t("Sign out"), t("Cancel"))) await act("team_logout", { everywhere: true });
   };

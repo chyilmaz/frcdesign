@@ -130,10 +130,13 @@ export function Dialog({ title, onClose, children, actions, wide, big }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
+  // A click counts as outside only if it also began there: the content can move under the pointer
+  const outside = useRef(false);
   return (
     <dialog
       ref={ref} className={big ? "big" : wide ? "wide" : ""} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}
-      onKeyDown={(e) => e.stopPropagation()} onClick={(e) => e.target === ref.current && onClose()}
+      onKeyDown={(e) => e.stopPropagation()} onMouseDown={(e) => (outside.current = e.target === ref.current)}
+      onClick={(e) => e.target === ref.current && outside.current && onClose()}
     >
       <header>
         <h2>{title}</h2>
