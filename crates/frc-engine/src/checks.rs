@@ -114,20 +114,31 @@ pub fn extent(scene: &Scene, bodies: &[Option<Arc<Body>>], zone: Option<[f64; 2]
         shapes[leaf.shape].as_ref().map_or(vec![], |(p, _)| p.iter().map(|p| leaf.transform.point(p.map(f64::from))).collect())
     };
     let placed: Vec<Vec<[f64; 3]>> = scene.leaves.iter().map(place).collect();
+    let boxes: Vec<[[f64; 3]; 2]> = placed
+        .iter()
+        .map(|p| p.iter().fold([[f64::MAX; 3], [f64::MIN; 3]], |[l, h], p| [std::array::from_fn(|i| l[i].min(p[i])), std::array::from_fn(|i| h[i].max(p[i]))]))
+        .collect();
     let mut out = Extent { low: [f64::MAX; 3], high: [f64::MIN; 3], ..Default::default() };
-    for p in placed.iter().flatten() {
+    for [low, high] in &boxes {
         for i in 0..3 {
-            out.low[i] = out.low[i].min(p[i]);
-            out.high[i] = out.high[i].max(p[i]);
+            out.low[i] = out.low[i].min(low[i]);
+            out.high[i] = out.high[i].max(high[i]);
         }
     }
     if out.low[0] > out.high[0] {
         return Extent::default();
     }
     let Some(zone) = zone.map(|z| z.map(|v| v + out.low[2])) else { return out };
-    let mut points = vec![];
-    for (leaf, p) in scene.leaves.iter().zip(&placed).filter(|(l, _)| !l.moving) {
+    // Nearly everything is inside, and its box shows that at once
+    let inside = |frame: &[P], [low, high]: &[[f64; 3]; 2]| {
+        frame.len() > 2 && [[low[0], low[1]], [low[0], high[1]], [high[0], low[1]], [high[0], high[1]]].iter().all(|c| outside(frame, *c) == 0.0)
+    };
+    for ((leaf, p), size) in scene.leaves.iter().zip(&placed).zip(&boxes).filter(|((l, _), _)| !l.moving) {
         let Some((_, triangles)) = &shapes[leaf.shape] else { continue };
+        if size[0][2] > zone[1] || size[1][2] < zone[0] || inside(&out.frame, size) {
+            continue;
+        }
+        let mut points = std::mem::take(&mut out.frame);
         for t in triangles {
             let t = t.map(|i| p[i as usize]);
             points.extend(t.iter().filter(|p| (zone[0]..=zone[1]).contains(&p[2])).map(|p| [p[0], p[1]]));
@@ -141,13 +152,13 @@ pub fn extent(scene: &Scene, bodies: &[Option<Arc<Body>>], zone: Option<[f64; 2]
                 }
             }
         }
-        if points.len() > 200_000 {
-            points = hull(points);
-        }
+        out.frame = hull(points);
     }
-    out.frame = hull(points);
     out.frame_perimeter = perimeter(&out.frame);
-    for (leaf, p) in scene.leaves.iter().zip(&placed) {
+    for ((leaf, p), size) in scene.leaves.iter().zip(&placed).zip(&boxes) {
+        if out.frame.len() < 3 || inside(&out.frame, size) {
+            continue;
+        }
         let far = p.iter().map(|p| outside(&out.frame, [p[0], p[1]])).fold(0.0, f64::max);
         out.outside = out.outside.max(far);
         if far > SMALL_PART {
@@ -359,7 +370,18 @@ fn compare(code: &'static str, value: f64, limit: &Option<Limit>, unit: &'static
     Some(Finding { rule: Some(limit.rule.clone()), value: Some(value), limit: Some(most), unit, ..finding(code, level) })
 }
 
+/// Extent with the bumper zone of a season
+pub fn extent_in(scene: &Scene, bodies: &[Option<Arc<Body>>], season: Option<&Season>) -> Extent {
+    extent(scene, bodies, season.and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4)))
+}
+
 pub fn check(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>], season: Option<&Season>) -> Vec<Finding> {
+    let known = (mass::report(document, library, scene, bodies), extent_in(scene, bodies, season));
+    check_with(document, library, scene, bodies, season, &known)
+}
+
+/// The same for a caller that has the mass and the extent already
+pub fn check_with(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>], season: Option<&Season>, known: &(mass::MassReport, Extent)) -> Vec<Finding> {
     let mut out = vec![];
     let broken: Vec<Id> = scene.leaves.iter().filter(|l| bodies[l.shape].is_none()).filter_map(|l| l.path.last().copied()).collect();
     if !broken.is_empty() {
@@ -371,7 +393,7 @@ pub fn check(document: &Document, library: &Library, scene: &Scene, bodies: &[Op
     }
     match season {
         None => out.push(finding("no_season", Level::Unknown)),
-        Some(s) if !scene.leaves.is_empty() => robot(document, library, scene, bodies, s, &mut out),
+        Some(s) if !scene.leaves.is_empty() => robot(document, scene, bodies, s, known, &mut out),
         Some(_) => {}
     }
     wiring(document, library, scene, season, &mut out);
@@ -379,17 +401,15 @@ pub fn check(document: &Document, library: &Library, scene: &Scene, bodies: &[Op
     out
 }
 
-fn robot(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>], season: &Season, out: &mut Vec<Finding>) {
-    let m = mass::report(document, library, scene, bodies);
+fn robot(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], season: &Season, (m, e): &(mass::MassReport, Extent), out: &mut Vec<Finding>) {
     match compare("weight", m.mass_without_battery_kg, &season.weight, "kg") {
         None => out.push(finding("weight_not_published", Level::Unknown)),
         // Too heavy stays too heavy, but a pass needs every mass
         Some(f) if !m.unknown.is_empty() && f.level != Level::Error => {
-            out.push(Finding { level: Level::Unknown, items: m.unknown, code: "weight_incomplete", ..f });
+            out.push(Finding { level: Level::Unknown, items: m.unknown.clone(), code: "weight_incomplete", ..f });
         }
         Some(f) => out.push(f),
     }
-    let e = extent(scene, bodies, season.bumper_zone_in.map(|z| z.map(|v| v * 25.4)));
     let height = e.high[2] - e.low[2];
     // The drawing shows one position; the program cannot know if it is the starting one
     out.extend(compare("start_height", height, &season.start_height, "mm"));
@@ -406,7 +426,7 @@ fn robot(document: &Document, library: &Library, scene: &Scene, bodies: &[Option
             }
         }
     }
-    if let Some(r) = reach(document, scene, bodies, &e) {
+    if let Some(r) = reach(document, scene, bodies, e) {
         // The robot program can keep a mechanism inside the limit, so this is not a failure
         let soft = |f: Finding, detail: String| Finding { level: if f.level == Level::Error { Level::Warning } else { f.level }, detail, ..f };
         out.extend(compare("reach_height", r.height, &season.height, "mm").map(|f| soft(f, r.height_at)));

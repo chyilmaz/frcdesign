@@ -419,9 +419,9 @@ impl App {
         let library = self.library();
         let season = document.season.and_then(season::season);
         let started = Instant::now();
-        let mut findings = checks::check(document, &library, &scene, &bodies, season.as_ref());
-        let zone = season.as_ref().and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4));
-        let (mass, extent) = (mass::report(document, &library, &scene, &bodies), checks::extent(&scene, &bodies, zone));
+        let known = (mass::report(document, &library, &scene, &bodies), checks::extent_in(&scene, &bodies, season.as_ref()));
+        let mut findings = checks::check_with(document, &library, &scene, &bodies, season.as_ref(), &known);
+        let (mass, extent) = known;
         if !scene.leaves.is_empty() {
             findings.extend(rules::check(&lock(&self.settings).rules, document, &mass, &extent));
             findings.sort_by_key(|f| f.level);
