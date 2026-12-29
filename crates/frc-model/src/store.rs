@@ -8,7 +8,7 @@
 //! 2. The files are written from the journal, each one atomically. A file that already has the same content is not
 //!    written again. Files that the previous `project.json` listed and the new one does not are removed. Other files are
 //!    never touched.
-//! 3. The journal is removed.
+//! 3. All written files are flushed to the disk together, and then the journal is removed.
 //!
 //! After an interruption before step 1 the project has the old state. After an interruption later, `load` finishes the
 //! save from the journal, so the project has the new state and never a mixture.
@@ -125,18 +125,39 @@ fn sync_dir(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Writes `text` to `path` atomically: a temporary file in the same directory, flushed, then renamed over the target.
-fn write_atomic(path: &Path, text: &str) -> Result<()> {
+/// Writes `text` to `path` as a whole: a temporary file in the same directory, renamed over the target. The journal makes
+/// it safe until `flush`. False if the file has this content already.
+fn write(path: &Path, text: &str, durable: bool) -> Result<bool> {
     if fs::read(path).is_ok_and(|now| now == text.as_bytes()) {
-        return Ok(());
+        return Ok(false);
     }
     let tmp = path.with_extension("json.tmp");
     let mut file = fs::File::create(&tmp)?;
     file.write_all(text.as_bytes())?;
-    file.sync_all()?;
+    if durable {
+        file.sync_all()?;
+    }
     drop(file);
     fs::rename(&tmp, path)?;
+    Ok(true)
+}
+
+/// Writes the file that makes a save count
+fn commit(path: &Path, text: &str) -> Result<()> {
+    write(path, text, true)?;
     sync_dir(path.parent().expect("a project file has a parent directory"))
+}
+
+/// Brings files and their directories to the disk. One flush takes some milliseconds, so many run at the same time.
+fn flush(files: &[PathBuf]) -> Result<()> {
+    let sync = |path: &PathBuf| fs::OpenOptions::new().write(true).open(path)?.sync_all();
+    let each = files.len().div_ceil(16).max(1);
+    std::thread::scope(|s| {
+        let work: Vec<_> = files.chunks(each).map(|some| s.spawn(move || some.iter().try_for_each(sync))).collect();
+        work.into_iter().try_for_each(|w| w.join().expect("a flush does not panic"))
+    })?;
+    let directories: std::collections::BTreeSet<&Path> = files.iter().filter_map(|f| f.parent()).collect();
+    directories.into_iter().try_for_each(sync_dir)
 }
 
 /// Removes a file; a file that is already gone is not an error.
@@ -182,12 +203,30 @@ impl Journal {
 }
 
 impl Step<'_> {
-    fn run(&self) -> Result<()> {
+    /// True if a file was written
+    fn run(&self) -> Result<bool> {
         match self {
-            Step::Write(path, text) => write_atomic(path, text),
-            Step::Remove(path) => remove(path),
+            Step::Write(path, text) => write(path, text, false),
+            Step::Remove(path) => remove(path).map(|_| false),
         }
     }
+}
+
+/// Everything after the commit point
+fn finish(journal: &Journal, dir: &Path) -> Result<()> {
+    let steps = journal.steps(dir);
+    let (last, work) = steps.split_last().expect("the journal is always removed");
+    let mut written = vec![];
+    for step in work {
+        match step {
+            Step::Write(path, _) if step.run()? => written.push(path.clone()),
+            Step::Write(..) => {}
+            Step::Remove(_) => drop(step.run()?),
+        }
+    }
+    flush(&written)?;
+    last.run()?;
+    sync_dir(&dir.join(".local"))
 }
 
 fn texts<T: Serialize>(list: &[Arc<T>], id: impl Fn(&T) -> Id) -> Result<BTreeMap<Id, String>> {
@@ -261,8 +300,8 @@ pub fn save(doc: &Document, dir: &Path) -> Result<()> {
         back_up(dir, format)?;
     }
     journal.make_directories(dir)?;
-    write_atomic(&journal_path(dir), &serde_json::to_string(&journal)?)?;
-    journal.steps(dir).iter().try_for_each(Step::run)
+    commit(&journal_path(dir), &serde_json::to_string(&journal)?)?;
+    finish(&journal, dir)
 }
 
 /// Finishes an interrupted save. Returns false if there was none.
@@ -275,7 +314,10 @@ fn recover(dir: &Path) -> Result<bool> {
         serde_json::from_str(&text).map_err(|e| Error::Parse(format!("the recovery file .local/journal is damaged: {e}")))?;
     parse_project(&journal.project)?;
     journal.make_directories(dir)?;
-    journal.steps(dir).iter().try_for_each(Step::run)?;
+    // Files of the interrupted save can look complete and not be on the disk yet
+    let files: Vec<PathBuf> = journal.steps(dir).iter().filter_map(|s| match s { Step::Write(p, _) if p.exists() => Some(p.clone()), _ => None }).collect();
+    flush(&files)?;
+    finish(&journal, dir)?;
     Ok(true)
 }
 
@@ -363,8 +405,8 @@ mod tests {
             let dir = folder();
             save(&old, &dir).unwrap();
             let (journal, _) = prepare(&new, &dir).unwrap();
-            write_atomic(&journal_path(&dir), &serde_json::to_string(&journal).unwrap()).unwrap();
-            journal.steps(&dir)[..done].iter().try_for_each(Step::run).unwrap();
+            commit(&journal_path(&dir), &serde_json::to_string(&journal).unwrap()).unwrap();
+            journal.steps(&dir)[..done].iter().try_for_each(|s| s.run().map(drop)).unwrap();
 
             let loaded = load(&dir).unwrap();
             assert!(loaded.recovered, "stopped after {done} steps");
