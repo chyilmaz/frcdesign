@@ -2,7 +2,7 @@
 
 use crate::{Answer, App, Reply, arg, text};
 use frc_engine::scene::{Leaf, Origin, Shape};
-use frc_engine::{Scene, bom, guide, mass, materials, sheet};
+use frc_engine::{Scene, bom, drawing, guide, mass, materials, sheet};
 use frc_geometry::Body;
 use frc_geometry::files::{self, Item};
 use frc_geometry::protocol::{Child, Node, Product, Request};
@@ -71,12 +71,16 @@ impl App {
                     _ => files::three_mf(&items)?,
                 }
             }
-            "dxf" | "svg" | "html" => {
+            "dxf" | "svg" | "html" | "drawing" => {
                 let [leaf] = leaves[..] else { return Err("choose one part for a drawing".into()) };
                 let body = self.engine.body(&scene.shapes[leaf.shape].steps).map_err(text)?;
                 let face = args["face"].as_u64().map(|f| f as usize);
+                let shape = &scene.shapes[leaf.shape];
                 if format == "html" {
-                    self.sheet(&document, &body, face, &scene.shapes[leaf.shape], args["turkish"] == true)?.into_bytes()
+                    self.page(&document, &body, shape, args["turkish"] == true, |info| sheet::html(&body, face, info))?.into_bytes()
+                } else if format == "drawing" {
+                    let views = self.engine.views(&shape.steps, &drawing::VIEWS).map_err(text)?;
+                    self.page(&document, &body, shape, args["turkish"] == true, |info| drawing::html(&body, &views, info))?.into_bytes()
                 } else {
                     let (_, lines) = files::drawing(&body, face)?;
                     if format == "dxf" { files::dxf(&lines).into_bytes() } else { files::svg(&lines).into_bytes() }
@@ -97,22 +101,21 @@ impl App {
         Ok(Reply::Json(json!({ "path": path, "bytes": data.len() })))
     }
 
-    /// Drill sheet of a part; the count is the one of the whole robot
-    fn sheet(&self, document: &Document, body: &Body, face: Option<usize>, shape: &Shape, turkish: bool) -> Result<String, String> {
+    /// A page about a part; the count is the one of the whole robot
+    fn page(&self, document: &Document, body: &Body, shape: &Shape, turkish: bool, make: impl Fn(&sheet::Info) -> Result<String, String>) -> Result<String, String> {
         let Origin::Part(id) = shape.origin else { return Err("choose one part for a drawing".into()) };
         let part = document.part(id).ok_or("the part does not exist")?;
         let library = self.library();
         let robot = Scene::of(document, &library, &HashMap::new());
         let count = robot.leaves.iter().filter(|l| robot.shapes[l.shape].origin == shape.origin).count().max(1);
-        let info = sheet::Info {
+        make(&sheet::Info {
             name: &part.name,
             project: &document.name,
             material: materials::material_of(&part.material).map_or("?", |m| m.name),
             count,
             mass_kg: mass::mass_of(&shape.origin, Some(body), document, &library),
             turkish,
-        };
-        sheet::html(body, face, &info)
+        })
     }
 
     /// The file goes into the data directory under its SHA-256. The project has only the reference, so a file of a

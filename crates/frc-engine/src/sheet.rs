@@ -35,6 +35,20 @@ pub(crate) fn escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
+/// Head of a page about one part; `size` in millimetres
+pub(crate) fn facts(info: &Info, size: String) -> String {
+    let t = |en: &'static str, tr: &'static str| if info.turkish { tr } else { en };
+    let number = |text: String| if info.turkish { text.replace('.', ",") } else { text };
+    let all = [
+        (t("Project", "Proje"), escape(info.project)),
+        (t("Count", "Adet"), info.count.to_string()),
+        (t("Material", "Malzeme"), escape(info.material)),
+        (t("Size", "Ölçü"), number(format!("{size} mm"))),
+        (t("Mass", "Kütle"), info.mass_kg.map_or("?".into(), |m| number(format!("{m:.3} kg")))),
+    ];
+    all.iter().map(|(k, v)| format!("<div><dt>{k}</dt><dd>{v}</dd></div>")).collect()
+}
+
 /// A, B, ... Z, AA
 fn letters(n: usize) -> String {
     let last = char::from(b'A' + (n % 26) as u8);
@@ -139,15 +153,9 @@ pub fn html(body: &Body, face: Option<usize>, info: &Info) -> Result<String, Str
         n if info.turkish => format!("<p><b>Dikkat: {n} delik bu listede yok; başka bir yüzde ya da başka bir deliğin içinde.</b></p>"),
         n => format!("<p><b>Attention: {n} holes are not in this list; they are on another side or inside another hole.</b></p>"),
     };
-    let facts = [
-        (t("Project", "Proje"), escape(info.project)),
-        (t("Count", "Adet"), info.count.to_string()),
-        (t("Material", "Malzeme"), escape(info.material)),
-        (t("Size", "Ölçü"), format!("{} × {}{} mm", mm(w), mm(h), thickness.map(|v| format!(" × {}", mm(v))).unwrap_or_default())),
-        (t("Mass", "Kütle"), info.mass_kg.map_or("?".into(), |m| if info.turkish { format!("{m:.3} kg").replace('.', ",") } else { format!("{m:.3} kg") })),
-        (t("Scale", "Ölçek"), format!("1:{scale}")),
-    ];
-    let facts: String = facts.iter().map(|(k, v)| format!("<div><dt>{k}</dt><dd>{v}</dd></div>")).collect();
+    let size = format!("{} × {}{}", mm(w), mm(h), thickness.map(|v| format!(" × {}", mm(v))).unwrap_or_default());
+    let mut facts = facts(info, size);
+    let _ = write!(facts, "<div><dt>{}</dt><dd>1:{scale}</dd></div>", t("Scale", "Ölçek"));
     let (width, height) = (left + (w / scale + right).max(RULER), top + h / scale + under);
     Ok(format!(
         "<!doctype html>\n<html lang=\"{lang}\"><meta charset=\"utf-8\"><title>{name}</title>\n<style>\n\

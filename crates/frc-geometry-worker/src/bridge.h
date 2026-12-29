@@ -15,6 +15,7 @@ using Matrix = std::array<double, 12>;
 
 struct Segment;
 struct SolidData;
+struct ViewData;
 
 struct Shape {
     TopoDS_Shape shape;
@@ -40,6 +41,8 @@ std::array<double, 6> bounds(const Shape& s);
 /// An empty text if every shape is a valid solid
 rust::String fault(const Shape& s);
 SolidData mesh(const Shape& s, double linear, double angular);
+/// Edges as a viewer in the direction `to` sees them, on a plane with the direction `x` to the right
+ViewData view(const Shape& s, Point to, Point x);
 std::unique_ptr<Shape> read_step(rust::Slice<const uint8_t> data);
 
 /// STEP document with names, colours, tree and shared parts (XCAF)

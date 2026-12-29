@@ -4,7 +4,7 @@ mod kernel;
 
 use cxx::UniquePtr;
 use frc_geometry::outline::{Sweep, swept};
-use frc_geometry::protocol::{Curve, Edge, Face, Fault, Request, Solid, Surface};
+use frc_geometry::protocol::{Curve, Edge, Face, Fault, Request, Solid, Surface, View, ViewLine};
 use frc_model::math::{Vec3, add, scale, sub, unit};
 use frc_model::sketch::{Region, Segment};
 use frc_model::{Counterbore, EdgeSet, FeatureKind, Frame, Mode, Transform};
@@ -228,6 +228,17 @@ impl Worker {
                 let (a, b) = (self.build(&a)?, self.build(&b)?);
                 let b = kernel::moved(&b, matrix(&transform)).map_err(plain)?;
                 Ok(json!(kernel::shared_volume(&a, &b).map_err(plain)?))
+            }
+            Request::Views { steps, directions } => {
+                let shape = self.build(&steps)?;
+                let mut views = vec![];
+                for (to, x) in directions {
+                    let data = kernel::view(&shape, to, x).map_err(plain)?;
+                    let mut points = data.points.as_chunks::<2>().0.iter().copied();
+                    let lines = data.counts.iter().zip(&data.hidden).map(|(n, hidden)| ViewLine { hidden: *hidden, points: points.by_ref().take(*n as usize).collect() });
+                    views.push(View { lines: lines.collect() });
+                }
+                Ok(json!(views))
             }
             Request::Crash => std::process::abort(),
             Request::Hang => loop {

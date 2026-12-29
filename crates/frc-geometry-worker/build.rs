@@ -12,7 +12,7 @@ fn main() {
         .compile("frc-occt-bridge");
     println!("cargo:rustc-link-search=native={}", root.join("lib").display());
     println!("cargo:rustc-link-arg=-Wl,-rpath,{}", root.join("lib").display());
-    let libs = "TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKShHealing TKFillet TKMesh \
+    let libs = "TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKShHealing TKFillet TKMesh TKHLR \
                 TKCDF TKLCAF TKXCAF TKXSBase TKDESTEP";
     for lib in libs.split_whitespace() {
         println!("cargo:rustc-link-lib=dylib={lib}");

@@ -29,10 +29,11 @@ No code was copied from the existing application.
 | Export | STEP, STL, OBJ, 3MF, DXF, SVG | STEP, STL, PNG | Both, new has more |
 | Assistant | Yes | No | Only new |
 | Undo, autosave, recovery | Yes | Yes | Both |
-| Lessons and tour | No | Yes | Only old |
+| Lessons and tour | One guide with seven steps for the first robot | Yes, more | Both, old has more |
 | English and Turkish | Yes | Yes | Both |
 | Windows | Not built | Package exists, never tested | Not testable here |
-| 2D drawings with dimensions, team work, WPILib connection | No | No | Not implemented |
+| 2D drawing | Three views, hidden lines, distances of straight edges and holes | No | Only new |
+| Team work, WPILib connection | No | No | Not implemented |
 
 ## 2. What was taken over
 
@@ -71,6 +72,5 @@ with simple shapes and 258,152 triangles. So these numbers show what a user gets
 ## 4. Order for the next functions
 
 1. More components and more exact own shapes. This is now the largest gap.
-2. 2D drawing with dimensions.
-3. Wire routes in 3D; strength of joints and of complete frames.
-4. Field targets for the reach, lessons, wizard.
+2. Wire routes in 3D; strength of joints and of complete frames.
+3. Field targets for the reach, more lessons, wizard.

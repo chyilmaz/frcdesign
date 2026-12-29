@@ -1,7 +1,8 @@
 //! Owner of the geometry processes. A crash or an endless calculation in OCCT ends only such a process, never the
 //! application. After that the request is not repeated by itself; the next request gets a new process.
 
-use crate::protocol::{Body, Fault, Request, Solid};
+use crate::protocol::{Body, Fault, Request, Solid, View};
+use frc_model::math::Vec3;
 use frc_model::{FeatureKind, Transform};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -203,6 +204,12 @@ impl Engine {
     pub fn overlap(&self, a: &[FeatureKind], b: &[FeatureKind], transform: Transform) -> Result<f64, Failure> {
         let (answer, _) = self.ask(&Request::Overlap { a: a.to_vec(), b: b.to_vec(), transform })?;
         answer.as_f64().filter(|v| *v >= 0.0).ok_or_else(|| Failure::BadAnswer("the shared volume is not a number".into()))
+    }
+
+    /// Edges with the hidden ones marked; see [`Request::Views`]
+    pub fn views(&self, steps: &[FeatureKind], directions: &[(Vec3, Vec3)]) -> Result<Vec<View>, Failure> {
+        let (answer, _) = self.ask(&Request::Views { steps: steps.to_vec(), directions: directions.to_vec() })?;
+        Vec::<View>::deserialize(answer).map_err(|e| Failure::BadAnswer(e.to_string()))
     }
 
     pub fn step_file(&self, request: &Request) -> Result<Vec<u8>, Failure> {

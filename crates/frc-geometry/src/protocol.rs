@@ -25,6 +25,8 @@ pub enum Request {
     Step { products: Vec<Product>, nodes: Vec<Node> },
     /// The answer is the volume that `a` and `b` share, in mm³. `transform` places `b` in the coordinates of `a`.
     Overlap { a: Vec<FeatureKind>, b: Vec<FeatureKind>, transform: Transform },
+    /// The answer is one [`View`] for each pair of a direction to the viewer and a direction to the right
+    Views { steps: Vec<FeatureKind>, directions: Vec<(Vec3, Vec3)> },
     /// Ends the process as a crash in OCCT would do it; for tests
     Crash,
     /// Never answers; for tests
@@ -123,6 +125,18 @@ pub struct Solid {
     pub edge_points: usize,
     /// Time in the geometry process
     pub ms: f64,
+}
+
+/// What a viewer sees of the edges, in millimetres from the origin of the part
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct View {
+    pub lines: Vec<ViewLine>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ViewLine {
+    pub hidden: bool,
+    pub points: Vec<[f64; 2]>,
 }
 
 /// Checked geometry of one part

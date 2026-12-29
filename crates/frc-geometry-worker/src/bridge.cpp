@@ -24,8 +24,12 @@
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
+#include <BRepLib.hxx>
 #include <GC_MakeArcOfCircle.hxx>
 #include <GProp_GProps.hxx>
+#include <HLRAlgo_Projector.hxx>
+#include <HLRBRep_Algo.hxx>
+#include <HLRBRep_HLRToShape.hxx>
 #include <Message.hxx>
 #include <Message_Messenger.hxx>
 #include <NCollection_IndexedDataMap.hxx>
@@ -418,6 +422,40 @@ SolidData mesh(const Shape& s, double linear, double angular)
         out.inertia = {m(1, 1), m(2, 2), m(3, 3), m(1, 2), m(1, 3), m(2, 3)};
         out.area = surface.Mass();
         out.solids = parts(s.shape, TopAbs_SOLID).size();
+        return out;
+    });
+}
+
+ViewData view(const Shape& s, Point to, Point x)
+{
+    return guard([&] {
+        Handle(HLRBRep_Algo) algo = new HLRBRep_Algo();
+        algo->Add(s.shape);
+        algo->Projector(HLRAlgo_Projector(gp_Ax2(gp_Pnt(0, 0, 0), direction(to), direction(x))));
+        algo->Update();
+        algo->Hide();
+        HLRBRep_HLRToShape found(algo);
+        ViewData out{};
+        const auto put = [&](const TopoDS_Shape& edges, bool hidden) {
+            if (edges.IsNull()) return;
+            BRepLib::BuildCurves3d(edges);
+            for (const auto& e : parts(edges, TopAbs_EDGE)) {
+                const BRepAdaptor_Curve c(TopoDS::Edge(e));
+                const double a = c.FirstParameter(), b = c.LastParameter();
+                const int steps = c.GetType() == GeomAbs_Line ? 1 : 96;
+                for (int i = 0; i <= steps; i++) {
+                    const gp_Pnt p = c.Value(a + (b - a) * i / steps);
+                    out.points.push_back(p.X());
+                    out.points.push_back(p.Y());
+                }
+                out.counts.push_back(steps + 1);
+                out.hidden.push_back(hidden);
+            }
+        };
+        put(found.VCompound(), false);
+        put(found.OutLineVCompound(), false);
+        put(found.HCompound(), true);
+        put(found.OutLineHCompound(), true);
         return out;
     });
 }

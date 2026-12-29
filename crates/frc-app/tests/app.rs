@@ -606,3 +606,31 @@ fn a_plate_gets_pockets_that_keep_away_from_its_edges() {
     call(&app, "undo", json!({}));
     assert_eq!(call(&app, "state", json!({}))["document"]["parts"], document["parts"]);
 }
+
+#[test]
+fn a_drawing_has_every_distance() {
+    let dir = folder();
+    let app = app_in(&dir);
+    // An angle with a hole in each side
+    let part = json!({ "name": "Angle", "material": "aluminium_6061", "features": [
+        { "name": "Foot", "type": "box", "size": [80, 50, 6] },
+        { "name": "Back", "type": "box", "frame": { "origin": [0, 44, 0], "z": [0, 0, 1], "x": [1, 0, 0] }, "size": [80, 6, 40] },
+        { "name": "Foot holes", "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[12.5, 20], [67.5, 20]], "diameter": 5.1 },
+        { "name": "Back hole", "type": "hole", "frame": { "origin": [0, 44, 0], "z": [0, -1, 0], "x": [1, 0, 0] }, "points": [[40, 25]], "diameter": 28.58 }] });
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": part } }));
+    let id = call(&app, "state", json!({}))["document"]["parts"][0]["id"].clone();
+    let path = dir.join("drawing.html");
+    call(&app, "export", json!({ "format": "drawing", "part": id, "path": path, "turkish": false }));
+    let html = std::fs::read_to_string(&path).unwrap();
+    let numbers: Vec<&str> = html.split("class=\"end\"").skip(1).filter_map(|s| s.split('>').nth(1)?.split('<').next()).collect();
+    let expected = [
+        // Front: across and up, with the hole of the back
+        "0", "40", "80", "0", "6", "25", "40",
+        // Top: the two holes of the foot, and the back
+        "0", "12.5", "67.5", "80", "0", "20", "44", "50",
+        // Right side
+        "0", "44", "50", "0", "6", "40",
+    ];
+    assert_eq!(numbers, expected);
+    assert!(html.contains(">2× Ø5.1<") && html.contains(">Ø28.58<") && html.contains("80.00 × 50.00 × 40.00 mm") && html.contains("class=\"hidden\""));
+}

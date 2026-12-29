@@ -530,5 +530,7 @@
  "Show me": "Göster",
  "Skip": "Atla",
  "The first robot is ready": "İlk robot hazır",
- "Next: put parts together with the key J, and print a drill sheet from “Export”.": "Sırada: J tuşuyla parçaları birleştir, “Dışa aktar”dan delik çizelgesi yazdır."
+ "Next: put parts together with the key J, and print a drill sheet from “Export”.": "Sırada: J tuşuyla parçaları birleştir, “Dışa aktar”dan delik çizelgesi yazdır.",
+ "Drawing": "Teknik resim",
+ "A page to print, with three views, hidden lines and sizes": "Yazdırılacak sayfa: üç görünüş, görünmeyen kenarlar ve ölçüler"
 }

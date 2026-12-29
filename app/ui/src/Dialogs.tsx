@@ -121,17 +121,17 @@ function TemplateDialog() {
 
 const FORMATS = [
   ["step", "STEP", "Exact shapes and assemblies, for other CAD programs"], ["3mf", "3MF", "Triangles with names and colours, for 3D printing"], ["stl", "STL", "Triangles only"],
-  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["guide", "Assembly guide", "Pages to print: what goes on what, in which order"], ["csv", "CSV", "Parts list as a table"],
+  ["obj", "OBJ", "Triangles with names"], ["dxf", "DXF", "Outline of the largest flat face, for laser and router"], ["svg", "SVG", "Outline of the largest flat face"], ["html", "Drill sheet", "A page to print, with the place of every hole"], ["drawing", "Drawing", "A page to print, with three views, hidden lines and sizes"], ["guide", "Assembly guide", "Pages to print: what goes on what, in which order"], ["csv", "CSV", "Parts list as a table"],
 ] as const;
 
 function ExportDialog() {
   const selected = useStore((x) => x.selected);
   const [format, setFormat] = useState<(typeof FORMATS)[number][0]>("step");
   const [only, setOnly] = useState(!!selected);
-  const flat = format === "dxf" || format === "svg" || format === "html";
+  const flat = format === "dxf" || format === "svg" || format === "html" || format === "drawing";
   const go = () => attempt(async () => {
     const d = s.state!.document;
-    const end = format === "guide" ? "html" : format;
+    const end = format === "guide" || format === "drawing" ? "html" : format;
     const path = await chooseFile("save", t("Export"), [{ name: end.toUpperCase(), extensions: [end] }], `${d.name}.${end}`);
     if (!path) return;
     const paths = selection();

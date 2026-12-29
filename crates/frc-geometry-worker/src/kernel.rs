@@ -58,6 +58,14 @@ mod ffi {
         solids: usize,
     }
 
+    struct ViewData {
+        /// x and y of all lines
+        points: Vec<f64>,
+        /// Number of points of each line
+        counts: Vec<u32>,
+        hidden: Vec<bool>,
+    }
+
     unsafe extern "C++" {
         include!("bridge.h");
 
@@ -75,6 +83,7 @@ mod ffi {
         fn bounds(s: &Shape) -> Result<[f64; 6]>;
         fn fault(s: &Shape) -> Result<String>;
         fn mesh(s: &Shape, linear: f64, angular: f64) -> Result<SolidData>;
+        fn view(s: &Shape, to: [f64; 3], x: [f64; 3]) -> Result<ViewData>;
         fn read_step(data: &[u8]) -> Result<UniquePtr<Shape>>;
 
         type Document;

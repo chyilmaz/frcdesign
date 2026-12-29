@@ -5,8 +5,8 @@
 1. Measure the frame rate and use the packaged window by hand on an unlocked screen.
 2. Windows: compiler, OCCT build, program, installer, all tests. Needs the start signal of the owner.
 3. More exact own shapes for components; gaps: solenoid valve, cylinder, SPARK Lite, Radio V2.
-4. Wire routes in 3D; strength of joints and frames; lessons.
-5. 2D drawing with dimensions of edges. The drill sheet has only the outline, its size and the holes.
+4. Wire routes in 3D; strength of joints and frames; more lessons.
+5. Drawing: angles, radii, tolerances and sections. Now it has the distances of straight edges and holes.
 6. WPILib connection (D-07), team work (D-09).
 
 ## Blocked

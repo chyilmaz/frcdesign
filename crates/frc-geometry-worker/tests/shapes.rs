@@ -300,3 +300,28 @@ fn the_volume_that_two_solids_share() {
     assert_eq!(shared(&plate, &pin(8.0), at), 0.0);
     near(shared(&plate, &pin(10.0), at), PI * (25.0 - 16.0) * 6.0, 1e-4);
 }
+
+#[test]
+fn views_show_what_is_in_front_and_what_is_hidden() {
+    let e = engine();
+    // A block with a blind hole from above
+    let steps = canonical(&features(vec![block([100.0, 60.0, 20.0], Mode::Add), hole(vec![[30.0, 20.0]], 10.0, Some(8.0), 20.0)])).0;
+    let up = ([0.0, 0.0, 1.0], [1.0, 0.0, 0.0]);
+    let front = ([0.0, -1.0, 0.0], [1.0, 0.0, 0.0]);
+    let below = ([0.0, 0.0, -1.0], [-1.0, 0.0, 0.0]);
+    let v = e.views(&steps, &[up, front, below]).unwrap();
+    let long = |n: usize, hidden: bool| -> f64 {
+        let lines = v[n].lines.iter().filter(|l| l.hidden == hidden);
+        lines.flat_map(|l| l.points.windows(2)).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum()
+    };
+    let on = |n: usize, hidden: bool, p: [f64; 2]| v[n].lines.iter().filter(|l| l.hidden == hidden).any(|l| l.points.iter().any(|q| (q[0] - p[0]).hypot(q[1] - p[1]) < 1e-6));
+    // Outline and circle; the circle is a polygon here
+    near(long(0, false), 320.0 + PI * 10.0, 0.2);
+    assert!(on(0, false, [100.0, 60.0]) && on(0, false, [35.0, 20.0]));
+    // From the front the hole is hidden, from its upper end to 8 mm below
+    near(long(1, false), 240.0, 1e-6);
+    assert!(on(1, true, [25.0, 12.0]) && on(1, true, [35.0, 20.0]) && !on(1, false, [25.0, 12.0]));
+    // From below too
+    near(long(2, false), 320.0, 1e-6);
+    assert!(on(2, true, [-35.0, 20.0]));
+}

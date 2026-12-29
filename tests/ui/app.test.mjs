@@ -515,6 +515,21 @@ test("save, export and open", async () => {
   await s.call("export", { format: "html", part: part.touched[0], path: sheet });
   if (shots) copyFileSync(sheet, join(shots, "sheet.html"));
   await s.call("undo");
+  const angle = await s.call("run", { command: { do: "put_part", part: { name: "Angle", material: "aluminium_6061", features: [
+    { name: "Foot", type: "box", size: [80, 50, 6] }, { name: "Back", type: "box", frame: { origin: [0, 44, 0], z: [0, 0, 1], x: [1, 0, 0] }, size: [80, 6, 40] },
+    { name: "Foot holes", type: "hole", frame: { origin: [0, 0, 6], z: [0, 0, 1], x: [1, 0, 0] }, points: [[12.5, 20], [67.5, 20]], diameter: 5.1 },
+    { name: "Back hole", type: "hole", frame: { origin: [0, 44, 0], z: [0, -1, 0], x: [1, 0, 0] }, points: [[40, 25]], diameter: 28.58 }] } } });
+  const drawing = join(out, "drawing.html");
+  await s.call("export", { format: "drawing", part: angle.touched[0], path: drawing });
+  if (shots) copyFileSync(drawing, join(shots, "drawing.html"));
+  // A plate with many edges
+  const many = await s.call("run", { command: { do: "put_part", part: { name: "Side plate", material: "aluminium_6061", features: [
+    { name: "Body", type: "box", size: [300, 200, 6] }, { name: "Holes", type: "hole", frame: { origin: [0, 0, 6], z: [0, 0, 1], x: [1, 0, 0] }, points: [[60, 100], [240, 100]], diameter: 28.6 }] } } });
+  await s.call("lighten", { part: many.touched[0], pattern: { side: 50, rib: 5, margin: 8, radius: 3.2 } });
+  await s.call("export", { format: "drawing", part: many.touched[0], path: drawing });
+  if (shots) copyFileSync(drawing, join(shots, "drawing2.html"));
+  for (let i = 0; i < 2; i++) await s.call("undo");
+  await s.call("undo");
   assert.match(readFileSync(join(out, "robot.step"), "latin1").slice(0, 40), /^ISO-10303-21/);
   const saved = (await state()).document;
   await s.call("new", { name: "Other", season: null });
