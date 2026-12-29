@@ -235,6 +235,12 @@ class Notices(Case):
         self.assertIn("Used by: a 1, b 2\n\ntext\n", file.read_text())
         self.assertEqual(file.read_text().count("text"), 1)
 
+    def test_fonts(self):
+        """The text maker has the outlines of a font, so its licence goes with the program"""
+        [(name, _, licence, _, [text])] = notices.fonts(g.REPO / "data/fonts")
+        self.assertEqual((name, licence), ("Barlow (outlines)", "OFL-1.1"))
+        self.assertIn("SIL OPEN FONT LICENSE Version 1.1", text)
+
 
 class Repository(unittest.TestCase):
     def test_only_the_guard_deletes(self):
