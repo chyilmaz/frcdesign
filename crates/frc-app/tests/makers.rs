@@ -190,11 +190,19 @@ fn the_example_robots_pass_their_season() {
         let a = call("analysis", json!({}));
         let bad: Vec<&Value> = a["findings"].as_array().unwrap().iter().filter(|f| {
             // Near a limit, or an intake that goes out while it works: this is as it should be
-            let known = ["perimeter", "extension", "reach"].iter().any(|c| f["code"].as_str().unwrap().starts_with(c));
+            // The wire to a claw on an elevator is long and moves; the program gives advice for it
+            let known = ["perimeter", "extension", "reach", "wire_loss", "wire_pinched"].iter().any(|c| f["code"].as_str().unwrap().starts_with(c));
             f["level"] == "error" || f["level"] == "warning" && !known
         }).collect();
         eprintln!("{}: {} kg, {} items, size {} {}", preset.name, a["mass"]["mass_kg"], a["parts"], a["extent"]["low"], a["extent"]["high"]);
         assert!(bad.is_empty(), "{}: {bad:#?}", preset.name);
+        // All devices have their wires, from the battery to the last motor
+        let wires = call("state", json!({}))["document"]["wires"].as_array().unwrap().iter().filter(|w| w["auto"] == true).map(|w| w["name"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        if id == "robot_frc" {
+            assert!(wires.iter().any(|w| w == "Battery plus") && wires.iter().any(|w| w.starts_with("CAN 1")) && wires.len() > 15, "{wires:?}");
+            call("undo", json!({}));
+            assert_eq!(call("state", json!({}))["document"]["wires"], json!([]), "one step back takes the robot and its wires");
+        }
         let mass = a["mass"]["mass_kg"].as_f64().unwrap();
         assert!(weight.contains(&mass), "{}: {mass} kg", preset.name);
         if id == "robot_ftc" {

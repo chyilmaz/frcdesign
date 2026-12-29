@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 pub type Item = usize;
 pub type Group = usize;
 
+#[derive(Clone)]
 enum Make {
     /// Tube along Z: width along X, height along Y
     Beam { size: P, wall: f64, length: f64, pattern: bool },
@@ -20,12 +21,14 @@ enum Make {
     Bought { key: String, length: Option<f64> },
 }
 
+#[derive(Clone)]
 struct Drill {
     at: Vec3,
     axis: usize,
     diameter: f64,
 }
 
+#[derive(Clone)]
 struct Piece {
     name: String,
     part: String,
@@ -39,6 +42,7 @@ struct Piece {
 }
 
 /// Items that do not move against each other. The first one carries the others.
+#[derive(Clone)]
 struct Rigid {
     section: usize,
     base: Option<Item>,
@@ -47,11 +51,13 @@ struct Rigid {
 }
 
 /// One assembly of the result; `on` is the item that carries it
+#[derive(Clone)]
 struct Section {
     name: String,
     on: Option<Item>,
 }
 
+#[derive(Clone)]
 pub struct Move {
     pub name: String,
     pub kind: JointKind,
@@ -65,6 +71,7 @@ pub struct Move {
     pub value: f64,
 }
 
+#[derive(Clone)]
 pub struct Drive {
     pub name: String,
     pub motor: String,
@@ -75,6 +82,7 @@ pub struct Drive {
     pub kind: MechanismKind,
 }
 
+#[derive(Clone)]
 pub struct Cable {
     pub name: String,
     pub from: (Item, &'static str),
@@ -91,6 +99,7 @@ pub struct Powered {
     pub breaker: f64,
 }
 
+#[derive(Clone)]
 pub struct Shop<'l> {
     pub library: &'l Library,
     pieces: Vec<Piece>,

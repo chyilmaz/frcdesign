@@ -10,7 +10,8 @@ use super::shop::*;
 use super::*;
 use frc_model::math::Vec3;
 
-const PAN_GAP: f64 = 3.0;
+/// The first one that gives a place for all is used; the thick wires need 25 mm to turn
+const PAN_GAPS: [f64; 3] = [25.0, 12.0, 3.0];
 
 pub(super) fn defs(library: &Library) -> Vec<Def> {
     let modules: Vec<(&str, &str)> = library.all().filter(|c| matches!(c.shape, Some(crate::library::Shape::Swerve { .. }))).map(|c| (&*c.id, &*c.name)).collect();
@@ -142,7 +143,16 @@ fn assemble(k: &mut Kit, v: &Values) -> Done {
         d.limit = if matches!(d.kind, MechanismKind::Drivetrain { .. }) { 140.0 / d.motors as f64 } else { d.limit.min(20.0) };
     }
     if v.text("control") != "none" {
-        electronics(shop, &c, pan, v.text("control"), swerve)?;
+        let mut last = Ok(());
+        for gap in PAN_GAPS {
+            let mut next = shop.clone();
+            last = electronics(&mut next, &c, pan, v.text("control"), swerve, gap);
+            if last.is_ok() {
+                *shop = next;
+                break;
+            }
+        }
+        last?;
     }
     shop.info.retain(|(name, _, _)| *name != "Ratio");
     shop.tell("Ratio of the drive", c.drive.ratio, ": 1");
@@ -159,7 +169,7 @@ struct Space {
 }
 
 /// Middle of a free place for a box and if it is turned. It is as near as possible to the side rail or to the back.
-fn place(shop: &Shop, spaces: &[&Space], z: f64, size: Vec3) -> Option<(P, bool)> {
+fn place(shop: &Shop, spaces: &[&Space], z: f64, size: Vec3, gap: f64) -> Option<(P, bool)> {
     const STEP: f64 = 2.0;
     for s in spaces.iter().filter(|s| s.high >= size[2]) {
         let taken = shop.between([z + 0.1, z + size[2] + 3.0]);
@@ -172,7 +182,7 @@ fn place(shop: &Shop, spaces: &[&Space], z: f64, size: Vec3) -> Option<(P, bool)
                     let x = x0 + i as f64 * STEP;
                     // From the outside to the middle of the robot
                     let y = if y0 + y1 > 0.0 { y1 - b - j as f64 * STEP } else { y0 + j as f64 * STEP };
-                    if taken.iter().all(|t| x >= t[1] + PAN_GAP || x + a <= t[0] - PAN_GAP || y >= t[3] + PAN_GAP || y + b <= t[2] - PAN_GAP) {
+                    if taken.iter().all(|t| x >= t[1] + gap || x + a <= t[0] - gap || y >= t[3] + gap || y + b <= t[2] - gap) {
                         return Some(([x + a / 2.0, y + b / 2.0], turned));
                     }
                 }
@@ -183,7 +193,7 @@ fn place(shop: &Shop, spaces: &[&Space], z: f64, size: Vec3) -> Option<(P, bool)
 }
 
 /// `pan` carries everything
-fn electronics(shop: &mut Shop, c: &Chassis, pan: Item, control: &str, swerve: bool) -> Done {
+fn electronics(shop: &mut Shop, c: &Chassis, pan: Item, control: &str, swerve: bool, gap: f64) -> Done {
     let deck = &c.deck;
     let z = deck.low;
     let ends = [c.bays.iter().map(|b| b[0]).fold(f64::MAX, f64::min), c.bays.iter().map(|b| b[1]).fold(f64::MIN, f64::max)];
@@ -195,14 +205,14 @@ fn electronics(shop: &mut Shop, c: &Chassis, pan: Item, control: &str, swerve: b
 
     // The battery lies on its side
     let full = |name: &str| format!("There is no space for the electronics ({name}). Use a larger frame, or choose no electronics.");
-    let (p, turned) = place(shop, &[&left, &right, &inside], z, [181.0, 167.0, 76.0]).ok_or_else(|| full("battery"))?;
+    let (p, turned) = place(shop, &[&left, &right, &inside], z, [181.0, 167.0, 76.0], gap).ok_or_else(|| full("battery"))?;
     let flat = on(p, turned).then_local(&lay([0.0, 83.5, 38.0], [0.0, -1.0, 0.0], X));
     shop.bought("Battery", "mk-es17-12", flat)?;
     let put = |shop: &mut Shop, name: &str, key: &str, mid: bool| -> Done<Item> {
         let c = shop.component(key)?;
         let size = c.envelope_mm.ok_or_else(|| format!("the size of {:?} is not documented", c.name))?;
         let spaces = if mid { [&inside, &right, &left] } else { [&right, &left, &inside] };
-        let (p, turned) = place(shop, &spaces, z, size).ok_or_else(|| full(&c.name))?;
+        let (p, turned) = place(shop, &spaces, z, size, gap).ok_or_else(|| full(&c.name))?;
         shop.bought(name, key, on(p, turned))
     };
     let pdh = put(shop, "Power distribution", "rev-pdh", true)?;

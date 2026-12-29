@@ -212,10 +212,6 @@ pub fn propose(document: &Document, devices: &[Device], season: Option<&Season>)
             missing(&mut out, role, 1, key);
         }
     }
-    // The hub of an FTC robot does the work of all these
-    if document.assemblies.iter().flat_map(|a| &a.instances).any(|i| matches!(&i.source, Source::Component { key, .. } if key == "rev-control-hub")) {
-        out.missing.clear();
-    }
     if let (Some(y), false) = (year, devices.is_empty()) {
         out.notes.push(note("rule_year", &[], y.to_string()));
     }
@@ -340,6 +336,10 @@ pub fn propose(document: &Document, devices: &[Device], season: Option<&Season>)
         }
     }
     can(&mut plan, &mut out, brain, power.filter(|p| panel(&devices[*p]).can));
+    // The hub of an FTC robot does the work of all the missing devices
+    if document.assemblies.iter().flat_map(|a| &a.instances).any(|i| matches!(&i.source, Source::Component { key, .. } if key == "rev-control-hub")) {
+        out.missing.clear();
+    }
     finish(document, plan.wires, &mut out);
     out
 }
