@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { call, chooseFile } from "./api";
 import { error, t } from "./i18n";
 import { Dialog } from "./parts";
+import { forget } from "./thumbs";
 import { attempt, loadLibrary, redraw, set, useStore } from "./store";
 import type { Component } from "./types";
 
 type State = { running: boolean; total: number; done: number; now: string[]; failed: [string, string][]; files: number };
 
-const refresh = async () => (await loadLibrary(), await redraw());
+const refresh = async () => (forget(), await loadLibrary(), await redraw());
 
 export function PartsFolder() {
   const [state, setState] = useState<State | null>(null);

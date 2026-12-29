@@ -8,7 +8,7 @@ import { FrameStrength } from "./FrameStrength";
 import { Motion } from "./Motion";
 import { Icon, Num, Pick, Row, Text } from "./parts";
 import { openSimulation } from "./Sim";
-import { change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
+import { analyse, change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
 import type { Component, Finding, Mechanism } from "./types";
 import { showWires, WIRE_FINDINGS, Wiring } from "./Wiring";
 import { Works } from "./Works";
@@ -16,22 +16,25 @@ import { Works } from "./Works";
 const TABS: [Tab, string][] = [["checks", "Checks"], ["fits", "What fits"], ["motion", "Motion"], ["strength", "Strength"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
 
 /** What a person who starts needs */
-const SIMPLE: Tab[] = ["checks", "bom", "simulate"];
+const SIMPLE: Tab[] = ["checks", "motion", "bom", "wiring"];
 
 export function Bottom() {
   const tab = useStore((x) => x.tab);
   const analysis = useStore((x) => x.analysis);
-  const simple = useStore((x) => !!x.settings?.simple);
+  const full = useStore((x) => !!x.settings?.full);
   const analysing = useStore((x) => x.analysing);
+  const panel = useStore((x) => x.panel);
+  if (!panel) return null;
   const bad = analysis?.findings.filter((f) => f.level === "error").length ?? 0;
   return (
     <section className="bottom">
       <nav className="tabs">
-        {TABS.filter(([id]) => !simple || SIMPLE.includes(id) || id === tab).map(([id, name]) => (
+        {TABS.filter(([id]) => full || SIMPLE.includes(id) || id === tab).map(([id, name]) => (
           <button key={id} aria-current={tab === id || undefined} onClick={() => set({ tab: id })}>{t(name)}{id === "checks" && bad > 0 && <b className="count">{bad}</b>}</button>
         ))}
         <span className="grow" />
         {analysing && <span className="small muted">{t("Calculating…")}</span>}
+        <button className="icon" title={t("Close")} aria-label={t("Close the lower side")} onClick={() => set({ panel: false })}><Icon name="x" /></button>
       </nav>
       <div className="scroll">
         {tab === "checks" && <Checks />}
@@ -67,6 +70,8 @@ const LEVEL = { error: "Fails", warning: "Attention", unknown: "Cannot be decide
 function Checks() {
   const a = useStore((x) => x.analysis);
   const inches = useStore((x) => x.settings?.inches);
+  const auto = useStore((x) => x.analysing || (x.settings?.check_auto ?? true));
+  if (!a && !auto) return <div className="hint"><button className="soft" onClick={() => analyse(true)}>{t("Check now")}</button>{t("The checks do not run by themselves. The settings can change this.")}</div>;
   if (!a) return <p className="hint">{t("Calculating…")}</p>;
   const amount = (f: Finding, v: number | null) =>
     v === null ? "" : f.unit === "mm" ? (inches ? `${number(v / 25.4, 2)} in` : `${number(v, 0)} mm`) : f.unit === "kg" ? (inches ? `${number(v / 0.45359237, 2)} lb` : `${number(v, 2)} kg`) : `${number(v)} ${f.unit}`;

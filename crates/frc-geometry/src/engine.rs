@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::sync::{Arc, Condvar, Mutex};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 /// Why there is no answer from the geometry process
@@ -45,7 +45,7 @@ impl fmt::Display for Failure {
 const MAX_PAYLOAD: u64 = 1 << 30;
 /// Bodies that are remembered, also for undo
 const CACHE: usize = 1000;
-/// Bytes of them. A body of a maker comes from the disk again in some milliseconds.
+/// Bytes of them, if nobody sets another limit. A body of a maker comes from the disk again in some milliseconds.
 const CACHE_BYTES: usize = 300 << 20;
 /// Time for a large file of a maker
 const IMPORT_LIMIT: Duration = Duration::from_secs(900);
@@ -122,6 +122,16 @@ struct Cache {
     bytes: usize,
 }
 
+impl Cache {
+    fn fit(&mut self, limit: usize) {
+        while self.order.len() > CACHE || self.bytes > limit && self.order.len() > 1 {
+            if let Some(old) = self.order.pop_front().and_then(|k| self.bodies.remove(&k)) {
+                self.bytes -= bytes(&old);
+            }
+        }
+    }
+}
+
 fn bytes(r: &Result<Arc<Body>, Failure>) -> usize {
     // The description of a face or an edge takes about 200 bytes
     r.as_ref().map_or(0, |b| b.mesh.len() + 200 * (b.solid.faces.len() + b.solid.edges.len()))
@@ -137,8 +147,11 @@ pub struct Engine {
     /// Directory with imported STEP files
     assets: PathBuf,
     limit: Duration,
-    /// Processes without work, and the number that may still start
-    idle: Mutex<(Vec<Host>, usize)>,
+    /// Processes without work, and the number that may still start. Below zero that many must end after their work.
+    idle: Mutex<(Vec<Host>, isize)>,
+    /// The present limits: processes, and bytes of remembered bodies
+    most: Mutex<usize>,
+    cache_bytes: AtomicUsize,
     freed: Condvar,
     cache: Mutex<Cache>,
     shared: Mutex<HashMap<Placed, f64>>,
@@ -156,7 +169,28 @@ const MOST_SHARED: usize = 100_000;
 impl Engine {
     pub fn new(program: PathBuf, assets: PathBuf, processes: usize, limit: Duration) -> Self {
         let program_mark = std::fs::metadata(&program).map_or((0, None), |m| (m.len(), m.modified().ok()));
-        Engine { program_mark, written: AtomicU64::new(MADE_BYTES), program, assets, limit, idle: Mutex::new((vec![], processes.max(1))), freed: Condvar::new(), cache: Default::default(), shared: Default::default() }
+        Engine { program_mark, written: AtomicU64::new(MADE_BYTES), program, assets, limit, idle: Mutex::new((vec![], processes.max(1) as isize)), most: Mutex::new(processes.max(1)), cache_bytes: AtomicUsize::new(CACHE_BYTES), freed: Condvar::new(), cache: Default::default(), shared: Default::default() }
+    }
+
+    /// Other limits while the application runs. A process that works ends after its answer if there are too many.
+    pub fn limits(&self, processes: usize, cache_bytes: usize) {
+        self.cache_bytes.store(cache_bytes, Ordering::Relaxed);
+        self.cache.lock().unwrap().fit(cache_bytes);
+        let mut most = self.most.lock().unwrap();
+        let mut idle = self.idle.lock().unwrap();
+        idle.1 += processes.max(1) as isize - *most as isize;
+        *most = processes.max(1);
+        while idle.1 < 0 && idle.0.pop().is_some() {
+            idle.1 += 1;
+        }
+        self.freed.notify_all();
+    }
+
+    /// Present processes and bytes of remembered bodies
+    pub fn usage(&self) -> (usize, usize) {
+        let most = *self.most.lock().unwrap() as isize;
+        let left = self.idle.lock().unwrap().1;
+        ((most - left).max(0) as usize, self.cache.lock().unwrap().bytes)
     }
 
     fn ask(&self, request: &Request) -> Result<Reply, Failure> {
@@ -184,8 +218,8 @@ impl Engine {
         };
         let mut idle = self.idle.lock().unwrap();
         match host {
-            Some(host) => idle.0.push(host),
-            None => idle.1 += 1,
+            Some(host) if idle.1 >= 0 => idle.0.push(host),
+            _ => idle.1 += 1,
         }
         self.freed.notify_one();
         reply
@@ -202,7 +236,7 @@ impl Engine {
             let mut idle = self.idle.lock().unwrap();
             let (stay, go) = std::mem::take(&mut idle.0).into_iter().partition(|h: &Host| h.next <= 1 || h.worked.elapsed() < REST);
             idle.0 = stay;
-            idle.1 += Vec::len(&go);
+            idle.1 += Vec::len(&go) as isize;
             go
         };
         let ended = tired.len();
@@ -350,11 +384,7 @@ impl Engine {
                 None => cache.order.push_back(key),
                 Some(old) => cache.bytes -= bytes(&old),
             }
-            while cache.order.len() > CACHE || cache.bytes > CACHE_BYTES && cache.order.len() > 1 {
-                if let Some(old) = cache.order.pop_front().and_then(|k| cache.bodies.remove(&k)) {
-                    cache.bytes -= bytes(&old);
-                }
-            }
+            cache.fit(self.cache_bytes.load(Ordering::Relaxed));
         }
         result
     }

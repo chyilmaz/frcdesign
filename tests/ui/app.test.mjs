@@ -60,9 +60,11 @@ const reload = async () => (await b.js("location.reload()"), await wait(300), aw
 
 test("the first start shows the welcome window and makes a project", async () => {
   await shot("01-welcome");
-  await b.press("New project", "dialog");
-  await b.fill("css:.body input:not([type])", "Test robot", "dialog");
-  await b.press("Empty project", "dialog");
+  await b.press("Start", "dialog");
+  await b.press("Menu", ".top");
+  await b.press("css:.popup button");
+  await b.fill("css:.fields input:not([type])", "Test robot", ".home");
+  await b.press("Empty project", ".home");
   const d = await becomes((d) => d.name === "Test robot", "a new name");
   assert.equal(d.season, 2026);
 });
@@ -123,7 +125,7 @@ test("undo and redo work with the keys", async () => {
 test("components come from the library, and one face goes on another", async () => {
   await b.press("Library", ".tabs");
   await b.fill("css:.search input", "x60 foc", ".left");
-  await b.press("css:.component", ".left");
+  await b.press("css:.component .about", ".left");
   await shot("04-library");
   await b.press("Add to robot", ".card");
   const d = await becomes((d) => root(d).instances.length === 2, "a motor");
@@ -217,7 +219,7 @@ test("a template makes a robot that is checked against the season", async () => 
 
 test("the colour of a part changes", async () => {
   const { id, name } = (await state()).document.parts[0];
-  await b.press("Project", ".left .tabs");
+  await b.press("css:.tabs button:nth-child(2)", ".left");
   await b.js(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent.includes(${JSON.stringify(name)})).click()`);
   await b.until(`document.querySelector(".right input[type=color]")`);
   await b.js(`(() => { const e = document.querySelector(".right input[type=color]"); e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "#1144cc"); e.dispatchEvent(new Event("input", { bubbles: true })); e.blur(); })()`);
@@ -363,7 +365,7 @@ test("the buttons of an item, a joint, a note and the wiring work", async () => 
   const motor = root(before).instances.find((i) => i.source.type === "component");
   const now = async () => root((await state()).document).instances.find((i) => i.id === motor.id);
   const item = (name) => tap(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent === ${JSON.stringify(name)})`);
-  await b.press("Project", ".left .tabs");
+  await b.press("css:.tabs button:nth-child(2)", ".left");
   await item(motor.name);
   await tap(`document.querySelector('.right [title="Turn 90° about Z"]')`);
   await becomes((d) => root(d).instances.find((i) => i.id === motor.id).transform.rotation.some((v, i) => Math.abs(v - motor.transform.rotation[i]) > 0.1), "a turned motor");
@@ -430,7 +432,7 @@ test("the buttons of an item, a joint, a note and the wiring work", async () => 
   await becomes((d) => JSON.stringify(d.assemblies) === JSON.stringify(before.assemblies), "the robot as before");
   await b.press("Log", ".bottom");
   await b.press("Checks", ".bottom");
-  for (const [name, title] of [["About FRCDesign", "Version"], ["Recover unsaved work", "did not close normally"], ["Settings", "Appearance"], ["New project", "Season"]]) {
+  for (const [name, title] of [["About FRCDesign", "Version"], ["Recover unsaved work", "did not close normally"], ["Settings", "Appearance"]]) {
     await b.press("Menu", ".top");
     await tap(`[...document.querySelectorAll(".top .popup button")].find((x) => x.textContent.startsWith(${JSON.stringify(name)}))`);
     await b.until(`document.querySelector("dialog")?.textContent.includes(${JSON.stringify(title)})`);
@@ -441,7 +443,7 @@ test("the buttons of an item, a joint, a note and the wiring work", async () => 
 });
 
 test("the arm moves on its joint", async () => {
-  await b.press("Project", ".left .tabs");
+  await b.press("css:.tabs button:nth-child(2)", ".left");
   await b.press("css:.leaf[title]", ".left");
   const before = await b.js("Array.from(view.matrices)");
   await b.js(`(() => { const e = document.querySelector(".right input[type=range]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, 45); e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
@@ -453,7 +455,7 @@ test("a second joint follows the arm", async () => {
   const before = (await state()).document;
   await s.call("template", { template: { template: "elevator", height_mm: 700, width_mm: 400, travel_mm: 1200, base_z_mm: 400, x_mm: 900 } });
   await reload();
-  await b.press("Project", ".left .tabs");
+  await b.press("css:.tabs button:nth-child(2)", ".left");
   await b.js(`[...document.querySelectorAll(".left .leaf")].find((x) => x.textContent.includes("Second stage")).click()`);
   await b.until(`document.querySelector(".right").textContent.includes("Moves with")`);
   assert.equal(await b.js(`document.querySelectorAll(".right input[type=range]").length`), 0);
@@ -580,7 +582,7 @@ test("a folder with files of makers gives the real shape of a component", async 
     { name: "Shaft", type: "cylinder", frame: { origin: [0, 0, 70], z: [0, 0, 1], x: [1, 0, 0] }, diameter: 8, length: 25, bore: { shape: "none" }, mode: "add" }] } } });
   await s.call("export", { format: "step", part: made.touched[0], path: join(folder, "Rack.step") });
   await s.call("undo");
-  await b.js(`[...document.querySelectorAll(".left .tabs button")][1].click()`);
+  await b.js(`[...document.querySelectorAll(".left .tabs button")][0].click()`);
   b.answer(folder);
   await b.press("Get the real shapes of parts", ".left");
   await b.press("Choose folder", "dialog footer");
@@ -591,7 +593,7 @@ test("a folder with files of makers gives the real shape of a component", async 
   // Another component takes the same file, and loses it again
   const card = () => b.js(`document.querySelector(".left .card")?.textContent`);
   await b.fill("css:.search input", "wcp-kraken-x60", ".left");
-  await b.js(`[...document.querySelectorAll(".left .component")].find((x) => /Kraken X60/.test(x.querySelector("span").textContent)).click()`);
+  await b.js(`[...document.querySelectorAll(".left .component")].find((x) => /Kraken X60/.test(x.querySelector("span").textContent)).querySelector(".about").click()`);
   b.answer(join(folder, "Rack.step"));
   await b.press("Use a STEP file", ".left .card");
   await b.until(`/Rack.step/.test(document.querySelector(".left .card").textContent)`);
@@ -645,13 +647,13 @@ test("all texts have a Turkish translation", async () => {
   const { settings } = await s.call("settings");
   await s.call("set_settings", { settings: { ...settings, language: "tr", theme: "dark" } });
   await reload();
-  for (const tab of ["Kontroller", "Parça listesi", "Simülasyon", "Kablolama", "Geçmiş", "Günlük"]) await b.press(tab, ".bottom .tabs"), await wait(150);
+  for (const tab of ["Kontroller", "Parça listesi", "Kablolama", "Geçmiş", "Günlük"]) await b.press(tab, ".bottom .tabs"), await wait(150);
   await b.press("Kontroller", ".bottom .tabs");
   await b.press("css:.leaf .name", ".left");
   await b.js("view.fit([-1,-1.3,0.9])");
   await shot("13-turkish-dark");
   await b.press("Kütüphane", ".left .tabs");
-  await b.press("css:.component", ".left");
+  await b.press("css:.component .about", ".left");
   for (const d of ["Ayarlar", "Komutlar"]) {
     await b.press(d, ".top");
     await b.find("css:dialog[open]");

@@ -126,7 +126,7 @@ test("the settings change the window at once and stay", async () => {
   await becomes(async () => (await settings()).look.accent === "blue", "blue");
   await b.until(`getComputedStyle(document.documentElement).getPropertyValue("--accent-fill").trim() === "#0a6cd6"`);
   await b.press("Dark", "dialog");
-  await b.until(`document.documentElement.dataset.theme === "dark" && getComputedStyle(document.querySelector(".link, .top a")).color === "rgb(90, 169, 255)"`);
+  await b.until(`document.documentElement.dataset.theme === "dark" && getComputedStyle(document.querySelector(".tools [aria-pressed=true]")).color === "rgb(90, 169, 255)"`);
   await shot("55-settings-dark");
   await b.press("System", "dialog [aria-label=Appearance]");
   await b.press("Red", "dialog");
@@ -154,6 +154,11 @@ test("a key can be changed, and the other command loses it", async () => {
   await shot("59-settings-keys");
   await b.press("css:[aria-label='Key of Measure']", "dialog");
   await b.key("m", { code: "KeyM" });
+  // The window says which command has it, and asks
+  await b.until(`document.querySelector(".clash")?.textContent.includes("Move")`);
+  assert.deepEqual((await settings()).keys, {});
+  await shot("59-settings-clash");
+  await b.press("Use it here", "dialog");
   await becomes(async () => { const { keys } = await settings(); return keys.measure === "m" && keys.move === ""; }, "M measures");
   await b.press("Close", "dialog");
   await b.js("document.activeElement.blur()");

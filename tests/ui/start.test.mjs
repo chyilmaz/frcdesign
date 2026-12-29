@@ -1,0 +1,53 @@
+/** The start menu, the Basic window and the library with pictures. Run: node --test tests/ui/start.test.mjs */
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { browser, wait } from "./browser.mjs";
+import { server } from "./server.mjs";
+
+let s, b;
+const items = async () => (await s.call("state")).document.assemblies[0].instances;
+before(async () => {
+  s = await server(undefined, {}, true);
+  b = await browser(s.url);
+  await b.until("document.documentElement.dataset.ready !== undefined");
+});
+after(async () => {
+  const problems = b?.problems;
+  await b?.close();
+  s?.stop();
+  assert.deepEqual(problems, []);
+});
+
+test("a new person answers three questions and sees the start menu", async () => {
+  await b.press("Start", "dialog");
+  await b.until(`!document.querySelector("dialog") && !!document.querySelector(".home")`);
+  assert.equal((await s.call("settings")).settings.full, false);
+  // The keys of the drawing do nothing behind the menu
+  await b.key("m", { code: "KeyM" });
+  await b.press("Back to the robot", ".home");
+  assert.equal(await b.js(`document.querySelector(".tools [aria-pressed=true]").ariaLabel`), "Select");
+});
+
+test("the Basic window has the library, no table, and few numbers", async () => {
+  assert.equal(await b.js(`!!document.querySelector(".left .tiles") && !document.querySelector(".bottom .tabs")`), true);
+  await b.press("Check", ".ribbon");
+  await b.until(`document.querySelectorAll(".bottom .tabs button").length < 6`);
+  await b.press("Check", ".ribbon");
+  await b.until(`!document.querySelector(".bottom .tabs")`);
+});
+
+test("one click adds a part next to the robot, without a movement of the camera", async () => {
+  await b.until(`document.querySelectorAll(".component img").length > 3`);
+  const add = `document.querySelectorAll(".component .add:not(:disabled)")`;
+  await b.js(`${add}[0].click()`);
+  for (let i = 0; i < 100 && (await items()).length < 1; i++) await wait(50);
+  await b.until("view.batches.length > 0");
+  await b.js(`window.flew = 0; const old = view.glide; view.glide = (...a) => (view.way && flew++, old.apply(view, a)); ${add}[1].click()`);
+  for (let i = 0; i < 100 && (await items()).length < 2; i++) await wait(50);
+  await wait(400);
+  const all = await items();
+  assert.equal(all.length, 2);
+  assert.ok(all[1].transform.at[1] < all[0].transform.at[1], JSON.stringify(all.map((i) => i.transform.at)));
+  assert.equal(await b.js("flew"), 0);
+  assert.match(await b.js(`document.querySelector("footer.status").textContent`), /Parts: 2/);
+});

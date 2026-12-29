@@ -72,7 +72,7 @@ pub struct Scene {
 }
 
 /// Colour of a component when the instance has none
-fn category_color(category: &str) -> &'static str {
+pub fn category_color(category: &str) -> &'static str {
     match category {
         "motor" => "#3a3f47",
         "motor_controller" | "electronics" | "sensor" => "#23262b",

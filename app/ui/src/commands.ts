@@ -6,6 +6,7 @@ import { BASE, make } from "./features";
 import { error, t } from "./i18n";
 import { KEYS, keyOf, pressed, shown } from "./keys";
 import { cutWith } from "./Look";
+import { keepPicture } from "./Home";
 import { analyse, assemblyOf, change, leavesUnder, loadLibrary, look, mark, moveSelection, redraw, run, s, say, select, selection, set, attempt, instanceAt, type Tool, viewport } from "./store";
 import type { Imported } from "./types";
 
@@ -27,7 +28,9 @@ export async function open(path?: string, old = false) {
   const r = await change("open", { path: chosen });
   if (r?.recovered) say(t("An interrupted save was completed."));
   if (r?.migrated_from) say(t("The project has an older format. The next save updates it and keeps a copy of the old one."));
-  if (r) await showImported();
+  if (!r) return;
+  set({ home: null });
+  await showImported();
 }
 
 export async function save(as = false) {
@@ -37,6 +40,7 @@ export async function save(as = false) {
   await attempt(async () => {
     set({ state: await call("save", { path }) });
     say(t("Saved"));
+    void keepPicture();
   });
 }
 
@@ -105,8 +109,9 @@ export function commands(): Command[] {
   const at = s.selected && instanceAt(s.selected);
   const joints = at ? at.assembly.joints.filter((j) => ids().some((id) => j.child === id)) : [];
   const all: Command[] = [
-    { id: "new", name: t("New project"), run: () => set({ dialog: "new" }) },
+    { id: "new", name: t("New project"), run: () => set({ home: "new" }) },
     { id: "open", name: t("Open project"), run: () => open() },
+    { id: "projects", name: t("Projects"), run: () => set({ home: "projects" }) },
     { id: "save", name: t("Save"), run: () => save() },
     { id: "save_as", name: t("Save as"), run: () => save(true) },
     { id: "undo", name: t("Undo"), off: !s.state?.undo.length || !!s.sketch, run: () => change("undo") },
@@ -163,7 +168,7 @@ export function commands(): Command[] {
     ...(["View from the right", "View from behind", "View from above", "View from a corner"] as const).map((name, i) => ({ id: `view${i}`, name: t(name), run: () => viewport.view?.fit(X[i]) })),
     { id: "parts", name: t("Parts of makers"), run: () => set({ dialog: "parts" }) },
     { id: "recovery", name: t("Recover unsaved work"), run: () => set({ dialog: "recovery" }) },
-    { id: "exercises", name: t("Exercises"), run: () => set({ dialog: "exercises" }) },
+    { id: "exercises", name: t("Exercises"), run: () => set({ home: "learn" }) },
     { id: "versions", name: t("Versions"), run: () => set({ dialog: "versions" }) },
     { id: "team", name: t("Team"), run: () => set({ dialog: "team" }) },
     { id: "building", name: t("Build a robot, item by item"), run: () => void startBuilding() },
@@ -171,6 +176,7 @@ export function commands(): Command[] {
     { id: "settings", name: t("Settings"), run: () => set({ dialog: "settings" }) },
     { id: "keys", name: t("Keys"), run: () => set({ dialog: "settings", page: "keys" }) },
     { id: "palette", name: t("Commands"), run: () => set({ dialog: "palette" }) },
+    { id: "info", name: t("Information about this computer"), run: () => set({ dialog: "settings", page: "info" }) },
     { id: "about", name: t("About FRCDesign"), run: () => set({ dialog: "about" }) },
   ];
   return all.map((c) => ({ ...c, key: c.id in KEYS && keyOf(c.id) ? shown(keyOf(c.id)) : undefined }));
@@ -178,7 +184,7 @@ export function commands(): Command[] {
 
 /** Keys that work when no field has the focus */
 export function onKey(e: KeyboardEvent) {
-  if (s.sketch || s.dialog || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
+  if (s.sketch || s.dialog || s.home || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
   const key = pressed(e);
   // The person does not see the project while a proposal is shown
   if (!key || s.driving || (s.preview && e.key !== "Escape")) return;

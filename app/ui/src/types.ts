@@ -96,8 +96,11 @@ export type Season = { year: number; game: string; source?: string; manual?: str
 export type Provider = { id: string; name: string; kind: "anthropic" | "open_ai_compatible"; base_url: string; model: string; enabled: boolean; local: boolean };
 export type Look = {
   accent: string; size: number; motion: string; quality: string; shadows: boolean; corners: boolean; grid: boolean; flat: boolean;
-  mode: "edges" | "plain" | "wires" | "clear";
+  mode: "edges" | "plain" | "wires" | "clear"; density: string; resolution: number; pictures_s: number; detail: string; background: string; axes: boolean;
+  grid_mm: number; lines: number; angle: number; travel_ms: number;
 };
+/** How the mouse and the touchpad move the view */
+export type Mouse = { buttons: string; pan_speed: number; zoom_speed: number; reverse: boolean; touchpad: boolean };
 /** A cut through the robot; without `at` it is in the middle */
 export type Section = { axis: 0 | 1 | 2; at: number | null; flip: boolean };
 export type TeamRule = { name: string; measure: string; least?: number | null; most?: number | null; must: boolean };
@@ -105,7 +108,9 @@ export type Settings = {
   language: string; theme: string; welcomed: boolean; inches: boolean; providers: Provider[]; local_only: boolean; task_steps: number;
   task_tokens: number; memory: string; recent: string[]; mcp: boolean; mcp_ask: boolean;
   look: Look; step_mm: number; step_degrees: number; zoom_to_pointer: boolean; turn_speed: number; ask_delete: boolean; keys: Record<string, string>;
-  autosave_s: number; processes: number; rules: TeamRule[]; simple: boolean;
+  autosave_s: number; processes: number; rules: TeamRule[]; full: boolean; person: string; team_number: number; mouse: Mouse; decimals: number; low_power: boolean; start: string;
+  save_project: boolean; save_after_s: number; versions: number; memory_mb: number; check_auto: boolean; overlaps_auto: boolean; magnet: boolean;
+  magnet_px: number; exports: { format: string; name: string; fine: boolean }; remember: boolean;
 };
 export type AiEvent = {
   event: "provider" | "fallback" | "text" | "tool"; name?: string; model?: string; reason?: string; who?: string; text?: string; input?: any;

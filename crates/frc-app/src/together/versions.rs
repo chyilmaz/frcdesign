@@ -9,9 +9,10 @@ use serde_json::{Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Automatic versions that stay in any case; of older ones one for each day stays
-const LAST: usize = 40;
+/// Automatic versions that the settings do not keep stay one for each day
 const DAYS: u64 = 60;
+/// Seconds between two versions of saves without the person
+const QUIET: u64 = 600;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Version {
@@ -58,7 +59,7 @@ fn write_info(project: &Path, version: &Version) -> Result<(), String> {
 }
 
 /// Keeps the document as a version, if it is not the same as the last one. A note makes the last one a version by hand.
-fn write(project: &Path, document: &Document, note: Option<&str>, parent: Option<Id>) -> Result<Version, String> {
+fn write(project: &Path, document: &Document, note: Option<&str>, parent: Option<Id>, last: usize) -> Result<Version, String> {
     fs::create_dir_all(dir(project)).map_err(text)?;
     let data = frc_model::pack(&plain(document)).map_err(text)?;
     let all = list(project);
@@ -77,7 +78,7 @@ fn write(project: &Path, document: &Document, note: Option<&str>, parent: Option
     let version = Version { id: Id::new(), at, note: note.unwrap_or_default().into(), auto: note.is_none(), parent, items };
     write_whole(&pack(project, version.id), &data).map_err(text)?;
     write_info(project, &version)?;
-    prune(project)?;
+    prune(project, last)?;
     Ok(version)
 }
 
@@ -91,10 +92,10 @@ pub fn take_over(from: &Path, project: &Path, id: Id) -> Result<(), String> {
 }
 
 /// Deletes old automatic versions. The versions that came from a deleted one then come from its parent.
-fn prune(project: &Path) -> Result<(), String> {
+fn prune(project: &Path, last: usize) -> Result<(), String> {
     let mut all = list(project);
     let auto: Vec<usize> = (0..all.len()).filter(|i| all[*i].auto).collect();
-    let stay = keep(&auto.iter().map(|i| all[*i].at).collect::<Vec<_>>(), now(), LAST, DAYS);
+    let stay = keep(&auto.iter().map(|i| all[*i].at).collect::<Vec<_>>(), now(), last, DAYS);
     for i in auto.iter().zip(stay).filter(|(_, stay)| !stay).map(|(i, _)| *i) {
         let gone = all[i].clone();
         for v in all.iter_mut().filter(|v| v.parent == Some(gone.id)) {
@@ -107,6 +108,10 @@ fn prune(project: &Path) -> Result<(), String> {
 }
 
 impl App {
+    fn versions_kept(&self) -> usize {
+        lock(&self.settings).versions
+    }
+
     fn parent(&self, number: u64) -> Option<Id> {
         lock(&self.together.parent).filter(|(n, _)| *n == number).map(|(_, id)| id)
     }
@@ -114,7 +119,7 @@ impl App {
     /// Before a save: a project without versions gets one of its old state, for example from before this function existed
     pub(crate) fn before_save(&self, project: &Path) {
         if project.join("project.json").exists() && list(project).is_empty() {
-            let old = frc_model::load(project).map_err(text).and_then(|old| write(project, &old.document, None, None));
+            let old = frc_model::load(project).map_err(text).and_then(|old| write(project, &old.document, None, None, self.versions_kept()));
             if let Err(e) = old {
                 self.note("error", format!("version: {e}"));
             }
@@ -122,8 +127,11 @@ impl App {
     }
 
     /// After a save. The save is complete, so a problem here is only a line in the log.
-    pub(crate) fn after_save(&self, project: &Path, document: &Document, number: u64) {
-        match write(project, document, None, self.parent(number)) {
+    pub(crate) fn after_save(&self, project: &Path, document: &Document, number: u64, quiet: bool) {
+        if quiet && list(project).first().is_some_and(|v| now().saturating_sub(v.at) < QUIET) {
+            return self.backup_wanted();
+        }
+        match write(project, document, None, self.parent(number), self.versions_kept()) {
             Ok(v) => *lock(&self.together.parent) = Some((number, v.id)),
             Err(e) => self.note("error", format!("version: {e}")),
         }
@@ -151,7 +159,7 @@ impl App {
             let p = self.project();
             (p.history.doc().clone(), p.number)
         };
-        let version = write(&path, &document, Some(note), self.parent(number))?;
+        let version = write(&path, &document, Some(note), self.parent(number), self.versions_kept())?;
         *lock(&self.together.parent) = Some((number, version.id));
         Ok(Reply::Json(self.versions()))
     }

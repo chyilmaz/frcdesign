@@ -6,20 +6,24 @@ import { MakerFile } from "./Files";
 import { Icon, Num, Pick } from "./parts";
 import { specName, specValue } from "./specs";
 import {
-  assemblyOf, attempt, decide, doc, follow, instanceAt, redraw, run, select, set, showProposal, useStore,
+  s, assemblyOf, attempt, decide, doc, follow, instanceAt, leavesUnder, redraw, run, select, set, showProposal, useStore, viewport,
 } from "./store";
+import { ask, known, pause, sample } from "./thumbs";
 import type { AiEvent, Assembly, Component, Turn } from "./types";
 
 export function Left() {
-  const [tab, setTab] = useState<"tree" | "library" | "ai">("tree");
+  const full = useStore((x) => !!x.settings?.full);
+  const parts = useStore((x) => x.scene.leaves.length);
+  // An empty robot needs parts first
+  const [tab, setTab] = useState<"tree" | "library" | "ai">(() => (s.settings?.full ? "tree" : "library"));
   const proposal = useStore((x) => !!x.assistant?.proposal);
-  const tabs = [["tree", t("Project")], ["library", t("Library")], ["ai", t("Assistant")]] as const;
+  const tabs = [["library", t("Library")], ["tree", t("Parts")], ...(full ? [["ai", t("Assistant")] as const] : [])] as const;
   return (
     <aside className="left">
       <nav className="tabs">
         {tabs.map(([id, name]) => (
           <button key={id} aria-current={tab === id || undefined} onClick={() => setTab(id)}>
-            {name}{id === "ai" && proposal && <b className="dot" />}
+            {name}{id === "tree" && parts > 0 && ` (${parts})`}{id === "ai" && proposal && <b className="dot" />}
           </button>
         ))}
       </nav>
@@ -130,43 +134,89 @@ function Library() {
     return [...library.values()].filter((c) => {
       const all = `${c.id} ${c.name} ${c.manufacturer} ${c.partNumber ?? ""} ${c.category}`.toLowerCase();
       return (!category || c.category === category) && words.every((w) => all.includes(w));
-    }).sort((a, b) => named(b) - named(a));
+    }).sort((a, b) => named(b) - named(a) || +drawn(b) - +drawn(a));
   }, [library, text, category]);
+  const [maker, setMaker] = useState("");
+  const makers = useMemo(() => [...new Set([...library.values()].map((c) => c.manufacturer).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [library]);
+  const shown = maker ? found.filter((c) => c.manufacturer === maker) : found;
   const one = chosen ? library.get(chosen) : undefined;
+  const [many, setMany] = useState(60);
+  useEffect(() => setMany(60), [text, category, maker]);
   return (
     <>
       <div className="pad">
-        <div className="search"><Icon name="search" /><input value={text} placeholder={t("Search components")} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} /></div>
-        <Pick label={t("Category")} value={category} onChange={setCategory} options={[["", t("All categories")], ...Object.entries(CATEGORIES).map(([k, n]) => [k, t(n)] as const)]} />
+        <div className="search"><Icon name="search" /><input value={text} placeholder={t("Search: motor, wheel, bearing…")} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} /></div>
+        <div className="two">
+          <Pick label={t("Category")} value={category} onChange={setCategory} options={[["", t("All categories")], ...Object.entries(CATEGORIES).map(([k, n]) => [k, t(n)] as const)]} />
+          <Pick label={t("Maker")} value={maker} onChange={setMaker} options={[["", t("All makers")], ...makers.map((m) => [m, m] as const)]} />
+        </div>
         {![...library.values()].some((c) => c.cad) && <button className="soft" onClick={() => set({ dialog: "parts" })}><Icon name="folder" />{t("Get the real shapes of parts")}</button>}
       </div>
-      <div className="scroll">
-        {found.map((c) => (
-          <button key={c.id} className="component" aria-current={chosen === c.id || undefined} onClick={() => setChosen(c.id)} onDoubleClick={() => place(c)}>
-            <span className="cut">{c.name}</span>
-            <small className="cut">{c.manufacturer}</small>
-            <i className={`status ${c.status}`} title={t(STATUS[c.status]!)} />
-          </button>
-        ))}
-        {!found.length && <p className="hint">{t("Nothing found.")}</p>}
+      <div className="scroll" onScroll={(e) => { const x = e.currentTarget; pause(); if (many < shown.length && x.scrollTop + 3 * x.clientHeight > x.scrollHeight) setMany(many + 30); }}>
+        <div className="tiles">
+          {shown.slice(0, many).map((c) => <Tile key={c.id} c={c} chosen={chosen === c.id} onAbout={() => setChosen(chosen === c.id ? null : c.id)} />)}
+        </div>
+        {!shown.length && <p className="hint">{t("Nothing found.")}</p>}
       </div>
-      {one && <ComponentCard c={one} />}
+      {one && <ComponentCard key={one.id} c={one} />}
     </>
   );
 }
 
-export async function place(c: Component, length?: number) {
-  const touched = await run({ do: "put_instance", assembly: doc().root, instance: { name: c.name, source: { type: "component", key: c.id, ...(length && { length }) } } });
-  if (touched?.[0]) select([touched[0]]);
+const drawn = (c: Component) => !!c.shape || !!c.envelopeMm || !!c.cad;
+
+/** A part of the library: a click puts it next to the robot */
+function Tile({ c, chosen, onAbout }: { c: Component; chosen: boolean; onAbout: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const name = `${c.id} ${c.cad?.fileName ?? ""}`;
+  const [picture, setPicture] = useState(() => known(c.id));
+  const can = drawn(c);
+  useEffect(() => {
+    if (picture !== undefined || !can) return;
+    let back = () => {};
+    // Only what the person sees gets a picture
+    const watch = new IntersectionObserver(([e]) => (back(), e!.isIntersecting && (back = ask(c.id, setPicture))), { rootMargin: "80px" });
+    watch.observe(box.current!);
+    return () => (watch.disconnect(), back());
+  }, [name, picture]);
+  return (
+    <div ref={box} className="component" aria-current={chosen || undefined}>
+      <button className="add" disabled={!can} title={t("Put {0} in the robot", c.name)} aria-label={c.name} onClick={() => place(c)}>
+        <i>{picture ? <img src={picture} alt="" draggable={false} /> : <Icon name="cube" size={26} />}</i>
+        <span>{c.name}</span>
+      </button>
+      <button className="icon about" title={t("About this part")} aria-label={t("About {0}", c.name)} onClick={onAbout}><Icon name="info" size={15} /></button>
+    </div>
+  );
+}
+
+/** Puts a component on the floor next to the robot, on the side of the person */
+export async function place(c: Component, length = c.shape?.kind === "tube" || c.shape?.kind === "hex_shaft" ? 300 : undefined) {
+  const view = viewport.view!;
+  const robot = view.bounds();
+  const body = robot.isEmpty() ? null : await sample(c.id, length).catch(() => null);
+  const at = [0, 0, 0];
+  if (body?.solid) {
+    const { low, high } = body.solid;
+    at[0] = Math.round((robot.min.x + robot.max.x) / 2 - (low[0]! + high[0]!) / 2);
+    at[1] = Math.round(robot.min.y - 30 - high[1]!);
+    at[2] = Math.round((robot.min.z - low[2]!) * 100) / 100;
+  }
+  const touched = await run({ do: "put_instance", assembly: doc().root, instance: { name: c.name, source: { type: "component", key: c.id, ...(length && { length }) }, transform: { at, rotation: [0, 0, 0, 1] } } });
+  if (!touched?.[0]) return;
+  select([touched[0]]);
+  view.see(leavesUnder([touched[0]]));
 }
 
 export function ComponentCard({ c, placed }: { c: Component; placed?: boolean }) {
   const cut = c.shape?.kind === "tube" || c.shape?.kind === "hex_shaft";
   const [length, setLength] = useState(300);
+  const [open, setOpen] = useState(!!s.settings?.full);
   return (
     <div className="card">
       <h3>{c.name}</h3>
       <p className="muted">{[c.manufacturer, c.partNumber].filter(Boolean).join(" · ")}</p>
+      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}><summary>{t("Details")}</summary>
       <p>{isTurkish() ? c.description_tr : c.description_en}</p>
       <dl>
         <dt>{t("Mass")}</dt><dd>{c.massKg ? `${number(c.massKg, 3)} kg` : t("unknown")}</dd>
@@ -179,6 +229,7 @@ export function ComponentCard({ c, placed }: { c: Component; placed?: boolean })
       <MakerFile c={c} />
       <p className="small"><i className={`status ${c.status}`} /> {t(STATUS[c.status]!)}{c.verified && `, ${c.verified}`}</p>
       {c.sources.map((x) => <p key={x.url} className="small cut"><a href={x.url} target="_blank" rel="noreferrer">{x.url.replace(/^https:\/\/(www\.)?/, "")}</a></p>)}
+      </details>
       {!placed && (
         <div className="line">
           {cut && <Num label={t("Length")} value={length} unit="mm" min={1} onChange={(v) => v && setLength(v)} />}

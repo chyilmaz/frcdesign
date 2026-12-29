@@ -69,7 +69,7 @@ after(async () => {
 });
 
 test("the switch at the top opens the field with the drawn robot", async () => {
-  await b.press("Simulation", ".top");
+  await b.press("css:.play", ".top");
   await b.until(`document.querySelector(".sim .hud") && document.querySelectorAll(".sim .phases li").length === 8`);
   await until(async () => (await mode()) === "ready", "the start");
   await shot("30-field");
@@ -277,7 +277,7 @@ test("the panel of the robot changes the project", async () => {
   await b.js("location.reload()");
   await wait(300);
   await b.until("document.documentElement.dataset.ready !== undefined");
-  await b.press("Simulation", ".top");
+  await b.press("css:.play", ".top");
   await b.until(`document.querySelector(".sim .hud")`);
   await fake();
 });
@@ -405,7 +405,7 @@ test("Escape and “Design” go back, and all texts are Turkish in Turkish", as
   await b.js("location.reload()");
   await wait(300);
   await b.until("document.documentElement.dataset.ready !== undefined");
-  await b.press("Simülasyon", ".top");
+  await b.press("css:.play", ".top");
   await b.until(`document.querySelector(".sim .hud")`);
   for (const name of ["Robot", "Kumanda", "Otonom", "Program", "Grafikler", "Maç"]) {
     await b.press(name, ".sim .tabs");

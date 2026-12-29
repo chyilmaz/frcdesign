@@ -87,7 +87,7 @@ impl App {
                     while let Some((shape, name)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
                         let steps = &scene.shapes[*shape].steps;
                         // Nobody prints a bought part, and its thousands of small faces would make a file of gigabytes
-                        let body = if bought(steps) { self.engine.body(steps) } else { self.engine.fine_body(steps).map(Arc::new) };
+                        let body = if bought(steps) || args["fine"] == false { self.engine.body(steps) } else { self.engine.fine_body(steps).map(Arc::new) };
                         done.push((*shape, body.map_err(|e| format!("{name}: {e}"))?));
                     }
                     Ok::<_, String>(done)

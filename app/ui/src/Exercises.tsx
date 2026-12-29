@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { call } from "./api";
 import { mayLeave } from "./Dialogs";
 import { t } from "./i18n";
-import { Dialog, Icon } from "./parts";
+import { Icon } from "./parts";
 import { change, set, useStore } from "./store";
 
 type State = { id: string; done: boolean; goals: { code: string; done: boolean }[] };
@@ -26,24 +26,20 @@ const GOALS: Record<string, string> = {
 
 const start = async (id: string) => {
   if (!(await mayLeave())) return;
-  if (await change("exercise_start", { id })) set({ dialog: null, lesson: false, tab: id === "ratio" ? "simulate" : id === "wire" ? "wiring" : id === "weight" ? "bom" : "checks" });
+  if (await change("exercise_start", { id })) set({ home: null, lesson: false, tab: id === "ratio" ? "simulate" : id === "wire" ? "wiring" : id === "weight" ? "bom" : "checks" });
 };
 
-export function ExercisesDialog() {
+export function ExerciseList() {
   const [list, setList] = useState<{ id: string; done: boolean }[]>([]);
   useEffect(() => void call("exercises").then(setList), []);
   return (
-    <Dialog wide title={t("Exercises")} onClose={() => set({ dialog: null })}>
-      <p className="muted">{t("Each exercise is a small robot with one fault. Repair it with the same tools and checks that you use for your robot.")}</p>
-      <div className="exercises">
-        {list.map(({ id, done }, i) => (
-          <button key={id} onClick={() => start(id)}>
-            <i className={done ? "done" : ""}>{done ? "✓" : i + 1}</i>
-            <span><b>{t(EXERCISES[id]!.name)}</b><small>{t(EXERCISES[id]!.about)}</small></span>
-          </button>
-        ))}
-      </div>
-    </Dialog>
+    <div className="exercises">
+      {list.map(({ id, done }, i) => (
+        <button key={id} title={t(EXERCISES[id]!.about)} onClick={() => start(id)}>
+          <i className={done ? "done" : ""}>{done ? "✓" : i + 1}</i><b>{t(EXERCISES[id]!.name)}</b>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -72,7 +68,7 @@ export function Exercise() {
       <div className="line">
         {state.done ? <b className="ok grow">{t("Repaired!")}</b> : <button className="soft" aria-pressed={help} onClick={() => setHelp(!help)}>{t("Help")}</button>}
         {!state.done && <span className="grow" />}
-        <button className={state.done ? "main" : "soft"} onClick={() => set({ dialog: "exercises" })}>{t(state.done ? "Next exercise" : "All exercises")}</button>
+        <button className={state.done ? "main" : "soft"} onClick={() => set({ home: "learn" })}>{t(state.done ? "Next exercise" : "All exercises")}</button>
       </div>
     </section>
   );

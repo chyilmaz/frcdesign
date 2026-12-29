@@ -113,7 +113,7 @@ pub(super) fn time_of(text: &str) -> Option<u64> {
 }
 
 /// Name of a project without signs that a file system refuses
-pub(super) fn clean(name: &str) -> String {
+pub(crate) fn clean(name: &str) -> String {
     let text: String = name.chars().map(|c| if c.is_control() || "/\\:*?\"<>|'".contains(c) { '_' } else { c }).take(60).collect();
     let text = text.trim().trim_matches('.').trim();
     if text.is_empty() { "Project".into() } else { text.into() }

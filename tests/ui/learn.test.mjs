@@ -43,7 +43,7 @@ test("an exercise shows its goals and is solved in the window", async () => {
   await shot("72-repaired");
   await b.press("Next exercise", ".lesson");
   await b.until(`document.querySelectorAll(".exercises .done").length === 1`);
-  await b.press("Close", "dialog");
+  await b.press("Back to the robot", ".home");
 });
 
 test("a robot is built item by item", async () => {
@@ -104,7 +104,7 @@ test("the simple window has fewer buttons with names", async () => {
   const all = await tabs();
   await b.press("Settings", ".top");
   await b.press("General", "dialog nav");
-  await b.press("Simple window: fewer buttons, and their names are shown", "dialog");
+  await b.press("All tools and numbers", "dialog");
   await b.until(`!!document.querySelector(".tools.named")`);
   await b.press("Close", "dialog");
   assert.ok((await tabs()) < all);

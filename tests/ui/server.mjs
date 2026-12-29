@@ -1,13 +1,16 @@
 /** Starts the development server with an empty data directory */
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { temporary } from "./browser.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const programs = process.env.FRC_PROGRAMS ?? join(root, ".build/core/target/release");
 
-export async function server(data = temporary("frc-data-"), env = {}) {
+/** The tests use all tools and start without the start menu; `plain` is the window of a new installation */
+export async function server(data = temporary("frc-data-"), env = {}, plain = false) {
+  const settings = join(data, "settings.json");
+  if (!plain && !existsSync(settings)) writeFileSync(settings, JSON.stringify({ full: true, start: "new" }));
   const child = spawn(join(programs, "frc-devserver"), ["0", join(programs, "frc-geometry"), data, join(root, ".build/app/ui")], {
     // Tests never use the key store of the person
     stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, FRC_SECRETS: "memory", ...env },

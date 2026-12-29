@@ -1,6 +1,7 @@
 //! Application core. The window (Tauri) and the test server give every request to [`App::invoke`], so tests use exactly
 //! the code of the application.
 
+mod about;
 mod assistant;
 mod cad;
 mod building;
@@ -15,6 +16,7 @@ pub mod mcp;
 mod moving;
 mod onshape;
 mod places;
+mod projects;
 mod recovery;
 mod secrets;
 mod settings;
@@ -90,6 +92,8 @@ pub struct App {
     project: Mutex<Project>,
     /// Held while a project is read or written, so two saves cannot mix their files
     disk: Mutex<()>,
+    /// Held while the list of projects changes
+    shelf: Mutex<()>,
     /// Steps of the shapes that the window knows by key
     shapes: Mutex<HashMap<String, Vec<FeatureKind>>>,
     /// What a project of the older application lost, until the window shows it
@@ -199,6 +203,7 @@ impl App {
             library: RwLock::new(Arc::new(library)),
             project: Mutex::new(Project::new(Document::new("Robot"), None, 0)),
             disk: Default::default(),
+            shelf: Default::default(),
             shapes: Default::default(),
             onshape: Default::default(),
             sim: Default::default(),
@@ -217,6 +222,10 @@ impl App {
             born: Instant::now(),
             places,
         };
+        {
+            let s = lock(&app.settings);
+            app.engine.limits(s.processes(), s.memory());
+        }
         for (level, text) in notes {
             app.note(level, text);
         }
@@ -342,18 +351,8 @@ impl App {
         Ok(Reply::Json(json!({ "legacy": { "notes": notes, "places": import.places, "moves": import.moves }, "state": self.state() })))
     }
 
-    /// Puts a path first in the list of recent projects
-    fn remember(&self, path: &Path) {
-        let mut s = lock(&self.settings);
-        s.recent.retain(|p| p != path);
-        s.recent.insert(0, path.into());
-        s.recent.truncate(12);
-        if let Err(e) = s.save(&self.places.data) {
-            self.note("error", format!("settings: {e}"));
-        }
-    }
-
-    fn save(&self, path: Option<PathBuf>) -> Answer {
+    /// `quiet` is a save without the person: it makes a version only now and then
+    fn save(&self, path: Option<PathBuf>, quiet: bool) -> Answer {
         let alone = lock(&self.disk);
         let (document, old, number, revision) = {
             let p = self.project();
@@ -365,7 +364,7 @@ impl App {
         }
         self.before_save(&path);
         frc_model::save(&document, &path).map_err(text)?;
-        self.after_save(&path, &document, number);
+        self.after_save(&path, &document, number, quiet);
         {
             let mut p = self.project();
             // Another project can be open now
@@ -375,7 +374,9 @@ impl App {
             }
         }
         drop(alone);
-        self.remember(&path);
+        if !quiet {
+            self.remember(&path);
+        }
         self.autosave();
         Ok(Reply::Json(self.state()))
     }
@@ -427,6 +428,15 @@ impl App {
                 head(json!({ "error": e.to_string(), "step": step }), &[])
             }
         }
+    }
+
+    /// The shape of one component of the library, for its picture in the list and for a free place next to the robot
+    fn sample(&self, args: &Value) -> Answer {
+        let library = self.library();
+        let key = args["key"].as_str().unwrap_or_default();
+        let steps = library.get(key).and_then(|c| c.features(args["length"].as_f64())).ok_or("this component has no shape")?;
+        let body = self.engine.body(&frc_geometry::canonical(&steps).0).map_err(|e| e.to_string())?;
+        Ok(Reply::Bytes(packed(json!({ "solid": body.solid, "color": frc_engine::scene::category_color(&library.get(key).expect("it was there").category) }), &body.mesh)))
     }
 
     fn whole(&self, document: &Document, values: &HashMap<Id, f64>) -> (Scene, Vec<Option<Arc<Body>>>) {
@@ -485,7 +495,8 @@ impl App {
             "open" => self.open(&arg::<PathBuf>(args, "path")?),
             // The window asks after each project that it did not open itself, so the answer comes only once
             "import_notes" => ok(std::mem::take(&mut *lock(&self.imported))),
-            "save" => self.save(arg(args, "path")?),
+            "save" => self.save(arg(args, "path")?, false),
+            "save_auto" => self.save(None, true),
             "run" => self.run(&arg(args, "command")?),
             "move" => self.move_items(args),
             "mate" => self.mate_faces(args),
@@ -530,6 +541,7 @@ impl App {
                 Ok(Reply::Bytes(scene.leaves.iter().flat_map(|l| matrix(&l.transform)).flat_map(|v| (v as f32).to_le_bytes()).collect()))
             }
             "body" => self.body(args["key"].as_str().unwrap_or_default()),
+            "sample" => self.sample(args),
             "library" => {
                 let library = self.library();
                 let category = args["category"].as_str().filter(|c| !c.is_empty());
@@ -599,16 +611,10 @@ impl App {
             "settings" => {
                 let s = lock(&self.settings).clone();
                 let keys: HashMap<&str, bool> = s.providers.iter().map(|p| (&*p.id, secrets::get(&p.id).is_some())).collect();
-                ok(json!({ "settings": s, "keys": keys, "secure_store": secrets::available() }))
+                ok(json!({ "settings": s, "standard": Settings::default(), "keys": keys, "secure_store": secrets::available() }))
             }
             "set_settings" => {
-                let mut new: Settings = arg(args, "settings")?;
-                let mut s = lock(&self.settings);
-                // The window does not know the projects that were opened after it read the settings
-                new.recent = s.recent.clone();
-                new.save(&self.places.data)?;
-                *s = new;
-                drop(s);
+                self.use_settings(arg(args, "settings")?)?;
                 self.mcp_switch();
                 ok(Value::Null)
             }
@@ -666,7 +672,15 @@ impl App {
                 std::fs::write(self.places.data.join("start.json"), start.to_string()).map_err(|e| e.to_string())?;
                 ok(Value::Null)
             }
+            "settings_export" => self.settings_request(name, args),
+            "settings_import" => {
+                let answer = self.settings_request(name, args);
+                self.mcp_switch();
+                answer
+            }
+            "computer" => ok(self.computer()),
             "about" => ok(json!({ "version": env!("CARGO_PKG_VERSION"), "format": frc_model::FORMAT, "data": self.places.data })),
+            _ if name.starts_with("project") || name.starts_with("trash_") => self.project_request(name, args),
             _ if name.starts_with("sim_") => self.sim_answer(name, args),
             _ => self.together(name, args),
         }

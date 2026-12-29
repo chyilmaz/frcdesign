@@ -320,7 +320,7 @@ impl App {
         let on_disk = p.path.is_some();
         drop(p);
         if on_disk && (clean || save)
-            && let Err(e) = self.save(None)
+            && let Err(e) = self.save(None, false)
         {
             self.note("error", format!("save: {e}"));
         }

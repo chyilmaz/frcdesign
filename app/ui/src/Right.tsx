@@ -8,10 +8,11 @@ import { Lighten } from "./Lighten";
 import { ComponentCard } from "./Left";
 import { changeNumbers } from "./Make";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
+import { openSimulation } from "./Sim";
 import { Who } from "./Team";
 import { bodyOf, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, set, useStore,  } from "./store";
 import { PlateStrength } from "./PlateStrength";
-import type { Assembly, Feature, Frame, Instance, Joint, Part, Transform, V3 } from "./types";
+import type { Assembly, Feature, Frame, Instance, Joint, Part, Season, Transform, V3 } from "./types";
 
 export const MATERIALS: { key: string; name: string; density: number; color: string }[] = [];
 
@@ -37,25 +38,34 @@ function ProjectPanel() {
   const d = useStore((x) => x.state!.document);
   const a = useStore((x) => x.analysis);
   const [title, setTitle] = useState("");
+  const [seasons, setSeasons] = useState<Season[]>([]);
+  useEffect(() => void call("seasons").then(setSeasons), []);
+  const bad = a?.findings.filter((f) => f.level === "error").length ?? 0;
   return (
     <>
-      <section>
-        <h3>{t("Robot")}</h3>
-        <Row name={t("Name")}><Text value={d.name} onChange={(name) => run({ do: "set_project", name })} /></Row>
+      <section className="robot">
+        <h3><Icon name="cube" />{d.name}</h3>
         {a && a.parts > 0 && (
-          <dl>
-            <dt>{t("Mass")}</dt><dd>{number(a.mass.mass_kg, 2)} kg</dd>
-            {a.mass.unknown.length > 0 && <><dt>{t("Without a mass")}</dt><dd className="warn">{a.mass.unknown.length}</dd></>}
-            <dt>{t("Centre of mass")}</dt><dd>{a.mass.center.map((v) => number(v, 0)).join(", ")} mm</dd>
-            <dt>{t("Size")}</dt><dd>{a.extent.high.map((v, i) => number(v - a.extent.low[i]!, 0)).join(" × ")} mm</dd>
-            {a.extent.frame_perimeter > 0 && <><dt>{t("Frame perimeter")}</dt><dd>{number(a.extent.frame_perimeter, 0)} mm</dd></>}
-            <dt>{t("Placed items")}</dt><dd>{a.parts}</dd>
-          </dl>
+          <>
+            <button className={`verdict ${bad ? "err" : "ok"}`} onClick={() => set({ tab: "checks" })}><Icon name={bad ? "x" : "check"} />{bad ? t("{0} errors. Open the list", bad) : t("No errors")}</button>
+            <button className="main" onClick={() => openSimulation(true)}><Icon name="play" />{t("Start the simulation")}</button>
+            <div className="weight"><b>{number(a.mass.mass_kg, 2)} kg</b>{a.mass.unknown.length > 0 && <small className="warn">{t("{0} parts without a known mass", a.mass.unknown.length)}</small>}</div>
+          </>
         )}
+        <details>
+          <summary>{t("Details")}</summary>
+          <Row name={t("Name")}><Text value={d.name} onChange={(name) => run({ do: "set_project", name })} /></Row>
+          <Row name={t("Season")}><Pick label={t("Season")} value={String(d.season ?? "")} onChange={(y) => run({ do: "set_project", season: y ? +y : null })} options={[["", t("No season")], ...seasons.map((x) => [String(x.year), `${x.year} ${x.game}`] as const)]} /></Row>
+          {a && a.parts > 0 && (
+            <dl>
+              <dt>{t("Centre of mass")}</dt><dd>{a.mass.center.map((v) => number(v, 0)).join(", ")} mm</dd>
+              {a.extent.frame_perimeter > 0 && <><dt>{t("Frame perimeter")}</dt><dd>{number(a.extent.frame_perimeter, 0)} mm</dd></>}
+            </dl>
+          )}
+        </details>
       </section>
       <section>
         <h3>{t("Notes")}</h3>
-        <p className="small muted">{t("Requirements and decisions. The assistant reads them.")}</p>
         {d.notes.map((n) => (
           <div key={n.id} className="note">
             <div className="line"><b className="grow">{n.name}</b><button className="icon" aria-label={t("Delete")} onClick={() => run({ do: "delete", ids: [n.id] })}><Icon name="trash" /></button></div>
@@ -75,6 +85,7 @@ function ProjectPanel() {
 function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly; instance: Instance; path: string[]; count: number }) {
   const d = useStore((x) => x.state!.document);
   const library = useStore((x) => x.library);
+  const full = useStore((x) => !!x.settings?.full);
   const put = (i: Partial<Instance>) => run({ do: "put_instance", assembly: assembly.id, instance: { ...instance, ...i } });
   const source = instance.source;
   const part = source.type === "part" ? d.parts.find((p) => p.id === source.id) : undefined;
@@ -131,7 +142,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
           {source.type === "component" && (component.shape?.kind === "tube" || component.shape?.kind === "hex_shaft") && (
             <section><Row name={t("Length")}><Num value={source.length ?? 300} unit="mm" min={1} onChange={(v) => v && put({ source: { ...source, length: v } })} /></Row></section>
           )}
-          <ElectricalPanel instance={instance} can={component.specs.canDevice === true} put={put} />
+          {full && <ElectricalPanel instance={instance} can={component.specs.canDevice === true} put={put} />}
           <ComponentCard c={component} placed />
         </>
       )}

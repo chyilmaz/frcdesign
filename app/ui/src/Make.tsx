@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { call, chooseFile } from "./api";
 import { error, label, number, t } from "./i18n";
 import { Check, Dialog, Icon, Num, Pick, Row, Text } from "./parts";
+import { effective } from "./power";
 import { attempt, change, s, say, select, set, shapes, useStore, viewport } from "./store";
 import type { BomLine, Body, Made, SceneData } from "./types";
 import { View } from "./view";
@@ -72,8 +73,8 @@ function Picture({ scene, fresh, onBox }: { scene: SceneData; /** Another item, 
   const shown = useRef({ fresh: "", size: 0 });
   useEffect(() => {
     const v = (view.current = new View(place.current!));
-    const x = s.settings;
-    if (x) v.apply({ ...x.look, mode: "edges", flat: false }, true, x.turn_speed, x.zoom_to_pointer);
+    const x = s.settings && effective(s.settings);
+    if (x) v.apply({ ...x.look, mode: "edges", flat: false }, true, x.turn_speed, x.zoom_to_pointer, x.mouse);
     Object.assign(window, { makeView: v });
     return () => (v.dispose(), void (view.current = null));
   }, []);

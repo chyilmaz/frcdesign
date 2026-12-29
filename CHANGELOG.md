@@ -7,6 +7,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Start menu with pictures of the projects, new robot, exercises, simulation, profile and settings.
+- Window in the order of FRC Tasarım: red bar, one row of large tools, library with pictures, robot card and one status line.
+  "Basic" shows only what is needed to draw a robot, "Full" shows all tools and numbers.
+- One click on a library part puts it next to the robot.
 - Application for macOS with one window in English and Turkish, light and dark, and a disk image.
 - Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
 - Nested assemblies, joints with limits that can follow each other, mates of faces and holes.

@@ -16,6 +16,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+pub(crate) use backup::clean;
 pub use drive::use_drive_at;
 
 /// Field of a project that links it with the server of the team. It is not a part of the design.

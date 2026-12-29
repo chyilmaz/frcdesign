@@ -28,7 +28,7 @@ const STEPS: Record<string, { name: string; text: string; more?: string }> = {
 
 export async function startBuilding() {
   if (!(await mayLeave())) return;
-  if (await change("building_start")) (set({ dialog: null, lesson: false, tab: "checks" }), viewport.view?.fit());
+  if (await change("building_start")) (set({ home: null, dialog: null, lesson: false }), viewport.view?.fit());
 }
 
 export function Building() {
