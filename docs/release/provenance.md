@@ -74,6 +74,8 @@ These have their own terms. Neither Apache-2.0 nor a permission of the applicati
 | Part data in the existing application | Has source addresses but no licence | Not ported until each source is examined |
 | `data/library/components.json` | 202 components. Numbers were read on pages and drawings of the makers; each entry has its source, date and state (185 verified, 14 partial, 3 reference). Screw heads come from public tables of ASME B18.3 at bolt shops. Shapes are our own simple envelopes; no maker CAD | Facts with sources; terms of each page were not reviewed |
 | `data/seasons/seasons.json` | Limits read in the game manuals of FIRST, with the address of the manual. Made by `tools/data/seasons.py`. 2027 has no limits | Facts with sources; no text or picture of a manual |
+| `data/fields/*.json` | Sizes and places read in the game manual, the field drawings and the AprilTag layout; each entry names its source. Own simple shapes; no FIRST CAD | Facts with sources |
+| Patterns in `app/ui/src/tags.ts` | Numbers of the tag family 36h11 from AprilRobotics, BSD-2-Clause | Used with its notice, which is in the file |
 | ReCalc data | MIT, copyright 2026 Justin Tervay | Can be used with its notice |
 | Shapes in `tests/fixtures` | Made by a script in this repository | Ours |
 

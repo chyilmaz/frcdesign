@@ -4,7 +4,8 @@ import { call, raw } from "./api";
 import { Chart } from "./Chart";
 import { error, number, t } from "./i18n";
 import { Icon, Num, Pick, Row, Text } from "./parts";
-import { attempt, change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
+import { openSimulation } from "./Sim";
+import { change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
 import type { Component, Finding, Mechanism } from "./types";
 import { showWires, WIRE_FINDINGS, Wiring } from "./Wiring";
 
@@ -157,7 +158,6 @@ export const motorsOf = (library: Map<string, Component>) =>
 function Simulate() {
   const d = useStore((x) => x.state!.document);
   const library = useStore((x) => x.library);
-  const driving = useStore((x) => x.driving);
   const [chosen, setChosen] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const m = d.mechanisms.find((x) => x.id === chosen) ?? d.mechanisms[0];
@@ -202,7 +202,7 @@ function Simulate() {
             {result && <Results m={m} r={result} onRatio={(ratio) => put({ ratio })} />}
             <div className="line">
               {result && joint && <button className="main" onClick={() => play(result.run.samples, joint.id, joint.kind === "slider" ? 1000 : 1)}><Icon name="play" />{t("Play in the drawing")}</button>}
-              {m.type === "drivetrain" && <button className="main" onClick={() => drive(!driving, m.id)}><Icon name="car" />{driving ? t("Stop driving") : t("Drive")}</button>}
+              {m.type === "drivetrain" && <button className="main" onClick={() => openSimulation(true)}><Icon name="car" />{t("Drive")}</button>}
             </div>
             <p className="small muted">{t("DC motor model with a 12 V battery of 0.02 Ω. Motor inertia, bending and heat are not included.")}</p>
           </div>
@@ -257,26 +257,6 @@ function play(samples: Sample[], joint: string, scale: number) {
     redraw();
   };
   step();
-}
-
-/** The drivetrain in the simulation */
-export let driven: string | undefined;
-
-export async function drive(on: boolean, mechanism?: string, options: object = {}) {
-  await attempt(async () => {
-    if (on) {
-      const start = await call("drive_start", { mechanism, ...options });
-      driven = mechanism;
-      if (!s.driving) select(null);
-      set({ driving: true });
-      viewport.view?.drive(start);
-    } else {
-      set({ driving: false });
-      viewport.view?.drive(null);
-      await call("drive_stop");
-      viewport.view?.fit([-1, -1.3, 0.9]);
-    }
-  });
 }
 
 // ---- history and log -------------------------------------------------------------------------------------------------

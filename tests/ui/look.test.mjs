@@ -73,10 +73,12 @@ test("the ways to draw the items, and the parallel view", async () => {
     await shot(`52-${mode}`);
   }
   const size = () => b.js("(() => { const box = view.bounds(), a = box.min.clone().project(view.camera), c = box.max.clone().project(view.camera); return Math.hypot(a.x - c.x, a.y - c.y); })()");
-  const before = await size();
+  // On a busy computer the last movement of the camera can still go on
+  let before = 0;
+  for (let now = await size(); now !== before; now = await size()) (before = now, await wait(200));
   await b.press("Parallel view", ".looks");
   await b.until("view.camera.fov < 2");
-  assert.ok(Math.abs((await size()) / before - 1) < 0.15, "the robot keeps its size");
+  await becomes(async () => Math.abs((await size()) / before - 1) < 0.15, "the robot keeps its size");
   await shot("53-parallel");
   await b.press("Parallel view", ".looks");
   await b.until("view.camera.fov > 30");

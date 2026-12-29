@@ -474,16 +474,12 @@ test("the mechanism simulation gives a result and drawings", async () => {
   await shot("09-simulation");
 });
 
-test("the robot drives in the physics simulation", async () => {
+test("“Drive” opens the simulation screen, and the design comes back", async () => {
   await b.press("Drive", ".bottom");
-  await b.until(`document.querySelector(".driving .facts")`);
-  const start = await b.js("view.robot.matrix.elements.slice(12, 14)");
-  await b.key("w", { code: "KeyW", hold: 1500 });
-  const end = await b.js("view.robot.matrix.elements.slice(12, 14)");
-  await shot("10-driving");
-  assert.ok(Math.hypot(end[0] - start[0], end[1] - start[1]) > 500, `${start} to ${end}`);
-  await b.press("Stop driving");
-  await b.until(`!document.querySelector(".driving")`);
+  await b.until(`document.querySelector(".sim .hud") && !!window.simulation`);
+  assert.ok(await b.js(`[[60, 300], [innerWidth / 2, innerHeight / 2], [innerWidth - 60, innerHeight - 60]].every(([x, y]) => document.elementFromPoint(x, y).closest(".sim"))`), "it covers the whole window");
+  await b.press("Design", ".top");
+  await b.until(`!document.querySelector(".sim") && !!document.querySelector(".bottom")`);
 });
 
 test("save, export and open", async () => {
