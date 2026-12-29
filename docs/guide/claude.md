@@ -18,6 +18,8 @@ your own Claude account in Claude. FRCDesign needs no API key for this.
 
 FRCDesign must be open while Claude works. Its name is then in the lower right corner of the 3D view.
 
+![A robot that a client made with calls only](../images/24-robot-by-mcp.png)
+
 ## How changes arrive
 
 Choose it in the settings:
@@ -31,6 +33,8 @@ You can work at the same time. Your edits are not lost: a call that comes during
 you change the project while a proposal waits, the proposal is not valid any more and Claude must make it again.
 
 Claude can undo only its own steps.
+
+![A proposal that waits](../images/25-mcp-proposal.png)
 
 ## What Claude can do
 
