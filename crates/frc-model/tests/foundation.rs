@@ -203,6 +203,56 @@ fn a_copy_has_its_own_joints_and_no_can_id() {
 }
 
 #[test]
+fn copied_items_go_into_another_project() {
+    let mut h = full();
+    let root = h.doc().root;
+    let ids: Vec<Id> = h.doc().assemblies[0].instances.iter().map(|i| i.id).collect();
+    let (arm, arm_pose) = (ids[1], pose(&h, ids[1]));
+    // A group with the base in it is copied together with the group
+    let group = Assembly { instances: vec![h.doc().assemblies[0].instances[0].clone()], ..Assembly::new("Group") };
+    let mut group = group;
+    std::sync::Arc::make_mut(&mut group.instances[0]).id = Id::new();
+    let placed = h.run(&Command::PutAssembly { assembly: group, place: Some(Placement { assembly: root, transform: Transform::default() }) }).unwrap();
+    let clip = Clip::of(h.doc(), root, &[ids[0], arm, placed[1]]).unwrap();
+    let clip: Clip = serde_json::from_str(&serde_json::to_string(&clip).unwrap()).unwrap();
+
+    // In the same project the parts are used again
+    let paste = |h: &mut History| {
+        let assembly = h.doc().root;
+        h.run(&Command::Paste { assembly, clip: clip.clone(), by: Transform::translation([0.0, 200.0, 0.0]) }).unwrap()
+    };
+    let new = paste(&mut h);
+    assert_eq!((h.doc().parts.len(), h.doc().assemblies.len(), h.doc().assemblies[0].joints.len()), (2, 2, 2));
+    let copy = pose(&h, new[1]);
+    assert!(length(sub(copy.at, [arm_pose.at[0], arm_pose.at[1] + 200.0, arm_pose.at[2]])) < 1e-9);
+
+    // Another project gets them; the second time nothing is there twice
+    let mut other = History::new(Document::new("Other"));
+    paste(&mut other);
+    paste(&mut other);
+    assert_eq!((other.doc().parts.len(), other.doc().assemblies.len(), other.doc().assemblies[0].instances.len()), (2, 2, 6));
+    // A part that was changed there stays as it is, and the copy brings its own
+    let mut part = (**other.doc().parts.iter().find(|p| p.name == "Base").unwrap()).clone();
+    part.name = "Our base".into();
+    other.run(&Command::PutPart { part, place: None }).unwrap();
+    paste(&mut other);
+    assert_eq!((other.doc().parts.len(), other.doc().assemblies.len()), (3, 3));
+    assert!(other.doc().parts.iter().any(|p| p.name == "Our base") && other.doc().parts.iter().any(|p| p.name == "Base"));
+}
+
+#[test]
+fn many_items_are_hidden_in_one_step() {
+    let mut h = full();
+    let ids: Vec<Id> = h.doc().assemblies[0].instances.iter().map(|i| i.id).collect();
+    let steps = h.labels().0.len();
+    h.run(&Command::Hide { ids, hidden: true }).unwrap();
+    assert!(h.doc().assemblies[0].instances.iter().all(|i| i.hidden));
+    assert_eq!(h.labels().0.len(), steps + 1);
+    h.undo();
+    assert!(h.doc().assemblies[0].instances.iter().all(|i| !i.hidden));
+}
+
+#[test]
 fn a_changed_dimension_is_solved() {
     let mut h = History::new(Document::new("R"));
     let (part, _) = add_plate(&mut h, "A", [0.0; 3]);

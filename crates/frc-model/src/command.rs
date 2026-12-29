@@ -4,7 +4,7 @@
 //! whole result is valid, so there is no partial change. An item without an ID gets a new one.
 
 use crate::math::{Frame, Transform};
-use crate::{Assembly, Document, Error, Feature, Id, Instance, Joint, Mechanism, Note, Part, Result, Source, Wire};
+use crate::{Assembly, Clip, Document, Error, Feature, Id, Instance, Joint, Mechanism, Note, Part, Result, Source, Wire};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -114,6 +114,18 @@ pub enum Command {
         assembly: Id,
         instances: Vec<Id>,
         by: Transform,
+    },
+    /// Adds copied items, also from another project
+    Paste {
+        assembly: Id,
+        clip: Clip,
+        #[serde(default)]
+        by: Transform,
+    },
+    /// Hides or shows instances of any assembly
+    Hide {
+        ids: Vec<Id>,
+        hidden: bool,
     },
     /// Several commands as one step of the history
     Batch {
@@ -351,6 +363,17 @@ impl Command {
                 }
                 a.joints.extend(joints);
             }
+            Command::Paste { assembly, clip, by } => clip.paste(doc, *assembly, &by.checked()?, touched)?,
+            Command::Hide { ids, hidden } => {
+                let wanted: HashSet<&Id> = ids.iter().collect();
+                for a in &mut doc.assemblies {
+                    if a.instances.iter().any(|i| wanted.contains(&i.id) && i.hidden != *hidden) {
+                        let all = Arc::make_mut(a).instances.iter_mut().filter(|i| wanted.contains(&i.id) && i.hidden != *hidden);
+                        all.for_each(|i| Arc::make_mut(i).hidden = *hidden);
+                    }
+                }
+                touched.extend(ids);
+            }
             Command::Batch { commands, .. } => commands.iter().try_for_each(|c| c.run(doc, touched))?,
         }
         Ok(())
@@ -377,6 +400,8 @@ impl Command {
             Command::Rename { name, .. } => format!("Rename to {name}"),
             Command::Delete { ids } => format!("Delete {}", ids.len()),
             Command::Duplicate { instances, .. } => format!("Duplicate {}", instances.len()),
+            Command::Paste { clip, .. } => format!("Paste {}", clip.instances.len()),
+            Command::Hide { ids, hidden } => format!("{} {}", if *hidden { "Hide" } else { "Show" }, ids.len()),
             Command::Batch { label, .. } => label.clone(),
         }
     }

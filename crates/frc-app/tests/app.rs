@@ -267,6 +267,14 @@ fn a_folder_of_makers_gives_the_real_shapes() {
     let state = read_folder(&app, &files);
     assert_eq!((state["done"].as_u64(), state["failed"].as_array().unwrap().len()), (Some(3), 1), "{state}");
     assert_eq!(state["failed"][0][0], "damaged");
+    // The same folder again: the finished files are not translated again, so the time of their bodies stays
+    let bodies = || {
+        let all = std::fs::read_dir(dir.join("data/assets")).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "body"));
+        all.map(|e| (e.path(), e.metadata().unwrap().modified().unwrap())).collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let before = bodies();
+    assert_eq!(read_folder(&app, &files)["done"], 3);
+    assert_eq!((bodies(), before.len()), (before, 2), "one place for the motor and one for the plate");
     // The index is there after a new start
     drop(app);
     let app = app_in(&dir.join("data"));
@@ -309,6 +317,22 @@ fn a_folder_of_makers_gives_the_real_shapes() {
     assert!(of("wcp-kraken-x60")["cad"].is_null());
     call(&app, "component_file", json!({ "component": "wcp-kraken-x60", "path": files.join("Our plate.stp") }));
     assert_eq!(of("wcp-kraken-x60")["cad"]["fileName"], "Our plate.stp");
+}
+
+#[test]
+fn copied_items_come_back_after_a_new_start() {
+    let dir = folder();
+    let app = app_in(&dir);
+    let part = json!({ "name": "Block", "material": "aluminium_6061", "features": [{ "name": "Body", "type": "cylinder", "frame": { "origin": [0, 0, 0], "z": [0, 0, 1], "x": [1, 0, 0] },
+        "diameter": 20, "length": 10, "bore": { "shape": "none" }, "mode": "add" }] });
+    let root = |app: &std::sync::Arc<App>| call(app, "state", json!({}))["document"]["root"].clone();
+    let ids = call(&app, "run", json!({ "command": { "do": "put_part", "part": part, "place": { "assembly": root(&app) } } }))["touched"].clone();
+    assert_eq!(call(&app, "copy", json!({ "assembly": root(&app), "ids": [ids[1]] })), 1);
+    drop(app);
+    let app = app_in(&dir);
+    let done = call(&app, "paste", json!({ "assembly": root(&app) }));
+    assert_eq!(done["state"]["document"]["parts"][0]["name"], "Block");
+    assert!(call(&app, "storage", json!({}))["processes"].as_u64().unwrap() >= 2);
 }
 
 #[test]
@@ -684,6 +708,65 @@ fn a_plate_gets_pockets_that_keep_away_from_its_edges() {
 }
 
 #[test]
+fn ribs_go_from_hole_to_hole_and_follow_the_part() {
+    let app = app_in(&folder());
+    let hole = |name: &str, x: f64, y: f64, d: f64| json!({ "name": name, "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[x, y]], "diameter": d });
+    let holes = [(40.0, 50.0, 28.58), (150.0, 60.0, 28.58), (150.0, 150.0, 5.1), (250.0, 40.0, 5.1), (30.0, 170.0, 5.1)];
+    let mut features = vec![json!({ "name": "Plate", "type": "box", "size": [300, 200, 6] })];
+    features.extend(holes.iter().map(|(x, y, d)| hole("Hole", *x, *y, *d)));
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": { "name": "Side plate", "material": "aluminium_6061", "features": features } } }));
+    let part = || call(&app, "state", json!({}))["document"]["parts"][0].clone();
+    let id = part()["id"].clone();
+    let pattern = json!({ "ribs": "holes", "side": 60, "rib": 6, "margin": 8, "pad": 5, "radius": 3.2 });
+    let r = call(&app, "lighten", json!({ "part": id, "pattern": pattern }));
+    let saved = |r: &Value| 1.0 - r["volume"][1].as_f64().unwrap() / r["volume"][0].as_f64().unwrap();
+    assert!((0.3..0.8).contains(&saved(&r)), "{r}");
+    // Each corner has an arc; its middle is at least the wall and the radius away from holes and sides
+    let clear = |holes: &[(f64, f64, f64)]| {
+        let p = part();
+        let step = p["features"].as_array().unwrap().iter().find(|f| f["type"] == "extrude").unwrap().clone();
+        let v = |a: &Value| -> [f64; 3] { std::array::from_fn(|i| a[i].as_f64().unwrap()) };
+        let (o, z, x) = (v(&step["frame"]["origin"]), v(&step["frame"]["z"]), v(&step["frame"]["x"]));
+        let y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2]];
+        let points: std::collections::HashMap<u64, [f64; 2]> = step["sketch"]["points"].as_array().unwrap().iter()
+            .map(|p| (p["id"].as_u64().unwrap(), std::array::from_fn(|i| o[i] + x[i] * p["x"].as_f64().unwrap() + y[i] * p["y"].as_f64().unwrap()))).collect();
+        for c in step["sketch"]["curves"].as_array().unwrap().iter().filter(|c| c["type"] == "line") {
+            let [a, b] = ["a", "b"].map(|k| points[&c[k].as_u64().unwrap()]);
+            for i in 0..=20 {
+                let p: [f64; 2] = std::array::from_fn(|k| a[k] + (b[k] - a[k]) * i as f64 / 20.0);
+                assert!(p[0].min(300.0 - p[0]).min(p[1]).min(200.0 - p[1]) > 8.0 - 1e-6, "{p:?}");
+                assert!(holes.iter().all(|(hx, hy, d)| (p[0] - hx).hypot(p[1] - hy) - d / 2.0 > 5.0 - 1e-6), "{p:?}");
+            }
+        }
+    };
+    clear(&holes);
+    let list = || call(&app, "pockets", json!({ "part": id }));
+    assert_eq!((list().as_array().unwrap().len(), &list()[0]["old"]), (1, &json!(false)));
+    assert!((list()[0]["saved"].as_f64().unwrap() - saved(&r)).abs() < 1e-9);
+
+    // A new hole in the middle of a pocket: the pockets are old, and then they go around it
+    call(&app, "run", json!({ "command": { "do": "put_feature", "part": id, "feature": hole("New", 200.0, 100.0, 10.0) } }));
+    assert_eq!(list()[0]["old"], true);
+    let steps = part()["features"].as_array().unwrap().len();
+    call(&app, "lighten", json!({ "part": id, "feature": r["feature"], "pattern": null }));
+    clear(&[&holes[..], &[(200.0, 100.0, 10.0)]].concat());
+    assert_eq!((part()["features"].as_array().unwrap().len(), &list()[0]["old"]), (steps, &json!(false)));
+    let strong = json!({ "ribs": "holes", "side": 45, "rib": 9, "margin": 10, "radius": 3.2 });
+    let r2 = call(&app, "lighten", json!({ "part": id, "feature": r["feature"], "pattern": strong }));
+    assert!(saved(&r2) < saved(&r));
+    // They stay in the file, and without the step nothing is left of them
+    call(&app, "run", json!({ "command": { "do": "delete_feature", "part": id, "feature": r["feature"] } }));
+    assert!(list().as_array().unwrap().is_empty());
+
+    // Two sides of a tube
+    let tube = json!({ "name": "Tube", "material": "aluminium_6061", "features": [{ "name": "Tube", "type": "tube", "width": 25.4, "height": 50.8, "wall": 3.175, "length": 500 }] });
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": tube } }));
+    let id = call(&app, "state", json!({}))["document"]["parts"][1]["id"].clone();
+    let r = call(&app, "lighten", json!({ "part": id, "pattern": { "ribs": "holes", "side": 45, "rib": 5, "margin": 6, "radius": 3.2 } }));
+    assert!(r["count"].as_u64().unwrap() > 8 && saved(&r) > 0.1, "{r}");
+}
+
+#[test]
 fn a_drawing_has_every_distance() {
     let dir = folder();
     let app = app_in(&dir);
@@ -709,4 +792,85 @@ fn a_drawing_has_every_distance() {
     ];
     assert_eq!(numbers, expected);
     assert!(html.contains(">2× Ø5.1<") && html.contains(">Ø28.58<") && html.contains("80.00 × 50.00 × 40.00 mm") && html.contains("class=\"hidden\""));
+}
+
+/// Every exercise starts with its fault, and the repair that the text describes ends it
+#[test]
+fn each_exercise_can_be_solved() {
+    let app = app_in(&folder());
+    let ids: Vec<String> = call(&app, "exercises", json!({})).as_array().unwrap().iter().map(|e| e["id"].as_str().unwrap().to_owned()).collect();
+    assert_eq!(ids.len(), 8);
+    assert!(call(&app, "exercise_state", json!({})).is_null());
+    for id in &ids {
+        call(&app, "exercise_start", json!({ "id": id }));
+        let before = call(&app, "exercise_state", json!({}));
+        assert_eq!((&before["id"], &before["done"]), (&json!(id), &json!(false)), "{before}");
+        let state = call(&app, "state", json!({}));
+        let doc = &state["document"];
+        let run = |command: Value| call(&app, "run", json!({ "command": command }));
+        let instance = |name: &str| {
+            let all = doc["assemblies"].as_array().unwrap().iter().flat_map(|a| a["instances"].as_array().unwrap().iter().map(move |i| (a, i)));
+            let (a, i) = all.into_iter().find(|(_, i)| i["name"].as_str().unwrap().contains(name)).unwrap();
+            (a["id"].clone(), i.clone())
+        };
+        match &**id {
+            "overlap" => {
+                let (a, i) = instance("Side plate");
+                run(json!({ "do": "move", "assembly": a, "instances": [i["id"]], "by": { "at": [0, 0, 6] } }));
+            }
+            "holes" => {
+                let feature = json!({ "name": "Holes", "type": "hole", "frame": { "origin": [0, 0, 5], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[10, 10], [110, 10], [110, 70], [10, 70]], "diameter": 5.1 });
+                run(json!({ "do": "put_feature", "part": doc["parts"][0]["id"], "feature": feature }));
+            }
+            "perimeter" => {
+                let (_, chassis) = instance("Chassis");
+                run(json!({ "do": "delete", "ids": [chassis["id"]] }));
+                call(&app, "template", json!({ "template": { "template": "swerve_chassis", "length_mm": 660, "width_mm": 660, "module": "sds-mk4i" } }));
+            }
+            "weight" => {
+                let mut part = doc["parts"].as_array().unwrap().iter().find(|p| p["name"] == "Cover plate").unwrap().clone();
+                part["material"] = json!("aluminium_6061");
+                run(json!({ "do": "put_part", "part": part }));
+            }
+            "reach" => {
+                let (a, mut j) = doc["assemblies"].as_array().unwrap().iter().flat_map(|a| a["joints"].as_array().unwrap().iter().map(move |j| (a["id"].clone(), j.clone()))).find(|(_, j)| j["kind"] == "revolute").unwrap();
+                j["limits"] = json!([0, 25]);
+                run(json!({ "do": "put_joint", "assembly": a, "joint": j }));
+            }
+            "ratio" => {
+                let mut m = doc["mechanisms"][0].clone();
+                m["ratio"] = json!(6.75);
+                run(json!({ "do": "put_mechanism", "mechanism": m }));
+            }
+            "can" => {
+                let (a, mut i) = instance("Motor controller 3");
+                i["electrical"]["can_id"] = json!(3);
+                run(json!({ "do": "put_instance", "assembly": a, "instance": i }));
+            }
+            _ => {
+                let mut w = doc["wires"][0].clone();
+                w["awg"] = json!(12);
+                run(json!({ "do": "put_wire", "wire": w }));
+            }
+        }
+        let after = call(&app, "exercise_state", json!({}));
+        assert_eq!(after["done"], true, "{after}");
+        // The program remembers it, also when the repair is taken back
+        call(&app, "undo", json!({}));
+        assert_eq!(call(&app, "exercise_state", json!({}))["done"], false, "{id}");
+    }
+    assert!(call(&app, "exercises", json!({})).as_array().unwrap().iter().all(|e| e["done"] == true));
+}
+
+#[test]
+fn rules_of_the_team_are_checked_with_the_rules_of_the_season() {
+    let app = app_in(&folder());
+    let mut settings = call(&app, "settings", json!({}))["settings"].clone();
+    settings["rules"] = json!([{ "name": "Weight reserve", "measure": "weight", "most": 5, "must": true }, { "name": "Low robot", "measure": "height", "most": 700 }]);
+    call(&app, "set_settings", json!({ "settings": settings }));
+    assert!(call(&app, "analysis", json!({}))["findings"].as_array().unwrap().iter().all(|f| f["code"] != "team_rule"), "an empty project has nothing to check");
+    call(&app, "template", json!({ "template": { "template": "swerve_chassis", "length_mm": 660, "width_mm": 660, "module": "sds-mk4i" } }));
+    let all = call(&app, "analysis", json!({}))["findings"].clone();
+    let of = |name: &str| all.as_array().unwrap().iter().find(|f| f["detail"] == name).unwrap()["level"].clone();
+    assert_eq!((of("Weight reserve"), of("Low robot")), (json!("error"), json!("pass")));
 }

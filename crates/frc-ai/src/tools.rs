@@ -196,7 +196,7 @@ impl Bench<'_> {
     }
 
     /// Finds an item by ID or by a name that only one item has
-    fn find(&self, text: &str) -> std::result::Result<Id, String> {
+    pub fn find(&self, text: &str) -> std::result::Result<Id, String> {
         if let Ok(id) = text.parse() {
             return Ok(id);
         }
@@ -212,7 +212,7 @@ impl Bench<'_> {
         }
     }
 
-    fn part_id(&self, text: &str) -> std::result::Result<Id, String> {
+    pub fn part_id(&self, text: &str) -> std::result::Result<Id, String> {
         let named: Vec<Id> = self.draft.parts.iter().filter(|p| p.name.eq_ignore_ascii_case(text)).map(|p| p.id).collect();
         let id = if let [one] = named[..] { one } else { self.find(text)? };
         match self.draft.instance(id).map(|(_, i)| i.source.clone()) {

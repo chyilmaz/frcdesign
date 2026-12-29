@@ -298,3 +298,88 @@ test("targets of the field and own ones say which position reaches them", async 
   console.log(`targets of the large robot: ${r.ms.toFixed(0)} ms`);
   assert.ok(r.targets.length === 7 && r.ms < 5000);
 });
+
+test("the stress of a plate with holes is a colour picture", async () => {
+  await s.call("new", { name: "Plate", season: 2026 });
+  await s.call("template", { template: { template: "gearbox", width_mm: 180, height_mm: 100, spacing_mm: 50, thickness_mm: 6 } });
+  await reload();
+  const plate = (await leaves()).find((l) => l.name.includes("late"));
+  await choose(plate.name);
+  await b.press("Strength with the holes…");
+  const count = await b.until(`document.querySelectorAll(".sheet .hole").length`);
+  assert.ok(count >= 4, `${count} holes`);
+  const hole = (n) => `document.querySelectorAll(".sheet .hole")[${n}]`;
+  const press = async (n) => b.click(...(await b.js(`(() => { const r = ${hole(n)}.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)));
+  const places = (await s.call("plate_strength", { part: (await state()).document.parts.find((p) => p.name === plate.name)?.id ?? (await state()).document.parts[0].id })).holes;
+  const far = places.map((h, n) => [h.at[0], n]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  await press(far[0]);
+  await press(far[1]);
+  assert.match(await b.js(`${hole(far[0])}.getAttribute("aria-label")`), /held/);
+  await press(far.at(-1));
+  await press(far.at(-1));
+  assert.match(await b.js(`${hole(far.at(-1))}.getAttribute("aria-label")`), /with force/);
+  await b.until(`document.querySelector(".plate .result")`);
+  const safety = () => b.js(`parseFloat(document.querySelector(".plate .result b").textContent.replaceAll(",", "").match(/[\\d.]+/)[0])`);
+  const one = await safety();
+  await b.fill("css:[aria-label='Force up']", "-1000", ".plate");
+  await b.until(`parseFloat(document.querySelector(".plate .result b").textContent.replaceAll(",", "").match(/[\\d.]+/)[0]) < ${one / 5}`);
+  near((await safety()) * 10, one, one * 0.05);
+  // The picture has many colours
+  const colours = await b.js(`(() => { const c = document.querySelector(".sheet canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4) d[i + 3] === 255 && seen.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); return seen.size; })()`);
+  assert.ok(colours > 15, `${colours} colours`);
+  assert.match(await b.js(`document.querySelector(".plate").textContent`), /This is an estimate/);
+  await shot("c12-plate");
+  await b.fill("css:[aria-label='Force out of the plate']", "200", ".plate");
+  await wait(1500);
+  await shot("c13-plate-out");
+  await b.press("Close", "dialog");
+});
+
+test("the strength of a frame colours the tubes", async () => {
+  const { small } = await import("./robots.mjs");
+  await small(s.call, "Frame");
+  await reload();
+  console.log((await leaves()).map((l) => l.name).join(", "));
+  await b.press("Strength", ".tabs");
+  await choose("Arm");
+  await b.press("Force on the selected part", ".frames");
+  await becomes((d) => d.extra.loads?.forces.length === 1, "a force");
+  await b.fill("css:[aria-label='Force along Z']", "-300", ".frames");
+  await becomes((d) => d.extra.loads.forces[0].force[2] === -300, "300 N down");
+  await choose("Left rail");
+  await b.press("Hold the selected part", ".frames");
+  await becomes((d) => d.extra.loads.held.length === 1, "a held part");
+  await b.until(`document.querySelector(".frames table, .frames > .warn")`);
+  await shot("c14-frame");
+  assert.ok(await b.js(`document.querySelectorAll(".frames table tr").length > 2 && view.tint.size > 1`));
+  await b.press("Delete", ".frames .loads");
+  await becomes((d) => d.extra.loads.held.length === 0, "nothing held");
+  await b.press("Checks", ".tabs");
+});
+
+test("a shaft of the gearbox under a torque", async () => {
+  await s.call("new", { name: "Shaft", season: 2026 });
+  await s.call("template", { template: { template: "gearbox", width_mm: 180, height_mm: 100, spacing_mm: 50, thickness_mm: 6 } });
+  await reload();
+  await b.press("Strength", ".tabs");
+  const name = (await leaves()).find((l) => /shaft/i.test(l.name)).name;
+  await choose(name);
+  await b.press("Is the selected shaft strong enough?", ".shaft");
+  await b.until(`document.querySelector(".shaft .pad")`);
+  await shot("c15-shaft");
+  console.log(await b.js(`document.querySelector(".shaft .pad").textContent`));
+});
+
+test("times of the strength on the large robot", async () => {
+  await large(s.call);
+  const [rail, other] = (await leaves()).filter((l) => /tube|rail|bar/i.test(l.name));
+  await s.call("run", { command: { do: "set_data", key: "loads", value: { held: [rail.path], forces: [{ path: other.path, force: [0, 0, -100] }] } } });
+  try {
+    const r = await s.call("frame_strength");
+    console.log(`frame: ${r.members.length} members, ${r.screws.length} screws, ${r.stiff} stiff, ${r.ms.toFixed(0)} ms, safety ${r.lowest_safety}`);
+    assert.ok(r.ms < 10000);
+  } catch (e) {
+    console.log(`frame: ${rail.name}, ${other.name}: ${e.message}`);
+    throw e;
+  }
+});

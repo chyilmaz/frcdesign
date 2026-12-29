@@ -72,10 +72,19 @@ fn serve(stream: TcpStream, app: &Arc<App>, window: &Path, token: &str) -> std::
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [mode, data] = &args[..] && mode == "mcp" {
+        return frc_app::mcp::stdio::run(Path::new(data));
+    }
     let [port, geometry, data, window] = &args[..] else {
         eprintln!("frc-devserver <port> <geometry program> <data directory> <built window>");
         std::process::exit(2);
     };
+    if std::env::var_os("FRC_SECRETS").is_some_and(|v| v == "memory") {
+        frc_app::keep_secrets_in_memory();
+    }
+    if let Ok(address) = std::env::var("FRC_DRIVE") {
+        frc_app::use_drive_at(&address);
+    }
     let app = Arc::new(App::new(Places { geometry: geometry.into(), data: data.into() }).expect("the data directory can be used"));
     app.start();
     // The hasher of the standard library starts with random numbers of the system

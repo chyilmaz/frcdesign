@@ -11,11 +11,18 @@ import type { Body } from "./types";
 
 /** Error on the screen that nobody sees, in pixels of the display: at rest and while the camera moves */
 const REST = 0.35, MOTION = 1.6;
+/** For a computer that is too slow for that: what is smaller than this is not drawn */
+const COARSE = 5;
+
+/** The cut of the section view: the colour of the inside, and 1 while there is a cut */
+export const cut = { on: { value: 0 }, color: { value: new Color() } };
 
 /** `paint` has the colour of the file of the maker, with alpha 0 where the colour of the item counts. `tint` is mixed over both. */
 export const surface = () => {
   const m = new MeshStandardMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   m.onBeforeCompile = (s) => {
+    s.uniforms.cutOn = cut.on;
+    s.uniforms.cutColor = cut.color;
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec4 paint; attribute vec3 base; attribute vec4 tint; varying vec3 vPaint; varying float vMetal;\nvec3 linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -25,7 +32,10 @@ export const surface = () => {
         vMetal = (1.0 - smoothstep(0.08, 0.25, (high - low) / max(high, 0.001))) * smoothstep(0.16, 0.3, high) * (1.0 - smoothstep(0.82, 0.95, low)) * (1.0 - tint.a);
         vPaint = mix(c, tint.rgb, tint.a);`);
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vPaint; varying float vMetal;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPaint; varying float vMetal; uniform float cutOn; uniform vec3 cutColor;")
+      // The back of a face is the inside of a solid that is cut. A flat colour with thin lines looks like a filled cut.
+      .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+        if (cutOn > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(cutColor * (mod(gl_FragCoord.x + gl_FragCoord.y, 12.0) < 1.6 ? 0.72 : 1.0), 1.0);`)
       .replace("#include <color_fragment>", "diffuseColor.rgb = vPaint;")
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.5, 0.36, vMetal);")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = 0.75 * vMetal;");
@@ -36,13 +46,25 @@ export const surface = () => {
 /** Edges of all uses of a shape in one draw call */
 export const edgeMaterial = () =>
   new ShaderMaterial({
-    uniforms: { color: { value: new Color() }, strength: { value: 1 } }, transparent: true,
-    vertexShader: "attribute mat4 place; void main() { vec4 p = modelViewMatrix * place * vec4(position, 1.0); p.xyz *= 0.9994; gl_Position = projectionMatrix * p; }",
-    fragmentShader: "uniform vec3 color; uniform float strength; void main() { gl_FragColor = vec4(color, strength); }",
+    // `closer` brings the lines before their faces
+    uniforms: { color: { value: new Color() }, strength: { value: 1 }, closer: { value: 0.9994 } }, transparent: true, clipping: true,
+    vertexShader: `#include <clipping_planes_pars_vertex>
+      attribute mat4 place; uniform float closer;
+      void main() { vec4 mvPosition = modelViewMatrix * place * vec4(position, 1.0); mvPosition.xyz *= closer; gl_Position = projectionMatrix * mvPosition; #include <clipping_planes_vertex>
+      }`.replace("; #include", ";\n#include"),
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+      uniform vec3 color; uniform float strength;
+      void main() {
+        #include <clipping_planes_fragment>
+        gl_FragColor = vec4(color, strength);
+      }`,
   });
 
 type Level = { mesh: InstancedMesh; tint: InstancedBufferAttribute; base: InstancedBufferAttribute; error: number };
 type Geometry = { levels: { g: BufferGeometry; error: number }[]; edges: Float32Array; bvh: MeshBVH | null; bought: boolean };
+
+/** What is drawn of each item */
+export type Style = { faces: boolean; lines: boolean };
 
 /** Graphics data of a body, shared by all scenes */
 export function geometry(body: Body): Geometry {
@@ -94,7 +116,7 @@ export class Batch {
   /** Mesh of each use now; -1 is outside of the picture */
   private now: Int8Array;
 
-  constructor(readonly body: Body, readonly shape: Geometry, readonly leaves: number[], material: MeshStandardMaterial, edges: ShaderMaterial) {
+  constructor(readonly body: Body, readonly shape: Geometry, readonly leaves: number[], material: MeshStandardMaterial, edges: ShaderMaterial, private readonly style: Style) {
     const n = leaves.length;
     this.levels = shape.levels.map(({ g, error }) => {
       const own = new BufferGeometry();
@@ -148,8 +170,8 @@ export class Batch {
     for (let k = 0; k < this.leaves.length; k++) {
       const s = this.spheres[k]!;
       let level = -1;
-      if (seen.intersectsSphere(s)) {
-        const pixels = scale / Math.max(1, eye.distanceTo(s.center) - s.radius);
+      const pixels = scale / Math.max(1, eye.distanceTo(s.center) - s.radius);
+      if (seen.intersectsSphere(s) && !(limit === COARSE && s.radius * 2 * pixels < COARSE)) {
         for (level = this.levels.length - 1; level > 0 && this.levels[level]!.error * pixels > limit; level--);
       }
       if (level !== this.now[k]) [this.now[k], changed] = [level, true];
@@ -169,11 +191,11 @@ export class Batch {
       l.base.setXYZ(n, c.base.r, c.base.g, c.base.b);
       l.tint.setXYZW(n, c.tint.r, c.tint.g, c.tint.b, c.mix);
       // Fine lines of a bought part would be a dark spot from far away
-      if (level < 2) this.matrices[k]!.toArray(this.place.array, near++ * 16);
+      if (this.style.lines && (level < 2 || !this.style.faces)) this.matrices[k]!.toArray(this.place.array, near++ * 16);
     }
     this.levels.forEach((l, i) => {
       l.mesh.count = counts[i]!;
-      l.mesh.visible = counts[i]! > 0;
+      l.mesh.visible = this.style.faces && counts[i]! > 0;
       l.mesh.instanceMatrix.needsUpdate = l.base.needsUpdate = l.tint.needsUpdate = true;
     });
     (this.lines.geometry as InstancedBufferGeometry).instanceCount = near;
@@ -182,7 +204,7 @@ export class Batch {
   }
 
   /** Nearest hit of a ray in the coordinates of the robot, on the finest mesh */
-  hit(ray: Ray, best: number): { k: number; face: number; distance: number; point: Vector3 } | null {
+  hit(ray: Ray, best: number, from = 0): { k: number; face: number; distance: number; point: Vector3 } | null {
     let found = null;
     const { shape } = this;
     for (let k = 0; k < this.leaves.length; k++) {
@@ -190,7 +212,7 @@ export class Batch {
       const m = this.matrices[k]!;
       const own = ray.clone().applyMatrix4(m.clone().invert());
       shape.bvh ??= new MeshBVH(shape.levels[0]!.g, { indirect: true });
-      const h = shape.bvh.raycastFirst(own, 2, 0, best);
+      const h = shape.bvh.raycastFirst(own, 2, from, best);
       if (h && h.distance < best) found = { k, face: h.faceIndex!, distance: (best = h.distance), point: h.point.clone().applyMatrix4(m) };
     }
     return found;
@@ -335,4 +357,4 @@ class Occlusion {
   }
 }
 
-export { MOTION, REST };
+export { COARSE, MOTION, REST };

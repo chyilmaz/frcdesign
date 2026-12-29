@@ -16,6 +16,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - "Will it work?": 40 checks for things that teams forget, with a reason, a repair button and numbers that a team can change.
 - Collisions in motion: every position of the joints, the place and the range of each collision; "Why does it not move?"; joints for shafts in bearings.
 - Places on the field of 2026 and own targets: which positions of the joints reach them, or how much is missing.
+- Strength of a plate with its holes as a colour picture, of a frame of tubes with its screws, and of a shaft between bearings.
 - Drill sheet and assembly guide to print.
 - Drawing to print with three views, hidden lines and distances; a guide for the first robot.
 - Triangular pockets that make a plate or a tube lighter.
@@ -24,7 +25,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Checks for weight, size, motors, wiring and CAN, the reach of all joints, and a search for items in the same place.
 - Simulation of mechanisms with ratios, and a driving simulation with physics.
 - Assistant with local or cloud models, specialists, a preview and undo.
+- Connection for Claude and other MCP programs, with changes at once or as a proposal ([guide](docs/guide/claude.md)).
 - Export to STEP, STL, OBJ, 3MF, DXF, SVG and CSV.
+- Versions of a project with notes, a comparison in words and in 3D, and a merge of two versions.
+- Server for a team (`frc-server`) with accounts, invitations, roles and the history of shared projects; work without a
+  connection is sent later.
+- Backup into a folder, with a direct way to Google Drive that is not yet tested with Google.
 - Autosave and recovery after a crash. Project format 3; format 2 is converted after a backup.
 
 - Project manifest, audit of the existing application, technology and asset source research.

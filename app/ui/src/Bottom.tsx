@@ -4,23 +4,28 @@ import { call, raw } from "./api";
 import { Chart } from "./Chart";
 import { Fits } from "./Fits";
 import { error, number, t } from "./i18n";
+import { FrameStrength } from "./FrameStrength";
 import { Motion } from "./Motion";
 import { Icon, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
 import { Works } from "./Works";
 import type { Component, Finding, Mechanism, Wire } from "./types";
 
-const TABS: [Tab, string][] = [["checks", "Checks"], ["fits", "What fits"], ["motion", "Motion"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
+const TABS: [Tab, string][] = [["checks", "Checks"], ["fits", "What fits"], ["motion", "Motion"], ["strength", "Strength"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
+
+/** What a person who starts needs */
+const SIMPLE: Tab[] = ["checks", "bom", "simulate"];
 
 export function Bottom() {
   const tab = useStore((x) => x.tab);
   const analysis = useStore((x) => x.analysis);
+  const simple = useStore((x) => !!x.settings?.simple);
   const analysing = useStore((x) => x.analysing);
   const bad = analysis?.findings.filter((f) => f.level === "error").length ?? 0;
   return (
     <section className="bottom">
       <nav className="tabs">
-        {TABS.map(([id, name]) => (
+        {TABS.filter(([id]) => !simple || SIMPLE.includes(id) || id === tab).map(([id, name]) => (
           <button key={id} aria-current={tab === id || undefined} onClick={() => set({ tab: id })}>{t(name)}{id === "checks" && bad > 0 && <b className="count">{bad}</b>}</button>
         ))}
         <span className="grow" />
@@ -30,6 +35,7 @@ export function Bottom() {
         {tab === "checks" && <Checks />}
         {tab === "fits" && <Fits />}
         {tab === "motion" && <Motion />}
+        {tab === "strength" && <FrameStrength />}
         {tab === "bom" && <Bom />}
         {tab === "simulate" && <Simulate />}
         {tab === "wiring" && <Wiring />}
@@ -51,7 +57,7 @@ const FINDINGS: Record<string, string> = {
   no_geometry: "Items without a shape", not_in_library: "Not in the library of this computer", can_duplicate: "CAN ID used twice",
   can_missing: "CAN devices without an ID", can_ok: "Every CAN device has its own ID", channel_shared: "Power channel used twice",
   breaker_too_large: "Breaker is too large", wire_too_thin: "Wire is too thin for its breaker", wire_unknown: "Wire size is missing",
-  wires_ok: "Wires fit their breakers", current_budget: "Sum of all current limits; the main breaker has 120 A and allows more for some seconds",
+  wires_ok: "Wires fit their breakers", team_rule: "Rule of the team:", current_budget: "Sum of all current limits; the main breaker has 120 A and allows more for some seconds",
 };
 const LEVEL = { error: "Fails", warning: "Attention", unknown: "Cannot be decided", pass: "Passes" } as const;
 
@@ -371,7 +377,7 @@ function History() {
 
 function Log() {
   const [lines, setLines] = useState<{ at: number; level: string; text: string }[]>([]);
-  const revision = useStore((x) => `${x.state?.revision} ${x.message?.text}`);
+  const revision = useStore((x) => `${x.state?.revision} ${x.message?.text} ${x.mcp?.seq}`);
   useEffect(() => void call("log").then(setLines), [revision]);
   return (
     <div className="log">

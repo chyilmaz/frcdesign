@@ -125,15 +125,18 @@ export const Check = ({ value, onChange, children }: { value: boolean; onChange:
   </label>
 );
 
-export function Dialog({ title, onClose, children, actions, wide }: {
-  title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean;
+export function Dialog({ title, onClose, children, actions, wide, big }: {
+  title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean | "settings"; big?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
+  // A click counts as outside only if it also began there: the content can move under the pointer
+  const outside = useRef(false);
   return (
     <dialog
-      ref={ref} className={wide ? "wide" : ""} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}
-      onKeyDown={(e) => e.stopPropagation()} onClick={(e) => e.target === ref.current && onClose()}
+      ref={ref} className={big ? "big" : wide === true ? "wide" : wide || ""} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}
+      onKeyDown={(e) => e.stopPropagation()} onMouseDown={(e) => (outside.current = e.target === ref.current)}
+      onClick={(e) => e.target === ref.current && outside.current && onClose()}
     >
       <header>
         <h2>{title}</h2>
@@ -146,6 +149,9 @@ export function Dialog({ title, onClose, children, actions, wide }: {
 }
 
 const PATHS: Record<string, string> = {
+  check: "M4 12l5 5L20 6", folder: "M3 6h7l2 2h9v11H3z", flat: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", cut: "M4 5h16v14H4zM12 2v20M15 9l2 0M15 13l2 0", swap: "M4 8h14l-4-4M20 16H6l4 4",
+  solid: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM5 8l7 4 7-4M12 12v8M8 10.500v7M16 10.500v7", wires: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 3v9M12 12l8 4.500M12 12l-8 4.500",
+  clear: "M9 4h11v11H9zM4 9h11v11H4z", keys: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8",
   x: "M6 6l12 12M18 6L6 18", plus: "M12 5v14M5 12h14", undo: "M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3", redo: "M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3",
   select: "M5 3l14 8-6 2-3 6z", move: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
   rotate: "M20 12a8 8 0 11-2.5-5.8M20 3v5h-5", mate: "M3 8h8v8H3zM13 8h8v8h-8zM11 12h2", measure: "M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2",

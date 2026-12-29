@@ -19,6 +19,7 @@ pub mod mounts;
 pub mod orient;
 pub mod overlap;
 pub mod plate;
+pub mod rules;
 pub mod scene;
 pub mod screws;
 pub mod season;

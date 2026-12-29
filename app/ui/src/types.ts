@@ -4,7 +4,7 @@ export type Transform = { at: V3; rotation: [number, number, number, number] };
 export type Frame = { origin: V3; z: V3; x: V3 };
 
 export type Feature = { id: string; name: string; enabled?: boolean; type: string; [field: string]: any };
-export type Part = { id: string; name: string; material: string; color?: string; mass_kg?: number; features: Feature[] };
+export type Part = { id: string; name: string; material: string; color?: string; mass_kg?: number; features: Feature[]; /** Steps that “Make lighter” made */ pockets?: Record<string, object> };
 export type Source = { type: "part"; id: string } | { type: "assembly"; id: string } | { type: "component"; key: string; length?: number };
 export type Electrical = { can_id?: number; can_bus?: string; channel?: number; breaker_a?: number; wire_awg?: number };
 export type Instance = {
@@ -27,7 +27,11 @@ export type Doc = {
   /** Numbers of the team for the checks */
   extra: Record<string, unknown>;
 };
-export type State = { document: Doc; path: string | null; dirty: boolean; revision: number; undo: string[]; redo: string[] };
+export type State = {
+  document: Doc; path: string | null; dirty: boolean; revision: number;
+  /** Different for every project that was open in this run */
+  project: number; undo: string[]; redo: string[];
+};
 
 export type Shape = { origin: { part?: string; component?: string; missing?: string }; key: string | null; features: string[] };
 export type Leaf = { path: string[]; name: string; shape: number; matrix: number[]; color: string; hidden: boolean };
@@ -78,9 +82,18 @@ export type Analysis = {
 };
 export type Season = { year: number; game: string; source?: string; manual?: string; drawings?: string; notes: string[]; final: boolean };
 export type Provider = { id: string; name: string; kind: "anthropic" | "open_ai_compatible"; base_url: string; model: string; enabled: boolean; local: boolean };
+export type Look = {
+  accent: string; size: number; motion: string; quality: string; shadows: boolean; corners: boolean; grid: boolean; flat: boolean;
+  mode: "edges" | "plain" | "wires" | "clear";
+};
+/** A cut through the robot; without `at` it is in the middle */
+export type Section = { axis: 0 | 1 | 2; at: number | null; flip: boolean };
+export type TeamRule = { name: string; measure: string; least?: number | null; most?: number | null; must: boolean };
 export type Settings = {
   language: string; theme: string; welcomed: boolean; inches: boolean; providers: Provider[]; local_only: boolean; task_steps: number;
-  task_tokens: number; memory: string; recent: string[];
+  task_tokens: number; memory: string; recent: string[]; mcp: boolean; mcp_ask: boolean;
+  look: Look; step_mm: number; step_degrees: number; zoom_to_pointer: boolean; turn_speed: number; ask_delete: boolean; keys: Record<string, string>;
+  autosave_s: number; processes: number; rules: TeamRule[]; simple: boolean;
 };
 export type AiEvent = {
   event: "provider" | "fallback" | "text" | "tool"; name?: string; model?: string; reason?: string; who?: string; text?: string; input?: any;
@@ -90,7 +103,14 @@ export type Turn = {
   request: string; answer?: string; error?: string; tokens?: number; model?: string; changes?: string[]; events?: AiEvent[];
   decision?: "accepted" | "rejected";
 };
-export type Assistant = { busy: boolean; talk: Turn[]; events: AiEvent[]; proposal: { changes: string[]; problems: string[] } | null };
+export type Assistant = { busy: boolean; talk: Turn[]; events: AiEvent[]; proposal: { changes: string[]; problems: string[]; by: string | null } | null };
+/** The connection for programs that speak MCP */
+export type McpState = {
+  on: boolean; error: string | null; clients: string[]; last: { at: number; who: string; tool: string; failed: boolean } | null; seq: number;
+  project: number; revision: number; changes: { seq: number; at: number; who: string; text: string; kind: "change" | "proposal" | "file" }[];
+};
+/** Something that a client wants from the window */
+export type McpJob = { id: number; kind: "picture" | "selection"; proposal?: boolean; from?: V3; item?: string | null; alone?: boolean; width?: number; height?: number };
 
 /** A face or a point that the person picked */
 export type Pick = { leaf: number; face: number; point: V3; /** Place of the camera */ eye: V3 };
@@ -102,3 +122,6 @@ export type DriveState = {
 export type DriveStart = {
   setup: { field: V2; blocks: [V2, number, number][]; frame: V2; mass_kg: number }; state: DriveState; origin_mm: V3; tip_limit_g: V2;
 };
+
+/** One kind of difference to a project of the older application */
+export type Imported = { what: string; count: number; names: string[] };

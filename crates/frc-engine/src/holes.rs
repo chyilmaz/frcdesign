@@ -4,6 +4,7 @@ use frc_geometry::protocol::{Body, Curve, Solid, Surface};
 use frc_model::Transform;
 use frc_model::math::{Vec3, add, cross, dot, length, perpendicular, scale, sub, unit};
 use serde::Serialize;
+use std::collections::HashMap;
 
 /// Two holes are one hole for a screw if their axes are not farther apart
 const SAME: f64 = 0.3;
@@ -118,9 +119,20 @@ impl Rim {
 /// Both ends of every round hole. A blind hole has its bottom as the second end.
 pub fn rims(solid: &Solid) -> Vec<Rim> {
     let mut out: Vec<Rim> = vec![];
+    // Many files of makers have a hole as two half faces
+    let round = |v: Vec3| v.map(|c| (c * 1e3).round() as i64);
+    let mut places: HashMap<([i64; 3], i64), usize> = HashMap::new();
+    let mut walls: Vec<(Vec3, Vec3, f64, f64)> = vec![];
     for f in &solid.faces {
         let Surface::Cylinder { center, axis, radius, hole: true, .. } = f.surface else { continue };
         let Some(axis) = unit(axis) else { continue };
+        let i = *places.entry((round(center), (radius * 1e3).round() as i64)).or_insert(walls.len());
+        match walls.get_mut(i) {
+            Some(wall) if dot(wall.1, axis).abs() > 0.999999 => wall.3 += f.area,
+            _ => walls.push((center, axis, radius, f.area)),
+        }
+    }
+    for (center, axis, radius, area) in walls {
         // Ends of the face: its circles, as distances along the axis
         let ends = solid.edges.iter().filter_map(|e| match e.curve {
             Curve::Circle { center: c, axis: a, radius: r } => {
@@ -137,7 +149,7 @@ pub fn rims(solid: &Solid) -> Vec<Rim> {
             if v < 0.0 { low = low.max(v) } else { high = high.min(v) }
         }
         // A corner that is round inside has no complete circle
-        let whole = (f.area - std::f64::consts::TAU * radius * (high - low)).abs() < 0.02 * f.area;
+        let whole = (area - std::f64::consts::TAU * radius * (high - low)).abs() < 0.02 * area;
         if !low.is_finite() || !high.is_finite() || !whole {
             continue;
         }
@@ -226,6 +238,25 @@ mod tests {
         let s = &found[0];
         assert_eq!((&s.items[..], s.diameter, s.out), (&[7, 8][..], 5.0, [0.0, 0.0, 1.0]));
         assert!((s.head[2] - 6.0).abs() < 1e-9 && (s.grip - 31.4).abs() < 1e-9, "{s:?}");
+    }
+
+    #[test]
+    fn a_hole_can_have_two_half_faces() {
+        use frc_geometry::protocol::{Edge, Face};
+        let half = |hole: bool| Face {
+            surface: Surface::Cylinder { center: [1.0, 2.0, 3.0], axis: [0.0, 0.0, 1.0], x: [1.0, 0.0, 0.0], radius: 2.5, hole },
+            area: std::f64::consts::PI * 2.5 * 6.0,
+            triangles: 0,
+            color: 0,
+        };
+        let edge = |z: f64| Edge { curve: Curve::Circle { center: [1.0, 2.0, z], axis: [0.0, 0.0, 1.0], radius: 2.5 }, start: [0.0; 3], middle: [0.0; 3], end: [0.0; 3], points: 0 };
+        let mut solid = Solid { faces: vec![half(true), half(true)], edges: vec![edge(0.0), edge(0.0), edge(6.0), edge(6.0)], ..Solid::default() };
+        let found = rims(&solid);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert_eq!((found[0].center, found[0].depth), ([1.0, 2.0, 6.0], 6.0));
+        // A round corner has only one half
+        solid.faces.pop();
+        assert!(rims(&solid).is_empty());
     }
 
     #[test]

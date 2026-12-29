@@ -181,7 +181,7 @@ pub fn reach(robot: &Robot, values: &HashMap<Id, f64>, tool: Option<&[Id]>, exte
     for leaf in robot.shown() {
         let Some(b) = robot.body(leaf) else { continue };
         let l = &robot.scene.leaves[leaf];
-        let points = shapes.entry(l.shape).or_insert_with(|| extremes(b)).iter().map(|p| l.transform.point(*p)).collect();
+        let points = shapes.entry(l.shape).or_insert_with(|| extremes(&b.rough().0.iter().map(|p| p.map(f64::from)).collect::<Vec<_>>())).iter().map(|p| l.transform.point(*p)).collect();
         items.push(Tool { leaf, links: links(robot, leaf, &free, values), points });
     }
     let used = |tools: &[&Tool]| {

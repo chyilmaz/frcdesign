@@ -7,6 +7,7 @@ use frc_model::math::Vec3;
 use frc_model::{Id, Transform};
 use serde::Serialize;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -99,14 +100,26 @@ pub fn find(scene: &Scene, bodies: &[Option<Arc<Body>>], engine: &Engine) -> Rep
     }
 
     let jobs: Vec<_> = wanted.into_iter().collect();
+    let names: Vec<u64> = scene
+        .shapes
+        .iter()
+        .map(|s| {
+            let mut h = DefaultHasher::new();
+            serde_json::to_string(&s.steps).expect("steps are plain data").hash(&mut h);
+            h.finish()
+        })
+        .collect();
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(2, 12);
     let (next, done) = (AtomicUsize::new(0), Mutex::new(&mut report));
     std::thread::scope(|s| {
-        for _ in 0..jobs.len().min(4) {
+        for _ in 0..jobs.len().min(threads) {
             s.spawn(|| {
-                while let Some(((a, b, _), (relative, places))) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                while let Some(((a, b, place), (relative, places))) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let steps = [*a, *b].map(|s| &scene.shapes[s].steps);
                     // OCCT needs minutes for the thousands of faces in a file of a maker
-                    let result = if steps.iter().any(|s| bought(s)) { by_lines([*a, *b].map(|s| bodies[s].as_deref()), relative) } else { engine.overlap(steps[0], steps[1], *relative).ok() };
+                    let result = engine.known_overlap((names[*a], names[*b], *place), || {
+                        if steps.iter().any(|s| bought(s)) { by_lines([*a, *b].map(|s| bodies[s].as_deref()), relative) } else { engine.overlap(steps[0], steps[1], *relative).ok() }
+                    });
                     let envelope = [*a, *b].iter().any(|s| !matches!(scene.shapes[*s].origin, Origin::Part(_)));
                     let mut report = done.lock().unwrap();
                     report.compared += places.len();

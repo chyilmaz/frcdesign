@@ -219,6 +219,17 @@ fn a_step_file_comes_back_with_the_same_volume() {
 }
 
 #[test]
+fn two_parts_with_the_same_shape_stay_two_products() {
+    let e = engine();
+    let steps = canonical(&features(vec![block([30.0, 20.0, 6.0], Mode::Add)])).0;
+    let product = |name: &str| Product { name: name.into(), steps: steps.clone(), color: [0.5; 3] };
+    let child = |index| Child { name: format!("item {index}"), index, transform: Transform::default() };
+    let file = e.robot_file(&[product("Left"), product("Right")], &[Node { name: "Robot".into(), children: vec![child(0), child(1)] }]).unwrap();
+    let text = String::from_utf8_lossy(&file);
+    assert!(["PRODUCT('Left'", "PRODUCT('Right'"].iter().all(|n| text.contains(n)));
+}
+
+#[test]
 fn mesh_files_have_the_volume_of_the_solid() {
     let e = engine();
     let b = plate(&e);

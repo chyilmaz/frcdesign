@@ -1,18 +1,33 @@
 import {
-  AxesHelper, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Frustum, GridHelper, Group, Line, LineBasicMaterial, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Raycaster, Scene, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
+  AxesHelper, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, Frustum, GridHelper, Group, Line, LineBasicMaterial, Matrix4, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
-import { Batch, dispose, edgeMaterial, geometry, MOTION, REST, Stage, surface } from "./stage";
-import type { Body, DriveStart, DriveState, Pick, Pose, SceneData, Transform, V3 } from "./types";
+import { Batch, cut, dispose, edgeMaterial, COARSE, geometry, MOTION, REST, Stage, surface } from "./stage";
+import type { Body, DriveStart, DriveState, Look, Pick, Pose, SceneData, Section, Transform, V3 } from "./types";
 
 const v = (p: V3) => new Vector3(...p);
+/** Angles of the picture. The small one far away looks like a parallel projection, and all tools work as before. */
+const NORMAL = 35, FLAT = 1;
+const spread = (fov: number) => Math.tan((fov * Math.PI) / 360);
+/** These draw with the processor, so the picture must be simple */
+const SLOW = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+
+/** Smooth edges cost a processor that draws alone most of its time */
+function slow(): boolean {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return SLOW.test(name);
+}
 
 /** The viewport. Units are millimetres, Z is up. It draws only when something changed. */
 export class View {
-  readonly renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
-  readonly camera = new PerspectiveCamera(35, 1, 1, 100000);
+  private readonly weak = slow();
+  readonly renderer = new WebGLRenderer({ antialias: !this.weak, powerPreference: "high-performance", preserveDrawingBuffer: true });
+  readonly camera = new PerspectiveCamera(NORMAL, 1, 1, 100000);
   readonly controls: OrbitControls;
   readonly gizmo: TransformControls;
   onClick: (pick: Pick | null, event: MouseEvent) => void = () => {};
@@ -26,6 +41,8 @@ export class View {
   readonly extra = new Group();
   /** Before each picture; true asks for another one */
   onFrame: ((seconds: number) => boolean) | null = null;
+  /** The camera has another direction */
+  onTurn: ((camera: PerspectiveCamera) => void) | null = null;
   frames = 0;
   data: SceneData = { shapes: [], leaves: [], places: {} };
 
@@ -43,6 +60,11 @@ export class View {
   private readonly handle = new Object3D();
   private readonly ray = new Raycaster();
   private batches: Batch[] = [];
+  private readonly style = { faces: true, lines: true };
+  /** Selected items in the clear view, where all others can be looked through */
+  private readonly solid = new Group();
+  private readonly chosen = new MeshStandardMaterial({ roughness: 0.5 });
+  private look: Look | null = null;
   private slot: ([Batch, number] | null)[] = [];
   private selected = new Set<number>();
   private tint = new Map<number, string>();
@@ -57,13 +79,17 @@ export class View {
     const canvas = this.renderer.domElement;
     parent.append(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.scene.add(this.camera, this.robot, this.marks, this.field, this.grid, this.handle, this.extra);
+    this.scene.add(this.camera, this.robot, this.marks, this.field, this.grid, this.handle, this.solid, this.extra);
+    this.renderer.localClippingEnabled = true;
     this.stage = new Stage(this.renderer, this.scene, this.camera);
     this.camera.up.set(0, 0, 1);
     this.camera.position.set(-1100, -1500, 1100);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.target.set(0, 0, 150);
     this.controls.addEventListener("change", () => this.invalidate());
+    this.controls.addEventListener("start", () => (this.way = null));
+    this.controls.dampingFactor = 0.16;
+    canvas.addEventListener("wheel", () => (this.way = null), { passive: true });
     this.gizmo = new TransformControls(this.camera, canvas);
     this.gizmo.setSize(0.8);
     this.scene.add(this.gizmo.getHelper());
@@ -96,6 +122,9 @@ export class View {
     this.edges.uniforms.color!.value = this.fine.uniforms.color!.value = color("--edge");
     this.fine.uniforms.strength!.value = 0.3;
     this.accent = color("--select");
+    this.chosen.color = this.accent;
+    // The shader writes this colour as it is on the screen
+    cut.color.value = color("--cut").convertLinearToSRGB();
     this.grid.clear();
     const lines = new GridHelper(4000, 40, color("--grid-strong"), color("--grid"));
     lines.rotation.x = Math.PI / 2;
@@ -105,15 +134,105 @@ export class View {
     this.invalidate();
   }
 
+  /** Takes the settings of the person. `still` is without movement of the camera. */
+  apply(look: Look, still: boolean, speed: number, toPointer: boolean) {
+    this.look = look;
+    this.still = still;
+    this.controls.enableDamping = !still;
+    this.controls.rotateSpeed = speed;
+    this.controls.zoomToCursor = toPointer;
+    this.grid.visible = look.grid && !this.field.children.length;
+    const clear = look.mode === "clear";
+    Object.assign(this.style, { faces: look.mode !== "wires", lines: look.mode !== "plain" });
+    if (this.material.transparent !== clear) {
+      Object.assign(this.material, { transparent: clear, opacity: clear ? 0.16 : 1, depthWrite: !clear });
+      this.material.needsUpdate = true;
+    }
+    const simple = look.quality === "fast" || (!look.quality && this.weak);
+    this.simple = simple;
+    this.stage.sun.castShadow = this.stage.ground.visible = look.shadows && !simple && this.style.faces;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.full = simple ? 1 : Math.min(window.devicePixelRatio, 2);
+    this.light = this.full;
+    this.rough = simple;
+    this.ratio(this.full);
+    this.lens(look.flat);
+    this.paint();
+  }
+  private still = true;
+  private simple = false;
+  /** Pixels for one point of the window: at rest, and while something moves on a slow computer */
+  private full = Math.min(window.devicePixelRatio, 2);
+  private light = this.full;
+  /** Coarse meshes while something moves */
+  private rough = false;
+  private pace = 16;
+
+  private ratio(r: number) {
+    if (this.renderer.getPixelRatio() !== r) this.renderer.setPixelRatio(r);
+  }
+
+  /** Changes the angle of the picture; the robot keeps its size on the screen */
+  private lens(flat: boolean) {
+    const fov = flat ? FLAT : NORMAL;
+    if (this.camera.fov === fov) return;
+    const by = spread(this.camera.fov) / spread(fov);
+    this.way = null;
+    this.camera.fov = fov;
+    this.camera.position.sub(this.controls.target).multiplyScalar(by).add(this.controls.target);
+    for (const o of this.marks.children) if (o instanceof Sprite) o.scale.divideScalar(by);
+    this.edges.uniforms.closer!.value = this.fine.uniforms.closer!.value = 1 - 0.0006 * (spread(fov) / spread(NORMAL));
+    this.controls.update();
+    this.invalidate();
+  }
+
+  /** Cuts the robot; the answer has the lowest and the highest place of the cut */
+  section(cutAt: Section | null): [number, number] {
+    const box = this.bounds();
+    const [low, high] = cutAt && !box.isEmpty() ? [box.min.getComponent(cutAt.axis), box.max.getComponent(cutAt.axis)] : [0, 0];
+    this.plane = null;
+    if (cutAt) {
+      const n = new Vector3().setComponent(cutAt.axis, cutAt.flip ? 1 : -1);
+      const at = cutAt.at ?? (low + high) / 2;
+      this.plane = new Plane(n, cutAt.flip ? -at : at);
+    }
+    const planes = this.plane ? [this.plane] : null;
+    for (const m of [this.edges, this.fine, this.material, this.chosen]) m.clippingPlanes = planes;
+    const side = this.plane ? DoubleSide : FrontSide;
+    if (this.material.side !== side) {
+      this.material.side = side;
+      this.material.needsUpdate = true;
+    }
+    cut.on.value = +!!this.plane;
+    this.invalidate();
+    return [low, high];
+  }
+  private plane: Plane | null = null;
+
   invalidate() {
     if (this.waiting) return;
     this.waiting = true;
+    const asked = performance.now();
     requestAnimationFrame((now) => {
       this.waiting = false;
-      const again = this.onFrame?.(Math.min((now - this.last) / 1000, 0.1)) ?? false;
+      const passed = now - this.last;
       this.last = now;
-      this.draw();
-      if (again) this.invalidate();
+      const again = this.onFrame?.(Math.min(passed / 1000, 0.1)) ?? false;
+      const goes = this.glide(now);
+      if (!goes && this.controls.enableDamping) this.controls.update(); // turns on a little; it asks for the next picture
+      // A slow computer gets fewer pixels while something moves, and all of them again at rest
+      if (!this.look?.quality) {
+        this.pace += (Math.min(performance.now() - asked, 200) - this.pace) * 0.15;
+        if (this.pace > 32) {
+          if (!this.rough) this.rough = true;
+          else this.light = Math.max(0.5, this.light * 0.75);
+          this.pace = 20;
+        }
+      }
+      this.ratio(this.light);
+      this.fine.visible = !this.rough;
+      this.draw(this.rough ? COARSE : MOTION);
+      if (again || goes) this.invalidate();
       clearTimeout(this.rest);
       this.rest = window.setTimeout(() => this.waiting || this.finish(), 160);
     });
@@ -123,16 +242,63 @@ export class View {
 
   /** The better picture, when nothing moves any more */
   private finish() {
+    this.ratio(this.full);
+    this.fine.visible = true;
     this.draw(REST);
-    if (this.batches.length) this.stage.corners([this.grid, this.marks, this.gizmo.getHelper(), this.stage.ground, ...this.batches.map((b) => b.lines)], this.size * 0.045);
+    const plain = this.simple || !this.look?.corners || this.plane || this.material.transparent || !this.style.faces;
+    if (this.batches.length && !plain) this.stage.corners([this.grid, this.marks, this.gizmo.getHelper(), this.stage.ground, ...this.batches.map((b) => b.lines)], this.size * 0.045);
   }
   private size = 1000;
+
+  /** A move of the camera: angles, distance and target at its start and at its end */
+  private way: { from: number[]; to: number[]; began: number } | null = null;
+
+  private place3(): number[] {
+    const [d, t] = [this.camera.position.clone().sub(this.controls.target), this.controls.target];
+    const far = d.length();
+    return [Math.atan2(d.y, d.x), Math.acos(Math.max(-1, Math.min(1, d.z / far))), Math.log(far), t.x, t.y, t.z];
+  }
+
+  private glide(now: number): boolean {
+    if (!this.way) return false;
+    const { from, to, began } = this.way;
+    const k = Math.min(1, Math.max(0, (now - began) / 320));
+    const e = 1 - (1 - k) ** 3;
+    const [turn, tilt, far, x, y, z] = from.map((a, i) => a + (to[i]! - a) * e) as [number, number, number, number, number, number];
+    this.controls.target.set(x, y, z);
+    const r = Math.exp(far);
+    this.camera.position.set(x + r * Math.sin(tilt) * Math.cos(turn), y + r * Math.sin(tilt) * Math.sin(turn), z + r * Math.cos(tilt));
+    this.camera.lookAt(this.controls.target);
+    if (k >= 1) (this.way = null, this.controls.update());
+    return true;
+  }
+
+  /** The camera is at its new place; brings it there from the old one */
+  private travel(from: number[]) {
+    if (this.still) return;
+    const to = this.place3();
+    // The short way around
+    from[0]! += Math.round((to[0]! - from[0]!) / (2 * Math.PI)) * 2 * Math.PI;
+    if (from.every((a, i) => Math.abs(a - to[i]!) < 1e-6)) return;
+    this.way = { from, to, began: performance.now() };
+    this.glide(this.way.began);
+  }
+
+  /** Looks at the same place from another side */
+  from(side: V3) {
+    const old = this.place3();
+    const far = this.camera.position.distanceTo(this.controls.target);
+    this.camera.position.copy(this.controls.target).add(v(side).normalize().multiplyScalar(far));
+    this.controls.update();
+    this.travel(old);
+    this.invalidate();
+  }
 
   draw(limit = MOTION) {
     // Near and far follow the distance, so the depth stays exact enough for thin walls
     const far = this.camera.position.distanceTo(this.controls.target);
-    this.camera.near = Math.max(1, far / 60);
-    this.camera.far = far * 20 + 20000;
+    this.camera.near = this.camera.fov === FLAT ? Math.max(far / 60, far - Math.max(6000, this.size * 3)) : Math.max(1, far / 60);
+    this.camera.far = this.camera.fov === FLAT ? far + 30000 : far * 20 + 20000;
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     this.robot.updateMatrixWorld();
@@ -142,6 +308,7 @@ export class View {
     const scale = this.renderer.domElement.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
     for (const b of this.batches) b.arrange(eye, seen, scale, limit);
     this.renderer.render(this.scene, this.camera);
+    this.onTurn?.(this.camera);
     this.triangles = this.renderer.info.render.triangles;
     this.frames++;
   }
@@ -173,7 +340,7 @@ export class View {
       if (!body?.solid || !leaves.length) return;
       let g = this.geometries.get(s.key!);
       if (!g) this.geometries.set(s.key!, (g = geometry(body)));
-      const batch = new Batch(body, g, leaves, this.material, g.bought ? this.fine : this.edges);
+      const batch = new Batch(body, g, leaves, this.material, g.bought ? this.fine : this.edges, this.style);
       leaves.forEach((leaf, k) => (this.slot[leaf] = [batch, k]));
       this.batches.push(batch);
       this.robot.add(...batch.objects());
@@ -186,6 +353,31 @@ export class View {
     this.place(new Float32Array(data.leaves.flatMap((l) => l.matrix)));
     this.selected = new Set([...this.selected].filter((i) => i < data.leaves.length));
     this.paint();
+  }
+
+  /** Colours leaves, for example by their stress */
+  colour(tint: Map<number, string>) {
+    this.tint = tint;
+    this.paint();
+  }
+
+  /** Takes the colours of `load` away */
+  untint() {
+    this.tint = new Map();
+    this.paint();
+  }
+
+  /** Loads another scene for one piece of work, and then the present one again */
+  aside<T>(data: SceneData, bodies: Map<string, Body>, work: () => T): T {
+    const [old, tint, selected] = [this.data, this.tint, this.selected];
+    this.selected = new Set();
+    try {
+      this.load(data, bodies);
+      return work();
+    } finally {
+      this.load(old, bodies, tint);
+      this.select(selected);
+    }
   }
 
   /** Matrices of all leaves in their order */
@@ -215,6 +407,16 @@ export class View {
         b.paint(k, base.set(this.data.leaves[leaf]!.color), tint.set(chosen ? this.accent : (green ?? 0)), chosen ? 0.72 : green ? 0.85 : 0);
       });
     }
+    this.solid.clear();
+    if (this.material.transparent)
+      for (const leaf of [...this.selected].slice(0, 400)) {
+        const slot = this.slot[leaf];
+        if (!slot) continue;
+        const m = new Mesh(slot[0].shape.levels.at(-1)!.g, this.chosen);
+        m.matrixAutoUpdate = false;
+        m.matrix.copy(this.matrix(leaf));
+        this.solid.add(m);
+      }
     this.invalidate();
   }
 
@@ -285,8 +487,16 @@ export class View {
     this.aim(x, y);
     const ray = this.ray.ray.clone().applyMatrix4(this.robot.matrixWorld.clone().invert());
     let [batch, hit] = [null as Batch | null, null as ReturnType<Batch["hit"]>];
+    // What is cut away cannot be clicked
+    let [near, far] = [0, Infinity];
+    if (this.plane) {
+      const [here, along] = [this.plane.distanceToPoint(ray.origin), this.plane.normal.dot(ray.direction)];
+      if (here < 0 && along <= 0) return null;
+      if (here < 0) near = -here / along;
+      else if (along < 0) far = -here / along;
+    }
     for (const b of this.batches) {
-      const h = b.hit(ray, hit?.distance ?? Infinity);
+      const h = b.hit(ray, hit?.distance ?? far, near);
       if (h) [batch, hit] = [b, h];
     }
     if (!batch || !hit) return null;
@@ -390,24 +600,63 @@ export class View {
     c.textAlign = "center";
     c.fillText(text, 256, 66);
     const s = new Sprite(new SpriteMaterial({ map: new CanvasTexture(canvas), depthTest: false, sizeAttenuation: false }));
-    s.scale.set(0.2, 0.0375, 1);
+    s.scale.set(0.2, 0.0375, 1).multiplyScalar(spread(this.camera.fov) / spread(NORMAL));
     s.position.copy(at);
     s.renderOrder = 3;
     return s;
   }
 
-  bounds() {
+  bounds(only?: Set<number>) {
     const box = new Box3();
     for (const b of this.batches) {
       const own = new Box3(v(b.body.solid!.low), v(b.body.solid!.high));
-      for (const leaf of b.leaves) box.union(own.clone().applyMatrix4(this.matrix(leaf)));
+      for (const leaf of b.leaves) if (!only || only.has(leaf)) box.union(own.clone().applyMatrix4(this.matrix(leaf)));
     }
     return box;
   }
 
-  /** `from` is the direction to the camera */
-  fit(from?: V3) {
-    const box = this.bounds();
+  /** PNG as base64, seen from the direction `from`; `wanted` has the leaves that fill it. The view stays as it is. */
+  picture(from: V3, wanted: boolean[] | null, width: number, height: number): string {
+    const { camera, renderer, controls: { target } } = this;
+    const box = new Box3();
+    this.slot.forEach((slot, leaf) => {
+      const solid = slot && (!wanted || wanted[leaf]) && slot[0].body.solid;
+      if (solid) box.union(new Box3(v(solid.low), v(solid.high)).applyMatrix4(this.matrix(leaf)));
+    });
+    if (box.isEmpty()) box.set(new Vector3(-400, -400, 0), new Vector3(400, 400, 400));
+    box.applyMatrix4(this.robot.matrixWorld);
+    const old = { place: camera.position.clone(), turn: camera.quaternion.clone(), up: camera.up.clone(), target: target.clone(), aspect: camera.aspect, ratio: renderer.getPixelRatio(), size: renderer.getSize(new Vector2()) };
+    const way = v(from).normalize();
+    box.getCenter(target);
+    camera.position.copy(target).addScaledVector(way, box.getSize(new Vector3()).length() * 1.75 * Math.max(1, height / width) * (spread(NORMAL) / spread(camera.fov)));
+    // Seen from above, forward is up
+    if (Math.abs(way.z) > 0.999) camera.up.set(1, 0, 0);
+    camera.lookAt(target);
+    camera.aspect = width / height;
+    this.marks.visible = false;
+    const full = this.full;
+    this.full = 1;
+    renderer.setSize(width, height, false);
+    this.finish();
+    this.full = full;
+    const png = renderer.domElement.toDataURL("image/png").split(",")[1]!;
+    camera.position.copy(old.place);
+    camera.quaternion.copy(old.turn);
+    camera.up.copy(old.up);
+    target.copy(old.target);
+    camera.aspect = old.aspect;
+    this.marks.visible = !this.field.children.length;
+    renderer.setPixelRatio(old.ratio);
+    renderer.setSize(old.size.x, old.size.y);
+    this.draw();
+    return png;
+  }
+
+  /** `from` is the direction to the camera. With `leaves` only these are in the picture. */
+  fit(from?: V3, leaves?: number[]) {
+    const old = this.place3();
+    const box = this.bounds(leaves && new Set(leaves));
+    if (this.next && !leaves) box.union(new Box3().setFromObject(this.next));
     if (box.isEmpty()) box.set(new Vector3(-400, -400, 0), new Vector3(400, 400, 400));
     const way = (from ? v(from) : this.camera.position.clone().sub(this.controls.target)).normalize();
     box.getCenter(this.controls.target);
@@ -421,10 +670,30 @@ export class View {
       const p = new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(this.camera.matrixWorldInverse);
       far = Math.max(far, p.z + 1 + Math.abs(p.y) / up, p.z + 1 + Math.abs(p.x) / (up * this.camera.aspect));
     }
-    this.camera.position.copy(this.controls.target).add(way.multiplyScalar(Math.max(far, 20)));
+    this.camera.position.copy(this.controls.target).add(way.multiplyScalar(Math.max(far, 20 / spread(this.camera.fov) * spread(NORMAL))));
     this.controls.update();
+    this.travel(old);
     this.invalidate();
   }
+
+  /** The place where the next item of a lesson goes */
+  ghost(body: Body | null, matrix?: number[]) {
+    this.next?.geometry.dispose();
+    this.next?.removeFromParent();
+    this.next = null;
+    if (body) {
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(body.positions, 3));
+      g.setAttribute("normal", new BufferAttribute(body.normals, 3));
+      g.setIndex(new BufferAttribute(body.indices, 1));
+      this.next = new Mesh(g, new MeshStandardMaterial({ color: "#2f7df6", transparent: true, opacity: 0.38, depthWrite: false, roughness: 0.6 }));
+      this.next.applyMatrix4(new Matrix4().fromArray(matrix!));
+      this.next.renderOrder = 1;
+      this.scene.add(this.next);
+    }
+    this.invalidate();
+  }
+  private next: Mesh<BufferGeometry> | null = null;
 
   /** Field, walls and blocks of the driving simulation; null shows the drawing again */
   drive(start: DriveStart | null) {
@@ -433,7 +702,8 @@ export class View {
     this.robot.matrix.identity();
     this.robot.matrixAutoUpdate = false;
     this.origin = start ? new Matrix4().makeTranslation(-start.origin_mm[0], -start.origin_mm[1], -start.origin_mm[2]) : new Matrix4();
-    this.grid.visible = !start;
+    this.grid.visible = !start && this.look?.grid !== false;
+    this.lens(!start && !!this.look?.flat);
     this.marks.visible = !start;
     if (start) {
       const [l, w] = start.setup.field.map((m) => m * 1000) as [number, number];
