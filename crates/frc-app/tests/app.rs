@@ -952,6 +952,34 @@ fn simulation(app: &Arc<App>) {
     assert!(error(app, "sim_step", json!({ "input": {}, "seconds": 0.01 })).contains("not running"));
 }
 
+/// SolidWorks has Y up and gives numbers instead of names
+#[test]
+fn a_robot_from_solidworks_stands_on_its_wheels() {
+    let dir = folder();
+    let app = app_in(&dir.join("data"));
+    call(&app, "template", chassis());
+    let robot = dir.join("robot.step");
+    call(&app, "export", json!({ "format": "step", "path": robot }));
+    let name = std::fs::read_to_string(&robot).unwrap().replacen("DATA;", "/* SwSTEP 2.0 */\nDATA;", 1);
+    std::fs::write(&robot, name).unwrap();
+    call(&app, "new", json!({ "name": "Back" }));
+    call(&app, "import_step", json!({ "path": robot }));
+    let matrix = |at: usize| call(&app, "scene", json!({}))["leaves"][at]["matrix"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect::<Vec<_>>();
+    let turned = matrix(0);
+    // In a project with other items the file stays as it is
+    call(&app, "undo", json!({}));
+    call(&app, "template", chassis());
+    let before = call(&app, "scene", json!({}))["leaves"].as_array().unwrap().len();
+    call(&app, "import_step", json!({ "path": robot }));
+    let plain = matrix(before);
+    // X becomes Y, Y becomes Z and Z becomes X
+    for c in 0..4 {
+        for k in 0..3 {
+            assert!((turned[c * 4 + (k + 1) % 3] - plain[c * 4 + k]).abs() < 1e-6, "{turned:?} {plain:?}");
+        }
+    }
+}
+
 /// The motors of the sample are read from its joints, and it hits without lent mechanisms
 #[test]
 fn the_sample_robot_drives_turns_and_shoots() {

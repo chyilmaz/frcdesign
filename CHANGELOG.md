@@ -15,6 +15,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The simulation reads the motors of a drawing from its joints, so an opened project of FRC Tasarım drives and shoots without
   typing mechanisms. The loads are usual values, because a drawing does not say them.
 - Aim works in projects without a season, and it turns to the goal also when the distance is too large for a shot.
+- A STEP file of a whole robot from SolidWorks stands on its wheels, looks forward and keeps the names of its parts.
 - The picture of the simulation stays smooth with large robots: fewer triangles on the field, no shadows of small items, and a
   lower resolution when the graphics card is too slow. While aiming, one step of a picture needs 0.2 ms instead of 26 ms.
 - Application for macOS with one window in English and Turkish, light and dark, and a disk image.

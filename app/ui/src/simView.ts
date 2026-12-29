@@ -409,7 +409,9 @@ export class SimView {
       }
     }
     // Mechanisms that are not in the drawing, as simple blocks
-    const lent = (role: SimRole) => !drawn || start.lent.includes(role);
+    // The drawing of a complete robot has them already, only without joints
+    const complete = drawn && data.leaves.length > 300;
+    const lent = (role: SimRole) => !drawn || (!complete && start.lent.includes(role));
     if (lent("shooter") || (lent("intake") && r.intake)) {
       const tube = surface(STEEL, 0.4, 0.6);
       for (const s of [-1, 1]) add(new BoxGeometry(0.03, 0.03, r.height - r.clearance), tube, -0.1, s * (fy - 0.06), (r.height + r.clearance) / 2);

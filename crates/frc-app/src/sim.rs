@@ -194,11 +194,15 @@ impl App {
         let mut low = f64::MAX;
         for leaf in scene.leaves.iter().filter(|l| !on_wheels.iter().any(|w| l.name.to_lowercase().contains(w))) {
             if let Some([a, _]) = around(&Scene { shapes: vec![], leaves: vec![leaf.clone()], ..Default::default() }, &bodies, &[""]) {
-                low = low.min(local(a)[2]);
+                // Without a known drivetrain, what touches the floor is a wheel with another name
+                if drive.is_some() || local(a)[2] > 0.012 {
+                    low = low.min(local(a)[2]);
+                }
             }
         }
         let clearance = if low.is_finite() && low < 0.3 { low.max(0.005) } else { zone[0] * INCH };
-        let bumpers = around(&scene, &bodies, &["bumper", "tampon"]).is_some();
+        // "Bumper mount" is not a bumper
+        let bumpers = scene.leaves.iter().map(|l| l.name.to_lowercase()).any(|n| (n.contains("bumper") || n.contains("tampon")) && !["mount", "bracket", "clip", "latch", "bağlantı"].iter().any(|w| n.contains(w)));
 
         // The steering motor is taken as one like the drive motor, at half of its free speed
         let turns = |l: &Library| scene.shapes.iter().find_map(|s| if let frc_engine::scene::Origin::Component(k) = &s.origin { l.get(k)?.number("steerRatio") } else { None });

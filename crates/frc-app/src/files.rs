@@ -197,10 +197,14 @@ impl App {
         let stem = file_name.rsplit_once('.').map_or(file_name, |(n, _)| n);
         let stem = if stem.is_empty() { "Imported" } else { stem };
         let sha256 = self.keep_step(data)?;
+        // SolidWorks has Y up and its front at Z. In a project with other items the person places the file.
+        let empty = self.document().assembly(root).is_none_or(|a| a.instances.is_empty());
+        let solidworks = data[..data.len().min(4000)].windows(6).any(|w| w == b"SwSTEP");
+        let place = if empty && solidworks { Transform::turn([1.0, 1.0, 1.0], std::f64::consts::TAU / 3.0) } else { Transform::default() };
         // A file with one part, or one that cannot be divided, is one part
         if data.windows(29).any(|w| w == b"NEXT_ASSEMBLY_USAGE_OCCURRENC") {
             match self.engine.split(&sha256).map_err(text).and_then(|(split, files)| {
-                if several(&split) { self.products(root, stem, &split, &files, known).map(Some) } else { Ok(None) }
+                if several(&split) { self.products(root, stem, &split, &files, known, place).map(Some) } else { Ok(None) }
             }) {
                 Ok(Some(command)) => return Ok(command),
                 Ok(None) => {}
@@ -216,7 +220,7 @@ impl App {
         Ok(Command::PutPart { part, place: Some(Placement { assembly: root, transform: Transform::default() }) })
     }
 
-    fn products(&self, root: Id, stem: &str, split: &Split, files: &[Vec<u8>], known: &dyn Fn(&str) -> Option<More>) -> Result<Command, String> {
+    fn products(&self, root: Id, stem: &str, split: &Split, files: &[Vec<u8>], known: &dyn Fn(&str) -> Option<More>, place: Transform) -> Result<Command, String> {
         let color = |c: u32| (c != 0).then(|| format!("#{:06x}", c & 0xff_ffff));
         let title = |text: &str, other: &str| {
             let text: String = text.chars().filter(|c| !c.is_control()).take(100).collect();
@@ -244,11 +248,13 @@ impl App {
         }
         let mut top = vec![];
         for u in &split.uses {
-            let own = title(&u.name, &title(&split.products[u.child].name, stem));
+            // SolidWorks writes only a number as the name of an item
+            let numbered = u.name.strip_prefix("NAUO").is_some_and(|n| n.chars().all(|c| c.is_ascii_digit()));
+            let own = title(if numbered { "" } else { &u.name }, &title(&split.products[u.child].name, stem));
             let instance = Instance { color: color(u.color).filter(|_| !split.products[u.child].assembly), ..Instance::new(own, sources[u.child].clone(), u.transform) };
             match u.parent {
                 Some(p) => assemblies.get_mut(&p).ok_or("a part has items inside")?.instances.push(Arc::new(instance)),
-                None => top.push(instance),
+                None => top.push(Instance { transform: place.then_local(&instance.transform), ..instance }),
             }
         }
         // An assembly must be there before it is used
