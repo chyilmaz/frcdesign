@@ -148,7 +148,7 @@ pub fn turning(shop: &mut Shop, deck: &Deck, x: f64, s: &Shot, change: f64) -> D
     let (from, to) = (90.0 + s.angle, 200.0);
     let deep = (big + M) * -(to + 6.0 + change).to_radians().sin() + 4.0;
     // The gear goes over the nuts of the posts too
-    let at = [x, (Cheeks::lowest(deck) + 23.0).max(deck.middle + deep + 6.0)];
+    let at = [x, (Cheeks::lowest(deck) + 30.0).max(deck.middle + deep + 6.0)];
     // Beside the plates the heads, then the gear, then the bearing
     let gear_y = HEADS + 0.4;
     const GEAR: f64 = 6.35;
@@ -258,7 +258,7 @@ pub fn turret(shop: &mut Shop, deck: &Deck, x: f64, z: f64, turn: f64, motor: &s
         }
     }
     // The screw heads stay beside the ring
-    let a = 67.5f64.to_radians();
+    let a = 112.5f64.to_radians();
     let ratio = shop.planetary("Turret", motor, 1, &[plate], lay([small[0], small[1], z - T], [0.0, 0.0, -1.0], [a.cos(), a.sin(), 0.0]))?;
     // Bearings on screws hold the ring in the middle
     let (inside, roll) = (168.0, 22.22 / 2.0);
