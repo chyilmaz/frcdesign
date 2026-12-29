@@ -119,7 +119,28 @@ impl Walk<'_> {
     }
 }
 
+/// Places only, in the order of the leaves
+fn places(document: &Document, id: Id, at: Transform, values: &HashMap<Id, f64>, out: &mut Vec<Transform>) {
+    let Some(assembly) = document.assembly(id) else { return };
+    let poses = assembly.poses(values);
+    for i in &assembly.instances {
+        let here = at.then_local(&poses[&i.id]);
+        match &i.source {
+            Source::Assembly { id } => places(document, *id, here, values, out),
+            Source::Part { id } if document.part(*id).is_none() => {}
+            _ => out.push(here),
+        }
+    }
+}
+
 impl Scene {
+    /// Places of the leaves for other positions of the joints. Much faster than a new scene.
+    pub fn places(document: &Document, values: &HashMap<Id, f64>) -> Vec<Transform> {
+        let mut out = vec![];
+        places(document, document.root, Transform::default(), values, &mut out);
+        out
+    }
+
     /// `values` replaces the stored values of joints
     pub fn of(document: &Document, library: &Library, values: &HashMap<Id, f64>) -> Scene {
         Scene::of_assembly(document, library, document.root, values)
