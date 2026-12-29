@@ -3,7 +3,7 @@
  * The requests go through the window (WebView2 debugging protocol), as those of the page do. It needs a signed-in user.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { large } from "./robots.mjs";
 
@@ -21,8 +21,24 @@ const powershell = (script) => execFileSync("powershell", ["-NoProfile", "-Comma
 const helpers = (pid) => powershell(`(Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} and Name='frc-geometry.exe'").ProcessId`).split(/\s+/).filter(Boolean);
 const alive = (pid) => powershell(`(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).Id`) !== "";
 
+/** Memory in MB that only these processes use: the window, the geometry processes and the web view */
+function memory(pid) {
+  const all = JSON.parse(powershell(`Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name | ConvertTo-Json`));
+  const own = new Set([pid]);
+  for (let more = true; more; ) {
+    more = false;
+    for (const p of all) if (own.has(p.ParentProcessId) && !own.has(p.ProcessId)) more = !!own.add(p.ProcessId);
+  }
+  const sum = {};
+  for (const line of powershell(`Get-Process -Id ${[...own].join(",")} -ErrorAction SilentlyContinue | % { "$($_.Name)|$($_.PrivateMemorySize64)" }`).split(/\r?\n/)) {
+    const [name, bytes] = line.split("|");
+    sum[name] = Math.round((sum[name] ?? 0) + bytes / 1e6);
+  }
+  return { ...sum, total: Object.values(sum).reduce((a, b) => a + b, 0) };
+}
+
 /** Starts the program and connects to its page */
-async function start(data, { args = [], browser = "", cores = 0, beside } = {}) {
+async function start(data, { args = [], browser = "", cores = 0, low = false, beside } = {}) {
   mkdirSync(data, { recursive: true });
   const began = Date.now();
   // Windows with the same data directory share one browser process, and it needs the same options
@@ -35,6 +51,7 @@ async function start(data, { args = [], browser = "", cores = 0, beside } = {}) 
   });
   // Processes that start later inherit this limit
   if (cores) powershell(`(Get-Process -Id ${child.pid}).ProcessorAffinity = ${2 ** cores - 1}`);
+  if (low) powershell(`(Get-Process -Id ${child.pid}).PriorityClass = 'Idle'`);
   const until = async (what, get, limit = 180000) => {
     for (const end = Date.now() + limit; Date.now() < end; await wait(50)) {
       const v = await Promise.resolve().then(get).catch(() => null);
@@ -218,12 +235,32 @@ await step("large robot", async () => {
   await app.call("save", { path });
   const save = Date.now() - began;
   check("a large robot is made", analysis.mass.mass_kg > 10, { build_ms: build, analysis_ms: analyse, save_ms: save });
+  for (const format of ["step", "stl"]) {
+    const file = join(home, `büyük robot.${format}`);
+    began = Date.now();
+    await app.call("export", { format, path: file });
+    check(`the large robot goes to ${format.toUpperCase()}`, true, { ms: Date.now() - began, mb: Math.round(statSync(file).size / 1e5) / 10 });
+  }
   await app.close();
-  for (const [name, options] of [["normal", {}], ["software graphics", { browser: "--disable-gpu" }], ["one processor", { cores: 1 }]]) {
-    const again = await start(join(home, `veri 4 ${name}`), { args: [path], ...options });
+  const data = join(home, "veri 4");
+  for (const [name, options] of [
+    ["first time", {}], ["second time", {}], ["software graphics", { browser: "--disable-gpu" }], ["one processor, first time", { cores: 1 }],
+    ["two processors, low priority, software graphics, first time", { cores: 2, low: true, browser: "--disable-gpu" }],
+  ]) {
+    const again = await start(name.includes("first") && name !== "first time" ? join(home, `veri 4 ${name}`) : data, { args: [path], ...options });
     const frame = await again.js(`new Promise((r) => { const t = performance.now(); let n = 0; const f = () => (++n === 20 ? r(Math.round((performance.now() - t) / 20)) : requestAnimationFrame(f)); requestAnimationFrame(f); setTimeout(() => r("no pictures: the window is not shown"), 20000); })`);
-    check(`a large robot opens, ${name}`, again.start.window.items > 500, { start_ms: again.ms, ...again.start.window, idle_frame_ms: frame });
+    check(`a large robot opens: ${name}`, again.start.window.items > 500, { start_ms: again.ms, page_ms: again.start.window.ms, triangles: again.start.window.picture.triangles, renderer: again.start.window.picture.renderer.slice(0, 50), idle_frame_ms: frame });
+    check("memory in MB", true, memory(again.pid));
+    await wait(1000);
     await again.shot(`large ${name}`);
+    if (name === "second time") {
+      const files = readdirSync(join(data, "assets")).filter((f) => f.endsWith(".made")).length;
+      check("finished parts are on the disk", files > 20 && !readdirSync(join(data, "assets")).some((f) => f.includes(".part")), `${files} files`);
+      const before = helpers(again.pid).length;
+      await badShapes(again);
+      await again.until("the rest of the geometry processes", () => helpers(again.pid).length <= 1, 200000);
+      check("geometry processes without work end", (await badShapes(again)) === 0, { before, memory: memory(again.pid) });
+    }
     await again.close();
   }
 });

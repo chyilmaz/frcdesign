@@ -3,6 +3,7 @@
 
 windows.py programs  makes the page and the programs. OCCT_SHARED: OCCT 8.0.2 installation with DLLs; it is only read
 windows.py test      all tests of the core, with the real geometry process
+windows.py window    the tests of the window, in Edge
 windows.py build     makes .build/release/FRCDesign, the .zip and the installer from these programs
 windows.py check     inspects a copy from the zip file and starts it; installs, starts and removes the program
 
@@ -82,7 +83,7 @@ def programs(guard):
     for script in ("check", "build"):
         must(guard, "app", ["npm.cmd", "--prefix", ui, "run", script], write=[ui / "node_modules"])
     release = ["cargo", "build", "--release", "--locked", "--offline", "--manifest-path"]
-    must(guard, "core", [*release, REPO / "Cargo.toml", "-p", "frc-geometry-worker"])
+    must(guard, "core", [*release, REPO / "Cargo.toml", "-p", "frc-geometry-worker", "-p", "frc-devserver", "-p", "frc-server"])
     must(guard, "app", [*release, app], write=[APP / "gen"])
     return 0
 
@@ -93,6 +94,15 @@ def test(guard):
     for command in (["build", "-p", "frc-geometry-worker"], ["test", "--workspace", "--no-fail-fast"]):
         must(guard, "core", ["cargo", *command, "--locked", "--offline", "--manifest-path", REPO / "Cargo.toml"], environ=environ)
     return 0
+
+
+def window(guard):
+    """The page in Edge with the release programs. The tests kill browsers and servers, so they run one after the other."""
+    edge = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft/Edge/Application/msedge.exe"
+    path = os.pathsep.join([str(Path(os.environ["OCCT_SHARED"]) / "bin"), os.environ["PATH"]])
+    files = sorted((REPO / "tests/ui").glob("*.test.mjs"))
+    command = ["node", "--test", "--test-force-exit", "--test-concurrency=1", "--test-reporter=spec", *map(str, files)]
+    return subprocess.run(command, env={**os.environ, "CHROME": str(edge), "PATH": path}).returncode
 
 
 def installer(guard, app, target):
@@ -131,6 +141,7 @@ def build(guard):
         *notices.crates(APP / "Cargo.toml", "frcdesign", TARGET),
         *notices.crates(REPO / "Cargo.toml", "frc-geometry-worker", TARGET),
         *notices.modules(REPO / "app/ui"),
+        *notices.fonts(REPO / "data/fonts"),
     ]
     unlicensed, without_text = notices.write(found, licences / "THIRD_PARTY.txt")
     shutil.copy2(notices.rust_library(), licences / "RUST_LIBRARY.html")
@@ -268,7 +279,7 @@ class Check:
 
 
 def main(arguments):
-    actions = {"programs": programs, "test": test, "build": build}
+    actions = {"programs": programs, "test": test, "window": window, "build": build}
     if sys.platform != "win32" or len(arguments) != 1 or arguments[0] not in (*actions, "check"):
         sys.exit(__doc__)
     sys.stdout.reconfigure(encoding="utf-8")

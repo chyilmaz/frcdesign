@@ -24,7 +24,7 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
   const profile = temporary("frc-chrome-");
   const chrome = spawn(CHROME, [
     "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
-    `--window-size=${width},${height}`, "--use-angle=metal", "--enable-gpu", `--lang=${language}`, ...flags, "about:blank",
+    `--window-size=${width},${height}`, ...(process.platform === "darwin" ? ["--use-angle=metal"] : []), "--enable-gpu", `--lang=${language}`, ...flags, "about:blank",
   ], { stdio: ["ignore", "ignore", "pipe"] });
   const address = await new Promise((done, fail) => {
     let text = "";

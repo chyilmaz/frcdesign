@@ -12,7 +12,7 @@ use frc_model::Id;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -206,8 +206,11 @@ impl App {
                 let (key, busy) = (words.clone(), busy.clone());
                 std::thread::spawn(move || {
                     // A fault in one call must not use up a place for ever
+                    let end = stream.try_clone();
                     let work = std::panic::AssertUnwindSafe(|| serve(stream, &app, port, &key));
                     let _ = std::panic::catch_unwind(work);
+                    // On Windows a geometry process that starts now inherits the socket, and then closing it here does not end it
+                    let _ = end.and_then(|s| s.shutdown(Shutdown::Both));
                     busy.fetch_sub(1, Ordering::Relaxed);
                 });
             }
