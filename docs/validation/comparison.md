@@ -11,31 +11,33 @@ No code was copied from the existing application.
 | Sketches with constraints, step history, revolve, pattern, mirror, fillet | Yes | No | Only new |
 | Nested assemblies | Yes | No | Only new |
 | Joints and motion | Fixed, rotate, slide, with limits; a joint can follow another one with a ratio (gear, belt, cascade) | Yes | Both |
-| Join holes, automatic screws | Two holes snap, the part turns until the most holes meet, one command adds screws with nuts | Yes, also while dragging and with fit suggestions | Both, old has more |
+| Join holes, automatic screws | Holes, shafts and faces snap while dragging, "What fits" proposes parts, one command adds screws with nuts | The same subjects | Both |
 | Library | 202 components, simple shapes, sources, no maker CAD | 640 with maker CAD, no licence field | New: partial |
 | Templates | 4 | 24 and a wizard | New: partial |
 | Weight, size, motor and wiring rules | Seasons 2010 to 2026 as far as the manual gives the number | 2026 in more detail; also FTC | Both, different |
-| Items in the same place | Exact solids | Yes, also in movement positions | Both |
-| Reach | Height and extension over all joint positions | Yes, with targets on the field | Both, old has more |
-| "Will it work" check | No | Yes | Only old |
+| Items in the same place | Exact solids, also in every position of the joints, with the place and the range | Yes, also in movement positions | Both |
+| Reach | Height and extension over all joint positions, 7 places on the field of 2026 and own targets | Yes, with targets on the field | Both |
+| "Will it work" check | About 40 checks with a reason, many with a repair button | Yes | Both |
 | Mechanism simulation in time with ratios | Yes | Calculators | Both, different |
-| Driving with physics | Yes, without field objects | Movement by hand-written rules, field and points | Both, different |
-| Wiring | List, breaker, wire size, CAN, estimated lengths and voltage loss | Also 3D routes, clips | New: partial |
-| Strength | Bending of one tube, bar or shaft with one force | Yes | Both, old has more |
-| Lightening | Triangular pockets with ribs, away from every edge | Yes | Both |
+| Driving with physics | Yes, with the field of 2026, game pieces, score and match clock | Movement by hand-written rules, field and points | Both, new has more |
+| Wiring | Automatic proposal, breaker channels, wire size, CAN chain, 3D routes with bundles and clips, cut list, voltage loss | The same subjects | Both; the quality of the routes was not compared side by side |
+| Strength | One tube, a plate with its holes, a frame of tubes with screws, a shaft between bearings. No safety value for the screws | Yes | Both; the results were not compared side by side |
+| Lightening | Several patterns of pockets with ribs, away from every edge, and a search for the lightest one | Yes | Both |
 | Drill sheet | Yes, with outline, hole table and scale check | Yes | Both |
 | Build guide | Pages to print, in the order of the joints, without pictures | Yes | Both, old has more |
 | Parts list | CSV | CSV and documents | Both |
 | Export | STEP, STL, OBJ, 3MF, DXF, SVG | STEP, STL, PNG | Both, new has more |
 | Assistant | Yes | No | Only new |
 | Undo, autosave, recovery | Yes | Yes | Both |
-| Lessons and tour | One guide with seven steps for the first robot | Yes, more | Both, old has more |
+| Lessons and tour | A guide, a robot built item by item, exercises with broken robots, a simple window | Yes, more | Both, old has more |
 | English and Turkish | Yes | Yes | Both |
 | Windows | Not built | Package exists, never tested | Not testable here |
 | 2D drawing | Three views, hidden lines, distances of straight edges and holes | No | Only new |
 | Versions, compare, merge | Yes, also in 3D | Versions and compare, no merge | Both, new has more |
 | Accounts, shared projects, backup in a folder | Yes, with an own server; not installed anywhere yet | No | Only new |
-| WPILib connection | No | No | Not implemented |
+| Onshape | Import and export, tested with a stand-in server only | No | Only new |
+| Claude and other MCP programs | Yes | No | Only new |
+| WPILib connection | A WPILib program drives the robot | No | Only new |
 
 ## 2. What was taken over
 
@@ -57,22 +59,30 @@ Code can be ported only after the [permission](../release/provenance.md#3-permis
 
 ## 3. Speed and memory
 
-The robots are **different**: the existing one has 549 parts with maker CAD and 5.73 million triangles, ours has 569 items
-with simple shapes and 258,152 triangles. So these numbers show what a user gets today. They do not prove a faster engine.
+The **same robot** in both: the largest one of the existing application, 551 parts with maker CAD (1,987 items here). Mac mini M4,
+packaged applications, 2026-12-29. The existing application ran one day earlier.
 
-| Value | FRCDesign | Existing |
-|---|---:|---:|
-| Start of the packaged application | 0.39 s | 3.24 s |
-| Memory, empty | 130 MB | 1,364 MB |
-| Memory with the robot | 409 MB | 1,588 MB |
-| Space on the disk | 88 MB | 6.9 GB with the library of maker CAD |
-| Export STEP | 0.93 s, 27 MB | 31.3 s, 223 MB |
-| Invalid solids in STEP | 0 of 569 | 10 of 2,469, in another robot with 99 parts |
-| Click to selection | 32 ms, Chrome | 44 ms, packaged |
-| Frame rate on a screen | Not measured | 95.9 on a display with 144 Hz |
+| Value | FRCDesign | Existing | |
+|---|---:|---:|---:|
+| Start, empty | 0.36 to 0.42 s | 2.70 to 3.24 s | 7 times |
+| Start with this robot on the picture | 0.77 to 0.81 s | Not measured; it must start empty first | |
+| First start after an installation, with this robot | 7.7 s with other work on the computer | Not measured | |
+| Memory, empty | 120 MB | 1,364 MB | 11 times |
+| Memory with this robot | 868 to 925 MB | 1,588 MB | 1.8 times |
+| Export STEP | 1.3 to 2.6 s | 31.3 s | 12 to 24 times |
+| Space on the disk | 88 MB and the files of makers | 6.9 GB with the files of makers | |
+| Click to selection | 32 ms, Chrome | 44 ms, packaged | |
+| Frame rate on a screen | Not measured, the screen of the computer was locked | 95.9 on a display with 144 Hz | |
+
+Own parts are made once and stay on the disk (`*.made` in the assets). Before that, each start with this robot needed 1.7 s and
+1 GB more. Nothing here is 100 times faster as a whole; the wish for it is not reached.
+
+With the efficiency cores only (`taskpolicy -b`), which is about a slow notebook, the same robot opens in 0.15 s, the checks take
+0.5 to 0.7 s, the search for items in the same place 18 to 21 s (5.3 s with all cores) and the STEP file 7.8 to 9.5 s. A limit of
+memory was set to 512 MB too, but macOS did not enforce it, so this case is not proven.
 
 ## 4. Order for the next functions
 
-1. More components and more exact own shapes. This is now the largest gap.
-2. Wire routes in 3D; strength of joints and of complete frames.
-3. Field targets for the reach, more lessons, wizard.
+1. More exact own shapes for components.
+2. A bridge, so that a program with motors of CTR Electronics or REV can drive the simulated robot.
+3. A comparison of wire routes and strength with the existing application, robot by robot.

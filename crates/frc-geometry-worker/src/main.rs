@@ -4,7 +4,7 @@ mod kernel;
 
 use cxx::UniquePtr;
 use frc_geometry::outline::{Sweep, swept};
-use frc_geometry::protocol::{Coarse, Curve, Edge, Face, Fault, Request, Solid, Surface, View, ViewLine};
+use frc_geometry::protocol::{Coarse, Curve, Edge, Face, Fault, Request, Solid, Split, SplitProduct, SplitUse, Surface, View, ViewLine};
 use frc_model::math::{Vec3, add, scale, sub, unit};
 use frc_model::sketch::{Region, Segment};
 use frc_model::{Counterbore, EdgeSet, FeatureKind, Frame, Mode, Transform};
@@ -95,8 +95,7 @@ impl Worker {
         if let Some(shape) = std::fs::read(&fast).ok().and_then(|data| kernel::unpack(&data).ok()) {
             return Ok(shape);
         }
-        let path = self.assets.join(format!("{sha256}.step"));
-        let data = std::fs::read(path).map_err(|_| format!("the file {name} is not on this computer; import it again"))?;
+        let data = std::fs::read(self.assets.join(format!("{sha256}.step"))).map_err(|_| format!("the file {name} is not on this computer; import it again"))?;
         let shape = kernel::read_step(&data, loose).map_err(text)?;
         if data.len() > 200_000 {
             // Another process can write the same file; each one has its own unfinished copy. Without the copy it is only slower.
@@ -243,6 +242,24 @@ impl Worker {
                 let b = kernel::bounds(&shape).map_err(plain)?;
                 let data = kernel::mesh(&shape, 0.0, 0.0, 0.0, true).map_err(plain)?;
                 Ok(json!(solid(data, [b[0], b[1], b[2]], [b[3], b[4], b[5]], vec![], start)))
+            }
+            Request::Split { sha256 } => {
+                let data = std::fs::read(self.assets.join(format!("{sha256}.step"))).map_err(|e| Fault::new(None, text(e)))?;
+                let mut doc = kernel::open_step(&data).map_err(plain)?;
+                let tree = doc.pin_mut().tree().map_err(plain)?;
+                let mut products = vec![];
+                for (i, p) in tree.products.iter().enumerate() {
+                    let before = payload.len();
+                    if !p.assembly {
+                        payload.extend(doc.pin_mut().write_product(i).map_err(plain)?);
+                    }
+                    products.push(SplitProduct { name: p.name.clone(), assembly: p.assembly, color: p.color, size: payload.len() - before });
+                }
+                let place = |m: &[f64; 12]| Transform::from_frame(&Frame { origin: [m[3], m[7], m[11]], z: [m[2], m[6], m[10]], x: [m[0], m[4], m[8]] });
+                let uses = tree.uses.iter().map(|u| SplitUse {
+                    parent: (u.parent != u32::MAX).then_some(u.parent as usize), child: u.child as usize, name: u.name.clone(), transform: place(&u.place), color: u.color,
+                });
+                Ok(json!(Split { uses: uses.collect(), products }))
             }
             Request::Step { products, nodes } => {
                 let mut doc = kernel::document().map_err(plain)?;

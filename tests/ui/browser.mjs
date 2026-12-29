@@ -7,7 +7,7 @@ import { join } from "node:path";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** A new directory that goes away with this program. A profile of Chrome has 150 MB. */
+/** A new directory that goes away with this program. */
 export function temporary(name) {
   const dir = mkdtempSync(join(tmpdir(), name));
   process.on("exit", () => {
@@ -23,7 +23,7 @@ export function temporary(name) {
 export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, motion = false, flags = [], scale = 2 } = {}) {
   const profile = temporary("frc-chrome-");
   const chrome = spawn(CHROME, [
-    "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
+    "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
     `--window-size=${width},${height}`, "--use-angle=metal", "--enable-gpu", `--lang=${language}`, ...flags, "about:blank",
   ], { stdio: ["ignore", "ignore", "pipe"] });
   const address = await new Promise((done, fail) => {

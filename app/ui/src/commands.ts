@@ -122,6 +122,7 @@ export function commands(): Command[] {
       const path = await chooseFile("open", t("Import STEP"), [{ name: "STEP", extensions: ["step", "stp"] }]);
       if (path) (await change("import_step", { path })) && viewport.view?.fit();
     } },
+    { id: "onshape", name: "Onshape", run: () => set({ dialog: "onshape" }) },
     { id: "export", name: t("Export"), run: () => set({ dialog: "export" }) },
     { id: "open-old", name: t("Open a project of FRC Tasarım"), run: () => open(undefined, true) },
     { id: "library", name: t("Import team library"), run: async () => {

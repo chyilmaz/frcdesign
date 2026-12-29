@@ -5,10 +5,12 @@
 //! - [`engine`]: starts, watches and restarts that process, checks its answers and remembers them
 //! - [`step`]: one STEP file from several
 //! - [`tree`]: rays through a mesh, and the volume that two meshes share
+//! - [`near`]: a place where two meshes touch or cross
 //! - [`files`]: STL, OBJ, 3MF and DXF
 
 pub mod engine;
 pub mod files;
+pub mod near;
 pub mod outline;
 pub mod protocol;
 pub mod step;

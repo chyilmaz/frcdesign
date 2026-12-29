@@ -1,11 +1,13 @@
 import {
-  AxesHelper, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, Frustum, GridHelper, Group, Line, LineBasicMaterial, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
+  AxesHelper, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, FrontSide, Frustum, GridHelper, Group, Line,
+  LineBasicMaterial, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Sprite,
+  SpriteMaterial, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { Batch, cut, dispose, edgeMaterial, COARSE, geometry, MOTION, REST, Stage, surface } from "./stage";
-import type { Body, DriveStart, DriveState, Look, Pick, Pose, SceneData, Section, Transform, V3 } from "./types";
+import { WireLayer } from "./wires";
+import type { Body, Look, Pick, SceneData, Section, Transform, V3 } from "./types";
 
 const v = (p: V3) => new Vector3(...p);
 /** Angles of the picture. The small one far away looks like a parallel projection, and all tools work as before. */
@@ -33,17 +35,23 @@ export class View {
   onClick: (pick: Pick | null, event: MouseEvent) => void = () => {};
   /** The person moved the selection with the gizmo */
   onMove: (by: Transform) => void = () => {};
+  /** The handle was taken with these leaves, or it was released */
+  onGrab: (moving: number[] | null) => void = () => {};
+  /** Gives a way to add while the person drags */
+  adjust: (by: V3) => V3 | null = () => null;
+  /** Pictures over the model from other files */
+  readonly extra = new Group();
   /** Before each picture; true asks for another one */
   onFrame: ((seconds: number) => boolean) | null = null;
   /** The camera has another direction */
   onTurn: ((camera: PerspectiveCamera) => void) | null = null;
   frames = 0;
+  readonly wires = new WireLayer();
   data: SceneData = { shapes: [], leaves: [], places: {} };
 
   private readonly scene = new Scene();
   private readonly robot = new Group();
   private readonly marks = new Group();
-  private readonly field = new Group();
   private readonly grid = new Group();
   private readonly geometries = new Map<string, ReturnType<typeof geometry>>();
   private readonly material = surface();
@@ -63,7 +71,6 @@ export class View {
   private selected = new Set<number>();
   private tint = new Map<number, string>();
   private moving: { leaves: number[]; start: Matrix4 } | null = null;
-  private blocks: Mesh[] = [];
   private accent = new Color();
   private waiting = false;
   private last = 0;
@@ -73,7 +80,8 @@ export class View {
     const canvas = this.renderer.domElement;
     parent.append(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.scene.add(this.camera, this.robot, this.marks, this.field, this.grid, this.handle, this.solid);
+    this.scene.add(this.camera, this.robot, this.marks, this.grid, this.handle, this.solid, this.extra);
+    this.robot.add(this.wires.group);
     this.renderer.localClippingEnabled = true;
     this.stage = new Stage(this.renderer, this.scene, this.camera);
     this.camera.up.set(0, 0, 1);
@@ -91,7 +99,8 @@ export class View {
     this.gizmo.addEventListener("objectChange", () => this.drag());
     this.gizmo.addEventListener("dragging-changed", (e) => {
       this.controls.enabled = !e.value;
-      if (!e.value) this.drop();
+      if (e.value) this.onGrab(this.moving?.leaves ?? null);
+      else (this.drop(), this.onGrab(null));
     });
     const axes = new AxesHelper(120);
     (axes.material as LineBasicMaterial).depthTest = false;
@@ -111,17 +120,33 @@ export class View {
   theme() {
     const css = getComputedStyle(document.documentElement);
     const color = (name: string) => new Color(css.getPropertyValue(name).trim() || "#888");
-    this.scene.background = color("--view");
+    const sky = Object.assign(document.createElement("canvas"), { width: 2, height: 256 });
+    const paper = sky.getContext("2d")!;
+    const fall = paper.createLinearGradient(0, 0, 0, 256);
+    fall.addColorStop(0, `#${color("--view-high").getHexString()}`);
+    fall.addColorStop(1, `#${color("--view").getHexString()}`);
+    paper.fillStyle = fall;
+    paper.fillRect(0, 0, 2, 256);
+    (this.scene.background as Texture | null)?.dispose();
+    this.scene.background = Object.assign(new CanvasTexture(sky), { colorSpace: SRGBColorSpace });
     this.edges.uniforms.color!.value = this.fine.uniforms.color!.value = color("--edge");
     this.fine.uniforms.strength!.value = 0.3;
     this.accent = color("--select");
     this.chosen.color = this.accent;
     // The shader writes this colour as it is on the screen
     cut.color.value = color("--cut").convertLinearToSRGB();
+    this.wires.theme(this.accent);
     this.grid.clear();
     const lines = new GridHelper(4000, 40, color("--grid-strong"), color("--grid"));
     lines.rotation.x = Math.PI / 2;
     lines.position.z = -0.5;
+    // The floor has no visible end
+    const drawn = lines.material as LineBasicMaterial;
+    Object.assign(drawn, { transparent: true, depthWrite: false });
+    drawn.onBeforeCompile = (x) => {
+      x.vertexShader = x.vertexShader.replace("void main() {", "varying vec2 vFloor; void main() { vFloor = position.xz;");
+      x.fragmentShader = x.fragmentShader.replace("void main() {", "varying vec2 vFloor; void main() {").replace("#include <opaque_fragment>", "diffuseColor.a *= smoothstep(1950.0, 500.0, length(vFloor));\n#include <opaque_fragment>");
+    };
     this.grid.add(lines);
     this.paint();
     this.invalidate();
@@ -134,7 +159,7 @@ export class View {
     this.controls.enableDamping = !still;
     this.controls.rotateSpeed = speed;
     this.controls.zoomToCursor = toPointer;
-    this.grid.visible = look.grid && !this.field.children.length;
+    this.grid.visible = look.grid;
     const clear = look.mode === "clear";
     Object.assign(this.style, { faces: look.mode !== "wires", lines: look.mode !== "plain" });
     if (this.material.transparent !== clear) {
@@ -229,6 +254,11 @@ export class View {
       clearTimeout(this.rest);
       this.rest = window.setTimeout(() => this.waiting || this.finish(), 160);
     });
+  }
+  /** Another shape in the picture, so its shadow is another one too */
+  changed() {
+    this.renderer.shadowMap.needsUpdate = true;
+    this.invalidate();
   }
   private rest = 0;
   private triangles = 0;
@@ -348,6 +378,12 @@ export class View {
     this.paint();
   }
 
+  /** Colours leaves, for example by their stress */
+  colour(tint: Map<number, string>) {
+    this.tint = tint;
+    this.paint();
+  }
+
   /** Takes the colours of `load` away */
   untint() {
     this.tint = new Map();
@@ -391,7 +427,7 @@ export class View {
       b.leaves.forEach((leaf, k) => {
         const green = this.tint.get(leaf);
         const chosen = this.selected.has(leaf);
-        b.paint(k, base.set(this.data.leaves[leaf]!.color), tint.set(chosen ? this.accent : (green ?? 0)), chosen ? 0.72 : green ? 0.85 : 0);
+        b.paint(k, base.set(this.data.leaves[leaf]!.color), tint.set(chosen ? this.accent : (green ?? 0)), chosen ? 0.5 : green ? 0.85 : 0);
       });
     }
     this.solid.clear();
@@ -442,7 +478,11 @@ export class View {
 
   private drag() {
     if (!this.moving) return;
-    const by = this.change();
+    let by = this.change();
+    if (this.gizmo.mode === "translate") {
+      const more = this.adjust(new Vector3().setFromMatrixPosition(by).toArray());
+      if (more) (this.handle.position.add(v(more)), (by = this.change()));
+    }
     const all = this.matrices.slice();
     for (const leaf of this.moving.leaves) by.clone().multiply(this.matrix(leaf)).toArray(all, leaf * 16);
     const keep = this.matrices;
@@ -492,6 +532,14 @@ export class View {
     const p = hit.point;
     const eye = this.robot.worldToLocal(this.camera.position.clone());
     return { leaf: batch.leaves[hit.k]!, face, point: [p.x, p.y, p.z], eye: [eye.x, eye.y, eye.z] };
+  }
+
+  /** A wire in front of all parts at this place */
+  pickWire(x: number, y: number): string | null {
+    const part = this.pick(x, y);
+    this.aim(x, y);
+    const ray = this.ray.ray.clone().applyMatrix4(this.robot.matrixWorld.clone().invert());
+    return this.wires.hit(ray, part ? v(part.point).distanceTo(ray.origin) : Infinity)?.wire ?? null;
   }
 
   /** The nearest edge of one leaf on the screen, at most 10 pixels away */
@@ -628,7 +676,6 @@ export class View {
     camera.up.copy(old.up);
     target.copy(old.target);
     camera.aspect = old.aspect;
-    this.marks.visible = !this.field.children.length;
     renderer.setPixelRatio(old.ratio);
     renderer.setSize(old.size.x, old.size.y);
     this.draw();
@@ -677,66 +724,6 @@ export class View {
     this.invalidate();
   }
   private next: Mesh<BufferGeometry> | null = null;
-
-  /** Field, walls and blocks of the driving simulation; null shows the drawing again */
-  drive(start: DriveStart | null) {
-    this.field.clear();
-    this.blocks = [];
-    this.robot.matrix.identity();
-    this.robot.matrixAutoUpdate = false;
-    this.origin = start ? new Matrix4().makeTranslation(-start.origin_mm[0], -start.origin_mm[1], -start.origin_mm[2]) : new Matrix4();
-    this.grid.visible = !start && this.look?.grid !== false;
-    this.lens(!start && !!this.look?.flat);
-    this.marks.visible = !start;
-    if (start) {
-      const [l, w] = start.setup.field.map((m) => m * 1000) as [number, number];
-      const lines = new GridHelper(20000, 40, 0x7a7a80, 0x7a7a80);
-      (lines.material as LineBasicMaterial).transparent = true;
-      (lines.material as LineBasicMaterial).opacity = 0.35;
-      lines.rotation.x = Math.PI / 2;
-      this.field.add(lines);
-      const wall = (x: number, y: number, dx: number, dy: number) => {
-        const m = new Mesh(new BoxGeometry(dx, dy, 500), new MeshStandardMaterial({ color: this.accent, transparent: true, opacity: 0.35 }));
-        m.position.set(x, y, 250);
-        this.field.add(m);
-      };
-      wall(l / 2 + 25, 0, 50, w + 100);
-      wall(-l / 2 - 25, 0, 50, w + 100);
-      wall(0, w / 2 + 25, l, 50);
-      wall(0, -w / 2 - 25, l, 50);
-      this.blocks = start.setup.blocks.map(([, edge]) => {
-        const m = new Mesh(new BoxGeometry(edge * 1000, edge * 1000, edge * 1000), new MeshStandardMaterial({ color: 0xe0a72e, roughness: 0.8 }));
-        this.field.add(m);
-        return m;
-      });
-      this.driven(start.state);
-      this.controls.target.set(0, 0, 200);
-      this.camera.position.set(-3300, -1500, 2300);
-      this.controls.update();
-    }
-    this.invalidate();
-  }
-  private origin = new Matrix4();
-
-  driven(state: DriveState) {
-    const matrix = (p: Pose) =>
-      new Matrix4().compose(v(p.at).multiplyScalar(1000), new Quaternion(...p.rotation), new Vector3(1, 1, 1));
-    const before = new Vector3().setFromMatrixPosition(this.robot.matrix.clone().multiply(this.origin.clone().invert()));
-    this.robot.matrix.copy(matrix(state.robot)).multiply(this.origin);
-    this.robot.matrixWorldNeedsUpdate = true;
-    // The camera goes with the robot
-    const by = v(state.robot.at).multiplyScalar(1000).sub(before);
-    by.z = 0;
-    this.controls.target.add(by);
-    this.camera.position.add(by);
-    this.controls.update();
-    state.blocks.forEach((p, i) => {
-      const b = this.blocks[i]!;
-      b.position.copy(v(p.at).multiplyScalar(1000));
-      b.quaternion.set(...p.rotation);
-    });
-    this.invalidate();
-  }
 
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.parent;

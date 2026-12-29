@@ -11,7 +11,7 @@ use frc_engine::holes::{self, Rim};
 use frc_engine::library::Component;
 use frc_model::math::{Vec3, add, dot, length, perpendicular, scale, sub};
 use frc_model::{
-    Assembly, Document, Feature, FeatureKind, Follow, Frame, Id, Instance, Joint, JointKind, Mode, Note, Part, Source, Transform, Wire, WireEnd,
+    Assembly, Document, Feature, FeatureKind, Follow, Frame, Id, Instance, Joint, JointKind, Mode, Note, Part, Source, Transform, Wire, WireEnd, WireKind,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -840,20 +840,20 @@ impl Work<'_> {
                 self.notes.add(What::LostJoints, "");
                 continue;
             };
-            let kind = match (&*w.kind, w.core.as_deref()) {
-                ("guc", Some("arti")) => "Power +",
-                ("guc", Some("eksi")) => "Power -",
-                ("guc", _) => "Power",
-                ("can", _) => "CAN",
-                _ => "Signal",
+            let (kind, carries) = match (&*w.kind, w.core.as_deref()) {
+                ("guc", Some("arti")) => ("Power +", WireKind::Positive),
+                ("guc", Some("eksi")) => ("Power -", WireKind::Negative),
+                ("guc", _) => ("Power", WireKind::Power),
+                ("can", _) => ("CAN", WireKind::Can),
+                _ => ("Signal", WireKind::Signal),
             };
             if !w.via.is_empty() {
                 self.notes.add(What::WireRoutes, "");
             }
-            let end = |instance: &Id| WireEnd { instance: *instance, port: String::new() };
+            let end = |instance: &Id| WireEnd { instance: *instance, ..Default::default() };
             let wire = Wire {
                 id: Id::new(), name: name(&format!("{kind}: {from} - {to}"), kind), from: end(a), to: end(b), awg: Some(w.awg),
-                breaker_a: w.breaker.filter(|v| *v > 0.0), length_mm: None, extra: Default::default(),
+                breaker_a: w.breaker.filter(|v| *v > 0.0), length_mm: None, kind: carries, channel: None, auto: false, extra: Default::default(),
             };
             self.document.wires.push(Arc::new(wire));
         }

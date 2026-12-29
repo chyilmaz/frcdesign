@@ -1,17 +1,17 @@
 /** The viewport with its tools */
-import { useEffect, useRef, useState } from "react";
-import { call } from "./api";
-import { drive, driven } from "./Bottom";
+import { useEffect, useRef } from "react";
 import { commands, tool } from "./commands";
 import { number, t } from "./i18n";
 import { LookTools, SectionBar } from "./Look";
 import { McpBar } from "./Mcp";
 import { Icon } from "./parts";
+import { follow } from "./snapping";
 import { SketchEditor } from "./Sketch";
 import { change, faceOf, leavesUnder, loadSettings, mark, measured, moveSelection, s, say, select, set, showProposal, snapping, type Tool, useStore, viewport } from "./store";
 import { Legend } from "./Versions";
-import type { DriveState, Pick } from "./types";
+import type { Pick } from "./types";
 import { View } from "./view";
+import { selectWire, WireSwitch } from "./Wiring";
 
 /** A click goes one level deeper each time it hits the same item */
 function choose(pick: Pick, more: boolean) {
@@ -60,6 +60,8 @@ async function click(pick: Pick | null, e: MouseEvent) {
     }
     return;
   }
+  const wire = viewport.view!.pickWire(e.clientX, e.clientY);
+  if (wire) return selectWire(wire);
   if (!pick) return e.shiftKey || select(null);
   choose(pick, e.shiftKey || e.metaKey || e.ctrlKey);
 }
@@ -76,6 +78,7 @@ export function Center() {
   const now = useStore((x) => x.tool);
   const picks = useStore((x) => x.picks);
   const snap = useStore((x) => x.snap);
+  const pull = useStore((x) => x.magnet);
   const settings = useStore((x) => x.settings);
   const simple = !!settings?.simple;
   const steps = t("Steps of {0} mm and {1}°", settings?.step_mm ?? 1, settings?.step_degrees ?? 5);
@@ -86,6 +89,7 @@ export function Center() {
     Object.assign(window, { view }); // for the tests
     view.onClick = (p, e) => void click(p, e);
     view.onMove = (by) => void moveSelection(by);
+    follow(view, () => s.magnet, () => s.values);
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", () => view.theme());
     if (s.settings) loadSettings();
@@ -105,6 +109,8 @@ export function Center() {
           {tools.map(([id, icon, name]) => <button key={id} title={`${name} (${commands().find((c) => c.id === id)?.key})`} aria-label={name} aria-pressed={now === id} onClick={() => tool(id)}><Icon name={icon} size={18} />{simple && <span>{t(SHORT[id]!)}</span>}</button>)}
           <hr />
           <button title={steps} aria-label={steps} aria-pressed={snap} onClick={() => (set({ snap: !snap }), snapping())}><Icon name="dot" size={18} /></button>
+          <button title={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-label={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-pressed={pull} onClick={() => set({ magnet: !pull })}><Icon name="magnet" size={18} /></button>
+          <WireSwitch />
           <button title={`${t("Show everything")} (${commands().find((c) => c.id === "fit_all")?.key})`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
         </div>
       )}
@@ -114,79 +120,9 @@ export function Center() {
       {!sketch && face && <p className="float">{face.surface === "cylinder" ? `${face.hole ? t("Hole") : t("Round face")}, Ø ${number(face.radius * 2, 3)} mm` : face.surface === "plane" ? t("Flat face, {0} mm²", number(face.area, 1)) : t("Curved face")}</p>}
       <Legend />
       {proposal && <p className="float">{t("Preview of the proposal. New and changed items are green.")} <button className="link" onClick={() => showProposal(false)}>{t("Show project")}</button></p>}
-      {driving && <Driving />}
       {sketch && <SketchEditor key={sketch.feature} edit={sketch} />}
       <McpBar />
     </main>
-  );
-}
-
-function Driving() {
-  const [state, setState] = useState<DriveState | null>(null);
-  const [field, setField] = useState(true);
-  const [swerve, setSwerve] = useState(true);
-  const [drawn, setDrawn] = useState(false);
-  const relative = useRef(field);
-  relative.current = field;
-  useEffect(() => {
-    const view = viewport.view!;
-    const down = new Set<string>();
-    const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest?.("input, textarea, select")) return;
-      const code = e.code;
-      if (!/^(Key[WASDQE]|Arrow\w+|Escape)$/.test(code)) return;
-      e.preventDefault();
-      if (code === "Escape" && e.type === "keydown") return void drive(false);
-      if (e.type === "keydown") down.add(code);
-      else down.delete(code);
-    };
-    const on = (...codes: string[]) => +codes.some((c) => down.has(c));
-    let [busy, live, left] = [false, true, 0];
-    view.onFrame = (seconds) => {
-      left = Math.min(left + seconds, 0.1);
-      if (busy || !live) return live;
-      busy = true;
-      const input = { forward: on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown"), left: on("KeyA") - on("KeyD"), turn: on("KeyQ", "ArrowLeft") - on("KeyE", "ArrowRight"), field_relative: relative.current };
-      const step = left;
-      left = 0;
-      call<DriveState>("drive_step", { input, seconds: step }).then((r) => live && (view.driven(r), setState(r)), () => {}).finally(() => (busy = false));
-      return true;
-    };
-    const lost = () => down.clear();
-    addEventListener("keydown", key);
-    addEventListener("keyup", key);
-    addEventListener("blur", lost);
-    view.invalidate();
-    return () => {
-      live = false;
-      view.onFrame = null;
-      removeEventListener("keydown", key);
-      removeEventListener("keyup", key);
-      removeEventListener("blur", lost);
-    };
-  }, []);
-  const again = (o: object) => drive(true, driven, { swerve, from_drawing: drawn, ...o });
-  return (
-    <div className="driving">
-      <div className="line">
-        <b>{t("Driving simulation")}</b><span className="grow" />
-        <button className="soft" onClick={() => again({})}>{t("Start again")}</button><button className="main" onClick={() => drive(false)}>{t("Stop driving")}</button>
-      </div>
-      <p className="small muted">{t("W S A D drive, Q E turn. Contacts, wheel grip, battery and tipping are simulated.")}</p>
-      <div className="line small">
-        <label className="check"><input type="checkbox" checked={field} onChange={(e) => setField(e.target.checked)} /><span>{t("Directions of the field")}</span></label>
-        <label className="check"><input type="checkbox" checked={swerve} onChange={(e) => (setSwerve(e.target.checked), again({ swerve: e.target.checked }))} /><span>Swerve</span></label>
-        <label className="check"><input type="checkbox" checked={drawn} onChange={(e) => (setDrawn(e.target.checked), again({ from_drawing: e.target.checked }))} /><span>{t("Mass from the drawing")}</span></label>
-      </div>
-      {state && (
-        <div className="facts">
-          <div><small>{t("Speed")}</small><b>{number(state.speed, 2)} m/s</b></div>
-          <div><small>{t("Battery")}</small><b>{number(state.battery_v, 1)} V, {number(state.supply_a, 0)} A</b></div>
-          <div><small>{t("Wheel loads")}</small><b className="num">{state.loads.map((l) => number(l, 0)).join(" ")} N</b></div>
-          <div><small>{t("Grip")}</small><b className={state.tipped || state.slipping.some(Boolean) ? "err" : ""}>{state.tipped ? t("tipped over") : state.slipping.some(Boolean) ? t("slipping") : t("holds")}</b></div>
-        </div>
-      )}
-    </div>
   );
 }
 

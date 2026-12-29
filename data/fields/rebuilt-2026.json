@@ -1,0 +1,403 @@
+{
+ "id": "rebuilt-2026",
+ "name": "REBUILT",
+ "season": 2026,
+ "sources": [
+  {
+   "title": "2026 game manual, TU22",
+   "url": "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf"
+  },
+  {
+   "title": "2026 field dimension drawings, FE-2026 rev B, welded perimeter",
+   "url": "https://firstfrc.blob.core.windows.net/frc2026/FieldAssets/2026-field-dimension-dwgs.pdf"
+  }
+ ],
+ "about": "Own simple shapes from the official numbers. Inches; X from the blue wall to the red one, Y from the scoring table side, Z up. Elements are the blue ones; the red ones are turned by 180 degrees.",
+ "size": [651.22, 317.69],
+ "rails": {
+  "side": 20.0,
+  "end": 78.8,
+  "solid_end": 36.8,
+  "source": "FE-2026 sheet 4: guardrail 20.0, driver station 36.8 of plate and 42 of clear sheet"
+ },
+ "elements": [
+  {
+   "name": "Hub",
+   "box": [47, 47, 49.75],
+   "at": [182.11, 158.845, 0],
+   "source": "FE-2026 sheet 3, GE-26300; manual 5.4"
+  },
+  {
+   "name": "Hub funnel",
+   "hex": [41.73, 72.0],
+   "at": [182.11, 158.845, 49.75],
+   "source": "GE-26300: opening 41.73 between flats, rim 72.0; manual 5.4",
+   "look": "clear"
+  },
+  {
+   "name": "Hub net",
+   "box": [1, 58.41, 54.36],
+   "at": [215.87, 158.845, 66.0],
+   "source": "GE-26300: width 58.41, top 120.36, 10.26 behind the hub",
+   "look": "net",
+   "note": "The lower edge is read from the drawing, not dimensioned"
+  },
+  {
+   "name": "Bump",
+   "profile": [
+    [-24.465, 0],
+    [0, 6.513],
+    [24.465, 0]
+   ],
+   "width": 73.0,
+   "at": [182.11, 98.845, 0],
+   "source": "GE-26100; manual 5.5: 73.0 wide, 6.513 tall, 15 degrees",
+   "both": true,
+   "climb": true
+  },
+  {
+   "name": "Trench side",
+   "profile": [
+    [-23.5, 0],
+    [-23.5, 8],
+    [-3, 22.25],
+    [3, 22.25],
+    [23.5, 8],
+    [23.5, 0]
+   ],
+   "width": 12.0,
+   "at": [182.11, 56.345, 0],
+   "source": "FE-2026 sheet 3, GE-26200; manual 5.6: 65.65 wide, 47.0 deep",
+   "both": true,
+   "note": "The slope of the side is read from the picture, not dimensioned"
+  },
+  {
+   "name": "Trench arm",
+   "box": [4, 62.34, 4],
+   "at": [182.11, 31.174999999999997, 22.25],
+   "source": "Manual 5.6: 50.34 wide and 22.25 tall below the arm",
+   "both": true,
+   "note": "The section of the arm is not dimensioned"
+  },
+  {
+   "name": "Depot front",
+   "box": [3, 42, 1.125],
+   "at": [25.5, 234.775, 0],
+   "source": "FE-2026 sheet 3, GE-26600; manual 5.7: 42.0 wide, 27.0 deep, barriers 3.0 wide and about 1.125 high",
+   "climb": true
+  },
+  {
+   "name": "Depot side",
+   "box": [24, 3, 1.125],
+   "at": [12, 215.275, 0],
+   "source": "FE-2026 sheet 3, GE-26600; manual 5.7: 42.0 wide, 27.0 deep, barriers 3.0 wide and about 1.125 high",
+   "climb": true
+  },
+  {
+   "name": "Depot side",
+   "box": [24, 3, 1.125],
+   "at": [12, 254.275, 0],
+   "source": "FE-2026 sheet 3, GE-26600; manual 5.7: 42.0 wide, 27.0 deep, barriers 3.0 wide and about 1.125 high",
+   "climb": true
+  },
+  {
+   "name": "Tower base",
+   "box": [45.18, 39.0, 0.25],
+   "at": [22.59, 147.47, 0],
+   "source": "Manual 5.8: 39.0 by 45.18, edges 0.2 to 0.3 high",
+   "climb": true,
+   "look": "metal"
+  },
+  {
+   "name": "Tower upright",
+   "box": [3.51, 1.5, 72.125],
+   "at": [41.755, 130.595, 0],
+   "source": "GE-26500; manual 5.8: 72.1 tall, 1.5 thick, 3.5 deep, 32.25 between them"
+  },
+  {
+   "name": "Tower support",
+   "box": [40, 1.5, 1.75],
+   "at": [20, 130.595, 35.125],
+   "source": "GE-26500: arm from 35.125 to 36.875",
+   "look": "metal"
+  },
+  {
+   "name": "Tower upright",
+   "box": [3.51, 1.5, 72.125],
+   "at": [41.755, 164.345, 0],
+   "source": "GE-26500; manual 5.8: 72.1 tall, 1.5 thick, 3.5 deep, 32.25 between them"
+  },
+  {
+   "name": "Tower support",
+   "box": [40, 1.5, 1.75],
+   "at": [20, 164.345, 35.125],
+   "source": "GE-26500: arm from 35.125 to 36.875",
+   "look": "metal"
+  },
+  {
+   "name": "Low rung",
+   "rung": [1.66, 47.0],
+   "at": [41.755, 147.47, 27],
+   "source": "Manual 5.8: 1.66 diameter, centres at 27, 45 and 63, 5.875 beyond the uprights"
+  },
+  {
+   "name": "Mid rung",
+   "rung": [1.66, 47.0],
+   "at": [41.755, 147.47, 45],
+   "source": "Manual 5.8: 1.66 diameter, centres at 27, 45 and 63, 5.875 beyond the uprights"
+  },
+  {
+   "name": "High rung",
+   "rung": [1.66, 47.0],
+   "at": [41.755, 147.47, 63],
+   "source": "Manual 5.8: 1.66 diameter, centres at 27, 45 and 63, 5.875 beyond the uprights"
+  }
+ ],
+ "lines": [
+  {
+   "name": "Robot starting line",
+   "at": [157.61, 158.845],
+   "size": [2, 317.69],
+   "color": "alliance",
+   "source": "FE-2026 sheet 3: 156.61 to the edge, 2.00 wide"
+  },
+  {
+   "name": "Centre line",
+   "at": [325.61, 158.845],
+   "size": [2, 317.69],
+   "color": "white",
+   "source": "Manual 5.3",
+   "once": true
+  }
+ ],
+ "zone": {
+  "depth": 158.61,
+  "source": "Manual 5.3: 158.6 deep alliance zone"
+ },
+ "piece": {
+  "name": "Fuel",
+  "shape": "ball",
+  "diameter": 5.91,
+  "mass_lb": [0.448, 0.5],
+  "color": "#e7b526",
+  "source": "Manual 5.10.1",
+  "drag": 0.5,
+  "drag_source": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag/",
+  "bounce": 0.5,
+  "note": "The bounce and the rolling resistance are not published. They are assumed."
+ },
+ "staging": [
+  {
+   "name": "Neutral zone",
+   "at": [325.61, 112.87],
+   "count": [12, 15],
+   "area": [71.9, 89.95],
+   "source": "FE-2026 sheet 3: 35.95 and 90.95 from the axes; manual 6.3.4: 360 to 408",
+   "once": true
+  },
+  {
+   "name": "Neutral zone",
+   "at": [325.61, 204.82],
+   "count": [12, 15],
+   "area": [71.9, 89.95],
+   "source": "FE-2026 sheet 3",
+   "once": true
+  },
+  {
+   "name": "Depot",
+   "at": [12, 234.775],
+   "count": [4, 6],
+   "area": [23.9, 35.9],
+   "source": "Manual 6.3.4: 24 in each depot"
+  }
+ ],
+ "preload": {
+  "count": 8,
+  "source": "Manual 6.3.4"
+ },
+ "goals": [
+  {
+   "name": "Hub",
+   "at": [182.11, 158.845],
+   "across": 41.73,
+   "rim": 72.0,
+   "delay_s": 1.0,
+   "exits": {
+    "at": [209.11, 158.845],
+    "z": 27.0,
+    "spread": 36.0,
+    "count": 4,
+    "speed": 1.0
+   },
+   "points": {
+    "active": 1,
+    "inactive": 0
+   },
+   "source": "Manual 5.4 and table 6-4; GE-26300",
+   "note": "The time inside the hub and the exit speed are not published. They are assumed."
+  }
+ ],
+ "shoot_from_zone": {
+  "rule": "G407",
+  "source": "Manual G407: only with bumpers in the own alliance zone"
+ },
+ "feeders": [
+  {
+   "name": "Outpost",
+   "at": [0, 26.22],
+   "z": [28.1, 35.1],
+   "width": 31.8,
+   "holds": 25,
+   "start": 24,
+   "speed": 1.5,
+   "slope_deg": 15,
+   "takes": {
+    "width": 32.0,
+    "z": [1.88, 8.88]
+   },
+   "source": "Manual 5.9.2 and 6.3.4: opening 31.8 by 7.0 at 28.1, 15 degree chute with about 25",
+   "note": "The speed at the end of the chute is assumed."
+  }
+ ],
+ "climb": {
+  "rungs": [
+   {
+    "name": "Low rung",
+    "z": 27.0
+   },
+   {
+    "name": "Mid rung",
+    "z": 45.0
+   },
+   {
+    "name": "High rung",
+    "z": 63.0
+   }
+  ],
+  "at": [41.755, 147.47],
+  "width": 47.0,
+  "levels": [
+   {
+    "name": "Level 1",
+    "above": null,
+    "auto": 15,
+    "teleop": 10
+   },
+   {
+    "name": "Level 2",
+    "above": 27.0,
+    "auto": 15,
+    "teleop": 20
+   },
+   {
+    "name": "Level 3",
+    "above": 45.0,
+    "auto": 15,
+    "teleop": 30
+   }
+  ],
+  "source": "Manual 6.5.2 and table 6-4"
+ },
+ "match": {
+  "phases": [
+   {
+    "name": "Autonomous",
+    "seconds": 20,
+    "auto": true
+   },
+   {
+    "name": "Break",
+    "seconds": 3,
+    "disabled": true
+   },
+   {
+    "name": "Transition",
+    "seconds": 10
+   },
+   {
+    "name": "Shift 1",
+    "seconds": 25,
+    "off": "first"
+   },
+   {
+    "name": "Shift 2",
+    "seconds": 25,
+    "off": "second"
+   },
+   {
+    "name": "Shift 3",
+    "seconds": 25,
+    "off": "first"
+   },
+   {
+    "name": "Shift 4",
+    "seconds": 25,
+    "off": "second"
+   },
+   {
+    "name": "End game",
+    "seconds": 30
+   }
+  ],
+  "grace_s": 3,
+  "source": "Manual 6.4 and 6.5.1: the alliance with more fuel in autonomous has an inactive hub first; fuel counts up to 3 s after a change"
+ },
+ "starts": [
+  {
+   "name": "Left",
+   "at": [139, 218.845],
+   "yaw": 0
+  },
+  {
+   "name": "Middle",
+   "at": [139, 158.845],
+   "yaw": 0
+  },
+  {
+   "name": "Right",
+   "at": [139, 98.845],
+   "yaw": 0
+  }
+ ],
+ "start_source": "Manual G303: bumpers overlap the starting line",
+ "tags": {
+  "family": "36h11",
+  "size": 8.125,
+  "panel": 10.5,
+  "source": "FE-2026 sheet 11",
+  "list": [
+   [1, 467.64, 292.31, 35.0, 180],
+   [2, 469.11, 182.6, 44.25, 90],
+   [3, 445.35, 172.84, 44.25, 180],
+   [4, 445.35, 158.84, 44.25, 180],
+   [5, 469.11, 135.09, 44.25, 270],
+   [6, 467.64, 25.37, 35.0, 180],
+   [7, 470.59, 25.37, 35.0, 0],
+   [8, 483.11, 135.09, 44.25, 270],
+   [9, 492.88, 144.84, 44.25, 0],
+   [10, 492.88, 158.84, 44.25, 0],
+   [11, 483.11, 182.6, 44.25, 90],
+   [12, 470.59, 292.31, 35.0, 0],
+   [13, 650.92, 291.47, 21.75, 180],
+   [14, 650.92, 274.47, 21.75, 180],
+   [15, 650.9, 170.22, 21.75, 180],
+   [16, 650.9, 153.22, 21.75, 180],
+   [17, 183.59, 25.37, 35.0, 0],
+   [18, 182.11, 135.09, 44.25, 270],
+   [19, 205.87, 144.84, 44.25, 0],
+   [20, 205.87, 158.84, 44.25, 0],
+   [21, 182.11, 182.6, 44.25, 90],
+   [22, 183.59, 292.31, 35.0, 0],
+   [23, 180.64, 292.31, 35.0, 180],
+   [24, 168.11, 182.6, 44.25, 90],
+   [25, 158.34, 172.84, 44.25, 180],
+   [26, 158.34, 158.84, 44.25, 180],
+   [27, 168.11, 135.09, 44.25, 270],
+   [28, 180.64, 25.37, 35.0, 180],
+   [29, 0.3, 26.22, 21.75, 0],
+   [30, 0.3, 43.22, 21.75, 0],
+   [31, 0.32, 147.47, 21.75, 0],
+   [32, 0.32, 164.47, 21.75, 0]
+  ]
+ }
+}

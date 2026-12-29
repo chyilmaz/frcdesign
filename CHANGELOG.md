@@ -11,15 +11,29 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
 - Nested assemblies, joints with limits that can follow each other, mates of faces and holes, and four templates.
 - Screws with nuts for all holes that meet.
+- "What fits": parts of the library and the project for a hole pattern, a bore or a shaft, with a preview and one click to add them.
+- A dragged part snaps to holes, shafts and faces.
+- "Will it work?": 40 checks for things that teams forget, with a reason, a repair button and numbers that a team can change.
+- Collisions in motion: every position of the joints, the place and the range of each collision; "Why does it not move?"; joints for shafts in bearings.
+- Places on the field of 2026 and own targets: which positions of the joints reach them, or how much is missing.
+- Strength of a plate with its holes as a colour picture, of a frame of tubes with its screws, and of a shaft between bearings.
 - Drill sheet and assembly guide to print.
 - Drawing to print with three views, hidden lines and distances; a guide for the first robot.
 - Triangular pockets that make a plate or a tube lighter.
-- Strength of tubes and shafts, and estimated lengths of the wires with their voltage loss.
+- Strength of tubes and shafts, and the voltage loss of wires.
+- Automatic wiring: devices, breaker channels, wire sizes and the CAN chain as one proposal; routes in 3D along the parts and over
+  joints, with bundles, clips and rings in holes; lengths, cut list, copper mass and checks from these routes.
 - Library of 202 components with sources, and seasons from 2010 to 2027.
 - Checks for weight, size, motors, wiring and CAN, the reach of all joints, and a search for items in the same place.
-- Simulation of mechanisms with ratios, and a driving simulation with physics.
+- Simulation of mechanisms with ratios.
+- Simulation screen: the drawn robot on the field of 2026 or a practice field, with motors, current limits, battery, tipping,
+  504 game pieces, intake, shooter, climber, another robot, match clock and score. Keyboard, gamepad and screen controls with
+  own bindings, four cameras, slow motion, points for an autonomous way, graphs, a recording, and files as CSV and WPILOG.
+- A WPILib program can drive the simulated robot through the WebSockets extension of its simulation.
 - Assistant with local or cloud models, specialists, a preview and undo.
 - Connection for Claude and other MCP programs, with changes at once or as a proposal ([guide](docs/guide/claude.md)).
+- Transfer of parts and robots from and to Onshape with the API key of the person ([docs/onshape.md](docs/onshape.md)); not yet
+  tested with a real account. A STEP assembly keeps its tree, names, colours and places.
 - Export to STEP, STL, OBJ, 3MF, DXF, SVG and CSV.
 - Versions of a project with notes, a comparison in words and in 3D, and a merge of two versions.
 - Server for a team (`frc-server`) with accounts, invitations, roles and the history of shared projects; work without a
