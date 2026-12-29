@@ -25,21 +25,7 @@ pub fn rim_at(rims: &[Rim], point: Vec3, eye: Vec3) -> Option<Rim> {
 /// True if the solid has material on the way from `from` to `to`, for example the bottom of a blind hole
 pub fn blocked(body: &Body, at: &Transform, from: Vec3, to: Vec3) -> bool {
     let back = at.inverse();
-    let (from, way) = (back.point(from), back.direction(sub(to, from)));
-    let points = body.positions();
-    body.triangles().iter().any(|t| {
-        let [a, b, c] = t.map(|i| points[i as usize].map(f64::from));
-        let (u, v) = (sub(b, a), sub(c, a));
-        let p = cross(way, v);
-        let det = dot(u, p);
-        if det.abs() < 1e-12 {
-            return false;
-        }
-        let s = sub(from, a);
-        let q = cross(s, u);
-        let (x, y, k) = (dot(s, p) / det, dot(way, q) / det, dot(v, q) / det);
-        x >= 0.0 && y >= 0.0 && x + y <= 1.0 && (0.0..=1.0).contains(&k)
-    })
+    body.tree().blocks(back.point(from), back.point(to))
 }
 
 /// Several holes on one axis that one screw can go through
