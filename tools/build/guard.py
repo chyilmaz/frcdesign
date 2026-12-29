@@ -66,8 +66,8 @@ def compiler_settings(system=sys.platform):
     # The last match is used, so the repository comes after the home directory
     names = [(Path.home(), "/home"), (REPO, "/frcdesign")]
     if system == "win32":
-        # The Microsoft compiler has no such option
-        return {"CARGO_ENCODED_RUSTFLAGS": "\x1f".join(f"--remap-path-prefix={a}={b}" for a, b in names)}
+        # The Microsoft compiler reads options from CL. This one is not documented; it removes the start of source paths.
+        return {"CL": f'"/d1trimfile:{REPO}\\\\"', "CARGO_ENCODED_RUSTFLAGS": "\x1f".join(f"--remap-path-prefix={a}={b}" for a, b in names)}
     clang = " ".join(f"-ffile-prefix-map='{a}={b}'" for a, b in names)
     rust = "\x1f".join(f"--remap-path-prefix={a}={b}" for a, b in names)
     settings = {"CFLAGS": clang, "CXXFLAGS": clang, "CC_SHELL_ESCAPED_FLAGS": "1", "CARGO_ENCODED_RUSTFLAGS": rust}

@@ -1,0 +1,205 @@
+/**
+ * The packaged Windows program with its real window: package.mjs <directory of the program> <empty work directory> [picture directory]
+ * The requests go through the window (WebView2 debugging protocol), as those of the page do. It needs a signed-in user.
+ */
+import { execFileSync, spawn } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { large } from "./robots.mjs";
+
+const [program, base, pictures] = process.argv.slice(2).map((p) => resolve(p));
+const FIXTURE = join(import.meta.dirname, "../fixtures/robot.frcdesign");
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let port = 9300;
+let failed = 0;
+
+const check = (name, ok, detail = "") => {
+  failed += !ok;
+  console.log(`${ok ? "ok    " : "FAILED"} ${name}${detail === "" ? "" : `: ${typeof detail === "string" ? detail : JSON.stringify(detail)}`}`);
+};
+const powershell = (script) => execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" }).trim();
+const helpers = (pid) => powershell(`(Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} and Name='frc-geometry.exe'").ProcessId`).split(/\s+/).filter(Boolean);
+const alive = (pid) => powershell(`(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).Id`) !== "";
+
+/** Starts the program and connects to its page */
+async function start(data, { args = [], browser = "", cores = 0, beside } = {}) {
+  mkdirSync(data, { recursive: true });
+  const began = Date.now();
+  // Windows with the same data directory share one browser process, and it needs the same options
+  const at = beside?.port ?? ++port;
+  const flags = `--remote-debugging-port=${at} ${browser}`;
+  const file = join(data, "start.json");
+  const before = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const child = spawn(join(program, "frcdesign.exe"), args, {
+    env: { ...process.env, FRC_DATA: data, WEBVIEW2_USER_DATA_FOLDER: join(data, "webview"), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: flags },
+  });
+  // Processes that start later inherit this limit
+  if (cores) powershell(`(Get-Process -Id ${child.pid}).ProcessorAffinity = ${2 ** cores - 1}`);
+  const until = async (what, get, limit = 180000) => {
+    for (const end = Date.now() + limit; Date.now() < end; await wait(50)) {
+      const v = await Promise.resolve().then(get).catch(() => null);
+      if (v) return v;
+    }
+    throw new Error(`not in ${limit} ms: ${what}`);
+  };
+  await until("first picture", () => existsSync(file) && readFileSync(file, "utf8") !== before && JSON.parse(readFileSync(file, "utf8")));
+  const ms = Date.now() - began;
+  const page = await until("page", async () => (await (await fetch(`http://127.0.0.1:${at}/json`)).json()).find((t) => t.type === "page" && t.id !== beside?.page));
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((r) => (socket.onopen = r));
+  const open = new Map();
+  const problems = [];
+  let id = 0;
+  socket.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.id) open.get(m.id)(m);
+    else if (m.method === "Runtime.exceptionThrown") problems.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  };
+  const send = (method, params = {}) => new Promise((done, fail) => {
+    open.set(++id, (m) => (m.error ? fail(new Error(m.error.message)) : done(m.result)));
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  await send("Runtime.enable");
+  const js = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.exception?.value ?? r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const call = async (name, args = {}) => JSON.parse(await js(
+    `window.__TAURI_INTERNALS__.invoke("request", ${JSON.stringify({ name, args })}).then((b) => new TextDecoder().decode(b))`));
+  const kill = () => child.kill("SIGKILL");
+  return {
+    pid: child.pid, port: at, page: page.id, ms, start: JSON.parse(readFileSync(file, "utf8")), js, call, problems, kill, until,
+    reload: () => js("window.readAgain?.()"),
+    shot: async (name) => {
+      if (!pictures) return;
+      mkdirSync(pictures, { recursive: true });
+      const { data } = await send("Page.captureScreenshot", { format: "png" });
+      writeFileSync(join(pictures, `${name}.png`), Buffer.from(data, "base64"));
+    },
+    /** The window closes as with its button */
+    close: async () => {
+      powershell(`(Get-Process -Id ${child.pid}).CloseMainWindow()`);
+      await until("the end of the program", () => !alive(child.pid), 30000);
+    },
+  };
+}
+
+/** Shapes of the scene that give no body */
+const badShapes = (app) => app.js(`(async () => {
+  const get = (name, args) => window.__TAURI_INTERNALS__.invoke("request", { name, args });
+  const read = async (name, args = {}) => JSON.parse(new TextDecoder().decode(await get(name, args)));
+  let bad = 0;
+  for (const s of (await read("scene")).shapes) await get("body", { key: s.key }).catch(() => bad++);
+  return bad;
+})()`);
+
+const home = join(base, "Öğrenci Şükrü Işık");
+mkdirSync(home, { recursive: true });
+const robot = join(home, "Yarış robotu.frcdesign");
+cpSync(FIXTURE, robot, { recursive: true });
+
+async function step(name, action) {
+  try {
+    await action();
+  } catch (e) {
+    check(name, false, e.message);
+  }
+}
+
+await step("directories with Turkish letters and spaces", async () => {
+  const app = await start(join(home, "veri 1"), { args: [robot] });
+  const state = await app.call("state");
+  check("directories with Turkish letters and spaces", state.path?.endsWith("Yarış robotu.frcdesign") && (await badShapes(app)) === 0, { start_ms: app.ms, ...app.start.window });
+  await wait(1500);
+  await app.shot("robot");
+  const about = await app.js(`(() => {
+    const g = document.createElement("canvas").getContext("webgl2");
+    const info = g?.getExtension("WEBGL_debug_renderer_info");
+    return { renderer: info && g.getParameter(info.UNMASKED_RENDERER_WEBGL), browser: navigator.userAgent.match(/Edg\\/\\S+/)?.[0], seen: document.visibilityState };
+  })()`);
+  check("graphics of the window", !!about.renderer, about);
+
+  const exports = join(home, "Dışa aktarma");
+  mkdirSync(exports);
+  for (const format of ["step", "stl", "3mf", "csv"]) await app.call("export", { format, path: join(exports, `robot.${format}`) });
+  check("export to STEP, STL, 3MF and CSV", readdirSync(exports).length === 4 && readFileSync(join(exports, "robot.step")).subarray(0, 12).toString() === "ISO-10303-21");
+  await app.call("import_step", { path: join(exports, "robot.step") });
+  check("a STEP file comes back", (await badShapes(app)) === 0);
+
+  const again = join(home, "Kayıt ğüşıöç.frcdesign");
+  await app.call("save", { path: again });
+  await app.call("save", { path: again });
+  const saved = await app.call("state");
+  await app.call("open", { path: robot });
+  await app.call("open", { path: again });
+  const read = await app.call("state");
+  check("save twice and open again", !saved.dirty && JSON.stringify(read.document) === JSON.stringify(saved.document));
+
+  const second = await start(join(home, "veri 1"), { args: [again], beside: app });
+  check("a second window at the same time", (await badShapes(second)) === 0 && alive(app.pid), { start_ms: second.ms });
+  await second.close();
+  check("the first window works after the second one is closed", (await badShapes(app)) === 0);
+  check("no error in the window", app.problems.length === 0, app.problems.join("; "));
+  await app.close();
+  check("no process stays", helpers(app.pid).length === 0);
+  const warm = await start(join(home, "veri 1"));
+  check("the next start", true, { start_ms: warm.ms });
+  await warm.close();
+});
+
+await step("geometry process", async () => {
+  const app = await start(join(home, "veri 2"), { args: [robot] });
+  await badShapes(app);
+  const first = helpers(app.pid);
+  for (const pid of first) execFileSync("taskkill", ["/F", "/PID", pid], { stdio: "ignore" });
+  const began = Date.now();
+  const part = { name: "After the crash", material: "aluminium_6061", features: [{ name: "Box", type: "box", frame: { origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0] }, size: [91, 47, 6], mode: "add" }] };
+  await app.call("run", { command: { do: "put_part", part, place: { assembly: (await app.call("state")).document.root, transform: { at: [0, 0, 0], rotation: [0, 0, 0, 1] } } } });
+  const bad = await badShapes(app);
+  check("a new geometry process works after all were killed", first.length > 0 && bad === 0, { killed: first.length, bad, ms: Date.now() - began });
+
+  // The change above is not saved
+  await app.until("recovery copy", () => existsSync(join(home, "veri 2", "recovery")) && readdirSync(join(home, "veri 2", "recovery")).some((d) => existsSync(join(home, "veri 2", "recovery", d, "info.json"))), 60000);
+  await wait(500);
+  app.kill();
+  await app.until("end", () => !alive(app.pid));
+  await wait(1500);
+  check("no geometry process stays after the program is killed", helpers(app.pid).length === 0);
+  const next = await start(join(home, "veri 2"));
+  const list = await next.call("recovery");
+  await wait(1000);
+  await next.shot("recovery");
+  await next.call("recover", { id: list[0].id });
+  const state = await next.call("state");
+  check("recovery after the program is killed", state.dirty && state.document.parts.some((p) => p.name === "After the crash"), { copies: list.length });
+  await next.call("save", { path: join(home, "kurtarılan.frcdesign") });
+  await next.close();
+});
+
+await step("large robot", async () => {
+  const app = await start(join(home, "veri 3"));
+  let began = Date.now();
+  await large(app.call);
+  await badShapes(app);
+  const build = Date.now() - began;
+  began = Date.now();
+  const analysis = await app.call("analysis");
+  const analyse = Date.now() - began;
+  const path = join(home, "büyük robot.frcdesign");
+  began = Date.now();
+  await app.call("save", { path });
+  const save = Date.now() - began;
+  check("a large robot is made", analysis.mass.mass_kg > 10, { build_ms: build, analysis_ms: analyse, save_ms: save });
+  await app.close();
+  for (const [name, options] of [["normal", {}], ["software graphics", { browser: "--disable-gpu" }], ["one processor", { cores: 1 }]]) {
+    const again = await start(join(home, `veri 4 ${name}`), { args: [path], ...options });
+    const frame = await again.js(`new Promise((r) => { const t = performance.now(); let n = 0; const f = () => (++n === 20 ? r(Math.round((performance.now() - t) / 20)) : requestAnimationFrame(f)); requestAnimationFrame(f); setTimeout(() => r("no pictures: the window is not shown"), 20000); })`);
+    check(`a large robot opens, ${name}`, again.start.window.items > 500, { start_ms: again.ms, ...again.start.window, idle_frame_ms: frame });
+    await again.shot(`large ${name}`);
+    await again.close();
+  }
+});
+
+console.log(failed ? `${failed} FAILED` : "all passed");
+process.exit(failed ? 1 : 0);
