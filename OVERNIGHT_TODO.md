@@ -22,7 +22,7 @@
 
 - Components are simple shapes. A clean search for overlaps does not prove that real parts fit.
 - Screws go from the side that points up, and a nut is always added. Threaded holes get no screw.
-- The reach uses at most 300 positions of the joints and points of the mesh; the error is some millimetres.
+- The reach is a search from 100 positions; with many joints it can miss the exact largest value.
 - The simulation was not compared with a real robot.
 - A small local model can write wrong sentences. The preview shows what really changes.
 - No limits for season 2027 before the manual is published.

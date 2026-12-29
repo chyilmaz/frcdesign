@@ -2,98 +2,98 @@
  "computer": {
   "cpu": "Apple M4",
   "memory_gb": 16,
-  "load": 4.11865234375,
-  "load_after": 3.078125
+  "load": 3.7177734375,
+  "load_after": 2.67333984375
  },
- "build_robot_ms": 84,
- "first_analysis_ms": 754,
+ "build_robot_ms": 82,
+ "first_analysis_ms": 986.1,
  "robot": {
   "items": 569,
   "shapes": 63
  },
  "overlaps": {
   "ms": [
-   1807.781541,
-   1261.0411250000002,
-   1207.4057919999996,
-   1197.1569579999996,
-   1209.511625
+   1818.0998749999999,
+   1236.3548750000004,
+   1215.1091660000002,
+   1177.7906249999996,
+   1192.0247909999998
   ],
-  "pairs": 512,
+  "pairs": 492,
   "compared": 808,
   "undecided": 0
  },
  "core": {
   "edit_and_new_mesh_ms": {
-   "median": 11.85,
-   "p95": 12.76,
-   "max": 12.76,
+   "median": 12.26,
+   "p95": 13.18,
+   "max": 13.18,
    "n": 20
   },
   "rule_check_ms": {
-   "median": 11.54,
-   "p95": 11.94,
-   "max": 11.94,
+   "median": 116.95,
+   "p95": 121.2,
+   "max": 121.2,
    "n": 20
   },
   "scene_ms": {
-   "median": 1.4,
-   "p95": 1.57,
-   "max": 1.57,
+   "median": 1.9,
+   "p95": 2.07,
+   "max": 2.07,
    "n": 20
   },
   "undo_ms": {
-   "median": 1.09,
-   "p95": 1.15,
-   "max": 1.15,
+   "median": 1.11,
+   "p95": 1.26,
+   "max": 1.26,
    "n": 20
   },
   "save_ms": {
-   "median": 27.25,
-   "p95": 709.58,
-   "max": 709.58,
+   "median": 22.35,
+   "p95": 28.36,
+   "max": 28.36,
    "n": 5
   },
   "open_warm_ms": {
-   "median": 33.62,
-   "p95": 54.13,
-   "max": 54.13,
+   "median": 38.71,
+   "p95": 44.05,
+   "max": 44.05,
    "n": 5
   },
-  "open_cold_ms": 754
+  "open_cold_ms": 758
  },
  "export": {
   "step": {
-   "median": 944.21,
-   "p95": 945.35,
-   "max": 945.35,
+   "median": 919.6,
+   "p95": 967.36,
+   "max": 967.36,
    "n": 3,
-   "mb": 27.05
+   "mb": 27.08
   },
   "3mf": {
-   "median": 903.04,
-   "p95": 1126.75,
-   "max": 1126.75,
+   "median": 893.62,
+   "p95": 1113.45,
+   "max": 1113.45,
    "n": 3,
    "mb": 1.73
   },
   "stl": {
-   "median": 810.71,
-   "p95": 815.07,
-   "max": 815.07,
+   "median": 804.87,
+   "p95": 804.99,
+   "max": 804.99,
    "n": 3,
    "mb": 31.85
   },
   "csv": {
-   "median": 0.5,
-   "p95": 0.76,
-   "max": 0.76,
+   "median": 0.49,
+   "p95": 0.78,
+   "max": 0.78,
    "n": 3,
    "mb": 0.01
   }
  },
  "memory_mb": {
-  "core_and_geometry": 875
+  "core_and_geometry": 876
  },
  "vsync": {
   "canvas": [
@@ -101,34 +101,34 @@
    836
   ],
   "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-  "triangles": 258152,
+  "triangles": 258184,
   "orbit_fps": {
-   "median": 60.05,
-   "p95": 60.17,
-   "max": 60.17,
+   "median": 60.02,
+   "p95": 60.06,
+   "max": 60.06,
    "n": 5
   },
   "frame_ms": {
-   "median": 16.6,
-   "p95": 23.1,
-   "max": 25.4,
-   "n": 1199
+   "median": 16.5,
+   "p95": 23.2,
+   "max": 24.9,
+   "n": 1200
   }
  },
  "window": {
   "click_to_selection_ms": {
    "median": 32.9,
-   "p95": 39,
-   "max": 39,
+   "p95": 37,
+   "max": 37,
    "n": 20
   },
   "reload_with_robot_ms": {
-   "median": 96.1,
-   "p95": 103.36,
-   "max": 103.36,
+   "median": 93.87,
+   "p95": 105.2,
+   "max": 105.2,
    "n": 5
   },
-  "js_heap_mb": 23.7
+  "js_heap_mb": 64.9
  },
  "no_vsync": {
   "canvas": [
@@ -136,18 +136,18 @@
    836
   ],
   "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-  "triangles": 258152,
+  "triangles": 258184,
   "orbit_fps": {
-   "median": 560.21,
-   "p95": 592.16,
-   "max": 592.16,
+   "median": 562.4,
+   "p95": 593.77,
+   "max": 593.77,
    "n": 5
   },
   "frame_ms": {
    "median": 0.6,
    "p95": 3.4,
-   "max": 207.3,
-   "n": 11378
+   "max": 207,
+   "n": 11370
   }
  }
 }

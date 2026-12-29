@@ -19,7 +19,7 @@ pub struct Info<'a> {
 }
 
 /// Width of the line of 50 mm with its text
-const RULER: f64 = 122.0;
+const RULER: f64 = 130.0;
 /// Space for the drawing on A4 and on Letter
 const PAGE: [f64; 2] = [170.0, 150.0];
 const SCALES: [f64; 7] = [1.0, 2.0, 3.0, 4.0, 5.0, 8.0, 10.0];

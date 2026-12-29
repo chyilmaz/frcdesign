@@ -13,6 +13,11 @@ Session of 2026-12-28 to 29. Branch `feat/overnight-app`, pushed to the private 
 | P3: memory with source, library with sources, seasons 2010 to 2027, wiring list, drill sheet | First versions |
 | P3: offline | The application needs no connection. Synchronisation and teams: not implemented |
 
+## Last state
+
+113 core tests, 18 window tests and the text test pass; 54 checks of the prototype pass. The package was built from
+commit `c5b785f`, checked, and copied to the Mac mini. A review found 22 defects; all are corrected.
+
 ## Where things are
 
 | Thing | Place |
