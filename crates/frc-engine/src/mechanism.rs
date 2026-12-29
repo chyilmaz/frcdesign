@@ -6,7 +6,7 @@
 
 use crate::Component;
 use frc_model::{Mechanism, MechanismKind};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::f64::consts::TAU;
 
 const G: f64 = 9.80665;
@@ -15,7 +15,7 @@ const LONGEST: f64 = 15.0;
 /// The run of a drivetrain
 pub const SPRINT_M: f64 = 5.0;
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Motor {
     pub voltage: f64,
     pub free_speed: f64,
@@ -37,7 +37,7 @@ impl Motor {
         })
     }
 
-    fn resistance(&self) -> f64 {
+    pub(crate) fn resistance(&self) -> f64 {
         self.voltage / self.stall_current
     }
 
@@ -46,7 +46,7 @@ impl Motor {
     }
 
     /// Volt for each rad/s
-    fn speed_constant(&self) -> f64 {
+    pub(crate) fn speed_constant(&self) -> f64 {
         (self.voltage - self.free_current * self.resistance()) / self.free_speed
     }
 
@@ -55,7 +55,7 @@ impl Motor {
     }
 
     /// Current that gives a torque
-    fn current(&self, torque: f64, speed: f64) -> f64 {
+    pub(crate) fn current(&self, torque: f64, speed: f64) -> f64 {
         torque / self.torque_constant() + self.free_current * speed / self.free_speed
     }
 }
