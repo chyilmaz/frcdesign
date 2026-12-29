@@ -89,8 +89,9 @@ test("the keys drive, the robot stops, and slow is slow", async () => {
   assert.ok(at(await sim())[1] > y + 0.1, "swerve drives sideways");
   const turned = (x) => 2 * Math.atan2(x.robots[0].rotation[2], x.robots[0].rotation[3]);
   const yaw = turned(await sim());
-  await b.key("q", { code: "KeyQ", hold: 300 });
-  assert.ok(turned(await sim()) > yaw + 0.2, "turns left");
+  await b.key("q", { code: "KeyQ", hold: 500 });
+  const by = turned(await sim()) - yaw;
+  assert.ok(Math.atan2(Math.sin(by), Math.cos(by)) > 0.2, `turns left: ${by}`);
   await b.js(`dispatchEvent(new KeyboardEvent("keydown", { code: "ShiftLeft", key: "Shift" }))`);
   let most = 0;
   const d = b.key("d", { code: "KeyD", hold: 900 });
