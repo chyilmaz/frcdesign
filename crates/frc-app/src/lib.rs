@@ -4,6 +4,7 @@
 mod assistant;
 mod cad;
 mod files;
+pub mod mcp;
 mod places;
 mod recovery;
 mod secrets;
@@ -81,6 +82,7 @@ pub struct App {
     parts: cad::Import,
     assistant: Mutex<assistant::Assistant>,
     cancel: AtomicBool,
+    mcp: mcp::Mcp,
     log: Mutex<VecDeque<LogLine>>,
 }
 
@@ -181,6 +183,7 @@ impl App {
             parts: cad::Import::new(index),
             assistant: Default::default(),
             cancel: AtomicBool::new(false),
+            mcp: Default::default(),
             log: Default::default(),
             born: Instant::now(),
             places,
@@ -193,6 +196,7 @@ impl App {
 
     /// Starts the geometry process early and saves recovery copies. Both threads end with the application.
     pub fn start(self: &Arc<Self>) {
+        self.mcp_switch();
         let app = self.clone();
         std::thread::spawn(move || {
             if let Err(e) = app.engine.warm_up() {
@@ -247,7 +251,7 @@ impl App {
         let p = self.project();
         let (undo, redo) = p.history.labels();
         json!({
-            "document": p.history.doc(), "path": p.path, "dirty": p.history.revision() != p.saved, "revision": p.history.revision(),
+            "document": p.history.doc(), "path": p.path, "dirty": p.history.revision() != p.saved, "revision": p.history.revision(), "project": p.number,
             "undo": undo.iter().rev().take(50).collect::<Vec<_>>(), "redo": redo.iter().take(50).collect::<Vec<_>>(),
         })
     }
@@ -369,19 +373,18 @@ impl App {
         (scene, bodies)
     }
 
-    fn analysis(&self) -> Answer {
-        let document = self.document();
-        let (scene, bodies) = self.whole(&document, &HashMap::new());
+    fn analysis(&self, document: &Document) -> Value {
+        let (scene, bodies) = self.whole(document, &HashMap::new());
         let library = self.library();
         let season = document.season.and_then(season::season);
         let started = Instant::now();
-        let findings = checks::check(&document, &library, &scene, &bodies, season.as_ref());
+        let findings = checks::check(document, &library, &scene, &bodies, season.as_ref());
         let ms = started.elapsed().as_secs_f64() * 1e3;
         let zone = season.as_ref().and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4));
-        Ok(Reply::Json(json!({
-            "mass": mass::report(&document, &library, &scene, &bodies), "extent": checks::extent(&scene, &bodies, zone),
-            "findings": findings, "bom": bom::lines(&document, &library, &scene, &bodies), "check_ms": ms, "wires": wires::lengths(&document, &library), "parts": scene.leaves.len(),
-        })))
+        json!({
+            "mass": mass::report(document, &library, &scene, &bodies), "extent": checks::extent(&scene, &bodies, zone),
+            "findings": findings, "bom": bom::lines(document, &library, &scene, &bodies), "check_ms": ms, "wires": wires::lengths(document, &library), "parts": scene.leaves.len(),
+        })
     }
 
     fn motor_of(&self, m: &Mechanism) -> Result<Motor, String> {
@@ -512,7 +515,7 @@ impl App {
             }
             "materials" => ok(json!(materials::MATERIALS)),
             "seasons" => ok(json!(season::seasons())),
-            "analysis" => self.analysis(),
+            "analysis" => ok(self.analysis(&self.document())),
             "overlaps" => {
                 let scene = Scene::of(&self.document(), &self.library(), &Self::values(args)?);
                 ok(json!(overlap::find(&scene, &scene.bodies(&self.engine), &self.engine)))
@@ -578,6 +581,8 @@ impl App {
                 new.recent = s.recent.clone();
                 new.save(&self.places.data)?;
                 *s = new;
+                drop(s);
+                self.mcp_switch();
                 ok(Value::Null)
             }
             "set_key" => {
@@ -603,6 +608,10 @@ impl App {
                 lock(&self.assistant).reject();
                 ok(self.assistant_state())
             }
+            "mcp" => ok(self.mcp_state()),
+            "mcp_setup" => self.mcp_setup(),
+            "mcp_wait" => self.mcp_wait(args),
+            "mcp_answer" => self.mcp_answer(args),
             "log" => ok(json!(lock(&self.log).iter().map(|l| json!({ "at": l.at, "level": l.level, "text": l.text })).collect::<Vec<_>>())),
             "started" => {
                 // The last start, for error reports and for the test of the package. It stays on this computer.

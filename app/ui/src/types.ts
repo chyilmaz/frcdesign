@@ -25,7 +25,11 @@ export type Note = { id: string; name: string; text: string; source: string };
 export type Doc = {
   name: string; season?: number; root: string; parts: Part[]; assemblies: Assembly[]; mechanisms: Mechanism[]; wires: Wire[]; notes: Note[];
 };
-export type State = { document: Doc; path: string | null; dirty: boolean; revision: number; undo: string[]; redo: string[] };
+export type State = {
+  document: Doc; path: string | null; dirty: boolean; revision: number;
+  /** Different for every project that was open in this run */
+  project: number; undo: string[]; redo: string[];
+};
 
 export type Shape = { origin: { part?: string; component?: string; missing?: string }; key: string | null; features: string[] };
 export type Leaf = { path: string[]; name: string; shape: number; matrix: number[]; color: string; hidden: boolean };
@@ -78,7 +82,7 @@ export type Season = { year: number; game: string; source?: string; manual?: str
 export type Provider = { id: string; name: string; kind: "anthropic" | "open_ai_compatible"; base_url: string; model: string; enabled: boolean; local: boolean };
 export type Settings = {
   language: string; theme: string; welcomed: boolean; inches: boolean; providers: Provider[]; local_only: boolean; task_steps: number;
-  task_tokens: number; memory: string; recent: string[];
+  task_tokens: number; memory: string; recent: string[]; mcp: boolean; mcp_ask: boolean;
 };
 export type AiEvent = {
   event: "provider" | "fallback" | "text" | "tool"; name?: string; model?: string; reason?: string; who?: string; text?: string; input?: any;
@@ -88,7 +92,14 @@ export type Turn = {
   request: string; answer?: string; error?: string; tokens?: number; model?: string; changes?: string[]; events?: AiEvent[];
   decision?: "accepted" | "rejected";
 };
-export type Assistant = { busy: boolean; talk: Turn[]; events: AiEvent[]; proposal: { changes: string[]; problems: string[] } | null };
+export type Assistant = { busy: boolean; talk: Turn[]; events: AiEvent[]; proposal: { changes: string[]; problems: string[]; by: string | null } | null };
+/** The connection for programs that speak MCP */
+export type McpState = {
+  on: boolean; error: string | null; clients: string[]; last: { at: number; who: string; tool: string; failed: boolean } | null; seq: number;
+  project: number; revision: number; changes: { seq: number; at: number; who: string; text: string; kind: "change" | "proposal" | "file" }[];
+};
+/** Something that a client wants from the window */
+export type McpJob = { id: number; kind: "picture" | "selection"; proposal?: boolean; from?: V3; item?: string | null; alone?: boolean; width?: number; height?: number };
 
 /** A face or a point that the person picked */
 export type Pick = { leaf: number; face: number; point: V3; /** Place of the camera */ eye: V3 };

@@ -25,13 +25,17 @@ pub struct Settings {
     /// What the assistant knows in every project
     pub memory: String,
     pub recent: Vec<PathBuf>,
+    /// Programs that speak MCP may connect
+    pub mcp: bool,
+    /// Their changes are proposals and do not go into the project at once
+    pub mcp_ask: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Settings {
             language: String::new(), theme: String::new(), welcomed: false, inches: false, providers: presets(), local_only: true, task_steps: 40,
-            task_tokens: 400_000, memory: String::new(), recent: vec![],
+            task_tokens: 400_000, memory: String::new(), recent: vec![], mcp: false, mcp_ask: false,
         }
     }
 }

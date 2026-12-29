@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { call, raw } from "./api";
 import { error, setLanguage } from "./i18n";
 import type {
-  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Overlaps, Pick, SceneData, Settings, State, Transform,
+  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, McpState, Overlaps, Pick, SceneData, Settings, State, Transform,
 } from "./types";
 import type { View } from "./view";
 
@@ -32,6 +32,7 @@ export type Store = {
   settings: Settings | null;
   keys: Record<string, boolean>;
   assistant: Assistant | null;
+  mcp: McpState | null;
   /** The view shows the proposal and not the project */
   preview: { document: Doc; scene: SceneData } | null;
   tab: Tab;
@@ -48,7 +49,7 @@ export type Store = {
 
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
-  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
+  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, preview: null, tab: "checks", sketch: null,
   driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true, lesson: false,
 };
 const listeners = new Set<() => void>();
@@ -101,7 +102,7 @@ export function unpack(data: ArrayBuffer): Body {
 }
 
 /** Loads the shapes of a scene that are not here yet. A failed one is asked again, because a missing file can be there now. */
-async function shapes(scene: SceneData): Promise<Map<string, Body>> {
+export async function shapes(scene: SceneData): Promise<Map<string, Body>> {
   const wanted = [...new Set(scene.shapes.map((x) => x.key).filter((k): k is string => !!k))];
   const bodies = new Map<string, Body>();
   await Promise.all(wanted.map(async (key) => bodies.set(key, (s.bodies.get(key)?.solid ? s.bodies.get(key)! : unpack(await raw("body", { key }))))));
@@ -111,8 +112,9 @@ async function shapes(scene: SceneData): Promise<Map<string, Body>> {
 const GREEN = "#30a46c";
 let turn = 0;
 
-/** Reads the scene again and shows it; only the newest request counts */
-export async function redraw() {
+let fading = 0;
+/** Reads the scene again and shows it; only the newest request counts. `outside`: another program made the change, so its items are green for some seconds. */
+export async function redraw(outside = false) {
   const mine = ++turn;
   const preview = s.preview;
   const scene = preview ? preview.scene : await call<SceneData>("scene", { values: s.values });
@@ -121,16 +123,18 @@ export async function redraw() {
   // The bodies of the project stay loaded while a proposal is shown
   if (preview) for (const [k, b] of s.bodies) bodies.has(k) || bodies.set(k, b);
   const tint = new Map<number, string>();
-  if (preview) {
+  if (preview || outside) {
     const known = new Map(s.scene.leaves.map((l) => [l.path.join(), l]));
     scene.leaves.forEach((l, i) => {
       const old = known.get(l.path.join());
       const same = old && s.scene.shapes[old.shape]?.key === scene.shapes[l.shape]?.key && old.matrix.every((x, k) => Math.abs(x - l.matrix[k]!) < 1e-6);
       if (!same) tint.set(i, GREEN);
     });
-    set({ bodies });
-  } else set({ scene, bodies });
+  }
+  set(preview ? { bodies } : { scene, bodies });
   viewport.view?.load(scene, bodies, tint);
+  clearTimeout(fading);
+  if (!preview && tint.size) fading = window.setTimeout(() => viewport.view?.untint(), 5000);
   mark();
 }
 
@@ -154,8 +158,9 @@ export function analyse() {
   }, 250);
 }
 
-/** Takes a new state of the document */
-export async function take(state: State) {
+/** Takes a new state of the document. An answer that comes after a newer one is not taken. */
+export async function take(state: State, outside = false) {
+  if (s.state?.project === state.project && state.revision < s.state.revision) return;
   states++;
   const other = s.state && (s.state.document.root !== state.document.root);
   const empty = !s.scene.leaves.length;
@@ -164,7 +169,8 @@ export async function take(state: State) {
   const alive = (p: string[]) => !!instanceAt(p);
   if (s.selected && !alive(s.selected)) set({ selected: null, feature: null, also: [] });
   set({ also: s.also.filter(alive), picks: [], edges: [], overlaps: null });
-  await redraw();
+  if (s.sketch && !state.document.parts.find((p) => p.id === s.sketch!.part)?.features.some((f) => f.id === s.sketch!.feature)) set({ sketch: null });
+  await redraw(outside);
   analyse();
   if (other || empty) viewport.view?.fit();
 }

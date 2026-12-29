@@ -181,6 +181,25 @@ export class View {
     this.paint();
   }
 
+  /** Takes the colours of `load` away */
+  untint() {
+    this.tint = new Map();
+    this.paint();
+  }
+
+  /** Loads another scene for one piece of work, and then the present one again */
+  aside<T>(data: SceneData, bodies: Map<string, Body>, work: () => T): T {
+    const [old, tint, selected] = [this.data, this.tint, this.selected];
+    this.selected = new Set();
+    try {
+      this.load(data, bodies);
+      return work();
+    } finally {
+      this.load(old, bodies, tint);
+      this.select(selected);
+    }
+  }
+
   /** Matrices of all leaves in their order */
   place(matrices: Float32Array) {
     this.matrices = matrices;
@@ -392,6 +411,41 @@ export class View {
       for (const leaf of b.leaves) box.union(own.clone().applyMatrix4(this.matrix(leaf)));
     }
     return box;
+  }
+
+  /** PNG as base64, seen from the direction `from`; `wanted` has the leaves that fill it. The view stays as it is. */
+  picture(from: V3, wanted: boolean[] | null, width: number, height: number): string {
+    const { camera, renderer, controls: { target } } = this;
+    const box = new Box3();
+    this.slot.forEach((slot, leaf) => {
+      const solid = slot && (!wanted || wanted[leaf]) && slot[0].body.solid;
+      if (solid) box.union(new Box3(v(solid.low), v(solid.high)).applyMatrix4(this.matrix(leaf)));
+    });
+    if (box.isEmpty()) box.set(new Vector3(-400, -400, 0), new Vector3(400, 400, 400));
+    box.applyMatrix4(this.robot.matrixWorld);
+    const old = { place: camera.position.clone(), turn: camera.quaternion.clone(), up: camera.up.clone(), target: target.clone(), aspect: camera.aspect, ratio: renderer.getPixelRatio(), size: renderer.getSize(new Vector2()) };
+    const way = v(from).normalize();
+    box.getCenter(target);
+    camera.position.copy(target).addScaledVector(way, box.getSize(new Vector3()).length() * 1.75 * Math.max(1, height / width));
+    // Seen from above, forward is up
+    if (Math.abs(way.z) > 0.999) camera.up.set(1, 0, 0);
+    camera.lookAt(target);
+    camera.aspect = width / height;
+    this.marks.visible = false;
+    renderer.setPixelRatio(1);
+    renderer.setSize(width, height, false);
+    this.finish();
+    const png = renderer.domElement.toDataURL("image/png").split(",")[1]!;
+    camera.position.copy(old.place);
+    camera.quaternion.copy(old.turn);
+    camera.up.copy(old.up);
+    target.copy(old.target);
+    camera.aspect = old.aspect;
+    this.marks.visible = !this.field.children.length;
+    renderer.setPixelRatio(old.ratio);
+    renderer.setSize(old.size.x, old.size.y);
+    this.draw();
+    return png;
   }
 
   /** `from` is the direction to the camera */

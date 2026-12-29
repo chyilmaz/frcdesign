@@ -365,7 +365,7 @@ function History() {
 
 function Log() {
   const [lines, setLines] = useState<{ at: number; level: string; text: string }[]>([]);
-  const revision = useStore((x) => `${x.state?.revision} ${x.message?.text}`);
+  const revision = useStore((x) => `${x.state?.revision} ${x.message?.text} ${x.mcp?.seq}`);
   useEffect(() => void call("log").then(setLines), [revision]);
   return (
     <div className="log">
