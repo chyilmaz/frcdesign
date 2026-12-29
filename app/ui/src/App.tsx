@@ -13,6 +13,7 @@ import { Lesson } from "./Lesson";
 import { Toast } from "./Pages";
 import { Icon, Pick } from "./parts";
 import { MATERIALS, Right } from "./Right";
+import { openSimulation, Simulation } from "./Sim";
 import { attempt, loadLibrary, loadSettings, run, s, set, take, useStore, viewport } from "./store";
 import { followTeam, TeamChip } from "./Team";
 import type { Season } from "./types";
@@ -67,6 +68,7 @@ export function App() {
   const [left, grabLeft] = useSize("left", 290, 220, 520);
   const [right, grabRight] = useSize("right", 310, 250, 520);
   const [bottom, grabBottom] = useSize("bottom", 230, 90, 560);
+  const driving = useStore((x) => x.driving);
   const once = useRef(false);
   useEffect(() => {
     if (once.current) return;
@@ -86,6 +88,7 @@ export function App() {
       <div className="grab h" style={{ bottom: bottom - 3, left, right }} onPointerDown={(e) => grabBottom(e, -1, true)} />
       {ready && lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Lesson /></div>}
       {ready && !lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Exercise /><Building key={project} /></div>}
+      {ready && driving && <Simulation />}
       {ready && <Dialogs />}
       <Toast />
     </div>
@@ -96,6 +99,7 @@ function Top() {
   const state = useStore((x) => x.state!);
   const recent = useStore((x) => x.settings!.recent);
   const busy = useStore((x) => x.busy > 0);
+  const driving = useStore((x) => x.driving);
   useStore((x) => !!x.sketch); // some commands are off while a sketch is open
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [menu, setMenu] = useState(false);
@@ -131,10 +135,16 @@ function Top() {
       <button className="icon" title={t("Save")} aria-label={t("Save")} onClick={() => save()}><Icon name="save" /></button>
       <TeamChip /><BackupChip />
       <span className="grow">{busy && <i className="busy" />}</span>
+      <span className="screens" role="group" aria-label={t("Screen")}>
+        <button aria-pressed={!driving} onClick={() => openSimulation(false)}>{t("Design")}</button><button aria-pressed={driving} onClick={() => openSimulation(true)}>{t("Simulation")}</button>
+      </span>
+      <span className="grow" />
+      {!driving && <>
       <button className="soft" onClick={get("part").run}><Icon name="plus" />{t("Part")}</button>
       <button className="soft" onClick={get("template").run}><Icon name="group" />{t("Template")}</button>
       <button className="soft" onClick={get("import").run}>{t("Import STEP")}</button>
       <button className="soft" onClick={get("export").run}><Icon name="out" />{t("Export")}</button>
+      </>}
       <Pick label={t("Season")} value={String(state.document.season ?? "")} onChange={(y) => run({ do: "set_project", season: y ? +y : null })} options={[["", t("No season")], ...seasons.map((x) => [String(x.year), `${x.year} ${x.game}`] as const)]} />
       {season?.manual && <a className="small" href={season.manual} target="_blank" rel="noreferrer">{t("Manual")}</a>}
       <button className="icon" title={t("Commands")} aria-label={t("Commands")} onClick={() => set({ dialog: "palette" })}><Icon name="search" /></button>

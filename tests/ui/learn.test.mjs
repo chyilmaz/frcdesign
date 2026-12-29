@@ -76,8 +76,10 @@ test("a robot is built item by item", async () => {
   assert.equal((await s.call("overlaps")).pairs.length, 0);
   assert.equal((await s.call("state")).document.assemblies[0].joints.length, 11);
   await b.press("Drive it", ".lesson");
-  await b.until(`!!document.querySelector(".driving")`);
-  await b.press("Stop driving", ".driving");
+  await b.until(`!!document.querySelector("main.sim")`);
+  await wait(1200);
+  await shot("79-built-drives");
+  await b.press("Design", ".top");
 });
 
 test("a rule of the team is added in the settings and checked", async () => {

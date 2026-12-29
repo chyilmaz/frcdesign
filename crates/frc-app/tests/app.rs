@@ -106,15 +106,7 @@ fn a_complete_project() {
     let run = call(&app, "mechanism_run", json!({ "mechanism": m }));
     assert_eq!(run["run"]["reached"], true);
     assert!((0.8..3.0).contains(&run["run"]["time_s"].as_f64().unwrap()), "{}", run["run"]["time_s"]);
-    let start = call(&app, "drive_start", json!({}));
-    assert!((start["setup"]["frame"][0].as_f64().unwrap() - 0.7).abs() < 0.001, "{start}");
-    let mut state = Value::Null;
-    for _ in 0..60 {
-        state = call(&app, "drive_step", json!({ "input": { "forward": 1.0, "left": 0.0, "turn": 0.0 }, "seconds": 1.0 / 60.0 }));
-    }
-    assert!(state["robot"]["at"][0].as_f64().unwrap() > 0.5, "{state}");
-    call(&app, "drive_stop", json!({}));
-    assert!(error(&app, "drive_step", json!({ "input": { "forward": 1.0, "left": 0.0, "turn": 0.0 }, "seconds": 0.01 })).contains("not running"));
+    simulation(&app);
 
     // Save, open in another run of the application, compare
     let path = dir.join("Robot");
@@ -909,4 +901,128 @@ fn rules_of_the_team_are_checked_with_the_rules_of_the_season() {
     let all = call(&app, "analysis", json!({}))["findings"].clone();
     let of = |name: &str| all.as_array().unwrap().iter().find(|f| f["detail"] == name).unwrap()["level"].clone();
     assert_eq!((of("Weight reserve"), of("Low robot")), (json!("error"), json!("pass")));
+}
+
+/// Head and places of the pieces
+fn picture(app: &Arc<App>, name: &str, args: Value) -> (Value, usize) {
+    let b = bytes(app, name, args);
+    let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
+    (serde_json::from_slice(&b[4..4 + n]).unwrap(), (b.len() - 4 - n) / 12)
+}
+
+fn simulation(app: &Arc<App>) {
+    let fields = call(app, "sim_fields", json!({}));
+    assert_eq!(fields.as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect::<Vec<_>>(), ["rebuilt-2026", "practice"]);
+    let own = call(app, "sim_robot", json!({ "field": "rebuilt-2026" }));
+    assert_eq!((&own["lent"], &own["robot"]["intake"]), (&json!([]), &Value::Null), "{own}");
+    let robot = call(app, "sim_robot", json!({ "field": "rebuilt-2026", "borrow": true }));
+    assert!((robot["robot"]["frame"][0].as_f64().unwrap() - 0.7).abs() < 0.001, "{robot}");
+    assert!(robot["range"][1].as_f64().unwrap() > 3.0 && robot["lent"].as_array().unwrap().len() >= 4, "{robot}");
+    assert!((3.0..6.0).contains(&robot["top_speed"].as_f64().unwrap()));
+
+    let start = call(app, "sim_start", json!({ "field": "rebuilt-2026", "start": 1, "borrow": true }));
+    assert_eq!((start["state"]["held"].as_u64(), start["field"]["tags"].as_array().unwrap().len()), (Some(8), 32));
+    let from = start["state"]["robots"][0]["at"][0].as_f64().unwrap();
+    let mut state = Value::Null;
+    for _ in 0..60 {
+        let (s, pieces) = picture(app, "sim_step", json!({ "input": { "forward": -0.5, "field_relative": true }, "seconds": 1.0 / 60.0 }));
+        assert_eq!(pieces, 408 + 48 + 8);
+        state = s;
+    }
+    assert!(state["robots"][0]["at"][0].as_f64().unwrap() < from - 0.8, "{state}");
+    // The lent shooter hits the hub with everything that the robot holds
+    for _ in 0..300 {
+        state = picture(app, "sim_step", json!({ "input": { "aim": true, "shoot": true }, "seconds": 1.0 / 60.0 })).0;
+    }
+    assert!(state["counts"]["scored"].as_u64().unwrap() >= 7, "{state}");
+    let (old, _) = picture(app, "sim_replay", json!({ "t": 0.1 }));
+    assert!((old["t"].as_f64().unwrap() - 0.1).abs() < 0.03);
+    let series = call(app, "sim_series", json!({ "points": 20 }));
+    assert_eq!(series["series"]["lines"][0].as_array().unwrap().len(), series["series"]["lines"][3].as_array().unwrap().len());
+    let dir = folder();
+    for (format, start) in [("csv", &b"Time (s)"[..]), ("wpilog", b"WPILOG")] {
+        let path = dir.join(format!("run.{format}"));
+        call(app, "sim_export", json!({ "path": path, "format": format }));
+        assert!(std::fs::read(&path).unwrap().starts_with(start));
+    }
+    assert!(error(app, "sim_export", json!({ "path": dir.join("a"), "format": "xls" })).contains("format"));
+    call(app, "sim_start", json!({ "field": "practice" }));
+    program(app);
+    call(app, "sim_stop", json!({}));
+    assert!(error(app, "sim_step", json!({ "input": {}, "seconds": 0.01 })).contains("not running"));
+}
+
+/// A server that speaks the documented protocol like a robot program of 2026: it drives with half of the voltage and reads
+/// its encoders. The test with a real WPILib program is `tests/wpilib`.
+fn program(app: &Arc<App>) {
+    use std::io::{Read, Write};
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = server.local_addr().unwrap().to_string();
+    let robot = std::thread::spawn(move || {
+        let (mut s, _) = server.accept().unwrap();
+        let mut head = vec![0u8; 0];
+        let mut one = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") {
+            s.read_exact(&mut one).unwrap();
+            head.push(one[0]);
+        }
+        assert!(head.starts_with(b"GET /wpilibws HTTP/1.1"));
+        s.write_all(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n").unwrap();
+        let mut send = |v: Value| {
+            let t = v.to_string();
+            assert!(t.len() < 126);
+            let mut f = vec![0x81, t.len() as u8];
+            f.extend(t.as_bytes());
+            s.write_all(&f).unwrap();
+        };
+        for n in 1..=8 {
+            send(json!({ "type": "PWM", "device": n.to_string(), "data": { "<init": true, "<speed": if n % 2 == 1 { 0.5 } else { 0.0 } } }));
+        }
+        for n in 0..8 {
+            send(json!({ "type": "Encoder", "device": n.to_string(), "data": { "<init": true } }));
+        }
+        // Reads frames of the client, which are masked and short
+        let (mut count, mut enabled, mut volts, mut axis) = (0, false, 0.0, 0.0);
+        while count < 4096 {
+            let mut h = [0u8; 2];
+            s.read_exact(&mut h).unwrap();
+            assert!(h[1] & 0x80 != 0, "a client masks its frames");
+            let size = match h[1] & 0x7f {
+                126 => {
+                    let mut l = [0u8; 2];
+                    s.read_exact(&mut l).unwrap();
+                    u16::from_be_bytes(l) as usize
+                }
+                n => n as usize,
+            };
+            let mut mask = [0u8; 4];
+            s.read_exact(&mut mask).unwrap();
+            let mut data = vec![0u8; size];
+            s.read_exact(&mut data).unwrap();
+            data.iter_mut().enumerate().for_each(|(i, b)| *b ^= mask[i % 4]);
+            let v: Value = serde_json::from_slice(&data).unwrap();
+            match (v["type"].as_str().unwrap(), v["device"].as_str().unwrap()) {
+                ("Encoder", "0") => count = v["data"][">count"].as_i64().unwrap(),
+                ("DriverStation", _) => enabled = v["data"][">enabled"] == true,
+                ("RoboRIO", _) => volts = v["data"][">vin_voltage"].as_f64().unwrap(),
+                ("Joystick", "0") => axis = v["data"][">axes"][1].as_f64().unwrap_or(0.0),
+                _ => {}
+            }
+        }
+        (enabled, volts, axis)
+    });
+    call(app, "sim_connect", json!({ "address": address }));
+    let mut state = Value::Null;
+    let begin = std::time::Instant::now();
+    while !robot.is_finished() && begin.elapsed().as_secs() < 20 {
+        state = picture(app, "sim_step", json!({ "input": {}, "seconds": 0.02, "pad": { "axes": [0.0, -1.0], "buttons": [true], "pov": -1 } })).0;
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(state["speed"].as_f64().unwrap() > 0.5, "the program drives the robot: {state}");
+    let (enabled, volts, axis) = robot.join().unwrap();
+    assert!(enabled && (8.0..=12.0).contains(&volts) && axis == -1.0, "{enabled} {volts} {axis}");
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    let link = call(app, "sim_link", json!({}));
+    assert_eq!((&link["status"], link["devices"].as_object().unwrap().len()), (&json!("off"), 16), "the program ended: {link}");
+    assert!(link["error"].as_str().unwrap().contains("ended"));
 }

@@ -124,14 +124,45 @@ export type McpJob = { id: number; kind: "picture" | "selection"; proposal?: boo
 
 /** A face or a point that the person picked */
 export type Pick = { leaf: number; face: number; point: V3; /** Place of the camera */ eye: V3 };
-export type Pose = { at: V3; rotation: [number, number, number, number] };
-export type DriveState = {
-  t: number; robot: Pose; blocks: Pose[]; speed: number; loads: number[]; slipping: boolean[]; supply_a: number; battery_v: number; tipped: boolean;
-  peak_g: number;
-};
-export type DriveStart = {
-  setup: { field: V2; blocks: [V2, number, number][]; frame: V2; mass_kg: number }; state: DriveState; origin_mm: V3; tip_limit_g: V2;
-};
 
 /** One kind of difference to a project of the older application */
 export type Imported = { what: string; count: number; names: string[] };
+
+// ---- simulation, see crates/frc-engine/src/sim -------------------------------------------------------------------------
+
+export type Alliance = "blue" | "red";
+export type SimShape = { box: V3 } | { profile: [V2[], number] } | { hex: V2 } | { rung: V2 };
+export type SimSolid = { name: string; shape: SimShape; at: V3; yaw: number; alliance: Alliance | null; color: string | null; look: string | null; climb: boolean; source: string; note: string | null };
+export type SimField = {
+  id: string; name: string; season: number | null; about: string; size: V2; rails: V3; solids: SimSolid[]; sources: { title: string; url: string }[];
+  tapes: { name: string; at: V2; size: V2; alliance: Alliance | null }[]; piece: { name: string; radius: number; color: string; drag: number; mass_kg: number } | null;
+  goals: { name: string; alliance: Alliance; at: V2; across: number; rim: number }[]; feeders: { name: string; alliance: Alliance; at: V3; yaw: number; width: number; holds: number; slope: number }[];
+  climbs: { alliance: Alliance; at: V2; rungs: { name: string; z: number }[]; levels: { name: string }[] }[]; phases: { name: string; seconds: number }[]; zone: number | null; zone_rule: string | null;
+  tags: { id: number; at: V3; yaw: number }[]; tag_size: number; starts: { name: string; at: V2; yaw: number }[];
+};
+export type SimRole = "intake" | "deploy" | "feeder" | "shooter" | "hood" | "turret" | "climber" | "position" | "spin";
+export type SimMechanism = { id: string; name: string; role: SimRole; from: number; to: number; arm: number; speed: number };
+export type SimRobot = {
+  mass_kg: number; center: V3; frame: V2; height: number; clearance: number; bumper: number; bumper_z: V2; wheel_base: number; track_width: number; wheel_radius: number;
+  steer: number | null; mechanisms: SimMechanism[]; capacity: number; intake: { side: "front" | "back" | "left" | "right"; width: number; reach: number; rate: number } | null;
+  shooter: { exit: V3; yaw: number; angle: number; wheel_radius: number; transfer: number; rate: number } | null; hook: { at: V2; width: number } | null;
+};
+export type SimAbout = {
+  robot: SimRobot; drive: string | null; bumpers: boolean; lent: SimRole[]; drawn_mass_kg: number; range: V2 | null; tip_limit_g: V2; top_speed: number; passage: number | null;
+  rungs: string[]; has_goal: boolean; has_climb: boolean;
+};
+export type SimState = {
+  t: number; rest: number; robots: { at: V3; rotation: [number, number, number, number]; wheels: V2[] }[]; speed: number; velocity: V2; spin: number;
+  wheels: { speed: number; load: number; slips: boolean; amps: number }[]; battery_v: number; supply_a: number; drive_a: number; lowest_v: number; energy_wh: number; tilt: number;
+  g: number; peak_g: number; mechanisms: { id: string; name: string; at: number; shown: number; speed: number; amps: number; supply: number }[]; held: number; chute: number[];
+  score: V2; counts: { shots: number; scored: number; taken: number; wasted: number }; aim: { distance: number; possible: boolean; ready: boolean; speed: number; angle: number; time: number };
+  level: number | null; hanging: boolean; phase: { name: string; left: number } | null; clock: number; enabled: boolean; auto: boolean; over: boolean; active: [boolean, boolean];
+  first: Alliance | null; way: number; warnings: string[]; events?: { t: number; name: string; value: number }[]; linked?: boolean;
+};
+export type SimPoint = { x: number; y: number; yaw?: number | null; act: "none" | "stop" | "intake" | "shoot" };
+export type SimStart = { field: SimField; robot: SimRobot; state: SimState; origin_mm: V3; range: V2 | null; bumpers: boolean; drawn: boolean; lent: SimRole[] };
+export type SimOut = { device: string; key: string; invert: boolean };
+export type SimIn = { device: string; key: string; per_turn: number; invert: boolean };
+export type SimPair = { motor: SimOut | null; sensor: SimIn | null };
+export type SimMap = { drive: SimPair[]; steer: SimPair[]; mechanisms: Record<string, SimPair>; gyro: SimIn | null };
+export type SimLink = { status: "off" | "connecting" | "connected"; error: string | null; address: string | null; devices: Record<string, Record<string, unknown>>; received: number; sent: number; map: SimMap; chosen: boolean };

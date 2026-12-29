@@ -6,7 +6,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { Batch, cut, dispose, edgeMaterial, COARSE, geometry, MOTION, REST, Stage, surface } from "./stage";
 import { WireLayer } from "./wires";
-import type { Body, DriveStart, DriveState, Look, Pick, Pose, SceneData, Section, Transform, V3 } from "./types";
+import type { Body, Look, Pick, SceneData, Section, Transform, V3 } from "./types";
 
 const v = (p: V3) => new Vector3(...p);
 /** Angles of the picture. The small one far away looks like a parallel projection, and all tools work as before. */
@@ -51,7 +51,6 @@ export class View {
   private readonly scene = new Scene();
   private readonly robot = new Group();
   private readonly marks = new Group();
-  private readonly field = new Group();
   private readonly grid = new Group();
   private readonly geometries = new Map<string, ReturnType<typeof geometry>>();
   private readonly material = surface();
@@ -71,7 +70,6 @@ export class View {
   private selected = new Set<number>();
   private tint = new Map<number, string>();
   private moving: { leaves: number[]; start: Matrix4 } | null = null;
-  private blocks: Mesh[] = [];
   private accent = new Color();
   private waiting = false;
   private last = 0;
@@ -81,7 +79,7 @@ export class View {
     const canvas = this.renderer.domElement;
     parent.append(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.scene.add(this.camera, this.robot, this.marks, this.field, this.grid, this.handle, this.solid, this.extra);
+    this.scene.add(this.camera, this.robot, this.marks, this.grid, this.handle, this.solid, this.extra);
     this.robot.add(this.wires.group);
     this.renderer.localClippingEnabled = true;
     this.stage = new Stage(this.renderer, this.scene, this.camera);
@@ -145,7 +143,7 @@ export class View {
     this.controls.enableDamping = !still;
     this.controls.rotateSpeed = speed;
     this.controls.zoomToCursor = toPointer;
-    this.grid.visible = look.grid && !this.field.children.length;
+    this.grid.visible = look.grid;
     const clear = look.mode === "clear";
     Object.assign(this.style, { faces: look.mode !== "wires", lines: look.mode !== "plain" });
     if (this.material.transparent !== clear) {
@@ -662,7 +660,6 @@ export class View {
     camera.up.copy(old.up);
     target.copy(old.target);
     camera.aspect = old.aspect;
-    this.marks.visible = !this.field.children.length;
     renderer.setPixelRatio(old.ratio);
     renderer.setSize(old.size.x, old.size.y);
     this.draw();
@@ -711,66 +708,6 @@ export class View {
     this.invalidate();
   }
   private next: Mesh<BufferGeometry> | null = null;
-
-  /** Field, walls and blocks of the driving simulation; null shows the drawing again */
-  drive(start: DriveStart | null) {
-    this.field.clear();
-    this.blocks = [];
-    this.robot.matrix.identity();
-    this.robot.matrixAutoUpdate = false;
-    this.origin = start ? new Matrix4().makeTranslation(-start.origin_mm[0], -start.origin_mm[1], -start.origin_mm[2]) : new Matrix4();
-    this.grid.visible = !start && this.look?.grid !== false;
-    this.lens(!start && !!this.look?.flat);
-    this.marks.visible = !start;
-    if (start) {
-      const [l, w] = start.setup.field.map((m) => m * 1000) as [number, number];
-      const lines = new GridHelper(20000, 40, 0x7a7a80, 0x7a7a80);
-      (lines.material as LineBasicMaterial).transparent = true;
-      (lines.material as LineBasicMaterial).opacity = 0.35;
-      lines.rotation.x = Math.PI / 2;
-      this.field.add(lines);
-      const wall = (x: number, y: number, dx: number, dy: number) => {
-        const m = new Mesh(new BoxGeometry(dx, dy, 500), new MeshStandardMaterial({ color: this.accent, transparent: true, opacity: 0.35 }));
-        m.position.set(x, y, 250);
-        this.field.add(m);
-      };
-      wall(l / 2 + 25, 0, 50, w + 100);
-      wall(-l / 2 - 25, 0, 50, w + 100);
-      wall(0, w / 2 + 25, l, 50);
-      wall(0, -w / 2 - 25, l, 50);
-      this.blocks = start.setup.blocks.map(([, edge]) => {
-        const m = new Mesh(new BoxGeometry(edge * 1000, edge * 1000, edge * 1000), new MeshStandardMaterial({ color: 0xe0a72e, roughness: 0.8 }));
-        this.field.add(m);
-        return m;
-      });
-      this.driven(start.state);
-      this.controls.target.set(0, 0, 200);
-      this.camera.position.set(-3300, -1500, 2300);
-      this.controls.update();
-    }
-    this.invalidate();
-  }
-  private origin = new Matrix4();
-
-  driven(state: DriveState) {
-    const matrix = (p: Pose) =>
-      new Matrix4().compose(v(p.at).multiplyScalar(1000), new Quaternion(...p.rotation), new Vector3(1, 1, 1));
-    const before = new Vector3().setFromMatrixPosition(this.robot.matrix.clone().multiply(this.origin.clone().invert()));
-    this.robot.matrix.copy(matrix(state.robot)).multiply(this.origin);
-    this.robot.matrixWorldNeedsUpdate = true;
-    // The camera goes with the robot
-    const by = v(state.robot.at).multiplyScalar(1000).sub(before);
-    by.z = 0;
-    this.controls.target.add(by);
-    this.camera.position.add(by);
-    this.controls.update();
-    state.blocks.forEach((p, i) => {
-      const b = this.blocks[i]!;
-      b.position.copy(v(p.at).multiplyScalar(1000));
-      b.quaternion.set(...p.rotation);
-    });
-    this.invalidate();
-  }
 
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.parent;
