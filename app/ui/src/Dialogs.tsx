@@ -4,9 +4,11 @@ import { motorsOf } from "./Bottom";
 import { commands } from "./commands";
 import { PartsFolder } from "./Files";
 import { error, isTurkish, t } from "./i18n";
+import { Backups } from "./Backup";
+import { Pages } from "./Pages";
 import { Check, Dialog, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, loadSettings, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
-import { TeamDialog, TeamSettings } from "./Team";
+import { TeamDialog } from "./Team";
 import type { Provider, Season, Settings } from "./types";
 import { Merge, Versions } from "./Versions";
 
@@ -28,6 +30,7 @@ export function Dialogs() {
     case "versions": return <Versions />;
     case "merge": return <Merge />;
     case "team": return <TeamDialog />;
+    case "backups": return <Backups />;
     default: return null;
   }
 }
@@ -226,6 +229,7 @@ function SettingsDialog() {
   };
   return (
     <Dialog wide title={t("Settings")} onClose={close}>
+      <Pages>
       <Row name={t("Language")}><Pick value={settings.language} onChange={(language) => put({ language })} options={LANGUAGES.map(([k, n]) => [k, k ? n : t("System")] as const)} /></Row>
       <Row name={t("Appearance")}><Pick value={settings.theme} onChange={(theme) => put({ theme })} options={[["", t("System")], ["light", t("Light")], ["dark", t("Dark")]]} /></Row>
       <Check value={settings.inches} onChange={(inches) => put({ inches })}>{t("Show inches too")}</Check>
@@ -238,7 +242,7 @@ function SettingsDialog() {
       <Row name={t("Most tokens for one request")}><Num value={settings.task_tokens} whole min={1000} max={5000000} onChange={(v) => put({ task_tokens: v! })} /></Row>
       <h4>{t("What the assistant should always know")}</h4>
       <Text area value={settings.memory} onChange={(memory) => put({ memory })} placeholder={t("For example: our team has a router for 6 mm aluminium and prints PETG")} />
-      <TeamSettings />
+      </Pages>
     </Dialog>
   );
 }

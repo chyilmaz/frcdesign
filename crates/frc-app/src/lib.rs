@@ -12,6 +12,7 @@ mod together;
 
 pub use secrets::keep_in_memory as keep_secrets_in_memory;
 pub use settings::Settings;
+pub use together::use_drive_at;
 
 use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};

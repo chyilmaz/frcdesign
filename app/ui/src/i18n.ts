@@ -36,6 +36,7 @@ const ERRORS: [RegExp, string][] = [
   [/^(.+): the provider cannot be reached: .*$/, "$1: sağlayıcıya ulaşılamıyor"],
   [/^(.+) sent version (\d+) before you; get the changes first$/, "$1 senden önce $2. sürümü gönderdi; önce değişiklikleri al"],
   [/^this project is on another server: (.+)$/, "bu proje başka bir sunucuda: $1"],
+  [/^Google Drive refused \((\d+)\): (.*)$/, "Google Drive reddetti ($1): $2"],
   [/^the provider cannot be reached: .*$/, "sağlayıcıya ulaşılamıyor"],
 ];
 

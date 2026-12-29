@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { call } from "./api";
+import { BackupChip } from "./Backup";
 import { Bottom } from "./Bottom";
 import { Center } from "./Center";
 import { commands, onKey, open, save } from "./commands";
@@ -7,6 +8,7 @@ import { Dialogs } from "./Dialogs";
 import { t } from "./i18n";
 import { Left } from "./Left";
 import { Lesson } from "./Lesson";
+import { Toast } from "./Pages";
 import { Icon, Pick } from "./parts";
 import { MATERIALS, Right } from "./Right";
 import { attempt, loadLibrary, loadSettings, run, s, set, take, useStore, viewport } from "./store";
@@ -57,7 +59,6 @@ function useSize(name: string, first: number, low: number, high: number) {
 
 export function App() {
   const lesson = useStore((x) => x.lesson && !x.sketch);
-  const message = useStore((x) => x.message);
   const ready = useStore((x) => !!x.state && !!x.settings);
   const [left, grabLeft] = useSize("left", 290, 220, 520);
   const [right, grabRight] = useSize("right", 310, 250, 520);
@@ -81,7 +82,7 @@ export function App() {
       <div className="grab h" style={{ bottom: bottom - 3, left, right }} onPointerDown={(e) => grabBottom(e, -1, true)} />
       {ready && lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Lesson /></div>}
       {ready && <Dialogs />}
-      {message && <div role="status" className={`toast ${message.kind}`} onClick={() => set({ message: null })}>{message.text}</div>}
+      <Toast />
     </div>
   );
 }
@@ -123,7 +124,7 @@ function Top() {
       <h1 className="cut" title={state.path ?? t("not saved yet")}>{state.document.name}{state.dirty && <i title={t("Not saved")}> •</i>}</h1>
       {button("undo", "undo")}{button("redo", "redo")}
       <button className="icon" title={t("Save")} aria-label={t("Save")} onClick={() => save()}><Icon name="save" /></button>
-      <TeamChip />
+      <TeamChip /><BackupChip />
       <span className="grow">{busy && <i className="busy" />}</span>
       <button className="soft" onClick={get("part").run}><Icon name="plus" />{t("Part")}</button>
       <button className="soft" onClick={get("template").run}><Icon name="group" />{t("Template")}</button>

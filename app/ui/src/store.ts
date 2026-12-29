@@ -43,7 +43,7 @@ export type Store = {
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | null;
+  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | null;
   snap: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;

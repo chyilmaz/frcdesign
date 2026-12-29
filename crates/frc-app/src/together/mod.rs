@@ -1,6 +1,8 @@
 //! Versions, comparison and merge, work with a team, and backups. The other files of the application know only
 //! [`App::together`], [`start`], and the two calls around a save.
 
+mod backup;
+mod drive;
 mod net;
 mod sync;
 mod versions;
@@ -13,6 +15,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+pub use drive::use_drive_at;
 
 /// Field of a project that links it with the server of the team. It is not a part of the design.
 pub(crate) const LINK: &str = "team";
@@ -36,6 +40,7 @@ pub(crate) struct Together {
     parent: Mutex<Option<(u64, Id)>>,
     merging: Mutex<Option<Merging>>,
     team: sync::Team,
+    backup: backup::Backup,
 }
 
 /// Work without the person: it ends with the application
@@ -46,6 +51,7 @@ pub(crate) fn start(app: &Arc<App>) {
             std::thread::sleep(Duration::from_secs(2));
             let Some(app) = app.upgrade() else { break };
             app.team_tick();
+            app.backup_tick();
         }
     });
 }
@@ -80,7 +86,7 @@ pub(crate) fn keep(times: &[u64], now: u64, last: usize, days: u64) -> Vec<bool>
 
 impl App {
     /// Requests of this directory
-    pub(crate) fn together(&self, name: &str, args: &Value) -> Answer {
+    pub(crate) fn together(self: &Arc<Self>, name: &str, args: &Value) -> Answer {
         let ok = |v: Value| Ok(Reply::Json(v));
         match name {
             "versions" => ok(self.versions()),
@@ -104,6 +110,7 @@ impl App {
                 *lock(&self.together.merging) = None;
                 ok(Value::Null)
             }
+            _ if name.starts_with("backup") || name.starts_with("drive_") => self.backup(name, args),
             _ => self.team(name, args),
         }
     }

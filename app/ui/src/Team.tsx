@@ -71,12 +71,7 @@ export function TeamChip() {
 export function TeamSettings() {
   const team = useStore((x) => x.team);
   if (!team) return null;
-  return (
-    <>
-      <h4>{t("Team")}</h4>
-      {team.account && team.signed_in ? <Me account={team.account} /> : <Enter account={team.account} secure={team.secure_store} />}
-    </>
-  );
+  return team.account && team.signed_in ? <Me account={team.account} /> : <Enter account={team.account} secure={team.secure_store} />;
 }
 
 function Enter({ account, secure }: { account: Account | null; secure: boolean }) {

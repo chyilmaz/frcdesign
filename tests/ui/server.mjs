@@ -7,10 +7,10 @@ import { join, resolve } from "node:path";
 const root = resolve(import.meta.dirname, "../..");
 const programs = process.env.FRC_PROGRAMS ?? join(root, ".build/core/target/release");
 
-export async function server(data = mkdtempSync(join(tmpdir(), "frc-data-"))) {
+export async function server(data = mkdtempSync(join(tmpdir(), "frc-data-")), env = {}) {
   const child = spawn(join(programs, "frc-devserver"), ["0", join(programs, "frc-geometry"), data, join(root, ".build/app/ui")], {
     // Tests never use the key store of the person
-    stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, FRC_SECRETS: "memory" },
+    stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, FRC_SECRETS: "memory", ...env },
   });
   const url = await new Promise((done, fail) => {
     child.stdout.on("data", (d) => done(String(d).trim()));
@@ -28,10 +28,9 @@ export async function server(data = mkdtempSync(join(tmpdir(), "frc-data-"))) {
   };
 }
 
-/** The server of a team with an empty data directory */
-export async function teamServer() {
-  const data = mkdtempSync(join(tmpdir(), "frc-team-"));
-  const child = spawn(join(programs, "frc-server"), ["--data", data, "--bind", "127.0.0.1:0"], { stdio: ["ignore", "pipe", "ignore"] });
+/** The server of a team */
+export async function teamServer({ data = mkdtempSync(join(tmpdir(), "frc-team-")), port = 0 } = {}) {
+  const child = spawn(join(programs, "frc-server"), ["--data", data, "--bind", `127.0.0.1:${port}`], { stdio: ["ignore", "pipe", "ignore"] });
   const url = await new Promise((done, fail) => {
     child.stdout.on("data", (d) => done(String(d).trim()));
     child.on("exit", () => fail(new Error("the server of the team stopped")));

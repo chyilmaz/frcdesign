@@ -127,6 +127,7 @@ impl App {
             Ok(v) => *lock(&self.together.parent) = Some((number, v.id)),
             Err(e) => self.note("error", format!("version: {e}")),
         }
+        self.backup_wanted();
     }
 
     pub(super) fn versions(&self) -> Value {
