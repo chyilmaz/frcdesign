@@ -7,12 +7,10 @@ Date: 2026-12-29. Two reviews of the source of both applications, function by fu
 
 | Area | Missing in FRCDesign |
 |---|---|
-| Edit | Replace a part and keep its place and joints; mirror, pattern, align and distribute placed items; make a group from a selection; lock; box selection; menu of the right mouse button; exact angle as a number |
 | Mechanisms | Named positions ("start", "collect", "score"); pull a mechanism with the mouse; closed chains such as a four-bar linkage; stop at a collision; play a joint back and forth |
 | Own library | Save a mechanism for other projects; own STEP file with name, maker and mass; pictures and filters in the library; drag from the library into the view |
 | Mass | Additional masses; a weighed mass for a library component; infill of printed parts |
 | Screws | Choice of the screw system, M3, M5, rivets, washers; no screw goes in a threaded hole |
-| View | Exploded view, steps of the assembly in 3D, marker of the centre of mass |
 | Rules | All rules of FTC; for FRC 2026: weight with bumpers (R408), size of the bumpers (R402), start overhang (R102), one direction (R106), list of motors (R501); typing limits of an unpublished season in the project |
 | Will it work | A joint without a motor, wheels without a drive, the way of the game piece, parts below the floor during a movement, too thin plates |
 | Wiring | FTC robots by hand, holes for cables cut into plates, a wire through a chosen part, slack for each wire, a wire that goes around the main breaker, a device without a power wire |
@@ -22,6 +20,12 @@ Date: 2026-12-29. Two reviews of the source of both applications, function by fu
 | Documents | Shopping list to print with lengths of tubes and belts, all drill sheets in one file, final checklist |
 | Lesson | A whole robot in 7 chapters; here 10 steps to a chassis that drives |
 | Library | 640 components, 243 here. The parts folder of the team brings the others on its computers |
+
+## Added after this comparison
+
+Replace a part; mirror, rows, circles, align, distribute and centre placed items; groups from a selection; lock; box selection; menu of
+the right mouse button; exact place and angle; a magnet that also turns the part and goes to the next place with Tab; exploded
+view; steps of the assembly in 3D; marks of the centre of mass; hidden side panels; measures of holes, edges and faces.
 
 ## Lost when a project of the existing application is opened
 

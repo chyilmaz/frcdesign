@@ -57,6 +57,7 @@ A virtual Windows machine is sufficient for build and function. It is not suffic
 |---|---|
 | `tools/test.sh` through the [guard](../../tools/build/README.md) | Core, with the real geometry process |
 | `node --test tests/ui/app.test.mjs` | The window in Chrome: mouse, keys and results in the project |
+| `node --test tests/ui/edit.test.mjs` | Patterns, groups, locks, box selection, menu, replacing, magnet with turns, pieces apart, measures and hidden panels |
 | `node --test tests/ui/mcp.test.mjs` | A real MCP client as a child process works in the open window |
 | `node tests/ui/mcp_app.mjs <program> <geometry program>` | The same with the window of the real application |
 | `node --test tests/ui/together.test.mjs` | Versions, merge and team: two windows and a real server on this computer; needs the release program `frc-server` |

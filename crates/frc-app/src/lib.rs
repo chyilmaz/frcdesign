@@ -1,6 +1,7 @@
 //! Application core. The window (Tauri) and the test server give every request to [`App::invoke`], so tests use exactly
 //! the code of the application.
 
+mod arrange;
 mod assistant;
 mod cad;
 mod building;
@@ -16,6 +17,7 @@ mod moving;
 mod onshape;
 mod places;
 mod recovery;
+mod replace;
 mod secrets;
 mod settings;
 mod sim;
@@ -488,6 +490,10 @@ impl App {
             "run" => self.run(&arg(args, "command")?),
             "move" => self.move_items(args),
             "mate" => self.mate_faces(args),
+            "arrange" => self.arrange(args),
+            "replace" => self.replace(args),
+            "balance" => self.balance(args),
+            "build_steps" => self.build_steps(),
             "add_screws" => self.add_screws(args),
             "fits" => self.fits(args),
             "works" => self.works(args),

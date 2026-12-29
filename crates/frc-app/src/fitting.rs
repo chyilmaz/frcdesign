@@ -103,7 +103,7 @@ pub(crate) fn is_fastener(scene: &Scene, library: &Library, leaf: usize) -> bool
 
 impl App {
     /// Mounts of a shape in its own coordinates. A simple envelope has only the documented ones.
-    fn mounts_of(&self, steps: &[FeatureKind], c: Option<&Component>, long: Option<f64>, body: Option<&Arc<Body>>) -> Arc<Vec<Mount>> {
+    pub(crate) fn mounts_of(&self, steps: &[FeatureKind], c: Option<&Component>, long: Option<f64>, body: Option<&Arc<Body>>) -> Arc<Vec<Mount>> {
         let key = format!("{} {} {long:?}", shape_key(steps), c.map_or("", |c| &c.id));
         if let Some(known) = lock(&self.mounts).get(&key) {
             return known.clone();

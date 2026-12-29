@@ -11,7 +11,7 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 /// Assemblies in the robot with their number, the inner ones first
-fn order(document: &Document) -> Vec<(&Assembly, usize)> {
+pub fn order(document: &Document) -> Vec<(&Assembly, usize)> {
     fn visit<'a>(document: &'a Document, id: Id, times: usize, count: &mut HashMap<Id, usize>, list: &mut Vec<&'a Assembly>) {
         let Some(a) = document.assembly(id) else { return };
         *count.entry(id).or_default() += times;
@@ -30,15 +30,15 @@ fn order(document: &Document) -> Vec<(&Assembly, usize)> {
 }
 
 /// One line of the guide: equal items that go on the same item in the same way
-struct Step {
-    source: Source,
-    parent: Option<Id>,
-    kind: JointKind,
-    items: Vec<Id>,
+pub struct Step {
+    pub source: Source,
+    pub parent: Option<Id>,
+    pub kind: JointKind,
+    pub items: Vec<Id>,
 }
 
 /// An item comes after the one that carries it
-fn steps(assembly: &Assembly) -> Vec<Step> {
+pub fn steps(assembly: &Assembly) -> Vec<Step> {
     let on: HashMap<Id, (Id, JointKind)> = assembly.joints.iter().map(|j| (j.child, (j.parent, j.kind))).collect();
     let mut children: HashMap<Id, Vec<Id>> = HashMap::new();
     for i in assembly.instances.iter().filter(|i| !i.hidden) {

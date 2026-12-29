@@ -120,7 +120,7 @@ pub fn all() -> Vec<Tool> {
         Tool { name: "delete", description: "Deletes parts, instances, mechanisms or notes, with everything that needs them.", schema: object(json!({ "ids": { "type": "array", "items": { "type": "string" } } }), &["ids"]) },
         Tool {
             name: "run_command",
-            description: "Any other change as a command of the document, for example {\"do\":\"rename\",\"id\":\"...\",\"name\":\"...\"}, put_feature, put_joint, mate, duplicate. Use the other tools when they fit.",
+            description: "Any other change as a command of the document, for example {\"do\":\"rename\",\"id\":\"...\",\"name\":\"...\"}, put_feature, put_joint, mate, duplicate, group, ungroup, lock. Use the other tools when they fit.",
             schema: object(json!({ "command": { "type": "object" } }), &["command"]),
         },
         Tool {

@@ -29,11 +29,11 @@ pub(crate) fn walk<'a>(document: &'a Document, path: &[Id], values: &HashMap<Id,
     Ok((assembly, at, pose))
 }
 
-fn placed(frame: &Frame, by: &Transform) -> Frame {
+pub(crate) fn placed(frame: &Frame, by: &Transform) -> Frame {
     Frame { origin: by.point(frame.origin), z: by.direction(frame.z), x: by.direction(frame.x) }
 }
 
-fn leaf_rims(scene: &Scene, bodies: &[Option<Arc<Body>>], n: usize) -> Vec<Rim> {
+pub(crate) fn leaf_rims(scene: &Scene, bodies: &[Option<Arc<Body>>], n: usize) -> Vec<Rim> {
     let leaf = &scene.leaves[n];
     let list = bodies[leaf.shape].as_ref().map(|b| holes::rims(&b.solid)).unwrap_or_default();
     list.iter().map(|r| r.placed(&leaf.transform)).collect()
