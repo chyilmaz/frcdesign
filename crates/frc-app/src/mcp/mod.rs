@@ -16,6 +16,7 @@ use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 /// Largest head and largest body of a request
@@ -29,6 +30,8 @@ struct Door {
     port: u16,
     key: String,
     closed: Arc<AtomicBool>,
+    /// Waits for requests; the port is free when it ends
+    porter: JoinHandle<()>,
 }
 
 #[derive(Default)]
@@ -190,17 +193,17 @@ impl App {
         let key = format!("{}{}", Id::new(), Id::new());
         write_private(&self.places.data.join(FILE), &json!({ "port": port, "key": key }).to_string()).map_err(crate::text)?;
         let closed = Arc::new(AtomicBool::new(false));
-        let door = Door { port, key: key.clone(), closed: closed.clone() };
-        let (app, key, busy) = (Arc::downgrade(self), Arc::<str>::from(key), Arc::new(AtomicUsize::new(0)));
-        std::thread::spawn(move || {
+        let (app, words, busy) = (Arc::downgrade(self), Arc::<str>::from(&*key), Arc::new(AtomicUsize::new(0)));
+        let end = closed.clone();
+        let porter = std::thread::spawn(move || {
             for stream in listener.incoming() {
-                let Some(app) = app.upgrade().filter(|_| !closed.load(Ordering::Relaxed)) else { break };
+                let Some(app) = app.upgrade().filter(|_| !end.load(Ordering::Relaxed)) else { break };
                 let Ok(stream) = stream else { continue };
                 if busy.load(Ordering::Relaxed) >= MOST {
                     continue;
                 }
                 busy.fetch_add(1, Ordering::Relaxed);
-                let (key, busy) = (key.clone(), busy.clone());
+                let (key, busy) = (words.clone(), busy.clone());
                 std::thread::spawn(move || {
                     // A fault in one call must not use up a place for ever
                     let work = std::panic::AssertUnwindSafe(|| serve(stream, &app, port, &key));
@@ -209,7 +212,7 @@ impl App {
                 });
             }
         });
-        Ok(door)
+        Ok(Door { port, key, closed, porter })
     }
 
     /// Closes the connection, also before the application ends
@@ -227,7 +230,9 @@ impl App {
             let _ = std::fs::remove_file(self.places.data.join(FILE));
         }
         // Wakes the thread that waits for a request
-        let _ = TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, door.port).into(), Duration::from_secs(1));
+        if TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, door.port).into(), Duration::from_secs(1)).is_ok() {
+            let _ = door.porter.join();
+        }
     }
 
     /// One request of the process that speaks with the client
