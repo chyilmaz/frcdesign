@@ -17,8 +17,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 const UP: Vec3 = [0.0, 0.0, 1.0];
-/// Files that are translated at the same time; one more process stays free for the person
-const AT_ONCE: usize = 2;
+/// Changes when `orient` or the translation gives another place, so the files are looked at again
+const PLACES: u32 = 2;
 
 /// `parts.json` in the data directory
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -28,6 +28,23 @@ pub(crate) struct Index {
     files: BTreeMap<String, Cad>,
     /// Components that came with a folder
     components: BTreeMap<String, Component>,
+    /// Files that were read before, by their path
+    seen: BTreeMap<String, Seen>,
+}
+
+fn step(cad: &Cad) -> FeatureKind {
+    FeatureKind::Step { sha256: cad.sha256.clone(), file_name: cad.file_name.clone(), place: Some(cad.place) }
+}
+
+/// A file that did not change since then needs no work
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Seen {
+    bytes: u64,
+    changed: u64,
+    /// Everything else that decides the place
+    how: (u32, String, Vec3),
+    cad: Cad,
+    size: Vec3,
 }
 
 impl Index {
@@ -206,6 +223,23 @@ fn plan(folder: &Path, library: &Library) -> Result<Vec<Job>, String> {
 }
 
 impl App {
+    /// Like `take_file`, but at once for a file that is known. The answer has the size of the body.
+    fn take(&self, path: &Path, category: &str, up: Vec3) -> Result<(Cad, Vec3), String> {
+        let meta = std::fs::metadata(path).map_err(text)?;
+        let changed = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64);
+        let (key, how) = (path.to_string_lossy().into_owned(), (PLACES, category.to_owned(), up));
+        let known = lock(&self.parts.index).seen.get(&key).filter(|s| (s.bytes, s.changed, &s.how) == (meta.len(), changed, &how)).cloned();
+        if let Some(s) = known {
+            if self.engine.is_stored(&[step(&s.cad)]) && self.places.data.join("assets").join(format!("{}.step", s.cad.sha256)).exists() {
+                return Ok((s.cad, s.size));
+            }
+        }
+        let (cad, solid) = self.take_file(path, category, up)?;
+        let size = std::array::from_fn(|i| solid.high[i] - solid.low[i]);
+        lock(&self.parts.index).seen.insert(key, Seen { bytes: meta.len(), changed, how, cad: cad.clone(), size });
+        Ok((cad, size))
+    }
+
     /// Copies a file into the data directory, translates it and finds its place in the coordinates of the component
     fn take_file(&self, path: &Path, category: &str, up: Vec3) -> Result<(Cad, frc_geometry::protocol::Solid), String> {
         let data = crate::files::read(path)?;
@@ -278,14 +312,14 @@ impl App {
     fn read_parts(&self, jobs: Vec<Job>) {
         let (p, next) = (&self.parts, AtomicUsize::new(0));
         std::thread::scope(|s| {
-            for _ in 0..AT_ONCE.min(jobs.len()) {
+            // One process stays free for the person
+            for _ in 0..(lock(&self.settings).processes() - 1).clamp(1, jobs.len()) {
                 s.spawn(|| {
                     while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)).filter(|_| !p.cancel.load(Ordering::Relaxed)) {
                         lock(&p.now).push(job.name());
                         let library = self.library();
                         let category = job.new.as_ref().map(|c| &*c.category).or_else(|| Some(&*library.get(job.known.first()?)?.category)).unwrap_or("structure");
-                        let result = self.take_file(&job.path, category, job.up).and_then(|(cad, solid)| {
-                            let size = std::array::from_fn(|i| solid.high[i] - solid.low[i]);
+                        let result = self.take(&job.path, category, job.up).and_then(|(cad, size)| {
                             // The library changes in groups, because the window reads all of it again
                             self.put_file(&job.known, job.new.clone(), cad, size);
                             if p.done.load(Ordering::Relaxed) % 20 == 0 { self.publish() } else { Ok(()) }
@@ -302,6 +336,12 @@ impl App {
         });
         if let Err(e) = self.publish() {
             self.note("error", format!("parts: {e}"));
+        }
+        {
+            // Bodies of an older place or mesh are not used any more
+            let index = lock(&p.index);
+            let used: Vec<FeatureKind> = index.files.values().chain(index.components.values().filter_map(|c| c.cad.as_ref())).chain(index.seen.values().map(|s| &s.cad)).map(step).collect();
+            self.engine.forget_others(used.iter());
         }
         self.note("info", format!("{} of {} part files read, {} failed", p.done.load(Ordering::Relaxed), jobs.len(), lock(&p.failed).len()));
         p.running.store(false, Ordering::Release);
@@ -332,8 +372,7 @@ impl App {
         match args["path"].as_str() {
             Some(path) => {
                 let up = if args["up"] == "y" { [0.0, 1.0, 0.0] } else { UP };
-                let (cad, solid) = self.take_file(Path::new(path), &c.category, up)?;
-                let size = std::array::from_fn(|i| solid.high[i] - solid.low[i]);
+                let (cad, size) = self.take(Path::new(path), &c.category, up)?;
                 self.put_file(&[id.clone()], None, cad, size);
                 self.publish()?;
             }

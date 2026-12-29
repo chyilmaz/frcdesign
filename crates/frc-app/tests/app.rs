@@ -267,6 +267,14 @@ fn a_folder_of_makers_gives_the_real_shapes() {
     let state = read_folder(&app, &files);
     assert_eq!((state["done"].as_u64(), state["failed"].as_array().unwrap().len()), (Some(3), 1), "{state}");
     assert_eq!(state["failed"][0][0], "damaged");
+    // The same folder again: the finished files are not translated again, so the time of their bodies stays
+    let bodies = || {
+        let all = std::fs::read_dir(dir.join("data/assets")).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "body"));
+        all.map(|e| (e.path(), e.metadata().unwrap().modified().unwrap())).collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let before = bodies();
+    assert_eq!(read_folder(&app, &files)["done"], 3);
+    assert_eq!((bodies(), before.len()), (before, 2), "one place for the motor and one for the plate");
     // The index is there after a new start
     drop(app);
     let app = app_in(&dir.join("data"));
@@ -309,6 +317,22 @@ fn a_folder_of_makers_gives_the_real_shapes() {
     assert!(of("wcp-kraken-x60")["cad"].is_null());
     call(&app, "component_file", json!({ "component": "wcp-kraken-x60", "path": files.join("Our plate.stp") }));
     assert_eq!(of("wcp-kraken-x60")["cad"]["fileName"], "Our plate.stp");
+}
+
+#[test]
+fn copied_items_come_back_after_a_new_start() {
+    let dir = folder();
+    let app = app_in(&dir);
+    let part = json!({ "name": "Block", "material": "aluminium_6061", "features": [{ "name": "Body", "type": "cylinder", "frame": { "origin": [0, 0, 0], "z": [0, 0, 1], "x": [1, 0, 0] },
+        "diameter": 20, "length": 10, "bore": { "shape": "none" }, "mode": "add" }] });
+    let root = |app: &std::sync::Arc<App>| call(app, "state", json!({}))["document"]["root"].clone();
+    let ids = call(&app, "run", json!({ "command": { "do": "put_part", "part": part, "place": { "assembly": root(&app) } } }))["touched"].clone();
+    assert_eq!(call(&app, "copy", json!({ "assembly": root(&app), "ids": [ids[1]] })), 1);
+    drop(app);
+    let app = app_in(&dir);
+    let done = call(&app, "paste", json!({ "assembly": root(&app) }));
+    assert_eq!(done["state"]["document"]["parts"][0]["name"], "Block");
+    assert!(call(&app, "storage", json!({}))["processes"].as_u64().unwrap() >= 2);
 }
 
 #[test]

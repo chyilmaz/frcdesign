@@ -7,6 +7,7 @@
 //! See `docs/architecture/phase-2-foundation.md`.
 
 mod assembly;
+mod clip;
 mod command;
 mod document;
 mod history;
@@ -19,6 +20,7 @@ pub mod sketch;
 mod store;
 
 pub use assembly::{Assembly, Electrical, Follow, Instance, Joint, JointKind, Source};
+pub use clip::Clip;
 pub use command::{Command, Placement};
 pub use document::{Document, Units};
 pub use history::History;

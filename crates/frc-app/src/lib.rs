@@ -172,7 +172,7 @@ impl App {
             Settings::default()
         });
         let app = App {
-            engine: Engine::new(places.geometry.clone(), assets, 3, Duration::from_secs(60)),
+            engine: Engine::new(places.geometry.clone(), assets, settings.processes(), Duration::from_secs(60)),
             library: RwLock::new(Arc::new(library)),
             project: Mutex::new(Project::new(Document::new("Robot"), None, 0)),
             disk: Default::default(),
@@ -205,10 +205,14 @@ impl App {
         });
         let app = Arc::downgrade(self);
         std::thread::spawn(move || {
+            let mut last = Instant::now();
             loop {
-                std::thread::sleep(Duration::from_secs(3));
+                std::thread::sleep(Duration::from_secs(1));
                 let Some(app) = app.upgrade() else { break };
-                app.autosave();
+                if last.elapsed().as_secs() + 1 > lock(&app.settings).autosave_s.clamp(1, 600) {
+                    app.autosave();
+                    last = Instant::now();
+                }
             }
         });
     }
@@ -584,6 +588,26 @@ impl App {
                 drop(s);
                 self.mcp_switch();
                 ok(Value::Null)
+            }
+            // The copy is a file, so another window or a later start can paste it
+            "copy" => {
+                let clip = frc_model::Clip::of(&self.document(), arg(args, "assembly")?, &arg::<Vec<Id>>(args, "ids")?).map_err(text)?;
+                write_whole(&self.places.data.join("copied.json"), &serde_json::to_vec(&clip).map_err(text)?).map_err(text)?;
+                ok(json!(clip.instances.len()))
+            }
+            "paste" => {
+                let clip = std::fs::read(self.places.data.join("copied.json")).map_err(|_| "nothing was copied")?;
+                let clip: frc_model::Clip = serde_json::from_slice(&clip).map_err(text)?;
+                let by = if args["by"].is_null() { Transform::default() } else { arg(args, "by")? };
+                self.run(&Command::Paste { assembly: arg(args, "assembly")?, clip, by })
+            }
+            "storage" => {
+                let sizes = std::fs::read_dir(self.places.data.join("assets")).map_err(text)?.flatten().filter_map(|e| Some((e.path(), e.metadata().ok()?.len())));
+                let (mut files, mut ready) = (0, 0);
+                for (path, size) in sizes {
+                    *if path.extension().is_some_and(|e| e == "step") { &mut files } else { &mut ready } += size;
+                }
+                ok(json!({ "path": self.places.data, "files": files, "ready": ready, "processes": lock(&self.settings).processes(), "version": env!("CARGO_PKG_VERSION") }))
             }
             "set_key" => {
                 secrets::set(&arg::<String>(args, "provider")?, args["key"].as_str().unwrap_or_default())?;

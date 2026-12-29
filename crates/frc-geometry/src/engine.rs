@@ -215,6 +215,13 @@ impl Engine {
         std::fs::rename(&part, path)
     }
 
+    /// Deletes the finished bodies of files of makers that none of `used` has; they come again when they are necessary
+    pub fn forget_others<'a>(&self, used: impl Iterator<Item = &'a FeatureKind>) -> usize {
+        let used: std::collections::HashSet<PathBuf> = used.filter_map(|s| self.stored(std::slice::from_ref(s))).collect();
+        let all = std::fs::read_dir(&self.assets).into_iter().flatten().flatten().map(|e| e.path());
+        all.filter(|p| p.extension().is_some_and(|e| e == "body") && !used.contains(p)).filter(|p| std::fs::remove_file(p).is_ok()).count()
+    }
+
     /// True if the body of this file is finished, so it appears at once
     pub fn is_stored(&self, steps: &[FeatureKind]) -> bool {
         self.stored(steps).is_some_and(|p| p.exists())
