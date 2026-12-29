@@ -389,7 +389,7 @@ test("a project goes to the trash of the server and comes back", async () => {
   assert.equal((await s.call("team")).state, "none");
   await b.press("Close", "dialog");
   await b.press("Settings", ".top");
-  await b.press("Team", "dialog .tabs");
+  await b.press("Team", "dialog nav");
   await b.press("Sign out everywhere", "dialog");
   await b.find("Continue", "dialog");
   b.answer(null);
