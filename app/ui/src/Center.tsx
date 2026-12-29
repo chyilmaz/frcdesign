@@ -4,10 +4,11 @@ import { call } from "./api";
 import { drive, driven } from "./Bottom";
 import { commands, tool } from "./commands";
 import { number, t } from "./i18n";
+import { LookTools, SectionBar } from "./Look";
 import { McpBar } from "./Mcp";
 import { Icon } from "./parts";
 import { SketchEditor } from "./Sketch";
-import { change, faceOf, leavesUnder, mark, measured, moveSelection, s, say, select, set, showProposal, type Tool, useStore, viewport } from "./store";
+import { change, faceOf, leavesUnder, loadSettings, mark, measured, moveSelection, s, say, select, set, showProposal, snapping, type Tool, useStore, viewport } from "./store";
 import type { DriveState, Pick } from "./types";
 import { View } from "./view";
 
@@ -70,16 +71,18 @@ export function Center() {
   const now = useStore((x) => x.tool);
   const picks = useStore((x) => x.picks);
   const snap = useStore((x) => x.snap);
+  const settings = useStore((x) => x.settings);
+  const steps = t("Steps of {0} mm and {1}°", settings?.step_mm ?? 1, settings?.step_degrees ?? 5);
   useStore((x) => x.settings?.language);
   useEffect(() => {
     const view = new View(box.current!);
     viewport.view = view;
     Object.assign(window, { view }); // for the tests
-    view.snap(1, 5);
     view.onClick = (p, e) => void click(p, e);
     view.onMove = (by) => void moveSelection(by);
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", () => view.theme());
+    if (s.settings) loadSettings();
   }, []);
   const tools: [Tool, string, string][] = [["select", "select", t("Select")], ["move", "move", t("Move")], ["rotate", "rotate", t("Rotate")], ["mate", "mate", t("Put a face or a hole on another one")], ["measure", "measure", t("Measure")]];
   const help: Partial<Record<Tool, string>> = {
@@ -95,10 +98,12 @@ export function Center() {
         <div className="tools">
           {tools.map(([id, icon, name]) => <button key={id} title={`${name} (${commands().find((c) => c.id === id)?.key})`} aria-label={name} aria-pressed={now === id} onClick={() => tool(id)}><Icon name={icon} size={18} /></button>)}
           <hr />
-          <button title={t("Steps of 1 mm and 5°")} aria-label={t("Steps of 1 mm and 5°")} aria-pressed={snap} onClick={() => (set({ snap: !snap }), viewport.view!.snap(snap ? null : 1, snap ? null : 5))}><Icon name="dot" size={18} /></button>
-          <button title={`${t("Show everything")} (F)`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
+          <button title={steps} aria-label={steps} aria-pressed={snap} onClick={() => (set({ snap: !snap }), snapping())}><Icon name="dot" size={18} /></button>
+          <button title={`${t("Show everything")} (${commands().find((c) => c.id === "fit_all")?.key})`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
         </div>
       )}
+      {!sketch && !driving && <LookTools />}
+      {!sketch && !driving && <SectionBar />}
       {!sketch && !preview && (result || help[now]) && <p className="float">{result ? result.text : help[now]}</p>}
       {!sketch && face && <p className="float">{face.surface === "cylinder" ? `${face.hole ? t("Hole") : t("Round face")}, Ø ${number(face.radius * 2, 3)} mm` : face.surface === "plane" ? t("Flat face, {0} mm²", number(face.area, 1)) : t("Curved face")}</p>}
       {preview && <p className="float">{t("Preview of the proposal. New and changed items are green.")} <button className="link" onClick={() => showProposal(false)}>{t("Show project")}</button></p>}

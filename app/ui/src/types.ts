@@ -80,9 +80,17 @@ export type Analysis = {
 };
 export type Season = { year: number; game: string; source?: string; manual?: string; drawings?: string; notes: string[]; final: boolean };
 export type Provider = { id: string; name: string; kind: "anthropic" | "open_ai_compatible"; base_url: string; model: string; enabled: boolean; local: boolean };
+export type Look = {
+  accent: string; size: number; motion: string; quality: string; shadows: boolean; corners: boolean; grid: boolean; flat: boolean;
+  mode: "edges" | "plain" | "wires" | "clear";
+};
+/** A cut through the robot; without `at` it is in the middle */
+export type Section = { axis: 0 | 1 | 2; at: number | null; flip: boolean };
 export type Settings = {
   language: string; theme: string; welcomed: boolean; inches: boolean; providers: Provider[]; local_only: boolean; task_steps: number;
   task_tokens: number; memory: string; recent: string[]; mcp: boolean; mcp_ask: boolean;
+  look: Look; step_mm: number; step_degrees: number; zoom_to_pointer: boolean; turn_speed: number; ask_delete: boolean; keys: Record<string, string>;
+  autosave_s: number; processes: number;
 };
 export type AiEvent = {
   event: "provider" | "fallback" | "text" | "tool"; name?: string; model?: string; reason?: string; who?: string; text?: string; input?: any;

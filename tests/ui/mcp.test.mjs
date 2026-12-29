@@ -24,6 +24,7 @@ const look = (png) => b.js(`(async () => { const i = new Image(); i.src = "data:
 const mode = (value) => b.js(`(() => { const e = [...document.querySelectorAll("dialog select")].find((x) => [...x.options].some((o) => o.value === "ask")); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
 const settings = async (work) => {
   await b.press("Settings", ".top");
+  await b.press("Claude connection", "dialog nav");
   await b.find("css:dialog[open]");
   await work();
   await b.key("Escape");
@@ -213,6 +214,7 @@ test("the texts are there in Turkish", async () => {
   await c.good("create_plate", { name: "Yan duvar", width_mm: 30, height_mm: 18, thickness_mm: 3 });
   await b.until(`document.querySelector(".offer")?.textContent.includes("öneriyor")`);
   await b.press("Ayarlar", ".top");
+  await b.press("Claude bağlantısı", "dialog nav");
   await b.until(`document.querySelectorAll("dialog .copy pre").length === 2`);
   await b.js(`document.querySelector("dialog .copy:last-child").scrollIntoView()`);
   await shot("40-mcp-settings-turkish");

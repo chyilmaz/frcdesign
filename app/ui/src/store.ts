@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { call, raw } from "./api";
 import { error, setLanguage } from "./i18n";
 import type {
-  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, McpState, Overlaps, Pick, SceneData, Settings, State, Transform,
+  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Look, McpState, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
 } from "./types";
 import type { View } from "./view";
 
@@ -42,6 +42,9 @@ export type Store = {
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
   dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | null;
+  /** Page of the settings */
+  page: string;
+  section: Section | null;
   snap: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;
@@ -50,7 +53,7 @@ export type Store = {
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, preview: null, tab: "checks", sketch: null,
-  driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true, lesson: false,
+  driving: false, values: {}, message: null, busy: 0, dialog: null, page: "general", section: null, snap: true, lesson: false,
 };
 const listeners = new Set<() => void>();
 
@@ -314,9 +317,22 @@ function applySettings(settings: Settings) {
   setLanguage(settings.language);
   if (settings.theme) document.documentElement.dataset.theme = settings.theme;
   else delete document.documentElement.dataset.theme;
+  const { look } = settings;
+  const still = look.motion === "off" || (!look.motion && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  Object.assign(document.documentElement.dataset, { motion: still ? "off" : "on", accent: look.accent });
+  document.documentElement.style.fontSize = `${13 * look.size}px`;
   set({ settings });
-  viewport.view?.theme();
+  const { view } = viewport;
+  view?.theme();
+  view?.apply(look, still, settings.turn_speed, settings.zoom_to_pointer);
+  snapping();
 }
+
+/** Steps of the handle: the ones of the settings, or none */
+export const snapping = () => viewport.view?.snap((s.snap && s.settings?.step_mm) || null, (s.snap && s.settings?.step_degrees) || null);
+
+/** Changes the picture and remembers it */
+export const look = (change: Partial<Look>) => saveSettings({ ...s.settings!, look: { ...s.settings!.look, ...change } });
 
 export const saveSettings = (settings: Settings) =>
   attempt(async () => {

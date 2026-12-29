@@ -7,7 +7,7 @@ import { join } from "node:path";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, flags = [], scale = 2 } = {}) {
+export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, motion = false, flags = [], scale = 2 } = {}) {
   const profile = mkdtempSync(join(tmpdir(), "frc-chrome-"));
   const chrome = spawn(CHROME, [
     "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
@@ -48,7 +48,7 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
   await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
   await send("Emulation.setLocaleOverride", { locale: language }).catch(() => {});
-  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: motion ? "no-preference" : "reduce" }] });
   await send("Page.navigate", { url });
 
   const js = async (expression) => {
