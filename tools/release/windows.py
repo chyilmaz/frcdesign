@@ -90,8 +90,9 @@ def programs(guard):
 
 def test(guard):
     path = os.pathsep.join([str(Path(os.environ["OCCT_SHARED"]) / "bin"), os.environ["PATH"]])
-    environ = {"PATH": path, "FRC_GEOMETRY": str(guard.root / "core/target/debug/frc-geometry.exe")}
-    for command in (["build", "-p", "frc-geometry-worker"], ["test", "--workspace", "--no-fail-fast"]):
+    # The largest gears need more than the time limit in a debug build on a slow computer
+    environ = {"PATH": path, "FRC_GEOMETRY": str(guard.root / "core/target/release/frc-geometry.exe")}
+    for command in (["build", "--release", "-p", "frc-geometry-worker"], ["test", "--workspace", "--no-fail-fast"]):
         must(guard, "core", ["cargo", *command, "--locked", "--offline", "--manifest-path", REPO / "Cargo.toml"], environ=environ)
     return 0
 

@@ -138,12 +138,14 @@ const badShapes = (app) => app.js(`(async () => {
   return bad;
 })()`);
 
+const only = process.env.ONLY;
 const home = join(base, "Öğrenci Şükrü Işık");
 mkdirSync(home, { recursive: true });
 const robot = join(home, "Yarış robotu.frcdesign");
 cpSync(FIXTURE, robot, { recursive: true });
 
 async function step(name, action) {
+  if (only && only !== name) return;
   try {
     await action();
   } catch (e) {
@@ -294,8 +296,7 @@ await step("MCP", async () => {
   check("MCP: 50 calls", c.stray() === 0, { ms_each: Math.round((performance.now() - before) / 50) });
   const setup = await app.call("mcp_setup");
   check("MCP: the text for Claude names the program", setup.command.includes("frcdesign.exe") && JSON.parse(setup.desktop).mcpServers.frcdesign.args[1] === data, setup.command);
-  await app.call("undo").catch(() => {});
-  while ((await app.call("state")).dirty) await app.call("undo");
+  await app.call("save", { path: join(home, "MCP.frcdesign") });
   await app.close();
   const closed = await c.tool("overview");
   check("MCP: a closed application is a clear text", closed.isError && closed.content[0].text.includes("not open"), closed.content[0].text);
