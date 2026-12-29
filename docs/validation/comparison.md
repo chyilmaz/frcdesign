@@ -1,6 +1,6 @@
 # FRCDesign 0.1.0 and the existing application
 
-Date: 2026-12-28. "Existing" is "FRC Tasarım" 0.0.1, see [its record](legacy.md). Both ran on the same Mac mini M4.
+Date: 2026-12-29. "Existing" is "FRC Tasarım" 0.0.1, see [its record](legacy.md). Both ran on the same Mac mini M4.
 No code was copied from the existing application.
 
 ## 1. Functions
@@ -12,7 +12,7 @@ No code was copied from the existing application.
 | Nested assemblies | Yes | No | Only new |
 | Joints and motion | Fixed, rotate, slide, with limits; a joint can follow another one with a ratio (gear, belt, cascade) | Yes | Both |
 | Join holes, automatic screws | Holes, shafts and faces snap while dragging, "What fits" proposes parts, one command adds screws with nuts | The same subjects | Both |
-| Library | 243 components, simple shapes, sources, no maker CAD | 640 with maker CAD, no licence field | New: partial |
+| Library | 243 components with sources, and the maker CAD of the team in a folder on its computer | 640 with maker CAD, no licence field | Both, old has more |
 | Parts from numbers | 26 makers as exact solids whose numbers can be changed later: gears, belt pulleys, sprockets, belt and chain sets, gearbox plates, gussets, boxes, text and more. A picture becomes a mesh, not a solid | The same subjects as meshes, without sprockets, chains and gearbox plates | Both, new has more |
 | Calculators | 11 | 14 | Both; the other subjects are a part of the simulation, the wiring and the strength |
 | Templates | 22 and a wizard for FRC and FTC with 6 example robots | 24 and a wizard | Both |
@@ -26,9 +26,9 @@ No code was copied from the existing application.
 | Strength | One tube, a plate with its holes, a frame of tubes with screws, a shaft between bearings. No safety value for the screws | Yes | Both; the results were not compared side by side |
 | Lightening | Several patterns of pockets with ribs, away from every edge, and a search for the lightest one | Yes | Both |
 | Drill sheet | Yes, with outline, hole table and scale check | Yes | Both |
-| Build guide | Pages to print, in the order of the joints, without pictures | Yes | Both, old has more |
+| Build guide | Pages to print in the order of the joints, with a picture of each assembly | Yes | Both |
 | Parts list | CSV | CSV and documents | Both |
-| Export | STEP, STL, OBJ, 3MF, DXF, SVG | STEP, STL, PNG | Both, new has more |
+| Export | STEP, STL, OBJ, 3MF, DXF, SVG, PNG | STEP, STL, PNG | Both, new has more |
 | Assistant | Yes | No | Only new |
 | Undo, autosave, recovery | Yes | Yes | Both |
 | Lessons and tour | A guide, a robot built item by item, exercises with broken robots, a simple window | Yes, more | Both, old has more |
@@ -85,6 +85,7 @@ memory was set to 512 MB too, but macOS did not enforce it, so this case is not 
 
 ## 4. Order for the next functions
 
-1. More exact own shapes for components.
-2. A bridge, so that a program with motors of CTR Electronics or REV can drive the simulated robot.
-3. A comparison of wire routes and strength with the existing application, robot by robot.
+1. A bridge, so that a program with motors of CTR Electronics or REV can drive the simulated robot. The program of the team needs it.
+2. Closed chains and solving by dragging.
+3. More exact own shapes for components, and more lessons.
+4. A comparison of wire routes and strength with the existing application, robot by robot.
