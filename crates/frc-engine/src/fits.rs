@@ -228,7 +228,7 @@ mod tests {
     use super::*;
 
     fn hole(at: Vec3, z: Vec3, size: f64, depth: f64) -> Mount {
-        Mount { kind: Kind::Hole, hex: false, size, frame: Frame { origin: at, z, x: frc_model::math::perpendicular(z) }, depth, shoulder: false, drawn: true }
+        Mount { kind: Kind::Hole, hex: false, spline: false, size, frame: Frame { origin: at, z, x: frc_model::math::perpendicular(z) }, depth, shoulder: false, drawn: true }
     }
     const UP: Vec3 = [0.0, 0.0, 1.0];
     const DOWN: Vec3 = [0.0, 0.0, -1.0];

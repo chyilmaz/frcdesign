@@ -30,6 +30,21 @@ fn axes(solid: &Solid) -> Vec<Axis> {
     out
 }
 
+/// The axis of something that turns, from its mass: two of its three moments of inertia are equal. A tread or a hex bore has no round face.
+fn spin(solid: &Solid) -> Option<Axis> {
+    let [a, b, c, off @ ..] = solid.inertia;
+    let most = a.max(b).max(c);
+    if off.iter().any(|v| v.abs() > 0.02 * most) {
+        return None;
+    }
+    let all = [a, b, c];
+    let k = (0..3).find(|k| {
+        let [i, j] = [(k + 1) % 3, (k + 2) % 3].map(|n| all[n]);
+        (i - j).abs() < 0.04 * most && (all[*k] - i).abs() > 0.1 * most
+    })?;
+    Some(Axis { point: solid.center, direction: std::array::from_fn(|i| if i == k { 1.0 } else { 0.0 }), area: 0.0, radius: 0.0 })
+}
+
 /// Smallest and largest coordinate of the solid along a direction
 fn span(solid: &Solid, d: Vec3) -> [f64; 2] {
     let (mut low, mut high) = (0.0, 0.0);
@@ -80,7 +95,9 @@ pub fn place(category: &str, solid: &Solid, up: Vec3) -> Transform {
             }
         }
         "wheel" | "bearing" | "shaft" | "power_transmission" => {
-            if let Some(a) = all.iter().find(|a| length(sub(near(a), middle)) < 0.02 * length(size) + 0.5) {
+            let spin = spin(solid);
+            let turns = |a: &&Axis| spin.as_ref().is_none_or(|s| dot(a.direction, s.direction).abs() > 0.9999);
+            if let Some(a) = all.iter().filter(turns).find(|a| length(sub(near(a), middle)) < 0.02 * length(size) + 0.5).or(spin.as_ref()) {
                 let z = if dot(a.direction, up) < -1e-6 { scale(a.direction, -1.0) } else { a.direction };
                 return on_axis(a, z, span(solid, z)[0]);
             }
@@ -127,6 +144,16 @@ mod tests {
 
     fn near(a: Vec3, b: Vec3) {
         assert!(length(sub(a, b)) < 1e-9, "{a:?} is not {b:?}");
+    }
+
+    #[test]
+    fn a_wheel_without_round_faces_turns_about_its_mass() {
+        // Only the small rollers are round, and they lie across
+        let roller = face(Surface::Cylinder { center: [0.0, 5.0, 0.0], axis: [0.6, 0.0, 0.8], x: [0.0, 1.0, 0.0], radius: 4.0, hole: false }, 100.0);
+        let mut s = solid([-50.0, 0.0, -50.0], [50.0, 10.0, 50.0], vec![roller]);
+        (s.inertia, s.center) = ([6.0, 10.0, 6.0, 0.0, 0.0, 0.0], [0.0, 5.0, 0.0]);
+        near(place("wheel", &s, [0.0, 0.0, 1.0]).point([0.0, 0.0, 0.0]), [0.0; 3]);
+        near(place("wheel", &s, [0.0, 0.0, 1.0]).point([0.0, 10.0, 0.0]), [0.0, 0.0, 10.0]);
     }
 
     #[test]

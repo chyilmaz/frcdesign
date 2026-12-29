@@ -70,6 +70,16 @@ fn widest(b: Bore) -> f64 {
 /// `None` for a component whose envelope is already its picture. `holes` are its documented holes.
 pub(crate) fn of(c: &Component, bore: Bore, holes: &[FeatureKind]) -> Option<Vec<FeatureKind>> {
     let bodies = match (&c.shape, &*c.category) {
+        (Some(Shape::Gear { teeth, module, pressure_angle, face, width }), _) => gear(c, (*teeth, *module, *pressure_angle), *face, width.unwrap_or(*face), bore, holes),
+        (Some(Shape::Sprocket { teeth, pitch, roller, tooth, width, rows }), _) => sprocket(c, (*teeth, *pitch, *roller, *tooth), width.unwrap_or(*tooth), *rows, bore, holes),
+        (Some(Shape::Pulley { teeth, profile, width }), _) => {
+            vec![body(finish(c), vec![FeatureKind::Pulley { frame: at(0.0, 0.0, 0.0), teeth: *teeth, profile: *profile, width: *width, clearance: 0.0, bore }].into_iter().chain(holes.iter().cloned()).collect())]
+        }
+        (Some(Shape::Belt { teeth, profile, width }), _) => vec![body(BLACK, crate::make::loose_belt(*teeth, *profile, *width))],
+        (Some(Shape::Hex { across_flats, length }), _) => vec![body(finish(c), vec![FeatureKind::HexShaft { frame: at(0.0, 0.0, 0.0), across_flats: *across_flats, length: *length, bore }])],
+        (Some(Shape::Cylinder { diameter, length }), "shaft" | "structure" | "power_transmission" | "fastener") if widest(bore) > 0.0 => {
+            vec![body(finish(c), std::iter::once(cylinder(at(0.0, 0.0, 0.0), *diameter, *length, bore, Mode::Add)).chain(holes.iter().cloned()).collect())]
+        }
         (Some(Shape::Cylinder { diameter, length }), "motor") if c.id.starts_with("gobilda") => geared(*diameter, *length, holes),
         (Some(Shape::Cylinder { diameter, length }), "motor" | "motor_controller") => motor(c, *diameter, *length, holes),
         (Some(Shape::Cylinder { diameter, length }), "electronics") => light(*diameter, *length),
@@ -86,6 +96,66 @@ pub(crate) fn of(c: &Component, bore: Bore, holes: &[FeatureKind]) -> Option<Vec
         _ => return None,
     };
     Some(vec![FeatureKind::Bodies { bodies }])
+}
+
+/// Colour from the documented material
+fn finish(c: &Component) -> &'static str {
+    let m = c.specs.get("material").and_then(|m| m.as_str()).unwrap_or("");
+    match m {
+        _ if m.contains("steel") => STEEL,
+        _ if ["plastic", "acetal", "nylon", "delrin"].iter().any(|w| m.contains(w)) => DARK,
+        _ => SILVER,
+    }
+}
+
+/// Gear with a boss up to its documented width. Large ones have a thinner web, as nearly all bought ones.
+fn gear(c: &Component, (teeth, module_mm, pressure_angle): (u32, f64, f64), face: f64, width: f64, bore: Bore, holes: &[FeatureKind]) -> Vec<Body> {
+    let root = module_mm * (f64::from(teeth) - 2.5);
+    let pattern = c.mount().map_or(0.0, |m| m.circle_mm + m.thread_diameter_mm + 5.0);
+    let hub = (1.35 * widest(bore)).max(widest(bore) + 5.0).max(pattern).min(root - 1.0);
+    let mut steps = vec![FeatureKind::Gear { frame: at(0.0, 0.0, 0.0), teeth, module_mm, width: face, pressure_angle, backlash: 0.0, bore }];
+    let rim = root - 2.5 * module_mm;
+    if rim - hub > 12.0 && face > 5.0 {
+        for z in [-0.1, 0.62 * face + 0.1] {
+            steps.push(cylinder(at(0.0, 0.0, z), rim, 0.38 * face, round(hub), Mode::Cut));
+        }
+        // Windows, only where the documented pattern leaves room
+        if c.specs.get("pocketed").is_some() && rim - hub > 16.0 {
+            let (middle, wide) = ((rim + hub) / 4.0, 0.3 * (rim - hub));
+            steps.push(cylinder(at(middle, 0.0, -0.1), wide.min(1.0 * middle * PI / 4.0), face + 0.2, Bore::None, Mode::Cut));
+            around(&mut steps, [0.0; 3], UP, 6);
+        }
+    }
+    if width > face + 0.01 {
+        steps.push(cylinder(at(0.0, 0.0, face), hub, width - face, bore, Mode::Add));
+    }
+    steps.extend(holes.iter().cloned());
+    vec![body(finish(c), steps)]
+}
+
+/// Plate with teeth, or a hub that carries one or two of them
+fn sprocket(c: &Component, (teeth, pitch, roller, tooth): (u32, f64, f64, f64), width: f64, rows: u32, bore: Bore, holes: &[FeatureKind]) -> Vec<Body> {
+    let pins = pitch / (PI / f64::from(teeth)).sin();
+    let ring = |z: f64| FeatureKind::Sprocket { frame: at(0.0, 0.0, z), teeth, pitch, roller, width: tooth, bore };
+    let mut steps = vec![ring(0.0)];
+    let hub = (widest(bore) + 8.0).min(pins - 1.6 * roller);
+    if rows > 1 {
+        steps.push(ring(width - tooth));
+    }
+    if width > tooth + 0.01 {
+        steps.push(cylinder(at(0.0, 0.0, 0.0), hub, width, bore, Mode::Add));
+    } else {
+        // Round windows of a plate
+        let (inside, outside) = (hub.max(c.mount().map_or(0.0, |m| m.circle_mm + 8.0)), pins - 2.6 * roller);
+        let wide = 0.36 * (outside - inside);
+        if wide > 5.0 {
+            let middle = (outside + inside) / 4.0;
+            steps.push(cylinder(at(middle, 0.0, -0.1), wide, tooth + 0.2, Bore::None, Mode::Cut));
+            around(&mut steps, [0.0; 3], UP, ((TAU * middle / (1.35 * wide)) as u32).clamp(5, 12));
+        }
+    }
+    steps.extend(holes.iter().cloned());
+    vec![body(finish(c), steps)]
 }
 
 fn motor(c: &Component, d: f64, l: f64, holes: &[FeatureKind]) -> Vec<Body> {

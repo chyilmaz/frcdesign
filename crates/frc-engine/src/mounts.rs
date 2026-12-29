@@ -25,7 +25,9 @@ pub enum Kind {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Mount {
     pub kind: Kind,
+    /// Not round: a hexagon or a spline
     pub hex: bool,
+    pub spline: bool,
     /// Diameter, or the distance across the flats
     pub size: f64,
     /// Z goes out of the hole, or to the free end of the shaft; X goes to a flat side of a hexagon
@@ -75,12 +77,12 @@ impl Mount {
             _ => return None,
         };
         let c = hole.size - shaft.size;
-        (hole.hex == shaft.hex && (-0.06..=0.35).contains(&c)).then_some(c)
+        (hole.hex == shaft.hex && hole.spline == shaft.spline && (-0.06..=0.35).contains(&c)).then_some(c)
     }
 }
 
 fn both(kind: Kind, hex: bool, size: f64, middle: Vec3, z: Vec3, x: Vec3, depth: f64, drawn: bool) -> [Mount; 2] {
-    [1.0, -1.0].map(|s| Mount { kind, hex, size, frame: Frame { origin: add(middle, scale(z, s * depth / 2.0)), z: scale(z, s), x }, depth, shoulder: false, drawn })
+    [1.0, -1.0].map(|s| Mount { kind, hex, spline: false, size, frame: Frame { origin: add(middle, scale(z, s * depth / 2.0)), z: scale(z, s), x }, depth, shoulder: false, drawn })
 }
 
 /// Round holes and round shafts with a complete wall
@@ -117,7 +119,8 @@ fn round(solid: &Solid) -> Vec<Mount> {
         }
         // Some files have a hole as two halves, and both give the same ends
         let part = f.area / wall;
-        if !((part - 1.0).abs() < 0.02 || (part - 0.5).abs() < 0.02) {
+        // A bore with a key way has a gap in its wall
+        if !(part < 1.02 && part > if hole { 0.8 } else { 0.98 } || (part - 0.5).abs() < 0.02) {
             continue;
         }
         let middle = add(center, scale(axis, (low + high) / 2.0));
@@ -228,6 +231,8 @@ struct Round {
     diameter: f64,
     #[serde(alias = "heightMm", alias = "lengthMm")]
     length: Option<f64>,
+    #[serde(default)]
+    spline: bool,
 }
 
 #[derive(Deserialize)]
@@ -250,21 +255,29 @@ const X: Vec3 = [1.0, 0.0, 0.0];
 pub fn documented(c: &Component, long: Option<f64>, drawn: &[Mount]) -> Vec<Mount> {
     let mut out = vec![];
     let through = |kind, hex, size: f64, depth: f64, d| both(kind, hex, size, [0.0, 0.0, depth / 2.0], UP, X, depth, d);
+    let bored = ["boreHexMm", "boreMm", "boreSplineMm"].iter().any(|k| c.number(k).is_some());
     let own = c.cad.is_none() || c.has_length();
     let wide = match c.shape {
         Some(Shape::Cylinder { length, .. }) => Some(length),
         Some(Shape::Wheel { width, .. }) => Some(width),
         Some(Shape::Turned { ref steps }) => Some(steps.iter().map(|s| s[1]).sum()),
+        Some(Shape::Hex { across_flats, length }) if own => {
+            out.extend(through(Kind::Shaft, true, across_flats, length, true));
+            Some(length)
+        }
         _ => c.envelope_mm.map(|e| e[2]),
     };
     let long = long.unwrap_or(STOCK_LENGTH);
     match c.shape {
         Some(Shape::HexShaft { across_flats }) => out.extend(both(Kind::Shaft, true, across_flats, [0.0, 0.0, long / 2.0], UP, X, long, true)),
-        Some(Shape::Cylinder { diameter, length }) if own && matches!(&*c.category, "bearing" | "shaft") => out.extend(through(Kind::Shaft, false, diameter, length, true)),
+        Some(Shape::Cylinder { diameter, length }) if own && (c.category == "bearing" || c.category == "shaft" && !bored) => {
+            let spline = c.specs.contains_key("spline");
+            out.extend(through(Kind::Shaft, spline, diameter, length, true).map(|m| Mount { spline, ..m }));
+        }
         // The body of a bearing with a flange
         Some(Shape::Turned { ref steps }) if own && c.category == "bearing" => {
             let [size, depth] = steps[0];
-            out.push(Mount { kind: Kind::Shaft, hex: false, size, frame: Frame { origin: [0.0; 3], z: [0.0, 0.0, -1.0], x: X }, depth, shoulder: true, drawn: true });
+            out.push(Mount { kind: Kind::Shaft, hex: false, spline: false, size, frame: Frame { origin: [0.0; 3], z: [0.0, 0.0, -1.0], x: X }, depth, shoulder: true, drawn: true });
         }
         Some(Shape::Wheel { width, bore: Some(bore), .. }) if own && c.number("boreHexMm").is_none() => out.extend(through(Kind::Hole, false, bore, width, true)),
         _ => {}
@@ -272,17 +285,17 @@ pub fn documented(c: &Component, long: Option<f64>, drawn: &[Mount]) -> Vec<Moun
     if let (true, Some(d)) = (c.has_length(), c.number("roundDiameterMm")) {
         out.extend(through(Kind::Shaft, false, d, long, false));
     }
-    if let Some(wide) = wide.filter(|_| c.category != "fastener") {
-        for (key, hex) in [("boreHexMm", true), ("boreMm", false)] {
-            if let Some(size) = c.number(key).filter(|s| !drawn.iter().any(|m| m.kind == Kind::Hole && m.hex == hex && (m.size - s).abs() < 0.3)) {
-                out.extend(through(Kind::Hole, hex, size, wide, false));
+    if let Some(wide) = wide.filter(|_| c.category != "fastener" || matches!(c.shape, Some(Shape::Cylinder { .. } | Shape::Hex { .. }))) {
+        for (key, hex, spline) in [("boreHexMm", true, false), ("boreMm", false, false), ("boreSplineMm", true, true)] {
+            if let Some(size) = c.number(key).filter(|s| !drawn.iter().any(|m| m.kind == Kind::Hole && (m.hex, m.spline) == (hex, spline) && (m.size - s).abs() < 0.3)) {
+                out.extend(through(Kind::Hole, hex, size, wide, false).map(|m| Mount { spline, ..m }));
             }
         }
     }
     // The front of a motor is at Z = 0 and looks down. A variant has the front of its motor.
     if let Some(f) = fronts().get(&c.id).or_else(|| fronts().get(c.id.strip_suffix("-foc")?)).filter(|_| own) {
         let down = |x: f64, y: f64, z: f64| Frame { origin: [x, y, z], z: [0.0, 0.0, -1.0], x: X };
-        let mount = |kind, size, frame, depth, shoulder| Mount { kind, hex: false, size, frame, depth, shoulder, drawn: false };
+        let mount = |kind, size, frame, depth, shoulder| Mount { kind, hex: false, spline: false, size, frame, depth, shoulder, drawn: false };
         if let Some(h) = &f.holes {
             for n in 0..h.count {
                 let (s, c) = (f64::from(n) * h.step_deg).to_radians().sin_cos();
@@ -291,7 +304,19 @@ pub fn documented(c: &Component, long: Option<f64>, drawn: &[Mount]) -> Vec<Moun
         }
         let boss = f.boss.as_ref().map_or(0.0, |b| b.length.unwrap_or(0.0));
         out.extend(f.boss.as_ref().map(|b| mount(Kind::Shaft, b.diameter, down(0.0, 0.0, -boss), boss, true)));
-        out.extend(f.shaft.as_ref().map(|s| s.length.map_or(0.0, |l| l)).zip(f.shaft.as_ref()).map(|(l, s)| mount(Kind::Shaft, s.diameter, down(0.0, 0.0, -l), l, true)));
+        out.extend(f.shaft.as_ref().map(|s| {
+            let l = s.length.unwrap_or(0.0);
+            Mount { hex: s.spline, spline: s.spline, ..mount(Kind::Shaft, s.diameter, down(0.0, 0.0, -l), l, true) }
+        }));
+    }
+    // The ones that a person or a list gave, unless the shape has the same one
+    for p in &c.points {
+        let z = unit(p.z).unwrap_or(UP);
+        let m = Mount { kind: p.kind, hex: p.hex || p.spline, spline: p.spline, size: p.size, frame: Frame { origin: p.at, z, x: perpendicular(z) }, depth: p.depth, shoulder: p.kind == Kind::Shaft, drawn: false };
+        let same = |o: &Mount| o.kind == m.kind && (o.hex, o.spline) == (m.hex, m.spline) && (o.size - m.size).abs() < 0.3 && dot(o.frame.z, z) > 0.999 && length(sub(o.frame.origin, p.at)) < 1.0;
+        if !drawn.iter().chain(&out).any(same) {
+            out.push(m);
+        }
     }
     out
 }

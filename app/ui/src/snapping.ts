@@ -25,9 +25,9 @@ const size = (a: V3) => Math.hypot(...a);
 
 /** A shaft that goes in a hole, or two holes for the same screw */
 function together(a: Mount, b: Mount): boolean {
-  const [sa, sb] = [a.kind > 1, b.kind > 1];
+  const [sa, sb] = [!!(a.kind & 2), !!(b.kind & 2)];
   if (!sa && !sb) return a.kind === 0 && b.kind === 0 && a.size > 2.4 && a.size <= 12 && b.size > 2.4 && b.size <= 12 && Math.abs(a.size - b.size) <= 1.3;
-  if (sa === sb || a.kind % 2 !== b.kind % 2) return false;
+  if (sa === sb || (a.kind & 5) !== (b.kind & 5)) return false;
   const room = sa ? b.size - a.size : a.size - b.size;
   return room >= -0.06 && room <= 0.35;
 }
@@ -112,7 +112,7 @@ export class Snapper {
       way = axis.way;
       const { to, from } = axis;
       const ends = [dot(plus(from, to.at, -1), to.z), 0, -to.depth];
-      hints.push({ axis: [plus(to.at, to.z, Math.max(...ends) + 25), plus(to.at, to.z, Math.min(...ends) - 25)], label: `${to.kind % 2 ? "⬡" : "Ø"} ${number(to.size, 2)}` });
+      hints.push({ axis: [plus(to.at, to.z, Math.max(...ends) + 25), plus(to.at, to.z, Math.min(...ends) - 25)], label: `${to.kind & 4 ? "✱" : to.kind & 1 ? "⬡" : "Ø"} ${number(to.size, 2)}` });
     }
     // Then faces: with an axis only along it, else in up to three directions
     const done: V3[] = [];

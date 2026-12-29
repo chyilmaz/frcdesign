@@ -270,6 +270,14 @@ pub fn record_of(document: &Document, id: Id) -> Option<&Value> {
     extra.get(RECORD)
 }
 
+/// Picture of a closed belt that is not on pulleys yet: around two equal circles, with its true length
+pub(crate) fn loose_belt(teeth: u32, profile: BeltProfile, width: f64) -> Vec<FeatureKind> {
+    let back = drive::BELTS.iter().find(|b| b.2 == profile).map_or(1.0, |b| b.3);
+    let end = (teeth / 5).clamp(6, 24);
+    let half = f64::from(teeth - end) / 2.0 * profile.groove().pitch;
+    drive::belt_steps(profile, [end; 2], half, back, width).into_iter().map(|s| s.1).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

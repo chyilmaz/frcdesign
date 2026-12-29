@@ -412,7 +412,8 @@ impl FeatureKind {
             HexShaft { across_flats, length, bore, .. } => {
                 size("width across flats", *across_flats)?;
                 size("length", *length)?;
-                bore.validate(*across_flats)
+                // A hex in a hex has its corners in the same directions
+                bore.validate(if matches!(bore, Bore::Hex { .. }) { across_flats / 30f64.to_radians().cos() } else { *across_flats })
             }
             Extrude { sketch, depth, .. } => {
                 size("depth", *depth)?;

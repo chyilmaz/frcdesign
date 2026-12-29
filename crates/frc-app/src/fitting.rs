@@ -328,7 +328,7 @@ impl App {
     }
 
     /// Mounts and flat faces of the parts that move and of the ones that rest, as numbers for the window. One mount has 13
-    /// numbers: kind (0 round hole, 1 hex hole, 2 round shaft, 3 hex shaft), size, origin, z, x, depth, leaf. One face has 5: normal,
+    /// numbers: kind (0 round hole, 1 hex hole, 2 round shaft, 3 hex shaft, 4 more for a spline), size, origin, z, x, depth, leaf. One face has 5: normal,
     /// distance from the origin, leaf. The boxes of all leaves come first.
     pub(crate) fn snap_points(&self, args: &Value) -> Answer {
         let started = Instant::now();
@@ -345,7 +345,7 @@ impl App {
         for (side, wanted) in [true, false].into_iter().enumerate() {
             for (n, list) in around.iter().enumerate().filter(|(n, _)| moving.contains(n) == wanted) {
                 for m in list.iter().filter(|m| m.size <= 80.0) {
-                    let kind = f64::from(m.hex) + if m.kind == Kind::Shaft { 2.0 } else { 0.0 };
+                    let kind = f64::from(m.hex) + if m.kind == Kind::Shaft { 2.0 } else { 0.0 } + if m.spline { 4.0 } else { 0.0 };
                     let f = &m.frame;
                     data.extend([&[kind, m.size][..], &f.origin, &f.z, &f.x, &[m.depth, n as f64]].concat().iter().map(|v| *v as f32));
                     counts[side] += 1;

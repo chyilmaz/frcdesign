@@ -236,7 +236,8 @@ impl Engine {
         let solid: Solid = serde_json::from_slice(data.get(4..4 + size)?).ok()?;
         data.drain(..4 + size);
         let body = Body::new(solid, data);
-        body.check(true).ok().map(|_| body)
+        // An older version stored some bodies inside out
+        body.check(true).ok().filter(|_| body.solid.volume >= 0.0).map(|_| body)
     }
 
     fn store(path: &Path, body: &Body) -> std::io::Result<()> {

@@ -557,6 +557,14 @@ static std::vector<uint32_t> colors_of(const TopoDS_Shape& s, const NCollection_
     return out;
 }
 
+/// Some makers write their solids inside out
+static void face_outwards(TopoDS_Shape& s)
+{
+    GProp_GProps volume;
+    BRepGProp::VolumeProperties(s, volume);
+    if (volume.Mass() < 0) s.Reverse();
+}
+
 std::unique_ptr<Shape> read_step(rust::Slice<const uint8_t> data, bool loose)
 {
     return guard([&] {
@@ -587,6 +595,7 @@ std::unique_ptr<Shape> read_step(rust::Slice<const uint8_t> data, bool loose)
         if (!solid && !loose) throw std::runtime_error("the STEP file has surfaces but no solid");
         auto out = solid ? solids(all) : make(all);
         out->colors = colors_of(out->shape, styles);
+        face_outwards(out->shape);
         return out;
     });
 }
@@ -620,6 +629,7 @@ std::unique_ptr<Shape> unpack(rust::Slice<const uint8_t> data)
         BinTools::Read(shape, text);
         auto out = make(shape);
         out->colors = std::move(colors);
+        face_outwards(out->shape);
         return out;
     });
 }

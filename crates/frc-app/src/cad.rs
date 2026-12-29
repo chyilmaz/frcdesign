@@ -3,13 +3,14 @@
 //! searched for STEP files whose names have the part number of a component.
 
 use crate::{Answer, App, Reply, arg, lock, text};
-use frc_engine::library::{Cad, Component, Status};
+use frc_engine::library::{Cad, Component, Point, Shape, Status};
+use frc_engine::mounts::Kind;
 use frc_engine::{Library, orient};
 use frc_geometry::bought;
 use frc_model::math::Vec3;
 use frc_model::{FeatureKind, Transform};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::f64::consts::FRAC_1_SQRT_2;
@@ -19,7 +20,9 @@ use std::sync::{Arc, Mutex};
 
 const UP: Vec3 = [0.0, 0.0, 1.0];
 /// Changes when `orient` or the translation gives another place, so the files are looked at again
-const PLACES: u32 = 3;
+const PLACES: u32 = 4;
+/// Changes when more is read from the list of the older application
+const LIST: u32 = 1;
 /// Files that are drawn for another corner or lie on a side: measured against the shape of the library, with the rails of a chassis
 const KNOWN: &[(&str, Vec3, [f64; 4])] = &[
     ("ee5e74af75e1b89fde94e37dbfbafc0b1e131a018c08cb906877d75cc1a34720", [66.675, 66.675, 0.0], [0.5, 0.5, 0.5, 0.5]), // SDS MK4i
@@ -35,8 +38,21 @@ pub(crate) struct Index {
     files: BTreeMap<String, Cad>,
     /// Components that came with a folder
     components: BTreeMap<String, Component>,
+    /// What the list of a folder knows about components of the application
+    more: BTreeMap<String, More>,
     /// Files that were read before, by their path
     seen: BTreeMap<String, Seen>,
+    /// The last folder that was read completely, and the versions of the rules for it
+    folder: Option<PathBuf>,
+    version: [u32; 2],
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct More {
+    aliases: Vec<String>,
+    programs: Vec<String>,
+    points: Vec<Point>,
 }
 
 fn step(cad: &Cad) -> FeatureKind {
@@ -72,6 +88,33 @@ impl Index {
                 library.put(Component { cad: Some(cad.clone()), ..c.clone() });
             }
         }
+        for (id, more) in &self.more {
+            if let Some(c) = library.get(id) {
+                let mut c = c.clone();
+                c.aliases.extend(more.aliases.iter().filter(|a| !c.aliases.contains(a)).cloned().collect::<Vec<_>>());
+                if c.programs.is_empty() {
+                    c.programs = more.programs.clone();
+                }
+                c.points = if c.points.is_empty() { more.points.clone() } else { c.points };
+                library.put(c);
+            }
+        }
+    }
+
+    /// The folder must be read again to get everything
+    fn is_old(&self) -> bool {
+        !self.seen.is_empty() && self.version != [PLACES, LIST]
+    }
+
+    /// Where the files came from; an older index has only their paths
+    fn from(&self) -> Option<PathBuf> {
+        let list = || Path::new(self.seen.keys().next()?).ancestors().find(|p| p.join("catalog.json").is_file()).map(Path::to_path_buf);
+        self.folder.clone().or_else(list).filter(|f| f.is_dir())
+    }
+
+    /// Bodies that are still in use
+    pub(crate) fn used(&self) -> impl Iterator<Item = &Cad> {
+        self.files.values().chain(self.components.values().filter_map(|c| c.cad.as_ref())).chain(self.seen.values().map(|s| &s.cad))
     }
 }
 
@@ -101,6 +144,8 @@ struct Job {
     known: Vec<String>,
     /// Or a new one
     new: Option<Component>,
+    /// In the coordinates of the file
+    more: More,
 }
 
 impl Job {
@@ -133,6 +178,32 @@ struct OldEntry {
     yukari: Option<String>,
     basit: Option<String>,
     dosya: String,
+    #[serde(default, rename = "program")]
+    programs: Vec<String>,
+    #[serde(default, rename = "eksen")]
+    axes: Option<Vec<OldAxis>>,
+    #[serde(default, alias = "noktalar", rename = "delik")]
+    holes: Option<Vec<OldHole>>,
+}
+
+/// Bore or shaft along an axis of the file
+#[derive(Deserialize)]
+struct OldAxis {
+    tip: String,
+    size: String,
+    eksen: usize,
+    aralik: [f64; 2],
+    merkez: Option<Vec3>,
+}
+
+#[derive(Deserialize)]
+struct OldHole {
+    key: String,
+    center: Vec3,
+    normal: Vec3,
+    diameter: f64,
+    thickness: f64,
+    tap: Option<String>,
 }
 
 /// Names of the older application for components that have another number or none here
@@ -148,6 +219,7 @@ fn category(kind: &str, name: &str) -> &'static str {
     match kind {
         "motor" => "motor",
         _ if has(&["swerve"]) && !has(&["teker", "wheel"]) => "swerve_module",
+        _ if has(&["megaplate"]) => "structure",
         _ if has(&["rulman", "bearing"]) => "bearing",
         _ if has(&["redüktör", "gearbox", "planetary"]) => "gearbox",
         _ if has(&["dişli", "kayış", "kasnak", "zincir", "gear", "belt", "pulley", "sprocket"]) => "power_transmission",
@@ -161,16 +233,67 @@ fn category(kind: &str, name: &str) -> &'static str {
     }
 }
 
+impl OldAxis {
+    fn points(&self) -> Vec<Point> {
+        let [low, high] = self.aralik;
+        let (hex, spline, size) = match &*self.size {
+            "splinexs" => (false, true, 8.0),
+            // Hexagon with corners on a circle of 8 mm
+            "rex-8" => (true, false, 7.0),
+            s => match s.split_once('-').and_then(|(kind, size)| Some((kind, size.parse().ok()?))) {
+                Some(("altigen", size)) => (true, false, size),
+                Some(("spline", size)) => (false, true, size),
+                // The seat of a bearing is a round face that is found in the file
+                _ => return vec![],
+            },
+        };
+        if self.eksen > 2 || high - low < 0.5 {
+            return vec![];
+        }
+        let end = |along: f64, way: f64| {
+            let mut at = self.merkez.unwrap_or_default();
+            at[self.eksen] = along;
+            Point {
+                name: String::new(), kind: if self.tip == "shaft" { Kind::Shaft } else { Kind::Hole }, hex, spline, size, at,
+                z: std::array::from_fn(|i| if i == self.eksen { way } else { 0.0 }), depth: high - low, thread: None,
+            }
+        };
+        vec![end(high, 1.0), end(low, -1.0)]
+    }
+}
+
+impl OldHole {
+    fn point(&self) -> Point {
+        let thread = self.tap.as_deref().map(|t| match t {
+            "frc10" => "10-32".into(),
+            "q20" => "1/4-20".into(),
+            t => t.to_uppercase(),
+        });
+        Point { name: self.key.clone(), kind: Kind::Hole, hex: false, spline: false, size: self.diameter, at: self.center, z: self.normal, depth: self.thickness, thread }
+    }
+}
+
 impl OldEntry {
+    fn more(&self) -> More {
+        let names = [Some(&self.id), Some(&self.ad), self.code.as_ref()].into_iter().flatten();
+        let mut aliases: Vec<String> = vec![];
+        for n in names {
+            if !aliases.contains(n) {
+                aliases.push(n.clone());
+            }
+        }
+        let points = self.axes.iter().flatten().flat_map(OldAxis::points).chain(self.holes.iter().flatten().map(OldHole::point));
+        More { aliases, programs: self.programs.clone(), points: points.filter(|p| p.validate().is_ok()).collect() }
+    }
+
     fn component(&self) -> Component {
         let note = [self.mass_source.as_deref().map(|s| format!("Ağırlık: {s}.")), self.basit.clone()].into_iter().flatten().collect::<Vec<_>>().join(" ");
         let link = self.url.iter().filter(|u| u.starts_with("https://"));
         Component {
             id: self.id.clone(), name: self.ad.clone(), manufacturer: self.marka.clone(), part_number: self.code.clone(),
-            category: category(&self.kategori, &self.ad).into(), mass_kg: self.grams.map(|g| g / 1000.0), envelope_mm: None, shape: None, specs: Map::new(), ports: vec![],
+            category: category(&self.kategori, &self.ad).into(), mass_kg: self.grams.map(|g| g / 1000.0),
             sources: link.map(|u| frc_engine::library::SourceLink { url: u.clone(), what: String::new(), retrieved: self.checked.clone() }).collect(),
-            verified: None, status: Status::Local, data_licence: String::new(), cad_url: None, cad: None,
-            description_en: "From the parts folder of the team.".into(), description_tr: note,
+            description_en: "From the parts folder of the team.".into(), description_tr: note, programs: self.programs.clone(), ..Default::default()
         }
     }
 }
@@ -195,22 +318,25 @@ fn step_files(folder: &Path, depth: usize, out: &mut Vec<PathBuf>) {
 
 fn plan(folder: &Path, library: &Library) -> Result<Vec<Job>, String> {
     // A length of stock is cut in the project, so its shape stays our own
-    let fits = |c: &&Component| !c.has_length() && c.category != "fastener";
+    let fits = |c: &&Component| !c.has_length() && !matches!(c.shape, Some(Shape::Screw { .. } | Shape::Nut { .. }));
     if let Some(old) = old_folder(folder) {
         let list = std::fs::read_to_string(old.join("catalog.json")).map_err(text)?;
         let list: Vec<OldEntry> = serde_json::from_str(&list).map_err(|e| format!("catalog.json: {e}"))?;
-        let jobs = list.iter().filter(|e| !e.dosya.contains("..")).map(|e| {
+        // Two files can have the number of one component, for example the left and the right one. The first file gets it, and the others stay on their own.
+        let mut taken = std::collections::HashSet::new();
+        let jobs = list.iter().filter(|e| !e.dosya.contains("..") && old.join(&e.dosya).is_file()).map(|e| {
             let same = |c: &&Component| {
                 let number = |n: &String| [Some(&e.id), e.code.as_ref()].into_iter().flatten().any(|m| plain(m) == plain(n));
                 SAME.iter().any(|(ours, theirs)| c.id == *ours && e.id.eq_ignore_ascii_case(theirs)) || c.part_number.as_ref().is_some_and(number)
             };
-            let known: Vec<String> = library.all().filter(|c| c.status != Status::Local).filter(fits).filter(same).map(|c| c.id.clone()).collect();
+            let known: Vec<String> = library.all().filter(|c| c.status != Status::Local).filter(fits).filter(same).map(|c| c.id.clone()).filter(|id| !taken.contains(id)).collect();
+            taken.extend(known.iter().cloned());
             Job {
-                path: old.join(&e.dosya), up: if e.yukari.as_deref() == Some("y") { [0.0, 1.0, 0.0] } else { UP },
+                more: e.more(), path: old.join(&e.dosya), up: if e.yukari.as_deref() == Some("y") { [0.0, 1.0, 0.0] } else { UP },
                 new: known.is_empty().then(|| e.component()), known,
             }
         });
-        return Ok(jobs.filter(|j| j.path.is_file()).collect());
+        return Ok(jobs.collect());
     }
     let mut files = vec![];
     step_files(folder, 6, &mut files);
@@ -220,11 +346,10 @@ fn plan(folder: &Path, library: &Library) -> Result<Vec<Job>, String> {
         let has = |c: &&Component| c.part_number.as_ref().is_some_and(|n| plain(n).len() >= 5 && plain(&stem).contains(&plain(n)));
         let known: Vec<String> = library.all().filter(fits).filter(has).map(|c| c.id.clone()).collect();
         let new = known.is_empty().then(|| Component {
-            id: format!("team-{}", plain(&stem)), name: stem.clone(), manufacturer: String::new(), part_number: None, category: category("", &stem).into(), mass_kg: None,
-            envelope_mm: None, shape: None, specs: Map::new(), ports: vec![], sources: vec![], verified: None, status: Status::Local, data_licence: String::new(),
-            cad_url: None, cad: None, description_en: "From the parts folder of the team.".into(), description_tr: "Takımın parça klasöründen.".into(),
+            id: format!("team-{}", plain(&stem)), name: stem.clone(), category: category("", &stem).into(),
+            description_en: "From the parts folder of the team.".into(), description_tr: "Takımın parça klasöründen.".into(), ..Default::default()
         });
-        Job { path, up: UP, known, new }
+        Job { path, up: UP, known, new, more: More::default() }
     });
     Ok(jobs.collect())
 }
@@ -284,16 +409,22 @@ impl App {
         let mut all = (**library).clone();
         index.add_to(&mut all);
         *library = Arc::new(all);
+        lock(&self.mounts).clear();
         Ok(())
     }
 
-    fn put_file(&self, known: &[String], new: Option<Component>, cad: Cad, size: Vec3) {
+    fn put_file(&self, known: &[String], new: Option<Component>, more: More, cad: Cad, size: Vec3) {
         let mut index = lock(&self.parts.index);
+        let points: Vec<Point> = more.points.iter().map(|p| p.placed(&cad.place)).collect();
         for id in known {
             index.files.insert(id.clone(), cad.clone());
+            if !more.aliases.is_empty() {
+                index.more.insert(id.clone(), More { points: points.clone(), ..more.clone() });
+            }
         }
         if let Some(c) = new {
-            index.components.insert(c.id.clone(), Component { cad: Some(cad), envelope_mm: Some(size.map(|v| (v * 100.0).round() / 100.0)), ..c });
+            let aliases = more.aliases.into_iter().filter(|a| *a != c.id && *a != c.name && Some(a) != c.part_number.as_ref()).collect();
+            index.components.insert(c.id.clone(), Component { cad: Some(cad), envelope_mm: Some(size.map(|v| (v * 100.0).round() / 100.0)), points, aliases, ..c });
         }
     }
 
@@ -313,11 +444,11 @@ impl App {
         p.done.store(0, Ordering::Relaxed);
         lock(&p.failed).clear();
         let app = self.clone();
-        std::thread::spawn(move || app.read_parts(jobs));
+        std::thread::spawn(move || app.read_parts(folder, jobs));
         Ok(Reply::Json(self.parts_state()))
     }
 
-    fn read_parts(&self, jobs: Vec<Job>) {
+    fn read_parts(&self, folder: PathBuf, jobs: Vec<Job>) {
         let (p, next) = (&self.parts, AtomicUsize::new(0));
         std::thread::scope(|s| {
             // One process stays free for the person
@@ -329,7 +460,7 @@ impl App {
                         let category = job.new.as_ref().map(|c| &*c.category).or_else(|| Some(&*library.get(job.known.first()?)?.category)).unwrap_or("structure");
                         let result = self.take(&job.path, category, job.up).and_then(|(cad, size)| {
                             // The library changes in groups, because the window reads all of it again
-                            self.put_file(&job.known, job.new.clone(), cad, size);
+                            self.put_file(&job.known, job.new.clone(), job.more.clone(), cad, size);
                             if p.done.load(Ordering::Relaxed) % 20 == 0 { self.publish() } else { Ok(()) }
                         });
                         if let Err(e) = result {
@@ -342,13 +473,17 @@ impl App {
                 });
             }
         });
+        if !p.cancel.load(Ordering::Relaxed) {
+            let mut index = lock(&p.index);
+            (index.folder, index.version) = (Some(folder), [PLACES, LIST]);
+        }
         if let Err(e) = self.publish() {
             self.note("error", format!("parts: {e}"));
         }
         {
             // Bodies of an older place or mesh are not used any more
             let index = lock(&p.index);
-            let used: Vec<FeatureKind> = index.files.values().chain(index.components.values().filter_map(|c| c.cad.as_ref())).chain(index.seen.values().map(|s| &s.cad)).map(step).collect();
+            let used: Vec<FeatureKind> = index.used().map(step).collect();
             self.engine.forget_others(used.iter());
         }
         self.note("info", format!("{} of {} part files read, {} failed", p.done.load(Ordering::Relaxed), jobs.len(), lock(&p.failed).len()));
@@ -361,6 +496,8 @@ impl App {
         json!({
             "running": p.running.load(Ordering::Acquire), "total": p.total.load(Ordering::Relaxed), "done": p.done.load(Ordering::Relaxed), "now": *lock(&p.now),
             "failed": *lock(&p.failed), "files": index.files.len() + index.components.len(),
+            // The folder can be read again for what this version knows and the last one did not
+            "again": index.is_old().then(|| index.from()).flatten(),
         })
     }
 
@@ -381,7 +518,7 @@ impl App {
             Some(path) => {
                 let up = if args["up"] == "y" { [0.0, 1.0, 0.0] } else { UP };
                 let (cad, size) = self.take(Path::new(path), &c.category, up)?;
-                self.put_file(&[id.clone()], None, cad, size);
+                self.put_file(&[id.clone()], None, More::default(), cad, size);
                 self.publish()?;
             }
             None => {

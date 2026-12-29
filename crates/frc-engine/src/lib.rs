@@ -5,6 +5,7 @@ pub mod bom;
 pub mod checks;
 pub mod detail;
 pub mod drawing;
+mod families;
 pub mod frame;
 pub mod guide;
 pub mod holes;

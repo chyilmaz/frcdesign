@@ -1,14 +1,14 @@
 {
   "wcp-kraken-x60": {
     "holes": { "count": 11, "stepDeg": 30, "circleMm": 50.8, "diameterMm": 4.83, "depthMm": 6.35, "thread": "#10-32" },
-    "boss": { "diameterMm": 19.05, "heightMm": 4.76 },
-    "note": "The page does not say which of the 12 positions has no hole. The shaft is SplineXS, so no round or hex bore fits it.",
+    "boss": { "diameterMm": 19.05, "heightMm": 4.76 }, "shaft": { "diameterMm": 8, "lengthMm": 31.75, "spline": true },
+    "note": "The page does not say which of the 12 positions has no hole. The shaft is SplineXS, 8 mm x 1.250 in, so only a spline bore fits it.",
     "source": "https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-motor/overview-and-features/physical-specifications.md", "retrieved": "2026-12-29"
   },
   "wcp-kraken-x44": {
     "holes": { "count": 11, "stepDeg": 30, "circleMm": 34.925, "diameterMm": 4.83, "depthMm": 6.35, "thread": "#10-32" },
-    "boss": { "diameterMm": 19.05, "heightMm": 4.76 },
-    "note": "The page does not say which of the 12 positions has no hole. The shaft is SplineXS, so no round or hex bore fits it.",
+    "boss": { "diameterMm": 19.05, "heightMm": 4.76 }, "shaft": { "diameterMm": 8, "lengthMm": 31.75, "spline": true },
+    "note": "The page does not say which of the 12 positions has no hole. The shaft is SplineXS, 8 mm x 1.250 in, so only a spline bore fits it.",
     "source": "https://docs.wcproducts.com/welcome/electronics/kraken-x44/kraken-x44-motor/overview-and-features/physical-specifications.md", "retrieved": "2026-12-29"
   },
   "rev-neo-v1-1": {
