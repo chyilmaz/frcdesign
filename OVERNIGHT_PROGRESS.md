@@ -8,15 +8,15 @@ Session of 2026-12-28 to 29. Branch `feat/overnight-app`, pushed to the private 
 | P1: robot with more than 550 items, measurements, export validation, memory, package check | Done on macOS. Frame rate on a screen not measured |
 | P1: Windows | Type check only; three crates pass. Program not built, waits for the owner |
 | P2: old application installed, tested, measured, compared | Done: [comparison](docs/validation/comparison.md) |
-| P2: controlled integration | Search for overlaps, holes that snap, screws with nuts, drill sheet, joints that follow, reach. Own code, no copied code |
+| P2: controlled integration | Search for overlaps, holes that snap, screws with nuts, drill sheet, joints that follow, reach, strength, pockets, wire lengths, assembly guide, 2D drawing, guide for beginners. Own code, no copied code |
 | P3: assistant with specialists and changeable provider | Done; only a local model was tried live |
 | P3: memory with source, library with sources, seasons 2010 to 2027, wiring list, drill sheet | First versions |
 | P3: offline | The application needs no connection. Synchronisation and teams: not implemented |
 
 ## Last state
 
-113 core tests, 18 window tests and the text test pass; 54 checks of the prototype pass. The package was built from
-commit `c5b785f`, checked, and copied to the Mac mini. A review found 22 defects; all are corrected.
+123 core tests, 23 window tests and the text test pass; 54 checks of the prototype pass. The package was built from
+commit `57eee67`, checked, and copied to the Mac mini. A review found 22 defects; all are corrected.
 
 ## Where things are
 

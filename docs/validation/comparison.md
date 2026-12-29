@@ -60,13 +60,13 @@ with simple shapes and 258,152 triangles. So these numbers show what a user gets
 
 | Value | FRCDesign | Existing |
 |---|---:|---:|
-| Start of the packaged application | 0.38 s | 3.24 s |
-| Memory, empty | 120 MB | 1,364 MB |
-| Memory with the robot | 401 MB | 1,588 MB |
+| Start of the packaged application | 0.39 s | 3.24 s |
+| Memory, empty | 130 MB | 1,364 MB |
+| Memory with the robot | 409 MB | 1,588 MB |
 | Space on the disk | 88 MB | 6.9 GB with the library of maker CAD |
-| Export STEP | 0.94 s, 27 MB | 31.3 s, 223 MB |
+| Export STEP | 0.93 s, 27 MB | 31.3 s, 223 MB |
 | Invalid solids in STEP | 0 of 569 | 10 of 2,469, in another robot with 99 parts |
-| Click to selection | 33 ms, Chrome | 44 ms, packaged |
+| Click to selection | 32 ms, Chrome | 44 ms, packaged |
 | Frame rate on a screen | Not measured | 95.9 on a display with 144 Hz |
 
 ## 4. Order for the next functions
