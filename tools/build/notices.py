@@ -35,7 +35,7 @@ def crates(manifest, package, target):
 
 def modules(directory):
     """npm packages that are not only for development"""
-    lock = json.loads((Path(directory) / "package-lock.json").read_text())
+    lock = json.loads((Path(directory) / "package-lock.json").read_text(encoding="utf-8"))
     for place, p in lock["packages"].items():
         if place and not p.get("dev") and not p.get("optional"):
             name = place.split("node_modules/")[-1]

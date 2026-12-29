@@ -51,12 +51,23 @@ def fingerprint(directory):
     return h.hexdigest() if os.path.isdir(directory) else "missing"
 
 
+def patient(action, *paths):
+    """Moves or deletes. On Windows a virus scanner can hold a new file for a moment, so it tries again."""
+    for wait in (1, 2, 4, 8, 16) if sys.platform == "win32" else ():
+        try:
+            return action(*paths)
+        except PermissionError:
+            time.sleep(wait)
+    return action(*paths)
+
+
 def compiler_settings(system=sys.platform):
     """Oldest system, and neutral names for the directories of this computer, which compilers write into programs"""
-    if system == "win32":
-        return {}
     # The last match is used, so the repository comes after the home directory
     names = [(Path.home(), "/home"), (REPO, "/frcdesign")]
+    if system == "win32":
+        # The Microsoft compiler has no such option
+        return {"CARGO_ENCODED_RUSTFLAGS": "\x1f".join(f"--remap-path-prefix={a}={b}" for a, b in names)}
     clang = " ".join(f"-ffile-prefix-map='{a}={b}'" for a, b in names)
     rust = "\x1f".join(f"--remap-path-prefix={a}={b}" for a, b in names)
     settings = {"CFLAGS": clang, "CXXFLAGS": clang, "CC_SHELL_ESCAPED_FLAGS": "1", "CARGO_ENCODED_RUSTFLAGS": rust}
@@ -114,7 +125,7 @@ class Guard:
         real = self.check(path)
         self.log("delete", real)
         if real.exists():
-            shutil.rmtree(real)
+            patient(shutil.rmtree, real)
 
     def output(self, path):
         """One of the few output directories inside the repository"""

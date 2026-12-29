@@ -52,14 +52,15 @@ def main(archive):
         options = [f"-D{k}={v}" for k, v in OPTIONS.items()] + [f"-DCMAKE_INSTALL_PREFIX={final}"]
         for command in (
             ["cmake", "-G", "Ninja", "-S", str(source), "-B", str(work / "build"), *options],
-            ["ninja", "-C", str(work / "build")],
+            # Obeys CMAKE_BUILD_PARALLEL_LEVEL, the limit of parallel jobs
+            ["cmake", "--build", str(work / "build")],
             ["cmake", "--install", str(work / "build"), "--prefix", str(work / "install")],
         ):
             if guard.run(str(name), command) != 0:
                 raise g.Refused(f"{command[0]} failed")
-        notices = [f"{name}\n\n{first_comments((source / 'src' / name).read_text())}\n" for name in THIRD_PARTY]
-        (work / "install/share/doc/opencascade/THIRD_PARTY.txt").write_text("\n\n".join(notices))
-        os.rename(work / "install", final)
+        notices = [f"{name}\n\n{first_comments((source / 'src' / name).read_text(encoding='utf-8'))}\n" for name in THIRD_PARTY]
+        (work / "install/share/doc/opencascade/THIRD_PARTY.txt").write_text("\n\n".join(notices), encoding="utf-8")
+        g.patient(os.rename, work / "install", final)
         guard.log("installed", final)
     finally:
         guard.remove(work)
