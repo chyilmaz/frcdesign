@@ -1,14 +1,27 @@
 /** A small driver for Chrome over its debugging protocol; it needs only Node */
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** A new directory that goes away with this program. A profile of Chrome has 150 MB. */
+export function temporary(name) {
+  const dir = mkdtempSync(join(tmpdir(), name));
+  process.on("exit", () => {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    } catch {
+      // Chrome can still write its last file
+    }
+  });
+  return dir;
+}
+
 export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, motion = false, flags = [], scale = 2 } = {}) {
-  const profile = mkdtempSync(join(tmpdir(), "frc-chrome-"));
+  const profile = temporary("frc-chrome-");
   const chrome = spawn(CHROME, [
     "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
     `--window-size=${width},${height}`, "--use-angle=metal", "--enable-gpu", `--lang=${language}`, ...flags, "about:blank",

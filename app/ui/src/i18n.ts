@@ -44,4 +44,5 @@ export const error = (text: string) => {
 };
 
 export const number = (v: number, digits = 1) =>
-  v.toLocaleString(turkish ? "tr" : "en", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  // Rounded first and "+ 0", so there is no "-0"
+  (Math.round(v * 10 ** digits) / 10 ** digits + 0).toLocaleString(turkish ? "tr" : "en", { maximumFractionDigits: digits, minimumFractionDigits: 0 });

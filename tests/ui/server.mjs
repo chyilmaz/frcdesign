@@ -1,13 +1,12 @@
 /** Starts the development server with an empty data directory */
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { temporary } from "./browser.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const programs = process.env.FRC_PROGRAMS ?? join(root, ".build/core/target/release");
 
-export async function server(data = mkdtempSync(join(tmpdir(), "frc-data-"))) {
+export async function server(data = temporary("frc-data-")) {
   const child = spawn(join(programs, "frc-devserver"), ["0", join(programs, "frc-geometry"), data, join(root, ".build/app/ui")], { stdio: ["ignore", "pipe", "inherit"] });
   const url = await new Promise((done, fail) => {
     child.stdout.on("data", (d) => done(String(d).trim()));
