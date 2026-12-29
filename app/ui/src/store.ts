@@ -6,6 +6,7 @@ import type {
 } from "./types";
 import type { TeamState } from "./Team";
 import type { View } from "./view";
+import { showWires } from "./Wiring";
 
 export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
 export type Tab = "checks" | "fits" | "motion" | "strength" | "bom" | "simulate" | "wiring" | "history" | "log";
@@ -18,6 +19,7 @@ export type Store = {
   bodies: Map<string, Body>;
   /** Path of the selected instance */
   selected: string[] | null;
+  wire: string | null;
   /** More instances in the same assembly */
   also: string[][];
   feature: string | null;
@@ -58,7 +60,7 @@ export type Store = {
 };
 
 export let s: Store = {
-  state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
+  state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, wire: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
   driving: false, values: {}, message: null, busy: 0, dialog: null, page: "general", section: null, imported: [], snap: true, magnet: true, lesson: false,
 };
@@ -148,6 +150,7 @@ export async function redraw(outside = false) {
   viewport.view?.load(scene, bodies, tint);
   clearTimeout(fading);
   if (!preview && tint.size) fading = window.setTimeout(() => viewport.view?.untint(), 5000);
+  void showWires();
   mark();
 }
 
@@ -178,7 +181,7 @@ export async function take(state: State, outside = false) {
   const other = s.state && (s.state.document.root !== state.document.root);
   const empty = !s.scene.leaves.length;
   // A change is a change of the project, so the view shows the project again
-  set({ state, preview: null, ...(other ? { selected: null, also: [], values: {}, picks: [], sketch: null, analysis: null, joint: null, feature: null } : {}) });
+  set({ state, preview: null, ...(other ? { selected: null, wire: null, also: [], values: {}, picks: [], sketch: null, analysis: null, joint: null, feature: null } : {}) });
   const alive = (p: string[]) => !!instanceAt(p);
   if (s.selected && !alive(s.selected)) set({ selected: null, feature: null, also: [] });
   set({ also: s.also.filter(alive), picks: [], edges: [], overlaps: null });
@@ -250,6 +253,7 @@ export const selection = () => (s.selected ? [s.selected, ...s.also] : []);
 /** Shows the selection, the picks and the gizmo in the viewport */
 export function mark() {
   const view = viewport.view;
+  view?.wires.select(s.wire);
   if (!view || s.preview || s.driving) return void view?.handleOn(null);
   const paths = selection();
   view.select(paths.flatMap(leavesUnder));
@@ -273,7 +277,7 @@ export function select(path: string[] | null, more = false) {
     if (same(path, s.selected)) set({ selected: s.also[0] ?? null, also: s.also.slice(1) });
     else if (path.length === s.selected.length && starts(path, s.selected.slice(0, -1)))
       set({ also: s.also.some((p) => same(p, path)) ? s.also.filter((p) => !same(p, path)) : [...s.also, path] });
-  } else set({ selected: path, also: [], feature: null, joint: null, edges: [], picks: [] });
+  } else set({ selected: path, wire: null, also: [], feature: null, joint: null, edges: [], picks: [] });
   mark();
 }
 

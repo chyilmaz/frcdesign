@@ -173,8 +173,8 @@ fn nothing_that_is_used_gets_lost() {
     // One deletes a device, the other gives it a wire
     let (doc, breaker) = place(&doc, "Breaker", 0.0);
     let wire = Wire {
-        id: Id::new(), name: "W".into(), from: WireEnd { instance: motor, port: String::new() }, to: WireEnd { instance: breaker, port: String::new() }, awg: None,
-        breaker_a: None, length_mm: None, extra: Default::default(),
+        id: Id::new(), name: "W".into(), from: WireEnd { instance: motor, ..Default::default() }, to: WireEnd { instance: breaker, ..Default::default() }, awg: None,
+        breaker_a: None, length_mm: None, kind: Default::default(), channel: None, auto: false, extra: Default::default(),
     };
     let m = three(&doc, &delete(&doc, motor), &run(&doc, Command::PutWire { wire }));
     assert!(m.document.instance(motor).is_some() && m.document.wires.len() == 1);
@@ -285,8 +285,8 @@ fn random_change(doc: &Document, r: &mut Random, linked: bool) -> Document {
             12 => Command::Delete { ids: vec![r.of(&[parts, assemblies].concat())?] },
             13 => Command::Rename { id: r.of(&[parts, all, assemblies].concat())?, name: format!("name {}", r.next(100)) },
             14 => {
-                let end = |r: &mut Random| Some(WireEnd { instance: r.of(&all)?, port: String::new() });
-                Command::PutWire { wire: Wire { id: Id::new(), name: "wire".into(), from: end(r)?, to: end(r)?, awg: Some(12), breaker_a: None, length_mm: None, extra: Default::default() } }
+                let end = |r: &mut Random| Some(WireEnd { instance: r.of(&all)?, ..Default::default() });
+                Command::PutWire { wire: Wire { id: Id::new(), name: "wire".into(), from: end(r)?, to: end(r)?, awg: Some(12), breaker_a: None, length_mm: None, kind: Default::default(), channel: None, auto: false, extra: Default::default() } }
             }
             15 => Command::PutMechanism {
                 mechanism: Mechanism {

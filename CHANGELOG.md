@@ -20,7 +20,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Drill sheet and assembly guide to print.
 - Drawing to print with three views, hidden lines and distances; a guide for the first robot.
 - Triangular pockets that make a plate or a tube lighter.
-- Strength of tubes and shafts, and estimated lengths of the wires with their voltage loss.
+- Strength of tubes and shafts, and the voltage loss of wires.
+- Automatic wiring: devices, breaker channels, wire sizes and the CAN chain as one proposal; routes in 3D along the parts and over
+  joints, with bundles, clips and rings in holes; lengths, cut list, copper mass and checks from these routes.
 - Library of 202 components with sources, and seasons from 2010 to 2027.
 - Checks for weight, size, motors, wiring and CAN, the reach of all joints, and a search for items in the same place.
 - Simulation of mechanisms with ratios, and a driving simulation with physics.

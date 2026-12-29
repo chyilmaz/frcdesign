@@ -28,6 +28,7 @@ pub mod solve;
 pub mod targets;
 pub mod templates;
 pub mod wires;
+pub mod wiring;
 pub mod works;
 
 pub use library::{Component, Library};

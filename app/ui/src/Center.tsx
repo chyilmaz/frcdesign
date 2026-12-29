@@ -13,6 +13,7 @@ import { change, faceOf, leavesUnder, loadSettings, mark, measured, moveSelectio
 import { Legend } from "./Versions";
 import type { DriveState, Pick } from "./types";
 import { View } from "./view";
+import { selectWire, WireSwitch } from "./Wiring";
 
 /** A click goes one level deeper each time it hits the same item */
 function choose(pick: Pick, more: boolean) {
@@ -61,6 +62,8 @@ async function click(pick: Pick | null, e: MouseEvent) {
     }
     return;
   }
+  const wire = viewport.view!.pickWire(e.clientX, e.clientY);
+  if (wire) return selectWire(wire);
   if (!pick) return e.shiftKey || select(null);
   choose(pick, e.shiftKey || e.metaKey || e.ctrlKey);
 }
@@ -109,6 +112,7 @@ export function Center() {
           <hr />
           <button title={steps} aria-label={steps} aria-pressed={snap} onClick={() => (set({ snap: !snap }), snapping())}><Icon name="dot" size={18} /></button>
           <button title={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-label={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-pressed={pull} onClick={() => set({ magnet: !pull })}><Icon name="magnet" size={18} /></button>
+          <WireSwitch />
           <button title={`${t("Show everything")} (${commands().find((c) => c.id === "fit_all")?.key})`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
         </div>
       )}

@@ -81,7 +81,7 @@ fn needs(item: &Item) -> Vec<Key> {
             [Key::Assembly(*owner)].into_iter().chain(source).collect()
         }
         Item::Joint(owner, j) => vec![Key::Assembly(*owner), Key::Instance(j.parent), Key::Instance(j.child)],
-        Item::Wire(w) => [&w.from, &w.to].map(|e: &WireEnd| Key::Instance(e.instance)).into(),
+        Item::Wire(w) => [&w.from, &w.to].into_iter().flat_map(|e: &WireEnd| e.path.iter().chain([&e.instance]).map(|id| Key::Instance(*id))).collect(),
         _ => vec![],
     }
 }

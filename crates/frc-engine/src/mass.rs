@@ -21,6 +21,8 @@ pub struct MassReport {
     pub unknown: Vec<Id>,
     /// Without batteries, which most weight rules do not count
     pub mass_without_battery_kg: f64,
+    /// Copper of the wires, without the insulation
+    pub wires_kg: f64,
 }
 
 /// kg of one use of a shape
@@ -76,6 +78,13 @@ pub fn report(document: &Document, library: &Library, scene: &Scene, bodies: &[O
             out.mass_without_battery_kg += m;
         }
         out.center = add(out.center, scale(at, m));
+    }
+    for (m, at) in &scene.wires {
+        points.push((*m, *at, [0.0; 3]));
+        out.mass_kg += m;
+        out.mass_without_battery_kg += m;
+        out.wires_kg += m;
+        out.center = add(out.center, scale(*at, *m));
     }
     if out.mass_kg > 0.0 {
         out.center = scale(out.center, 1.0 / out.mass_kg);
