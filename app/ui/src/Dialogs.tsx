@@ -9,7 +9,7 @@ import { Backups } from "./Backup";
 import { isTurkish, t } from "./i18n";
 import { ImportedDialog } from "./Imported";
 import { LANGUAGES, SettingsDialog } from "./Settings";
-import { Check, Dialog, Num, Pick, Row } from "./parts";
+import { Icon, Check, Dialog, Num, Pick, Row } from "./parts";
 import { attempt, change, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
 import { TeamDialog } from "./Team";
 import { OnshapeDialog } from "./Onshape";
@@ -50,15 +50,21 @@ export async function mayLeave() {
 function Welcome() {
   const settings = useStore((x) => x.settings!);
   const put = (x: Partial<Settings>) => saveSettings({ ...settings, ...x });
+  const ways: [string, string, string, () => void][] = [
+    ["plus", t("New project"), t("Empty or from a template"), () => set({ dialog: "new" })],
+    ["cube", t("Build a robot, item by item"), t("A guide for the first time"), () => startBuilding()],
+    ["send", t("Set up the assistant"), t("Optional, with your own model"), () => set({ dialog: "settings", page: "assistant" })],
+  ];
   return (
-    <Dialog title="FRCDesign" onClose={() => put({ welcomed: true })} actions={
-      <>
-        <button className="soft" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "settings", page: "assistant" }))}>{t("Set up the assistant")}</button>
-        <button className="soft" onClick={() => put({ welcomed: true }).then(startBuilding)}>{t("Build a robot, item by item")}</button>
-        <button className="main" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "new" }))}>{t("New project")}</button>
-      </>
-    }>
-      <p>{t("Design, check and simulate a robot on this computer. No account is needed.")}</p>
+    <Dialog title="FRCDesign" onClose={() => put({ welcomed: true })}>
+      <p className="muted">{t("Design, check and simulate a robot on this computer. No account is needed.")}</p>
+      <div className="ways">
+        {ways.map(([icon, name, what, go]) => (
+          <button key={icon} aria-label={name} onClick={() => put({ welcomed: true }).then(go)}>
+            <i><Icon name={icon} size={20} /></i><b>{name}</b><small>{what}</small>
+          </button>
+        ))}
+      </div>
       <Row name={t("Language")}><Pick value={settings.language} onChange={(language) => put({ language })} options={LANGUAGES.map(([k, n]) => [k, k ? n : t("System")] as const)} /></Row>
       <Check value={settings.inches} onChange={(inches) => put({ inches })}>{t("Show inches too")}</Check>
       <Check value={settings.simple} onChange={(simple) => put({ simple })}>{t("Simple window: fewer buttons, and their names are shown")}</Check>

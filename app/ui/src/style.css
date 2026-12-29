@@ -176,7 +176,6 @@ td { padding: 4px 10px; border-top: 1px solid var(--line); user-select: text; -w
 
 dialog { margin: auto; width: 460px; max-width: calc(100vw - 32px); max-height: calc(100vh - 60px); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--fg); box-shadow: 0 20px 60px rgba(0, 0, 0, .3); } dialog[open] { display: flex; flex-direction: column; }
 dialog.wide { width: 640px; } dialog::backdrop { background: rgba(0, 0, 0, .3); }
-dialog header { display: flex; align-items: center; padding: 12px 12px 4px 18px; } dialog h2 { flex: 1; font-size: 1.231rem; } dialog .body { display: grid; gap: 7px; padding: 6px 18px 16px; overflow: auto; } dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 18px 14px; border-top: 1px solid var(--line); }
 dialog header { display: flex; align-items: center; padding: 12px 12px 4px 18px; } dialog h2 { flex: 1; font-size: 16px; } dialog .body { display: grid; gap: 7px; padding: 6px 18px 16px; overflow: auto; } dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 18px 14px; border-top: 1px solid var(--line); }
 dialog ul, dialog ol:not(.stages) { margin: 0; padding-left: 18px; display: grid; gap: 7px; }
 .choices { display: grid; gap: 4px; } .choices button { display: grid; grid-template-columns: 56px 1fr; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); } .choices span { color: var(--muted); } .choices [aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
@@ -268,3 +267,9 @@ table.wires { min-width: 900px; } table.wires td { padding: 3px 4px; } table.wir
 /* Values in a table are quiet until the pointer or the keys come to them */
 td input:not([type=checkbox]), td select, td .field { transition: border-color .15s, background .15s; } td input:not([type=checkbox]):not([value=""]):not(:hover):not(:focus), td select:not(:hover):not(:focus) { border-color: transparent; background-color: transparent; }
 tbody tr { transition: background .12s; } tbody tr:hover { background: color-mix(in srgb, var(--fill) 55%, transparent); }
+.step { justify-content: flex-start; padding: 5px 9px; } .step svg { color: var(--muted); } .step:hover svg { color: var(--accent); }
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+.ways button { display: grid; align-content: start; justify-items: start; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.ways button:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0, 0, 0, .1); } .ways small { color: var(--muted); }
+.ways i { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 4px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.features .icon svg { width: 14px; height: 14px; }

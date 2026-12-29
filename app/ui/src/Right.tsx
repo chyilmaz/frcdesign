@@ -326,7 +326,7 @@ function PartPanel({ part, path }: { part: Part; path: string[] }) {
       {open && <FeatureForm key={open.id} part={part} feature={open} leaf={leaf} />}
       <h4>{t("Add a step")}</h4>
       <p className="small muted">{t("Click a face first to put the step on it.")}</p>
-      <div className="grid">{NEW.map((type) => <button key={type} className="soft" onClick={() => add(type)}>{t(KINDS[type]!.name)}</button>)}</div>
+      <div className="grid">{NEW.map((type) => <button key={type} className="soft step" onClick={() => add(type)}><Icon name={type} size={15} />{t(KINDS[type]!.name)}</button>)}</div>
     </section>
   );
 }

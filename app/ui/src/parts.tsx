@@ -162,6 +162,10 @@ const PATHS: Record<string, string> = {
   open: "M3 6h7l2 2h9v3M3 6v13h16l3-8H7l-4 8", send: "M4 12l16-8-6 16-3-7z", stop: "M7 7h10v10H7z", play: "M7 4l13 8-13 8z", car: "M4 14l2-6h12l2 6v4H4zM7 18v2M17 18v2",
   up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", right: "M9 6l6 6-6 6", trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14", copy: "M8 8h12v12H8zM16 8V4H4v12h4",
   magnet: "M6 3v9a6 6 0 0012 0V3h-4v9a2 2 0 01-4 0V3zM6 7h4M14 7h4",
+  extrude: "M4 15l8 4 8-4-8-4zM12 14V3M9 6l3-3 3 3", hole: "M4 5h16v14H4zM12 8a4 4 0 100 8 4 4 0 000-8z", box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", cylinder: "M5 6a7 3 0 1014 0 7 3 0 10-14 0v12a7 3 0 0014 0V6",
+  tube: "M5 5h14v14H5zM8.500 8.500h7v7h-7z", revolve: "M12 3v18M15 6h4v12h-4M9 5c-6 2-7 9-2 12M7 13.500V17H3.500", fillet: "M5 20V12a7 7 0 017-7h8M5 5h.01", chamfer: "M5 20v-7l8-8h7M5 5h.01",
+  linear_pattern: "M3 9h5v6H3zM10 9h5v6h-5zM17 9h4v6h-4z", circular_pattern: "M12 3a2 2 0 100 4 2 2 0 000-4zM5 14a2 2 0 100 4 2 2 0 000-4zM19 14a2 2 0 100 4 2 2 0 000-4zM16 6a7 7 0 013 5M8 6a7 7 0 00-3 5M9 18.500a7 7 0 006 0", mirror: "M12 3v18M9 7v10H3zM15 7v10h6z",
+  sprocket: "M12 6a6 6 0 100 12 6 6 0 000-12zM12 10a2 2 0 100 4 2 2 0 000-4zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200", hex_shaft: "M12 3l8 4.500v9L12 21l-8-4.500v-9z",
   sketch: "M4 20l1-4L16 5l3 3L8 19zM4 20h16", out: "M12 15V3M8 7l4-4 4 4M4 14v7h16v-7", cable: "M3 7c6 0 6 10 12 10h6M3 17c6 0 6-10 12-10h6", search: "M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5", dot: "M12 10a2 2 0 100 4 2 2 0 000-4z",
 };
 
