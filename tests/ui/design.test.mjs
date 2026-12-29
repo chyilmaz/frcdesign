@@ -91,7 +91,6 @@ test("the right button opens a menu for an item and for an empty place", async (
   for (let i = 0; i < 80 && (await root()).instances.filter((x) => !x.hidden).length === count; i++) await wait(50);
   assert.equal((await root()).instances.filter((i) => !i.hidden).length, count - 1);
   assert.equal(await b.js(`!!document.querySelector(".context")`), false);
-  await b.until("view.batches.length > 0");
   await right(off);
   assert.ok((await menu()).includes("Add a part"));
   await b.key("Escape");

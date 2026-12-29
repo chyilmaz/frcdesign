@@ -126,6 +126,11 @@ def installer(guard, app, target):
 
 def build(guard):
     source, crt = Path(os.environ["OCCT_SHARED"]), runtime()
+    # Every file of the window must be older than the program that contains it
+    program = guard.root / "app/target/release" / PROGRAMS[0]
+    sources = [p for p in (APP.parent / "ui/src").iterdir() if p.is_file()]
+    if not program.exists() or max(p.stat().st_mtime for p in sources) > program.stat().st_mtime:
+        raise g.Refused("the program has an old window; run “programs” first")
     out = guard.directory("release")
     app = out / NAME
     guard.remove(app)

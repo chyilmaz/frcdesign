@@ -15,7 +15,7 @@ export function specName(key: string): [string, string] {
   return [t(name[0]!.toUpperCase() + name.slice(1)), unit?.[1] ?? ""];
 }
 
-const word = (v: unknown): string => (typeof v === "number" ? number(v, 4) : typeof v === "boolean" ? (v ? t("yes") : t("no")) : t(String(v).replaceAll("_", " ")));
+const word = (v: unknown): string => (typeof v === "number" ? number(v, 4) : typeof v === "boolean" ? (v ? t("yes") : t("no")) : /\d/.test(String(v)) ? String(v) : t(String(v).replaceAll("_", " ")));
 
 type Circle = { circleMm: number; anglesDeg: number[]; thread?: string; threadDiameterMm: number; depthMm?: number };
 /** Holes on a circle as a drawing says it: 4 × M4x0.7 ↧ 8 mm, Ø 22.627 mm */
