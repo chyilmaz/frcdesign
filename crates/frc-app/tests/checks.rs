@@ -497,3 +497,42 @@ fn a_shaft_in_two_bearings_gets_its_joint() {
     let m = moved["leaves"].as_array().unwrap().iter().find(|l| l["path"] == json!([wheel])).unwrap()["matrix"].clone();
     assert!((m[1].as_f64().unwrap().abs() - 1.0).abs() < 1e-9 && (m[12].as_f64().unwrap() - 5.0).abs() < 1e-6 && m[13].as_f64().unwrap().abs() < 1e-6, "{m}");
 }
+
+#[test]
+fn targets_say_which_position_reaches_them() {
+    let app = app();
+    call(&app, "new", json!({ "name": "Reach", "season": 2026 }));
+    // A carriage of 40 mm on a mast, from the floor up to 1000 mm more, and an arm of 300 mm on it
+    let mast = add(&app, "Mast", "aluminium_6061", json!([block([40.0, 40.0, 500.0])]), [0.0; 3]);
+    let lift = add(&app, "Carriage", "aluminium_6061", json!([block([40.0; 3])]), [40.0, 0.0, 100.0]);
+    let up = join(&app, json!({ "name": "Lift", "kind": "slider", "parent": mast, "child": lift, "origin": [0, 0, 0], "axis": [0, 0, 1], "limits": [0, 1000] }));
+    let up = up.as_str().unwrap();
+    let get = |args: Value, id: &str| call(&app, "targets", args)["targets"].as_array().unwrap().iter().find(|t| t["id"] == id).unwrap().clone();
+    let rung = get(json!({}), "mid_rung");
+    // The upper side is at 140 mm; the lower side of the pipe is at 44.17 in
+    assert_eq!((&rung["reached"], &rung["item"]), (&json!(true), &json!("Carriage")));
+    close(&rung["values"][up], 44.17 * 25.4 - 140.0, 0.05);
+    // The high rung is 439.1 mm above the end of the way
+    let rung = get(json!({}), "high_rung");
+    assert_eq!(rung["reached"], false);
+    close(&rung["miss"], 62.17 * 25.4 - 1140.0, 0.01);
+    close(&rung["values"][up], 1000.0, 1e-6);
+    // The robot is 500 mm high and goes under the trench, but not with the carriage up
+    assert_eq!(get(json!({}), "trench")["reached"], true);
+    let trench = get(json!({ "values": { up: 900 } }), "trench");
+    assert!(trench["reached"] == true && trench["values"][up].as_f64().unwrap() <= 22.25 * 25.4 - 140.0 + 0.1, "{trench}");
+
+    // Own targets: 200 mm outside the frame needs the arm
+    let bar = json!({ "type": "box", "frame": { "origin": [0, -10, -10], "z": [0, 0, 1], "x": [1, 0, 0] }, "size": [300, 20, 20], "mode": "add" });
+    let arm = add(&app, "Arm", "aluminium_6061", json!([bar]), [60.0, 0.0, 120.0]);
+    join(&app, json!({ "name": "Turn", "kind": "revolute", "parent": lift, "child": arm, "origin": [20, 0, 20], "axis": [0, -1, 0], "limits": [-90, 90] }));
+    let own = json!([{ "id": "own", "name": "Shelf", "kind": "reach", "low": 800, "high": 820, "out": 200 }]);
+    run(&app, json!({ "do": "set_data", "key": "targets", "value": own }));
+    let shelf = get(json!({ "path": [arm] }), "own");
+    assert_eq!((&shelf["reached"], shelf["values"].as_object().unwrap().len()), (&json!(true), 2), "{shelf}");
+    let far = get(json!({ "path": [lift] }), "own");
+    assert_eq!(far["reached"], false, "{far}");
+    run(&app, json!({ "do": "set_data", "key": "targets", "value": [{ "id": "own", "name": "Too far", "kind": "reach", "low": 800, "high": 820, "out": 2000 }] }));
+    let far = get(json!({ "path": [arm] }), "own");
+    assert!(far["reached"] == false && far["miss"].as_f64().unwrap() > 1000.0, "{far}");
+}

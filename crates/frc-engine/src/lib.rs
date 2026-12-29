@@ -21,6 +21,7 @@ pub mod scene;
 pub mod screws;
 pub mod season;
 pub mod sheet;
+pub mod targets;
 pub mod templates;
 pub mod wires;
 pub mod works;

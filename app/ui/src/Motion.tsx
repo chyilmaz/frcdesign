@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { call, raw } from "./api";
 import { number, t } from "./i18n";
 import { clear, label } from "./snapping";
+import { Targets } from "./Targets";
 import { attempt, leavesUnder, redraw, run, s, select, set, useStore, viewport } from "./store";
 
 type Free = { id: string; name: string; kind: "revolute" | "slider"; range: [number, number]; value: number };
@@ -136,6 +137,7 @@ export function Motion() {
         </table>
       )}
       {found && found.count > found.hits.length && <p className="small muted">{t("Only the first {0} are shown.", found.hits.length)}</p>}
+      <Targets />
     </div>
   );
 }

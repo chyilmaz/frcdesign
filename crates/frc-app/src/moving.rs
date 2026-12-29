@@ -4,6 +4,7 @@ use crate::fitting::each;
 use crate::{Answer, App, Reply, arg, lock, shape_key};
 use frc_engine::motion::{self, Hit, Plan};
 use frc_engine::works::Robot;
+use frc_engine::{checks, season, targets};
 use frc_model::Id;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -58,6 +59,19 @@ impl App {
             answer
         })?;
         Ok(Reply::Json(answer))
+    }
+
+    /// Places of the field and of the team, with the positions of the joints that reach them. `path` is the tool, or nothing for
+    /// every part that moves.
+    pub(crate) fn targets(&self, args: &Value) -> Answer {
+        let started = Instant::now();
+        let tool: Option<Vec<Id>> = if args["path"].is_null() { None } else { Some(arg(args, "path")?) };
+        let v = self.with_robot(args, |r, v| {
+            let season = r.document.season.and_then(season::season);
+            let zone = season.and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4));
+            targets::reach(r, v, tool.as_deref(), &checks::extent(r.scene, r.bodies, zone))
+        })?;
+        Ok(Reply::Json(json!({ "targets": v?, "ms": started.elapsed().as_secs_f64() * 1e3 })))
     }
 
     /// What holds the item at `path`

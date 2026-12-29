@@ -32,10 +32,10 @@ pub struct Free {
 
 /// One joint above an item, in the coordinates of the robot as it is now
 #[derive(Clone, Debug)]
-struct Link {
+pub(crate) struct Link {
     /// The instances above the joint, and the joint
     key: (Vec<Id>, Id),
-    free: usize,
+    pub(crate) free: usize,
     ratio: f64,
     kind: JointKind,
     origin: Vec3,
@@ -101,8 +101,32 @@ pub struct Hit {
     pub way: f64,
 }
 
+/// The joints that a person can move, and the names of the ones without limits
+pub(crate) fn joints(robot: &Robot, values: &HashMap<Id, f64>) -> (Vec<Free>, Vec<String>) {
+    let mut free = vec![];
+    let mut unlimited = vec![];
+    for (a, j) in robot.document.assemblies.iter().flat_map(|a| a.joints.iter().map(move |j| (a, j))) {
+        if j.kind == JointKind::Fixed || j.follows.is_some() || free.iter().any(|f: &Free| f.id == j.id) {
+            continue;
+        }
+        let value = a.value(j, values);
+        let range = match (j.limits, j.kind) {
+            (Some(l), _) => l,
+            (None, JointKind::Revolute) => [value - 180.0, value + 180.0],
+            _ => {
+                unlimited.push(j.name.clone());
+                continue;
+            }
+        };
+        if range[1] - range[0] > 1e-9 {
+            free.push(Free { id: j.id, name: j.name.clone(), kind: j.kind, range, value });
+        }
+    }
+    (free, unlimited)
+}
+
 /// All joints above a leaf that are not fixed, from the robot down
-fn links(robot: &Robot, n: usize, free: &[Free], values: &HashMap<Id, f64>) -> Vec<Link> {
+pub(crate) fn links(robot: &Robot, n: usize, free: &[Free], values: &HashMap<Id, f64>) -> Vec<Link> {
     let path = &robot.scene.leaves[n].path;
     let (mut place, mut out) = (Transform::default(), vec![]);
     for depth in 0..path.len() {
@@ -136,7 +160,7 @@ fn driver(a: &Assembly, j: &Joint) -> Option<(Id, f64)> {
     None
 }
 
-fn moved(links: &[Link], free: &[Free], values: &[f64]) -> Transform {
+pub(crate) fn moved(links: &[Link], free: &[Free], values: &[f64]) -> Transform {
     links.iter().fold(Transform::default(), |t, l| t.then_local(&l.motion(values[l.free] - free[l.free].value)))
 }
 
@@ -167,25 +191,7 @@ fn crossing(a: &Body, b: &Body, place: &Transform) -> Option<(f64, Vec3)> {
 impl<'a> Plan<'a> {
     /// `values` are the present positions, and the scene of `robot` is at them
     pub fn of(robot: &'a Robot<'a>, values: &HashMap<Id, f64>) -> Plan<'a> {
-        let mut free = vec![];
-        let mut unlimited = vec![];
-        for (a, j) in robot.document.assemblies.iter().flat_map(|a| a.joints.iter().map(move |j| (a, j))) {
-            if j.kind == JointKind::Fixed || j.follows.is_some() || free.iter().any(|f: &Free| f.id == j.id) {
-                continue;
-            }
-            let value = a.value(j, values);
-            let range = match (j.limits, j.kind) {
-                (Some(l), _) => l,
-                (None, JointKind::Revolute) => [value - 180.0, value + 180.0],
-                _ => {
-                    unlimited.push(j.name.clone());
-                    continue;
-                }
-            };
-            if range[1] - range[0] > 1e-9 {
-                free.push(Free { id: j.id, name: j.name.clone(), kind: j.kind, range, value });
-            }
-        }
+        let (free, unlimited) = joints(robot, values);
         let mut groups: Vec<Group> = vec![];
         if !free.is_empty() {
             let mut known: HashMap<Vec<(Vec<Id>, Id)>, usize> = HashMap::new();

@@ -473,6 +473,7 @@ impl App {
             "fits" => self.fits(args),
             "works" => self.works(args),
             "collisions" => self.collisions(args),
+            "targets" => self.targets(args),
             "why" => self.why(args),
             "suggest_joints" => self.suggest_joints(args),
             "place_fit" => self.place_fit(args),

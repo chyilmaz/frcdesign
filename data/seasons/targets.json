@@ -1,0 +1,16 @@
+[
+ {
+  "year": 2026,
+  "source": "https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm",
+  "retrieved": "2026-12-29",
+  "targets": [
+   { "id": "low_rung", "name": "Tower: low rung", "kind": "reach", "low_in": 26.17, "high_in": 27.83, "section": "5.8", "note": "Middle at 27.0 in, pipe of 1.66 in" },
+   { "id": "mid_rung", "name": "Tower: middle rung", "kind": "reach", "low_in": 44.17, "high_in": 45.83, "section": "5.8", "note": "Middle at 45.0 in, pipe of 1.66 in" },
+   { "id": "high_rung", "name": "Tower: high rung", "kind": "reach", "low_in": 62.17, "high_in": 63.83, "section": "5.8", "note": "Middle at 63.0 in, pipe of 1.66 in" },
+   { "id": "chute", "name": "Outpost: upper opening", "kind": "reach", "low_in": 28.1, "high_in": 35.1, "section": "5.9", "note": "7.0 in high, lower edge at 28.1 in" },
+   { "id": "corral", "name": "Outpost: lower opening", "kind": "reach", "low_in": 1.88, "high_in": 8.88, "section": "5.9", "note": "7.0 in high, lower edge at 1.88 in" },
+   { "id": "hub", "name": "Hub: front edge of the opening", "kind": "over", "low_in": 72.0, "section": "5.4", "note": "Lower robots must throw the fuel over the edge" },
+   { "id": "trench", "name": "Trench: drive under it", "kind": "under", "high_in": 22.25, "section": "5.6", "note": "Clear height of 22.25 in" }
+  ]
+ }
+]

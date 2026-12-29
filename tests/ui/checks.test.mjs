@@ -263,3 +263,38 @@ test("collisions of the large robot are quick, and quicker the second time", asy
   assert.ok(first.pairs > 10 && first.ms < 10000 && second.known === second.pairs && second.ms < first.ms);
   assert.deepEqual(second.hits, first.hits);
 });
+
+test("targets of the field and own ones say which position reaches them", async () => {
+  const { small } = await import("./robots.mjs");
+  await small(s.call, "Reach");
+  await reload();
+  await b.press("Motion", ".tabs");
+  await b.press("Which places can it reach?", ".targets");
+  await b.until(`document.querySelectorAll(".targets tr").length === 7`);
+  const row = (text) => `[...document.querySelectorAll(".targets tr")].find((r) => r.textContent.includes(${JSON.stringify(text)}))`;
+  assert.match(await b.js(`${row("low rung")}.textContent`), /^Reached.*°|mm/);
+  assert.match(await b.js(`${row("Hub")}.textContent`), /^Not reached.*mm missing/);
+  await b.js(`${row("low rung")}.scrollIntoView({ block: "center" })`);
+  await b.js(`${row("low rung")}.click()`);
+  await b.until(`${row("low rung")}.hasAttribute("aria-current") && view.extra.children.length === 1`);
+  await shot("c10-targets");
+  await b.press("Own target", ".targets");
+  await becomes((d) => d.extra.targets?.length === 1, "an own target");
+  await b.until(`document.querySelectorAll(".targets tr").length === 8`);
+  await b.fill("css:[aria-label='Lowest height']", "300", ".targets");
+  await becomes((d) => d.extra.targets[0].low === 300, "300 mm");
+  await b.fill("css:[aria-label='Outside the frame']", "3000", ".targets");
+  await becomes((d) => d.extra.targets[0].out === 3000, "3000 mm outside");
+  await b.until(`/^Not reached.*mm missing/.test([...document.querySelectorAll(".targets tr")].at(-1).textContent)`);
+  await shot("c11-own-target");
+  await b.press("Delete", ".targets");
+  await becomes((d) => !d.extra.targets, "no own target");
+  // Only the chosen part
+  await choose("Arm");
+  await b.press("Only with the selected part", ".targets");
+  await b.until(`document.querySelector(".targets .actions").textContent.includes("with Arm")`);
+  await large(s.call);
+  const r = await s.call("targets", {});
+  console.log(`targets of the large robot: ${r.ms.toFixed(0)} ms`);
+  assert.ok(r.targets.length === 7 && r.ms < 5000);
+});
