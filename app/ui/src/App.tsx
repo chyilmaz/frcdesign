@@ -6,6 +6,7 @@ import { commands, onKey, open, save } from "./commands";
 import { Dialogs } from "./Dialogs";
 import { t } from "./i18n";
 import { Left } from "./Left";
+import { Lesson } from "./Lesson";
 import { Icon, Pick } from "./parts";
 import { MATERIALS, Right } from "./Right";
 import { attempt, loadLibrary, loadSettings, run, s, set, take, useStore, viewport } from "./store";
@@ -53,6 +54,7 @@ function useSize(name: string, first: number, low: number, high: number) {
 }
 
 export function App() {
+  const lesson = useStore((x) => x.lesson && !x.sketch);
   const message = useStore((x) => x.message);
   const ready = useStore((x) => !!x.state && !!x.settings);
   const [left, grabLeft] = useSize("left", 290, 220, 520);
@@ -75,6 +77,7 @@ export function App() {
       <div className="grab v" style={{ left: left - 3 }} onPointerDown={(e) => grabLeft(e, 1)} />
       <div className="grab v" style={{ right: right - 3 }} onPointerDown={(e) => grabRight(e, -1)} />
       <div className="grab h" style={{ bottom: bottom - 3, left, right }} onPointerDown={(e) => grabBottom(e, -1, true)} />
+      {ready && lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Lesson /></div>}
       {ready && <Dialogs />}
       {message && <div role="status" className={`toast ${message.kind}`} onClick={() => set({ message: null })}>{message.text}</div>}
     </div>
@@ -92,8 +95,9 @@ function Top() {
   useEffect(() => {
     if (!menu) return;
     const close = () => setMenu(false);
-    addEventListener("click", close);
-    return () => removeEventListener("click", close);
+    // Later, because the click that opened the menu is still on its way to the window
+    const wait = setTimeout(() => addEventListener("click", close));
+    return () => (clearTimeout(wait), removeEventListener("click", close));
   }, [menu]);
   const all = commands();
   const get = (id: string) => all.find((c) => c.id === id)!;
@@ -108,7 +112,7 @@ function Top() {
         <button className="soft" aria-expanded={menu} onClick={() => setMenu(!menu)}>{t("Menu")}</button>
         {menu && (
           <div className="popup">
-            {["new", "open", "save", "save_as", "import", "export", "library", "recovery", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
+            {["new", "open", "save", "save_as", "import", "export", "library", "recovery", "lesson", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
             {recent.length > 0 && <h4>{t("Recent projects")}</h4>}
             {recent.slice(0, 6).map((p) => <button key={p} title={p} onClick={() => open(p)}><span className="cut">{p.split(/[/\\]/).at(-1)}</span></button>)}
           </div>

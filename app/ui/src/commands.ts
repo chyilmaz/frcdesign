@@ -82,6 +82,7 @@ export function commands(): Command[] {
     { id: "fit", name: t("Show everything"), key: "F", run: () => viewport.view?.fit() },
     ...(["View from the right", "View from behind", "View from above", "View from a corner"] as const).map((name, i) => ({ id: `view${i}`, name: t(name), key: String(i + 1), run: () => viewport.view?.fit(X[i]) })),
     { id: "recovery", name: t("Recover unsaved work"), run: () => set({ dialog: "recovery" }) },
+    { id: "lesson", name: t("First robot, step by step"), run: () => set({ lesson: true }) },
     { id: "settings", name: t("Settings"), key: `${cmd},`, run: () => set({ dialog: "settings" }) },
     { id: "about", name: t("About FRCDesign"), run: () => set({ dialog: "about" }) },
   ];

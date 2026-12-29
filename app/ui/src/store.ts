@@ -42,12 +42,14 @@ export type Store = {
   busy: number;
   dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "about" | null;
   snap: boolean;
+  /** The guide for the first robot is open */
+  lesson: boolean;
 };
 
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
-  driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true,
+  driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true, lesson: false,
 };
 const listeners = new Set<() => void>();
 

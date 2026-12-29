@@ -39,6 +39,7 @@ function Welcome() {
     <Dialog title="FRCDesign" onClose={() => put({ welcomed: true })} actions={
       <>
         <button className="soft" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "settings" }))}>{t("Set up the assistant")}</button>
+        <button className="soft" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "new", lesson: true }))}>{t("First robot, step by step")}</button>
         <button className="main" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "new" }))}>{t("New project")}</button>
       </>
     }>

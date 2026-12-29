@@ -305,6 +305,140 @@ test("two holes are put together with the mouse, the others meet, and screws go 
   await reload();
 });
 
+test("the guide sees what the person did", async () => {
+  await b.press("Menu", ".top");
+  await b.press("First robot, step by step", ".top");
+  // The robot has a chassis and an arm already, so the guide goes to the slider alone
+  await b.until(`document.querySelector(".lesson h4")?.textContent === "Move the joint"`);
+  await shot("22-guide");
+  await b.press("Skip", ".lesson");
+  await b.press("Show me", ".lesson");
+  await b.press("Find items in the same place", ".bottom");
+  await b.until(`document.querySelector(".lesson h4").textContent === "Drive"`);
+  await b.press("css:[aria-label=Close]", ".lesson");
+  await b.until(`!document.querySelector(".lesson")`);
+});
+
+/** Clicks an element as soon as the window has it */
+const tap = (found) => b.until(`(() => { const e = ${found}; e?.click(); return !!e; })()`);
+/** Chooses in a list like a person: the element gets the value and its event */
+const choose = (selector, value) => b.js(`(() => { const e = ${selector}; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event("change", { bubbles: true })); return e.value; })()`);
+
+test("every kind of step makes a solid from its button", async () => {
+  const before = (await state()).document;
+  const made = await s.call("run", { command: { do: "put_part", place: { assembly: before.root, transform: { at: [800, 0, 300], rotation: [0, 0, 0, 1] } }, part: { name: "Steps", material: "aluminium_6061", features: [
+    { name: "Body", type: "box", size: [80, 60, 10] }] } } });
+  const part = () => state().then((x) => x.document.parts.find((p) => p.id === made.touched[0]));
+  await reload();
+  await tap(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent === "Steps")`);
+  const wrong = [];
+  for (const name of ["Box", "Cylinder", "Tube", "Chamfer", "Linear pattern", "Circular pattern", "Mirror", "Gear", "Sprocket", "Hex shaft", "Hole", "Fillet"]) {
+    const steps = (await part()).features.length;
+    await b.press(name, ".right .grid");
+    await b.until(`document.querySelectorAll(".right .features li").length === ${steps + 1}`).catch(() => wrong.push(`${name}: no step`));
+    await wait(700);
+    const bad = await b.js(`document.querySelector(".right .err")?.textContent ?? document.querySelector(".toast.error")?.textContent ?? null`);
+    if (bad) wrong.push(`${name}: ${bad}`);
+    while ((await part()).features.length > 1) await s.call("undo");
+    await reload();
+    await tap(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent === "Steps")`);
+  }
+  assert.deepEqual(wrong, []);
+  await b.press("Hole", ".right .grid");
+  await b.until(`document.querySelectorAll(".right .features li").length === 2`);
+  await b.press("Add a hole", ".right");
+  await b.until(`document.querySelectorAll(".right .holes .line").length === 2`);
+  await tap(`document.querySelectorAll('.right [title="Switch off"]')[1]`);
+  await becomes((d) => d.parts.find((p) => p.id === made.touched[0]).features[1].enabled === false, "a step that is off");
+  await tap(`document.querySelectorAll('.right .features [title="Delete"]')[1]`);
+  await becomes((d) => d.parts.find((p) => p.id === made.touched[0]).features.length === 1, "one step");
+  while ((await state()).document.parts.length > before.parts.length) await s.call("undo");
+  await reload();
+});
+
+test("the buttons of an item, a joint, a note and the wiring work", async () => {
+  const start = (await state()).undo.length;
+  const before = (await state()).document;
+  const motor = root(before).instances.find((i) => i.source.type === "component");
+  const now = async () => root((await state()).document).instances.find((i) => i.id === motor.id);
+  const item = (name) => tap(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent === ${JSON.stringify(name)})`);
+  await b.press("Project", ".left .tabs");
+  await item(motor.name);
+  await tap(`document.querySelector('.right [title="Turn 90° about Z"]')`);
+  await becomes((d) => root(d).instances.find((i) => i.id === motor.id).transform.rotation.some((v, i) => Math.abs(v - motor.transform.rotation[i]) > 0.1), "a turned motor");
+  (await now()).transform.at.forEach((v, i) => near(v, motor.transform.at[i]));
+  await tap(`document.querySelector('.left [aria-current] [title="Hide"]')`);
+  await becomes((d) => root(d).instances.find((i) => i.id === motor.id).hidden === true, "a hidden motor");
+  await tap(`document.querySelector('.left [aria-current] [title="Show"]')`);
+  await becomes((d) => !root(d).instances.find((i) => i.id === motor.id).hidden, "a motor that is shown");
+
+  await b.press("Join to another item", ".right");
+  await b.press("Join", ".right");
+  await becomes((d) => root(d).joints.some((j) => j.child === motor.id), "a joint");
+  await b.press("Release", ".right");
+  await becomes((d) => !root(d).joints.some((j) => j.child === motor.id), "no joint");
+
+  // Copy and delete, from the list of commands
+  const command = async (name) => (await b.press("Commands", ".top"), await b.fill("css:input", name, "dialog"), await tap(`document.querySelector("dialog .palette button")`), await closed());
+  await command("Duplicate");
+  await becomes((d) => root(d).instances.length === root(before).instances.length + 1, "a copy");
+  await item(motor.name);
+  await command("Delete");
+  await becomes((d) => root(d).instances.length === root(before).instances.length, "one less");
+  await s.call("undo");
+  await reload();
+
+  await b.press("Wiring", ".bottom");
+  await b.press("Add a wire", ".bottom");
+  await becomes((d) => d.wires.length === 1, "a wire");
+  await b.press("css:tbody [aria-label=Delete]", ".bottom");
+  await becomes((d) => d.wires.length === 0, "no wire");
+
+  await b.press("Simulation", ".bottom");
+  const count = before.mechanisms.length;
+  await choose(`document.querySelector('.bottom [aria-label="New mechanism"]')`, "flywheel");
+  await becomes((d) => d.mechanisms.length === count + 1, "a flywheel");
+  await b.until(`document.querySelectorAll(".bottom .chart").length >= 2`);
+  await b.press("Delete", ".bottom");
+  await becomes((d) => d.mechanisms.length === count, "no flywheel");
+  await choose(`document.querySelector('.bottom [aria-label="New mechanism"]')`, "arm");
+  const joint = (await becomes((d) => d.mechanisms.length === count + 1, "an arm mechanism")).assemblies.flatMap((a) => a.joints).find((j) => j.kind === "revolute").id;
+  await b.until(`document.querySelector('.bottom option[value="${joint}"]')`);
+  await choose(`document.querySelector('.bottom option[value="${joint}"]').parentElement`, joint);
+  await b.press("Play in the drawing", ".bottom");
+  const arm = await b.js("Array.from(view.matrices)");
+  await b.until(`(() => { const a = ${JSON.stringify(arm)}; return view.matrices.some((v, i) => Math.abs(v - a[i]) > 0.1); })()`);
+  await wait(1500);
+
+  await b.press("css:.leaf[title]", ".left");
+  await b.press("Keep this position", ".right");
+  await b.press("Reset", ".right");
+  await b.press("Delete joint", ".right");
+  await becomes((d) => !d.assemblies.some((a) => a.joints.some((j) => j.kind === "revolute")), "no arm joint");
+
+  await b.fill('css:input[placeholder="Title of a new note"]', "Weight goal", ".right");
+  await b.press("Add", ".right");
+  await becomes((d) => d.notes.some((n) => n.name === "Weight goal"), "a note");
+  await b.press("css:.note [aria-label=Delete]", ".right");
+  await becomes((d) => d.notes.length === before.notes.length, "no note");
+
+  // The history goes back several steps at once
+  await b.press("History", ".bottom");
+  const steps = (await state()).undo.length - start;
+  await tap(`document.querySelectorAll('.bottom [title="Go back to before this step"]')[${steps - 1}]`);
+  await becomes((d) => JSON.stringify(d.assemblies) === JSON.stringify(before.assemblies), "the robot as before");
+  await b.press("Log", ".bottom");
+  await b.press("Checks", ".bottom");
+  for (const [name, title] of [["About FRCDesign", "Version"], ["Recover unsaved work", "did not close normally"], ["Settings", "Appearance"], ["New project", "Season"]]) {
+    await b.press("Menu", ".top");
+    await tap(`[...document.querySelectorAll(".top .popup button")].find((x) => x.textContent.startsWith(${JSON.stringify(name)}))`);
+    await b.until(`document.querySelector("dialog")?.textContent.includes(${JSON.stringify(title)})`);
+    await b.press("css:[aria-label=Close]", "dialog");
+    await closed();
+  }
+  await reload();
+});
+
 test("the arm moves on its joint", async () => {
   await b.press("Project", ".left .tabs");
   await b.press("css:.leaf[title]", ".left");
