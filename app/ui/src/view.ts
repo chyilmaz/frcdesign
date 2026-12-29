@@ -18,6 +18,12 @@ export class View {
   onClick: (pick: Pick | null, event: MouseEvent) => void = () => {};
   /** The person moved the selection with the gizmo */
   onMove: (by: Transform) => void = () => {};
+  /** The handle was taken with these leaves, or it was released */
+  onGrab: (moving: number[] | null) => void = () => {};
+  /** Gives a way to add while the person drags */
+  adjust: (by: V3) => V3 | null = () => null;
+  /** Pictures over the model from other files */
+  readonly extra = new Group();
   /** Before each picture; true asks for another one */
   onFrame: ((seconds: number) => boolean) | null = null;
   frames = 0;
@@ -51,7 +57,7 @@ export class View {
     const canvas = this.renderer.domElement;
     parent.append(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.scene.add(this.camera, this.robot, this.marks, this.field, this.grid, this.handle);
+    this.scene.add(this.camera, this.robot, this.marks, this.field, this.grid, this.handle, this.extra);
     this.stage = new Stage(this.renderer, this.scene, this.camera);
     this.camera.up.set(0, 0, 1);
     this.camera.position.set(-1100, -1500, 1100);
@@ -65,7 +71,8 @@ export class View {
     this.gizmo.addEventListener("objectChange", () => this.drag());
     this.gizmo.addEventListener("dragging-changed", (e) => {
       this.controls.enabled = !e.value;
-      if (!e.value) this.drop();
+      if (e.value) this.onGrab(this.moving?.leaves ?? null);
+      else (this.drop(), this.onGrab(null));
     });
     const axes = new AxesHelper(120);
     (axes.material as LineBasicMaterial).depthTest = false;
@@ -246,7 +253,11 @@ export class View {
 
   private drag() {
     if (!this.moving) return;
-    const by = this.change();
+    let by = this.change();
+    if (this.gizmo.mode === "translate") {
+      const more = this.adjust(new Vector3().setFromMatrixPosition(by).toArray());
+      if (more) (this.handle.position.add(v(more)), (by = this.change()));
+    }
     const all = this.matrices.slice();
     for (const leaf of this.moving.leaves) by.clone().multiply(this.matrix(leaf)).toArray(all, leaf * 16);
     const keep = this.matrices;

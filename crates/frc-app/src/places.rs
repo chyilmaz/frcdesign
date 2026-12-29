@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 /// The assembly that has the last instance of a path, its place in the robot, and the place of the instance in it
-fn walk<'a>(document: &'a Document, path: &[Id], values: &HashMap<Id, f64>) -> Result<(&'a Assembly, Transform, Transform), String> {
+pub(crate) fn walk<'a>(document: &'a Document, path: &[Id], values: &HashMap<Id, f64>) -> Result<(&'a Assembly, Transform, Transform), String> {
     let mut assembly = document.assembly(document.root).ok_or("the robot assembly is missing")?;
     let mut at = Transform::default();
     let (last, before) = path.split_last().ok_or("choose an instance first")?;

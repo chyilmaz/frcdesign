@@ -1,0 +1,153 @@
+/** Fits, snapping, checks, motion, targets and frames in the window. Run: node --test tests/ui/checks.test.mjs */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { after, before, test as step } from "node:test";
+import { browser, wait } from "./browser.mjs";
+import { large } from "./robots.mjs";
+import { server } from "./server.mjs";
+
+const shots = process.env.SHOTS;
+let s, b;
+const state = () => s.call("state");
+const shot = async (name) => shots && (await wait(400), await b.shot(join(shots, `${name}.png`)));
+const near = (a, b, by = 1e-3) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+async function becomes(check, what) {
+  for (let i = 0; i < 200; i++) {
+    const now = await state();
+    if (check(now.document, now)) return now.document;
+    await wait(50);
+  }
+  throw new Error(`the project does not get: ${what}`);
+}
+const screen = (p) => b.js(`(() => { const c = view.camera; c.updateMatrixWorld(); const r = view.renderer.domElement.getBoundingClientRect();
+  const V = view.controls.target.constructor, p = new V(...${JSON.stringify(p)}).project(c); return [r.x + (p.x + 1) / 2 * r.width, r.y + (1 - p.y) / 2 * r.height]; })()`);
+const test = (name, work) => step(name, async () => {
+  try {
+    await work();
+  } catch (e) {
+    e.message += `\n  window: ${await b.js(`document.querySelector(".toast")?.textContent ?? "no message"`)}`;
+    if (shots) await b.shot(join(shots, `FAIL-${name.slice(0, 24).replaceAll(" ", "-")}.png`));
+    throw e;
+  }
+});
+const reload = async () => (await b.js("location.reload()"), await wait(300), await b.until("document.documentElement.dataset.ready !== undefined"));
+const leaves = async () => (await s.call("scene")).leaves;
+const named = async (name) => (await leaves()).find((l) => l.name === name);
+const at = (l) => l.matrix.slice(12, 15);
+/** Clicks an item in the tree and opens the groups that have it */
+const choose = async (name) => {
+  const find = `[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent.trim() === ${JSON.stringify(name)})`;
+  if (!(await b.js(`!!${find}`))) await b.js(`document.querySelectorAll(".left .fold").forEach((x) => x.click())`);
+  await b.until(find);
+  await b.js(`${find}.scrollIntoView({ block: "nearest" })`);
+  await b.click(...(await b.js(`(() => { const r = ${find}.getBoundingClientRect(); return [r.x + 40, r.y + r.height / 2]; })()`)));
+};
+
+before(async () => {
+  s = await server();
+  await s.call("set_settings", { settings: { ...(await s.call("settings")).settings, welcomed: true } });
+  await s.call("new", { name: "Checks", season: 2026 });
+  await s.call("template", { template: { template: "gearbox", width_mm: 180, height_mm: 100, spacing_mm: 50, thickness_mm: 6 } });
+  b = await browser(s.url);
+  await b.until("document.documentElement.dataset.ready !== undefined");
+  await b.until("view.data.leaves.length === 6 && view.batches.length === 2");
+});
+after(async () => {
+  await b?.close();
+  s?.stop();
+});
+
+test("a click on a hole shows what fits, and one click puts it there", async () => {
+  await b.js("view.fit([0.35, -0.5, 1])");
+  await wait(400);
+  // The wall of a bearing hole of the upper plate, seen from above
+  const wall = [60 - 14.2875 * 0.6, 50 + 14.2875 * 0.8, 60.5];
+  for (let i = 0; i < 2; i++) (await b.click(...(await screen(wall))), await wait(500));
+  await b.until(`document.querySelector(".float")?.textContent.startsWith("Hole")`);
+  await b.press("What fits", ".tabs");
+  await b.until(`document.querySelectorAll(".fits tr").length > 3`);
+  assert.match(await b.js(`document.querySelector(".fits tr").textContent`), /Bearing.*in the hole of 28\.575 mm/);
+  assert.equal(await b.js("view.extra.children.length"), 3);
+  await shot("c01-fits");
+  await b.press("Put it there", ".fits");
+  const d = await becomes((d) => d.assemblies.some((a) => a.instances.length === 7), "a bearing");
+  const box = d.assemblies.find((a) => a.instances.length === 7);
+  assert.equal(box.joints.at(-1).kind, "fixed");
+  assert.equal(await b.js("view.extra.children.length"), 0);
+  // The new bearing is chosen, so the list has a shaft for it
+  await b.until(`[...document.querySelectorAll(".fits tr")].some((r) => /Shaft.*length 100 mm/.test(r.textContent))`);
+  await shot("c02-shaft");
+});
+
+test("a dragged bearing snaps into its hole, and not with the switch off", async () => {
+  const { document } = await state();
+  const box = document.assemblies.find((a) => a.name === "Gearbox").id;
+  const put = async (x) => s.call("run", { command: { do: "put_instance", assembly: box, instance: { name: "Loose", source: { type: "component", key: "ttb-bearing-1-2-hex" }, transform: { at: [x, 50, 56], rotation: [0, 0, 0, 1] } } } });
+  await put(200);
+  await reload();
+  await b.until("view.data.leaves.length === 8 && view.batches.length === 3");
+  await b.js("view.fit([0.1, -0.7, 1])");
+  await wait(300);
+  await choose("Loose");
+  await b.press("Move", ".tools");
+  /** Drags the X arrow by this way */
+  const drag = async (by, hold) => {
+    const from = at(await named("Loose"));
+    const [a, c] = [await screen(from), await screen([from[0] + by, from[1], from[2]])];
+    const long = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    const one = await screen([from[0] + 1, from[1], from[2]]);
+    const tip = [a[0] + ((one[0] - a[0]) / Math.hypot(one[0] - a[0], one[1] - a[1])) * 60, a[1] + ((one[1] - a[1]) / Math.hypot(one[0] - a[0], one[1] - a[1])) * 60];
+    assert.ok(long > 40);
+    await b.mouse("mouseMoved", ...tip, { buttons: 0, button: "none" });
+    await b.mouse("mousePressed", ...tip);
+    await b.mouse("mouseMoved", tip[0] + (c[0] - a[0]) / 4, tip[1] + (c[1] - a[1]) / 4);
+    await wait(500);
+    for (let i = 2; i <= 12; i++) (await b.mouse("mouseMoved", tip[0] + ((c[0] - a[0]) * i) / 12, tip[1] + ((c[1] - a[1]) * i) / 12), await wait(16));
+    await hold?.();
+    await b.mouse("mouseReleased", tip[0] + c[0] - a[0], tip[1] + c[1] - a[1]);
+    await wait(400);
+  };
+  await drag(-77.3, async () => {
+    assert.ok(await b.js("view.extra.children.length") > 1, "a hint is shown");
+    await shot("c03-snap");
+  });
+  near(at(await named("Loose"))[0], 120);
+  near(at(await named("Loose"))[2], 56);
+  await b.press("Undo", ".top");
+  await wait(300);
+  await b.press("Snap to holes, shafts and faces; Alt turns it off for the moment", ".tools");
+  await drag(-77.3);
+  const x = at(await named("Loose"))[0];
+  assert.ok(Math.abs(x - 120) > 0.9 && Math.abs(x - 122.7) < 4, `${x}`);
+  await b.press("Snap to holes, shafts and faces; Alt turns it off for the moment", ".tools");
+});
+
+test("snapping stays fast on a robot with more than 550 parts", async () => {
+  await large(s.call);
+  await reload();
+  await b.until("view.data.leaves.length > 550 && view.batches.length > 20", 60000);
+  await wait(1500);
+  const group = (await state()).document.assemblies.find((a) => a.name === "Group 8");
+  await b.js("view.fit([-1, -1.3, 0.9])");
+  const target = await b.js(`(() => { const i = view.data.leaves.findIndex((l) => l.path.length === 2 && l.path[1] === ${JSON.stringify(group.instances[0].id)}); return view.data.leaves[i].matrix.slice(12, 15); })()`);
+  await b.js(`(() => { const e = [...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent.trim() === "Group 8"); e.scrollIntoView({ block: "nearest" }); e.click(); })()`);
+  await b.press("Move", ".tools");
+  const a = await screen(target);
+  const one = await screen([target[0], target[1], target[2] + 1]);
+  const tip = [a[0], a[1] + Math.sign(one[1] - a[1]) * 60];
+  await b.mouse("mouseMoved", ...tip, { buttons: 0, button: "none" });
+  await b.mouse("mousePressed", ...tip);
+  await b.mouse("mouseMoved", tip[0], tip[1] - 5);
+  await b.until("snapping.ready > 0", 20000);
+  for (let i = 0; i < 40; i++) (await b.mouse("mouseMoved", tip[0], tip[1] - 5 - i * 3), await wait(16));
+  await shot("c04-large-snap");
+  await b.mouse("mouseReleased", tip[0], tip[1] - 125);
+  const time = await b.js("snapping");
+  console.log("snapping", JSON.stringify(time));
+  assert.ok(time.moves > 20 && time.longest < 8, JSON.stringify(time));
+  const started = Date.now();
+  const found = await s.call("fits", { path: [] });
+  console.log(`fits on every part of the robot: ${Date.now() - started} ms, ${found.mounts} holes and shafts, ${found.items} items`);
+  assert.ok(found.fits.length > 5 && Date.now() - started < 10000);
+});

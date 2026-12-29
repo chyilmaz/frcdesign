@@ -114,6 +114,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
             <button className="link" onClick={() => run({ do: "delete_joint", assembly: assembly.id, joint: fixed.id })}>{t("Release")}</button></p>
         )}
         <NewJoint assembly={assembly} instance={instance} has={!!fixed} />
+        <button className="soft" onClick={() => set({ tab: "fits" })}>{t("What fits here")}</button>{" "}
         {instance.source.type !== "component" && <button className="soft" onClick={commands().find((c) => c.id === "screws")!.run}>{t("Put screws in holes")}</button>}
       </section>
       {part && <PartPanel part={part} path={path} />}

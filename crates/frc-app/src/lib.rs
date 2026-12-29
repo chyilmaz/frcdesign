@@ -4,6 +4,7 @@
 mod assistant;
 mod cad;
 mod files;
+mod fitting;
 mod places;
 mod recovery;
 mod secrets;
@@ -79,6 +80,7 @@ pub struct App {
     settings: Mutex<Settings>,
     recovery: recovery::Recovery,
     parts: cad::Import,
+    mounts: fitting::Known,
     assistant: Mutex<assistant::Assistant>,
     cancel: AtomicBool,
     log: Mutex<VecDeque<LogLine>>,
@@ -179,6 +181,7 @@ impl App {
             settings: Mutex::new(settings),
             recovery: recovery::Recovery::new(&places.data),
             parts: cad::Import::new(index),
+            mounts: Default::default(),
             assistant: Default::default(),
             cancel: AtomicBool::new(false),
             log: Default::default(),
@@ -463,6 +466,9 @@ impl App {
             "move" => self.move_items(args),
             "mate" => self.mate_faces(args),
             "add_screws" => self.add_screws(args),
+            "fits" => self.fits(args),
+            "place_fit" => self.place_fit(args),
+            "snap_points" => self.snap_points(args),
             "mate_holes" => self.mate_holes(args),
             "lighten" => {
                 let id: Id = arg(args, "part")?;

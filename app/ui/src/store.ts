@@ -7,7 +7,7 @@ import type {
 import type { View } from "./view";
 
 export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
-export type Tab = "checks" | "bom" | "simulate" | "wiring" | "history" | "log";
+export type Tab = "checks" | "fits" | "bom" | "simulate" | "wiring" | "history" | "log";
 /** The sketch of a feature that is open */
 export type SketchEdit = { part: string; feature: string };
 
@@ -42,6 +42,8 @@ export type Store = {
   busy: number;
   dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | null;
   snap: boolean;
+  /** A dragged part snaps to holes, shafts and faces */
+  magnet: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;
 };
@@ -49,7 +51,7 @@ export type Store = {
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
-  driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true, lesson: false,
+  driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true, magnet: true, lesson: false,
 };
 const listeners = new Set<() => void>();
 

@@ -5,6 +5,7 @@ import { drive, driven } from "./Bottom";
 import { commands, tool } from "./commands";
 import { number, t } from "./i18n";
 import { Icon } from "./parts";
+import { follow } from "./snapping";
 import { SketchEditor } from "./Sketch";
 import { change, faceOf, leavesUnder, mark, measured, moveSelection, s, say, select, set, showProposal, type Tool, useStore, viewport } from "./store";
 import type { DriveState, Pick } from "./types";
@@ -69,6 +70,7 @@ export function Center() {
   const now = useStore((x) => x.tool);
   const picks = useStore((x) => x.picks);
   const snap = useStore((x) => x.snap);
+  const pull = useStore((x) => x.magnet);
   useStore((x) => x.settings?.language);
   useEffect(() => {
     const view = new View(box.current!);
@@ -77,6 +79,7 @@ export function Center() {
     view.snap(1, 5);
     view.onClick = (p, e) => void click(p, e);
     view.onMove = (by) => void moveSelection(by);
+    follow(view, () => s.magnet, () => s.values);
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", () => view.theme());
   }, []);
@@ -95,6 +98,7 @@ export function Center() {
           {tools.map(([id, icon, name]) => <button key={id} title={`${name} (${commands().find((c) => c.id === id)?.key})`} aria-label={name} aria-pressed={now === id} onClick={() => tool(id)}><Icon name={icon} size={18} /></button>)}
           <hr />
           <button title={t("Steps of 1 mm and 5°")} aria-label={t("Steps of 1 mm and 5°")} aria-pressed={snap} onClick={() => (set({ snap: !snap }), viewport.view!.snap(snap ? null : 1, snap ? null : 5))}><Icon name="dot" size={18} /></button>
+          <button title={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-label={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-pressed={pull} onClick={() => set({ magnet: !pull })}><Icon name="magnet" size={18} /></button>
           <button title={`${t("Show everything")} (F)`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
         </div>
       )}

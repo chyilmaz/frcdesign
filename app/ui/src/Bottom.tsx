@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import { call, raw } from "./api";
 import { Chart } from "./Chart";
+import { Fits } from "./Fits";
 import { error, number, t } from "./i18n";
 import { Icon, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
 import type { Component, Finding, Mechanism, Wire } from "./types";
 
-const TABS: [Tab, string][] = [["checks", "Checks"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
+const TABS: [Tab, string][] = [["checks", "Checks"], ["fits", "What fits"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
 
 export function Bottom() {
   const tab = useStore((x) => x.tab);
@@ -25,6 +26,7 @@ export function Bottom() {
       </nav>
       <div className="scroll">
         {tab === "checks" && <Checks />}
+        {tab === "fits" && <Fits />}
         {tab === "bom" && <Bom />}
         {tab === "simulate" && <Simulate />}
         {tab === "wiring" && <Wiring />}
