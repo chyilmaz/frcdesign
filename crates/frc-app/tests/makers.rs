@@ -80,6 +80,16 @@ fn variants(def: &Def) -> Vec<Map<String, Value>> {
             out.push(m);
         }
     }
+    out.extend(def.presets.iter().filter_map(|p| p.values.as_object().cloned()));
+    if def.id == "robot_frc" {
+        // Mechanisms that stand together
+        let more = [
+            json!({ "main": "none", "climber": true }), json!({ "main": "elevator_one", "tool": "none", "climber": true }), json!({ "main": "elevator_cascade", "tool": "none", "intake": "pivot" }),
+            json!({ "main": "shooter_two", "intake": "rollers" }), json!({ "main": "shooter_hood", "intake": "pivot", "motor": "rev-neo-v1-1", "drive": "rev-neo-v1-1" }),
+            json!({ "main": "none", "intake": "rollers", "base": "kit_tank" }), json!({ "main": "arm_four_bar", "width": 740 }), json!({ "main": "elevator_one", "base": "west_coast", "drive": "rev-neo-v1-1", "control": "limelight-systemcore" }),
+        ];
+        out.extend(more.iter().filter_map(|v| v.as_object().cloned()));
+    }
     out
 }
 
@@ -155,4 +165,9 @@ fn a_part_is_made_shown_and_made_again() {
     let picture = json!({ "columns": 3, "grey": [0, 128, 255, 10, 20, 30], "width_mm": 50, "base_mm": 1, "height_mm": 2 });
     call("relief", json!({ "path": dir.join("relief.stl"), "picture": picture }));
     assert!(std::fs::metadata(dir.join("relief.stl")).unwrap().len() > 84);
+}
+
+#[test]
+fn every_robot_is_exact_at_all_limits() {
+    sweep("robot");
 }

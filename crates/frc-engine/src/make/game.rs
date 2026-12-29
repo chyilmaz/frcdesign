@@ -27,7 +27,7 @@ enum Piece {
 }
 
 pub(super) fn defs() -> Vec<Def> {
-    let part = |id, group, name, about, fields, build| Def { id, class: "part", group, name, about, fields, single: true, build };
+    let part = |id, group, name, about, fields, build| Def { id, class: "part", group, name, about, fields, single: true, presets: vec![], build };
     let set = |id, group, name, about, fields, build| Def { single: false, ..part(id, group, name, about, fields, build) };
     let game = "Game and field";
     let mut pieces: Vec<(&str, &str)> = PIECES.iter().map(|p| (p.0, p.1)).collect();

@@ -5,7 +5,7 @@ use frc_model::sketch::Segment;
 use frc_model::text;
 
 pub(super) fn defs() -> Vec<Def> {
-    let part = |id, group, name, about, fields, build| Def { id, class: "part", group, name, about, fields, single: true, build };
+    let part = |id, group, name, about, fields, build| Def { id, class: "part", group, name, about, fields, single: true, presets: vec![], build };
     let (holders, signs) = ("Holders and boxes", "Text and signs");
     let screw = |key, name, help| mm(key, name, [0.0, 20.0], HOLE, help);
     vec![

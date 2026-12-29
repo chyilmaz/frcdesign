@@ -6,7 +6,7 @@ use crate::holes::Stack;
 use crate::library::Component;
 use crate::screws;
 use frc_model::math::{Vec3, add, dot, scale, sub};
-use frc_model::sketch::Segment;
+use frc_model::sketch::{CurveKind, Segment};
 use std::collections::BTreeMap;
 
 pub type Item = usize;
@@ -105,8 +105,6 @@ pub struct Shop<'l> {
     pub info: Vec<(&'static str, f64, &'static str)>,
     pub notes: Vec<&'static str>,
 }
-
-pub const NONE: Vec3 = [0.0; 3];
 
 /// Z of an item along `z` and its X along `x`
 pub fn lay(at: Vec3, z: Vec3, x: Vec3) -> Transform {
@@ -225,6 +223,11 @@ impl<'l> Shop<'l> {
         self.pieces[item].at
     }
 
+    /// Moves an item that was drawn around the origin
+    pub fn shift_by(&mut self, item: Item, by: Vec3) {
+        self.pieces[item].at = Transform::translation(by).then_local(&self.pieces[item].at);
+    }
+
     pub fn electrical(&mut self, item: Item, electrical: Electrical) {
         self.pieces[item].electrical = Some(electrical);
     }
@@ -324,6 +327,42 @@ impl<'l> Shop<'l> {
         self.pieces[item].drills.iter().filter(|h| h.axis == 2).any(|h| (h.at[0] - q[0]).hypot(h.at[1] - q[1]) - h.diameter / 2.0 < d)
     }
 
+    /// Smallest box along the axes around an item, without its holes
+    fn space(&self, piece: &Piece) -> Option<[Vec3; 2]> {
+        let kinds: Vec<FeatureKind> = match &piece.make {
+            Make::Beam { size: [w, h], length, .. } => vec![centred(0.0, 0.0, 0.0, [*w, *h, *length], Mode::Add)],
+            Make::Steps { steps, .. } => steps.iter().map(|s| s.1.clone()).collect(),
+            Make::Bought { key, length } => self.library.get(key)?.features(*length)?.into_iter().map(|f| f.kind).collect(),
+        };
+        let points = kinds.iter().flat_map(corners).map(|p| piece.at.point(p));
+        points.fold(None, |all: Option<[Vec3; 2]>, p| {
+            let [a, b] = all.unwrap_or([p, p]);
+            Some([std::array::from_fn(|i| a[i].min(p[i])), std::array::from_fn(|i| b[i].max(p[i]))])
+        })
+    }
+
+    /// Holes along `axis` in an item for the screws that end or begin in it
+    pub fn clear_screws(&mut self, item: Item, axis: usize) -> Done {
+        let Some([a, b]) = self.space(&self.pieces[item]) else { return Ok(()) };
+        let screws: Vec<[Vec3; 2]> = self.pieces.iter().filter(|p| ["Screw", "Nut"].contains(&&*p.name)).filter_map(|p| self.space(p)).collect();
+        for [c, d] in screws.into_iter().filter(|[c, d]| (0..3).all(|i| c[i] < b[i] - 0.01 && d[i] > a[i] + 0.01)) {
+            let wide = (0..3).filter(|i| *i != axis).map(|i| d[i] - c[i]).fold(0.0, f64::max);
+            let along = std::array::from_fn(|i| if i == axis { 1.0 } else { 0.0 });
+            self.drill(item, std::array::from_fn(|i| (c[i] + d[i]) / 2.0), along, wide + 1.0)?;
+        }
+        Ok(())
+    }
+
+    /// Boxes [x0, x1, y0, y1] of all items that have a part between two heights
+    pub fn between(&self, [low, high]: P) -> Vec<[f64; 4]> {
+        let boxes = self.pieces.iter().filter_map(|p| self.space(p));
+        boxes.filter(|[a, b]| a[2] < high && b[2] > low).map(|[a, b]| [a[0], b[0], a[1], b[1]]).collect()
+    }
+
+    pub fn find(&self, name: &str) -> Option<Item> {
+        self.pieces.iter().position(|p| p.name == name)
+    }
+
     pub fn length(&self, item: Item) -> f64 {
         if let Make::Beam { length, .. } = self.pieces[item].make { length } else { 0.0 }
     }
@@ -331,10 +370,6 @@ impl<'l> Shop<'l> {
     /// Another hole of a tube is within `d` of the height `z` along it
     pub fn near(&self, item: Item, z: f64, d: f64) -> bool {
         self.pieces[item].drills.iter().any(|h| (h.at[2] - z).abs() < d + h.diameter / 2.0 - HOLE / 2.0)
-    }
-
-    pub fn bolts(&mut self, items: &[Item], points: &[Vec3], out: Vec3) -> Done {
-        points.iter().try_for_each(|p| self.bolt(items, *p, out))
     }
 
     /// Screw into a thread below `items` that is `depth` deep
@@ -482,6 +517,40 @@ impl<'l> Shop<'l> {
         }
         k.notes.extend(self.notes);
         Ok(())
+    }
+}
+
+/// Points of a shape whose box is the box of the shape
+fn corners(kind: &FeatureKind) -> Vec<Vec3> {
+    let on = |f: &Frame, flat: Vec<P>, [low, high]: P| {
+        let t = Transform::from_frame(f);
+        flat.into_iter().flat_map(|[x, y]| [t.point([x, y, low]), t.point([x, y, high])]).collect()
+    };
+    let square = |d: f64| { let r = d / 2.0; vec![[-r, -r], [r, -r], [r, r], [-r, r]] };
+    match kind {
+        FeatureKind::Box { frame, size: [w, d, h], mode: Mode::Add } => on(frame, vec![[0.0, 0.0], [*w, 0.0], [*w, *d], [0.0, *d]], [0.0, *h]),
+        FeatureKind::Tube { frame, width, height, length, .. } => on(frame, square(width.max(*height)), [0.0, *length]),
+        FeatureKind::Cylinder { frame, diameter, length, mode: Mode::Add, .. } => on(frame, square(*diameter), [0.0, *length]),
+        FeatureKind::HexShaft { frame, across_flats, length, .. } => on(frame, square(across_flats * 1.155), [0.0, *length]),
+        FeatureKind::Gear { frame, teeth, module_mm, width, .. } => on(frame, square(module_mm * (*teeth as f64 + 2.0)), [0.0, *width]),
+        FeatureKind::Extrude { frame, sketch, depth, symmetric, mode: Mode::Add } => {
+            let at = |id: u32| sketch.points.iter().find(|p| p.id == id).map_or([0.0; 2], |p| [p.x, p.y]);
+            let mut flat = vec![];
+            for c in &sketch.curves {
+                match c.kind {
+                    CurveKind::Line { a, b } => flat.extend([at(a), at(b)]),
+                    CurveKind::Circle { center, radius } => { let [x, y] = at(center); flat.extend(square(2.0 * radius).into_iter().map(|[a, b]| [x + a, y + b])); }
+                    CurveKind::Arc { center, a, b } => {
+                        let ([x, y], [ax, ay], [bx, by]) = (at(center), at(a), at(b));
+                        let from = (ay - y).atan2(ax - x);
+                        let turn = ((by - y).atan2(bx - x) - from).rem_euclid(std::f64::consts::TAU);
+                        flat.extend((0..=12).map(|i| { let [u, v] = polar((ax - x).hypot(ay - y), from + turn * i as f64 / 12.0); [x + u, y + v] }));
+                    }
+                }
+            }
+            on(frame, flat, if *symmetric { [-depth / 2.0, depth / 2.0] } else { [0.0, *depth] })
+        }
+        _ => vec![],
     }
 }
 

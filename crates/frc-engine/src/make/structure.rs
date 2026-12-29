@@ -3,7 +3,7 @@
 use super::*;
 
 pub(super) fn defs() -> Vec<Def> {
-    let part = |id, name, about, fields, build| Def { id, class: "part", group: "Structure", name, about, fields, single: true, build };
+    let part = |id, name, about, fields, build| Def { id, class: "part", group: "Structure", name, about, fields, single: true, presets: vec![], build };
     let thickness = || mm("thickness", "Thickness", [0.5, 50.0], 3.175, "1/8 in is 3.175 mm.");
     let hole = || mm("hole", "Diameter of the screw holes", [1.0, 20.0], HOLE, "5.1 mm is a free hole for a #10 screw.");
     vec![

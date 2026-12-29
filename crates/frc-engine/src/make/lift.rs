@@ -20,14 +20,15 @@ const PULLEY: u32 = 36;
 const TEETH: [u32; 2] = [16, 32];
 
 /// A plate on something that moves, for a claw or another tool
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Tool {
-    pub item: Item,
+    /// What the screws of a tool go through
+    pub items: Vec<Item>,
+    /// Free places for these screws, from the middle to both sides
+    pub spot: f64,
     pub group: Group,
     /// Middle of the front side
     pub at: [f64; 3],
-    /// Half of its width and of its height
-    pub half: P,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -58,7 +59,7 @@ pub(super) fn defs() -> Vec<Def> {
         count("stages", "Stages of the gearbox", [1, 2], 1, "Each stage is 5:1. The chain adds 2:1."),
         number("load", "Load", "kg", [0.5, 30.0], 5.0, "Everything that the elevator lifts with the carriage."),
     ];
-    let t = |id, name, about, fields, build| Def { id, class: "template", group: GROUP, name, about, fields, single: false, build };
+    let t = |id, name, about, fields, build| Def { id, class: "template", group: GROUP, name, about, fields, single: false, presets: vec![], build };
     vec![
         t("elevator_one", "Elevator, one stage", "A carriage on a fixed frame, pulled by a belt.", fields(1000.0), one),
         t("elevator_cascade", "Elevator, cascade", "Two stages that move together. The carriage is twice as fast as the first stage.", fields(1000.0), cascade),
@@ -167,7 +168,8 @@ pub fn elevator(shop: &mut Shop, deck: &Deck, x: f64, e: &Elevator) -> Done<Tool
     let ends = [top - GUIDE + 12.0, top - GUIDE + 36.0];
     for (i, s, name) in SIDES {
         let driven = i < e.motors as usize;
-        let z = [deck.top + 12.7, deck.top + 40.0, deck.top + 67.3];
+        // High enough for a battery beside the base
+        let z = [deck.top + 40.0, deck.top + 60.0, deck.top + 80.0];
         let mut circles = vec![([x, z[0]], 9.0), ([x, z[2]], 9.0), (low, 24.0)];
         if driven {
             circles.push((motor_at, 38.0));
@@ -290,7 +292,7 @@ pub fn elevator(shop: &mut Shop, deck: &Deck, x: f64, e: &Elevator) -> Done<Tool
     shop.power("Elevator", e.motor, e.motors, ratio, 40.0, Some(joint), kind);
     shop.tell("Travel", travel, "mm");
     shop.tell("Ratio", ratio, ": 1");
-    Ok(Tool { item: tool, group: carriage, at: [x + IN + T, 0.0, from + CARRIAGE / 2.0], half: [half, CARRIAGE / 2.0] })
+    Ok(Tool { items: vec![tool], spot: (y - IN - 6.0).min(25.0), group: carriage, at: [x + IN + T, 0.0, from + CARRIAGE / 2.0] })
 }
 
 /// Spool from Z = 0 up

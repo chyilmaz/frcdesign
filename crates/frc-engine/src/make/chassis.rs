@@ -11,7 +11,7 @@ pub const GROUP: &str = "Drive bases";
 const PAN: f64 = 2.286;
 
 pub(super) fn defs(library: &Library) -> Vec<Def> {
-    let t = |id, name, about, fields, build| Def { id, class: "template", group: GROUP, name, about, fields, single: false, build };
+    let t = |id, name, about, fields, build| Def { id, class: "template", group: GROUP, name, about, fields, single: false, presets: vec![], build };
     let modules: Vec<(&str, &str)> = library.all().filter(|c| matches!(c.shape, Some(Shape::Swerve { .. }))).map(|c| (&*c.id, &*c.name)).collect();
     let size = || vec![
         mm("length", "Length of the frame", [508.0, 800.0], 660.4, "Along the driving direction, without bumpers."),
@@ -35,17 +35,24 @@ pub(super) fn defs(library: &Library) -> Vec<Def> {
 
 pub struct Chassis {
     pub deck: Deck,
-    /// Outer size
-    pub size: P,
-    /// Tubes that hold the belly pan, with their direction
+    rails: Rails,
+    /// Tubes that hold the belly pan
     tubes: Vec<Item>,
     /// Outline of the pan, and windows for the gears
     pan: Vec<Vec<P>>,
-    /// Free space on the pan beside the base tubes: x and y of the left side
-    pub bay: [[f64; 2]; 2],
+    /// Free space on the pan between the base tubes and the side rails: the ways along X, and both ends of y on the left side
+    pub bays: Vec<[f64; 2]>,
+    pub bay: [f64; 2],
     pub drive: DriveData,
-    /// The motors of the drive need the place of the posts
-    pub crowded: bool,
+}
+
+/// Where the short tubes between the base and the sides go
+struct Rails {
+    side: [Item; 2],
+    /// Inner side of the side rails
+    y: f64,
+    /// Middle of the first and of the last possible place, at the back and at the front
+    places: [[f64; 2]; 2],
 }
 
 pub struct DriveData {
@@ -58,9 +65,36 @@ pub struct DriveData {
 }
 
 impl Chassis {
+    /// Short tubes from the base to the side rails, where nothing else is; it comes after the mechanisms
+    pub fn braces(&mut self, shop: &mut Shop) -> Done {
+        let (deck, r) = (&self.deck, &self.rails);
+        let z = deck.low + IN;
+        let long = r.y - deck.b - 12.7;
+        for ([from, to], end) in r.places.into_iter().zip(["back", "front"]) {
+            let step = if to > from { 3.0 } else { -3.0 };
+            let all = (0..=((to - from) / step) as usize).map(|i| from + step * i as f64);
+            let free = |x: &f64| deck.rails.iter().all(|t| !shop.near(*t, x - deck.x[0], 27.0)) && r.side.iter().all(|t| !shop.near(*t, x - shop.at(*t).at[0], 17.0));
+            let Some(x) = all.into_iter().find(free) else { continue };
+            shop.group = 0;
+            for (i, s, name) in SIDES {
+                let from = if s > 0.0 { deck.b + 12.7 } else { -r.y };
+                let brace = shop.beam(&format!("{name} {end} brace"), [2.0 * IN, IN], IN / 8.0, [x, from, z], Y, Z, long);
+                shop.called(brace, "Brace 2x1");
+                let (a, c) = if s > 0.0 { (deck.rails[i], r.side[i]) } else { (r.side[i], deck.rails[i]) };
+                shop.butt(brace, 0, &[a])?;
+                shop.butt(brace, 1, &[c])?;
+                self.tubes.push(brace);
+            }
+            // The bay is shorter now
+            self.bays = self.bays.iter().flat_map(|[a, b]| if x > *a && x < *b { vec![[*a, x - 14.0], [x + 14.0, *b]] } else { vec![[*a, *b]] }).collect();
+        }
+        Ok(())
+    }
+
     /// Belly pan with screws where the tubes are free, and the data for the calculation of the drive
     pub fn finish(&self, shop: &mut Shop) -> Done<Item> {
-        let pan = shop.within(0, |s| s.flat_plate("Belly pan", &self.pan.iter().map(|l| lines(l)).collect::<Vec<_>>(), PAN, self.deck.low - PAN));
+        shop.group = 0;
+        let pan = shop.flat_plate("Belly pan", &self.pan.iter().map(|l| lines(l)).collect::<Vec<_>>(), PAN, self.deck.low - PAN);
         shop.material(pan, "aluminium_5052");
         for t in &self.tubes {
             let at = shop.at(*t);
@@ -71,11 +105,11 @@ impl Chassis {
                 // Beside other screws, and inside of the pan
                 let free = [0.0, 12.7, -12.7, 25.4, -25.4].into_iter().map(|d| z + d).find(|z| {
                     let p = at.point([0.0, 0.0, *z]);
-                    (24.0..long - 24.0).contains(z) && !shop.near(*t, *z, 9.5) && inside(&self.pan[0], [p[0], p[1]], 7.0)
+                    (26.0..long - 26.0).contains(z) && !shop.near(*t, *z, 20.0) && inside(&self.pan[0], [p[0], p[1]], 7.0)
                 });
                 if let Some(z) = free {
                     let p = at.point([0.0, 0.0, z]);
-                    shop.within(0, |s| s.bolt(&[*t, pan], p, [0.0, 0.0, -1.0]))?;
+                    shop.bolt(&[*t, pan], p, [0.0, 0.0, -1.0])?;
                 }
             }
         }
@@ -123,8 +157,10 @@ pub fn swerve(shop: &mut Shop, [l, w]: P, module: &str, motor: &str) -> Done<Cha
         None => (big + IN + 1.0 + 35.0, [hx - IN - 1.0 - fx / 2.0, hy - IN - 1.0 - fy / 2.0]),
     };
     let b = (hy - inner - 1.0 - T - HEAD - IN - 12.7).min(160.0);
+    // A battery that lies on its side needs its place between the posts and the side rail
+    let beside = hy - 246.5;
+    let b = if beside >= 70.0 { b.min(beside) } else { b };
     need(b >= 48.0 && hx - inner > 40.0, "Width of the frame: it is too small for this module")?;
-    let mut tubes = vec![];
     let mut sides = [0; 2];
     let mut ends = [0; 2];
     match &slot {
@@ -167,16 +203,15 @@ pub fn swerve(shop: &mut Shop, [l, w]: P, module: &str, motor: &str) -> Done<Cha
         }
     }
     let rails = deck_rails(shop, b, z, [IN - hx, hx - IN], ends)?;
-    braces(shop, b, z, hy - IN, (hx - inner - 14.0).min(115.0), rails, sides, &mut tubes)?;
-    tubes.extend(sides.into_iter().chain(ends).chain(rails));
+    let tubes = sides.into_iter().chain(ends).chain(rails).collect();
     let corner = slot.as_ref().map_or(big.max(fy) + IN, |s| big.max(s.leg)) + 4.0;
     let ratio = c.specs.get("driveRatios").and_then(|r| r[0]["ratio"].as_f64()).ok_or("the module has no documented ratio")?;
-    let reach = (hx - inner - 28.0).min(100.0);
+    let reach = hx - inner - 14.0;
     Ok(Chassis {
-        deck: Deck { b, low, top: low + 2.0 * IN, clear: height.max(176.0) + 4.0, x: [IN - hx, hx - IN], rails, frame: [-hx, hx] },
-        size: [l, w], tubes, pan: vec![cross_shape([l, w], [corner, corner])], bay: [[-reach, reach], [b + 12.7, hy - IN]],
+        deck: Deck { b, low, top: low + 2.0 * IN, middle: low + 2.0 * IN, clear: height.max(150.0) + 4.0, x: [IN - hx, hx - IN], rails, frame: [-hx, hx] },
+        rails: Rails { side: sides, y: hy - IN, places: [[-reach, -60.0], [reach, 60.0]] },
+        tubes, pan: vec![cross_shape([l, w], [corner, corner])], bays: vec![[-reach - 12.7, reach + 12.7]], bay: [b + 12.7, hy - IN],
         drive: DriveData { motor: motor.into(), motors: 4, ratio, wheel: wheel_diameter, base: 2.0 * wheel[0], track: 2.0 * wheel[1] },
-        crowded: false,
     })
 }
 
@@ -189,24 +224,6 @@ fn deck_rails(shop: &mut Shop, b: f64, z: f64, [x0, x1]: [f64; 2], ends: [Item; 
         shop.butt(rails[i], 1, &[ends[1]])?;
     }
     Ok(rails)
-}
-
-/// Short tubes from the base tubes to the side rails
-#[allow(clippy::too_many_arguments)]
-fn braces(shop: &mut Shop, b: f64, z: f64, side: f64, x: f64, rails: [Item; 2], sides: [Item; 2], tubes: &mut Vec<Item>) -> Done {
-    let long = side - b - 12.7;
-    for (i, s, name) in SIDES {
-        for (end, x) in [("front", x), ("back", -x)] {
-            let from = if s > 0.0 { b + 12.7 } else { -side };
-            let brace = shop.beam(&format!("{name} {end} brace"), [2.0 * IN, IN], IN / 8.0, [x, from, z], Y, Z, long);
-            shop.called(brace, "Brace 2x1");
-            let (a, c) = if s > 0.0 { (rails[i], sides[i]) } else { (sides[i], rails[i]) };
-            shop.butt(brace, 0, &[a])?;
-            shop.butt(brace, 1, &[c])?;
-            tubes.push(brace);
-        }
-    }
-    Ok(())
 }
 
 /// Teeth of the chains between the wheels
@@ -261,18 +278,18 @@ pub fn tank(shop: &mut Shop, [l, w]: P, wheel: &str, motor: &str, per_side: u32,
         }
     }
     let mut ratio = 0.0;
-    let mut lowest_box = 0.0f64;
+    let mut highest = 0.0f64;
     for (i, s, name) in SIDES {
         let face = rail + IN;
         for (n, x) in [(0, 0.0), (1, step), (2, -step)] {
             let at = [x, if n == 0 { r } else { r + DROP }];
             let place = ["Middle", "Front", "Back"][n];
-            let near = if n == 0 { rail - GEARS - T - 9.0 } else { rail - 6.0 };
+            let near = if n == 2 { rail - GEARS - T - 9.0 } else { rail - 6.0 };
             let tip = if covered { outer } else { face + out + width + 1.0 };
             let ends = [s * near, s * tip];
             shop.shaft(&format!("{name} {} wheel shaft", place.to_lowercase()), at, [ends[0].min(ends[1]), ends[0].max(ends[1])])?;
             shop.bearing(&[sides[i]], at, side_of(s, face - BEARING_WIDTH, BEARING_WIDTH))?;
-            if n > 0 {
+            if n < 2 {
                 shop.bearing(&[sides[i]], at, side_of(s, rail, BEARING_WIDTH))?;
             } else {
                 shop.drill(sides[i], [at[0], s * rail, at[1]], Y, BEARING)?;
@@ -289,26 +306,23 @@ pub fn tank(shop: &mut Shop, [l, w]: P, wheel: &str, motor: &str, per_side: u32,
                 shop.chain(&format!("{name} {}", place.to_lowercase()), c25, [WHEEL_TEETH; 2], [[0.0, r], at], y, [shop.group; 2])?;
             }
         }
-        ratio = tank_gearbox(shop, name, s, rail, [0.0, r], sides[i], z, motor, per_side, &mut lowest_box)?;
+        ratio = tank_gearbox(shop, name, s, rail, [-step, r + DROP], sides[i], z, motor, per_side, &mut highest)?;
     }
-    // The posts of a mechanism stand beside the motors
-    let free = rail - GEARS - 2.0 * T - 90.0 - 8.0 - T - HEAD - IN - 12.7;
-    let b = free.clamp(45.0, 110.0);
+    // The motors are above the base tubes, only the gearbox plates are beside them
+    let b = (rail - GEARS - 2.0 * T - 22.0).min(125.0);
+    need(b >= 48.0, "Width of the frame: it is too small for the gearboxes")?;
     let rails = deck_rails(shop, b, z, [IN - half, half - IN], ends)?;
-    let mut tubes = vec![];
-    braces(shop, b, z, rail, (74.0 + step) / 2.0, rails, sides, &mut tubes)?;
-    tubes.extend(sides.into_iter().chain(ends).chain(rails));
+    let tubes = sides.into_iter().chain(ends).chain(rails).collect();
     let y = rail + if covered { 0.0 } else { IN } - 1.0;
     Ok(Chassis {
-        deck: Deck { b, low, top: low + 2.0 * IN, clear: lowest_box + 3.0, x: [IN - half, half - IN], rails, frame: [-half, half] },
-        size: [l, w], tubes, pan: [vec![vec![[1.0 - half, -y], [half - 1.0, -y], [half - 1.0, y], [1.0 - half, y]]], SIDES.iter().map(|(_, s, _)| {
+        deck: Deck { b, low, top: low + 2.0 * IN, middle: low + 2.0 * IN + 28.0, clear: highest + 3.0, x: [IN - half, half - IN], rails, frame: [-half, half] },
+        rails: Rails { side: sides, y: rail, places: [[100.0 - step, -32.0], [step - 32.0, 32.0]] },
+        tubes, pan: [vec![vec![[1.0 - half, -y], [half - 1.0, -y], [half - 1.0, y], [1.0 - half, y]]], SIDES.iter().map(|(_, s, _)| {
             let y = [s * (rail - T - 2.0), s * (rail - T - 20.0)];
-            vec![[-36.0, y[0]], [36.0, y[0]], [36.0, y[1]], [-36.0, y[1]]]
+            vec![[-step - 36.0, y[0]], [36.0 - step, y[0]], [36.0 - step, y[1]], [-step - 36.0, y[1]]]
         }).collect()].concat(),
-        // In front of the gearboxes
-        bay: [[95.0, half - 110.0], [b + 12.7, rail]],
+        bays: vec![[80.0 - step, half - IN - 2.0]], bay: [b + 12.7, rail - 9.0],
         drive: DriveData { motor: motor.into(), motors: 2 * per_side, ratio, wheel: diameter, base: 2.0 * step, track: 2.0 * (rail + IN + out + width / 2.0) },
-        crowded: free < 45.0,
     })
 }
 
@@ -322,10 +336,12 @@ fn tank_gearbox(shop: &mut Shop, name: &str, s: f64, rail: f64, out: P, tube: It
     let m = 1.27;
     let far = |[a, b]: [u32; 2]| m * (a + b) as f64 / 2.0 + PLAY;
     let middle = [out[0], out[1] + far(STAGES[1])];
-    let angles: &[f64] = if motors == 1 { &[90.0] } else { &[38.0, 142.0] };
+    // The back rail is near, so everything is a little to the front
+    let angles: &[f64] = if motors == 1 { &[90.0] } else { &[20.0, 120.0] };
     let seats: Vec<P> = angles.iter().map(|a| { let p = polar(far(STAGES[0]), a.to_radians()); [middle[0] + p[0], middle[1] + p[1]] }).collect();
     *highest = highest.max(seats.iter().map(|p| p[1] + 33.0).fold(0.0, f64::max));
-    let posts = [[-58.0, out[1] - 4.0], [58.0, out[1] - 4.0], [-62.0, middle[1]], [62.0, middle[1]]];
+    let upper = if motors == 1 { [44.0, 60.0] } else { [16.0, 90.0] };
+    let posts = [[56.0, -6.0], [-34.0, 20.0], upper].map(|[x, z]| [out[0] + x, out[1] + z]);
     let mut circles: Vec<(P, f64)> = seats.iter().map(|p| (*p, 33.0)).collect();
     circles.extend(posts.iter().map(|p| (*p, 9.0)));
     circles.push((out, 20.0));
@@ -402,7 +418,8 @@ pub fn mesh(first: u32, second: u32, turn: f64, line: f64, hex: bool) -> f64 {
 
 fn alone(k: &mut Kit, build: impl FnOnce(&mut Shop) -> Done<Chassis>) -> Done {
     let mut shop = Shop::new(k.library);
-    let c = build(&mut shop)?;
+    let mut c = build(&mut shop)?;
+    c.braces(&mut shop)?;
     c.finish(&mut shop)?;
     shop.tell("Ratio", c.drive.ratio, ": 1");
     shop.tell("Wheel base", c.drive.base, "mm");

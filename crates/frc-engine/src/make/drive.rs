@@ -57,7 +57,7 @@ pub(super) fn defs() -> Vec<Def> {
         mm("hub_l", "Height of the hub", [0.0, 200.0], 0.0, "How far the boss stands out."),
     ];
     let with = |mut a: Vec<Field>, more: Vec<Vec<Field>>| { a.extend(more.into_iter().flatten()); a };
-    let part = |id, name, about, fields, build| Def { id, class: "part", group: "Drive and power", name, about, fields, single: true, build };
+    let part = |id, name, about, fields, build| Def { id, class: "part", group: "Drive and power", name, about, fields, single: true, presets: vec![], build };
     let set = |id, name, about, fields, build| Def { single: false, ..part(id, name, about, fields, build) };
     let module_help = "Two gears that touch each other need the same tooth size and the same angle.";
     vec![

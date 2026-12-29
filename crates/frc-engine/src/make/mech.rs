@@ -1,9 +1,9 @@
 //! Shafts, gears, chains and motors for the templates, and the base that every mechanism stands on.
 
-use super::drive::{Chain, belt_steps, chain, chain_radius, chain_steps, pulley_steps, sprocket_kind};
+use super::drive::{Chain, belt_steps, chain, chain_steps, pulley_steps, sprocket_kind};
 use super::shop::*;
 use super::*;
-use frc_model::math::{Vec3, add, scale};
+use frc_model::math::{Vec3, scale};
 use frc_model::sketch::Segment;
 
 pub const X: Vec3 = [1.0, 0.0, 0.0];
@@ -20,6 +20,8 @@ pub const HEX_FREE: f64 = 15.5;
 pub const BEARING_WIDTH: f64 = 7.95;
 /// Head of a #10 socket screw
 pub const HEAD: f64 = 4.826;
+/// Space of screw heads on the inner side of a plate
+pub const HEADS: f64 = HEAD + 1.0;
 /// From the inner side of a motor plate to the middle of the chain or belt next to it
 pub const LAYER: f64 = HEAD + 1.6 + 4.2;
 
@@ -39,12 +41,6 @@ pub fn side_of(s: f64, y: f64, t: f64) -> f64 {
 
 pub fn far([ax, az]: P, [bx, bz]: P) -> f64 {
     (ax - bx).hypot(az - bz)
-}
-
-/// Point at the distance `d` from `a` in the direction of `b`
-pub fn towards(a: P, b: P, d: f64) -> P {
-    let l = far(a, b).max(1e-9);
-    [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l]
 }
 
 /// Outline around circles, the first loop of a plate
@@ -74,6 +70,11 @@ impl<'l> Shop<'l> {
     /// Plate across the Y axis, drawn as a person sees it from the right: X and Z. It starts at `y`.
     pub fn side_plate(&mut self, name: &str, loops: &[Vec<Segment>], t: f64, y: f64) -> Item {
         self.plate(name, loops, t, lay([0.0, y + t, 0.0], [0.0, -1.0, 0.0], X))
+    }
+
+    /// Flat part of several steps in the same direction as [`Shop::side_plate`]
+    pub fn side_slab(&mut self, name: &str, steps: Vec<(&'static str, FeatureKind)>, t: f64, y: f64) -> Item {
+        self.slab(name, ALU, steps, t, lay([0.0, y + t, 0.0], [0.0, -1.0, 0.0], X))
     }
 
     /// Plate across the X axis, drawn in Y and Z
@@ -214,9 +215,119 @@ pub fn chain_far(teeth: [u32; 2], wanted: f64) -> Done<f64> {
     super::drive::chain_for(chain("c25").pitch, teeth, wanted).map(|c| c.1)
 }
 
-/// Outside radius of a sprocket with its chain
-pub fn chain_out(teeth: u32) -> f64 {
-    chain_radius(chain("c25"), teeth) + 4.2
+/// Two side plates above the base, on the inner sides of four posts
+pub struct Cheeks {
+    pub plates: [Item; 2],
+    /// From the middle to the inner side of each plate
+    pub y: f64,
+}
+
+impl Cheeks {
+    /// Lowest place for a motor beside the plates
+    pub fn lowest(deck: &Deck) -> f64 {
+        Cheeks::posts_to(deck) + 35.0
+    }
+
+    fn posts_to(deck: &Deck) -> f64 {
+        deck.clear.max(deck.top + 80.0)
+    }
+
+    pub fn new(shop: &mut Shop, deck: &Deck, name: &str, x: f64, circles: &[(P, f64)]) -> Done<Cheeks> {
+        let top = Cheeks::posts_to(deck);
+        let mut posts = vec![];
+        for dx in [-45.0, 45.0] {
+            posts.push((x + dx, deck.posts(shop, &format!("{name} post"), x + dx, top)?));
+        }
+        let heights = [deck.top + 18.0, top - 12.7];
+        let mut all = circles.to_vec();
+        all.extend(posts.iter().flat_map(|(x, _)| heights.map(|z| ([*x, z], 10.0))));
+        let y = deck.inner() - T;
+        let mut plates = [0; 2];
+        for (i, s, side) in SIDES {
+            plates[i] = shop.side_plate(&format!("{side} {name} side plate"), &band(&all), T, side_of(s, y, T));
+            shop.called(plates[i], &format!("{}{} side plate", name[..1].to_uppercase(), &name[1..]));
+            for (x, posts) in &posts {
+                for z in heights {
+                    shop.bolt(&[posts[i], plates[i]], [*x, s * y, z], scale(Y, s))?;
+                }
+            }
+        }
+        Ok(Cheeks { plates, y })
+    }
+
+    /// Round rods between the plates
+    pub fn rods(&self, shop: &mut Shop, name: &str, at: &[P]) -> Done {
+        for p in at {
+            shop.rod(name, [self.plates[1], self.plates[0]], *p, [-self.y, self.y])?;
+        }
+        Ok(())
+    }
+}
+
+/// Wheels on a shaft between two side plates, with a belt from a motor on each driven side
+pub struct Row<'a> {
+    pub name: &'a str,
+    pub at: P,
+    /// Direction from the shaft to the motor, and the wanted distance
+    pub to_motor: P,
+    pub motor: &'a str,
+    pub motors: u32,
+    /// Of the motor and of the shaft
+    pub teeth: [u32; 2],
+    pub wheel: &'a str,
+    pub wheels: u32,
+    /// Free space next to the side plates
+    pub inset: f64,
+}
+
+/// Width of a pulley for the 9 mm belt with its flanges
+const PULLEY_WIDTH: f64 = 13.0;
+
+impl Row<'_> {
+    pub fn motor_at(&self) -> Done<P> {
+        let l = self.to_motor[0].hypot(self.to_motor[1]);
+        let (profile, back) = super::drive::belt("htd5");
+        let d = super::drive::belt_for(profile, self.teeth, l, 5, 2.0 * back + 2.0)?.1;
+        Ok([self.at[0] + self.to_motor[0] / l * d, self.at[1] + self.to_motor[1] / l * d])
+    }
+
+    /// Group that turns, and the moment of inertia of the wheels in kg m²
+    pub fn build(&self, shop: &mut Shop, c: &Cheeks) -> Done<(Group, f64)> {
+        let base = shop.group;
+        let motor_at = self.motor_at()?;
+        let group = shop.body(base);
+        shop.shaft(&format!("{} shaft", self.name), self.at, [-c.y - BEARING_WIDTH, c.y + BEARING_WIDTH])?;
+        shop.group = base;
+        for (i, s, side) in SIDES {
+            shop.bearing(&[c.plates[i]], self.at, side_of(s, c.y, BEARING_WIDTH))?;
+            if i < self.motors as usize {
+                let name = if self.motors > 1 { format!("{side} {} motor", self.name.to_lowercase()) } else { format!("{} motor", self.name) };
+                shop.motor(&name, self.motor, &[c.plates[i]], lay([motor_at[0], s * (c.y + T), motor_at[1]], scale(Y, s), X))?;
+                let y = s * (c.y - self.inset - PULLEY_WIDTH / 2.0);
+                shop.belt(self.name, self.teeth, [motor_at, self.at], y, 9.0, [Bore::Round { diameter: 8.0 }, HEX], [base, group])?;
+            }
+        }
+        let wheel = shop.component(self.wheel)?;
+        let (Some(crate::library::Shape::Wheel { diameter, width, .. }), Some(mass)) = (wheel.shape.clone(), wheel.mass_kg) else { return Err("the wheel has no documented size".into()) };
+        let half = c.y - self.inset - PULLEY_WIDTH - 1.0;
+        let n = self.wheels as f64;
+        need(n * width <= 2.0 * half, "Number of wheels: they do not fit on the shaft")?;
+        shop.group = group;
+        let gap = if self.wheels > 1 { (2.0 * half - n * width) / (n - 1.0) } else { 0.0 };
+        for i in 0..self.wheels {
+            let y = if self.wheels > 1 { -half + i as f64 * (width + gap) } else { -width / 2.0 };
+            shop.bought(&format!("{} wheel", self.name), self.wheel, on_y(self.at, y))?;
+            if i + 1 < self.wheels && gap > 1.0 {
+                shop.collar(self.at, y + width, gap);
+            }
+        }
+        shop.group = base;
+        Ok((group, n * mass * (diameter / 2000.0).powi(2) / 2.0))
+    }
+
+    pub fn ratio(&self) -> f64 {
+        self.teeth[1] as f64 / self.teeth[0] as f64
+    }
 }
 
 /// Two tubes along the robot that carry the mechanisms
@@ -227,6 +338,8 @@ pub struct Deck {
     /// Heights of the tubes
     pub low: f64,
     pub top: f64,
+    /// Highest thing that lies between them
+    pub middle: f64,
     /// From this height on the space beside the tubes is free
     pub clear: f64,
     pub x: [f64; 2],
@@ -255,7 +368,7 @@ impl Deck {
                 shop.butt(r, end, &[cross])?;
             }
         }
-        Ok(Deck { b, low, top: low + 2.0 * IN, clear: low + 2.0 * IN + 80.0, x, rails, frame: [x[0] - IN, x[1] + IN] })
+        Ok(Deck { b, low, top: low + 2.0 * IN, middle: low + 2.0 * IN, clear: low + 2.0 * IN + 80.0, x, rails, frame: [x[0] - IN, x[1] + IN] })
     }
 
     /// Inner side of the posts
@@ -327,8 +440,4 @@ pub fn range_of(wanted: [f64; 2], free: impl Fn(f64) -> bool) -> [f64; 2] {
         high += 1.0;
     }
     [low, high]
-}
-
-pub fn plus(a: Vec3, b: Vec3) -> Vec3 {
-    add(a, b)
 }

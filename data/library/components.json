@@ -3026,7 +3026,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.swervedrivespecialties.com/products/mk4i-swerve-module",
   "description_en": "Inverted 4 in swerve module; mass with two NEO motors. L1+ to L3+ need the 16T kit.",
-  "description_tr": "Ters motorlu 4 inç swerve modülü; ağırlık iki NEO ile. L1+...L3+ için 16T kiti gerekir."
+  "description_tr": "Ters motorlu 4 inç swerve modülü; ağırlık iki NEO ile. L1+...L3+ için 16T kiti gerekir.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "sds-mk4n",
@@ -3099,7 +3121,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.swervedrivespecialties.com/products/mk4n-swerve-module",
   "description_en": "Narrow 4 in swerve module; mass with Kraken motors.",
-  "description_tr": "Dar 4 inç swerve modülü; ağırlık Kraken motorlarla."
+  "description_tr": "Dar 4 inç swerve modülü; ağırlık Kraken motorlarla.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "sds-mk5i",
@@ -3173,7 +3217,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.swervedrivespecialties.com/products/mk5i-swerve-module",
   "description_en": "Low 4 in swerve module; ready-to-run mass with motors and encoder.",
-  "description_tr": "Alçak 4 inç swerve modülü; ağırlık motor ve enkoder dahil."
+  "description_tr": "Alçak 4 inç swerve modülü; ağırlık motor ve enkoder dahil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "sds-mk5n",
@@ -3246,7 +3312,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.swervedrivespecialties.com/products/mk5n-swerve-module",
   "description_en": "Narrow low swerve module; ready-to-run mass with motors and encoder.",
-  "description_tr": "Dar ve alçak swerve modülü; ağırlık motor ve enkoder dahil."
+  "description_tr": "Dar ve alçak swerve modülü; ağırlık motor ve enkoder dahil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "rev-maxswerve",
@@ -3327,7 +3415,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-3005/",
   "description_en": "Compact 3 in swerve module with NEO 550 steering.",
-  "description_tr": "NEO 550 yönlendirmeli kompakt 3 inç swerve modülü."
+  "description_tr": "NEO 550 yönlendirmeli kompakt 3 inç swerve modülü.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2i",
@@ -3422,7 +3532,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2i",
   "description_en": "Inverted 4 x 2 in swerve module; mass without motors.",
-  "description_tr": "Ters motorlu 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil."
+  "description_tr": "Ters motorlu 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2t",
@@ -3517,7 +3649,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2t",
   "description_en": "Thin 4 x 2 in swerve module; mass without motors.",
-  "description_tr": "İnce 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil."
+  "description_tr": "İnce 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2c",
@@ -3612,7 +3766,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2c",
   "description_en": "Compact 4 x 2 in swerve module; mass without motors.",
-  "description_tr": "Kompakt 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil."
+  "description_tr": "Kompakt 4 x 2 inç swerve modülü; ağırlığa motorlar dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2s",
@@ -3695,7 +3871,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2-s",
   "description_en": "Small 3.5 in swerve module; mass without motors and encoder.",
-  "description_tr": "Küçük 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil."
+  "description_tr": "Küçük 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "wcp-swerve-x2st",
@@ -3778,7 +3976,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://wcproducts.com/products/swerve-x2st",
   "description_en": "Low thin 3.5 in swerve module; mass without motors and encoder.",
-  "description_tr": "Alçak ve ince 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil."
+  "description_tr": "Alçak ve ince 3,5 inç swerve modülü; ağırlığa motorlar ve enkoder dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "ttb-thrifty-swerve",
@@ -3838,7 +4058,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.thethriftybot.com/products/thrifty-swerve",
   "description_en": "All-gear swerve module; mass with two Kraken X60. Envelope is not on the page.",
-  "description_tr": "Tamamen dişlili swerve modülü; ağırlık iki Kraken X60 ile. Dış ölçü sayfada yok."
+  "description_tr": "Tamamen dişlili swerve modülü; ağırlık iki Kraken X60 ile. Dış ölçü sayfada yok.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "ttb-thrifty-swerve-narrow",
@@ -3929,7 +4171,29 @@
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.thethriftybot.com/products/thrifty-swerve-narrow-module",
   "description_en": "Narrow all-gear swerve module; mass without motors.",
-  "description_tr": "Dar, tamamen dişlili swerve modülü; ağırlığa motorlar dahil değil."
+  "description_tr": "Dar, tamamen dişlili swerve modülü; ağırlığa motorlar dahil değil.",
+  "ports": [
+   {
+    "name": "Drive motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Steer motor V+/V-",
+    "type": "power_in",
+    "count": 1
+   },
+   {
+    "name": "Drive motor phases",
+    "type": "motor_phase",
+    "count": 1
+   },
+   {
+    "name": "Steer motor phases",
+    "type": "motor_phase",
+    "count": 1
+   }
+  ]
  },
  {
   "id": "rev-compliant-2in-hex",

@@ -20,7 +20,7 @@ impl App {
         let (draft, _) = made.command.apply(&empty).map_err(|e| e.text())?;
         let open = args["open"].as_f64().unwrap_or(0.0).clamp(0.0, 1.0);
         let joints = draft.assemblies.iter().flat_map(|a| &a.joints).filter(|j| j.kind != JointKind::Fixed && j.follows.is_none());
-        let values = joints.filter_map(|j| Some((j.id, j.limits?))).map(|(id, [low, high])| (id, if args["open"].is_null() { 0f64.clamp(low, high) } else { low + (high - low) * open }));
+        let values = joints.filter_map(|j| Some((j.id, j.value, j.limits?))).map(|(id, start, [low, high])| (id, if args["open"].is_null() { start } else { low + (high - low) * open }));
         let values = values.collect();
         Ok((draft, values, made))
     }

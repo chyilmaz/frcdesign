@@ -27,7 +27,7 @@ pub(super) fn defs() -> Vec<Def> {
         count("stages", "Stages of the gearbox", [1, 3], 2, "Each stage is 5:1. The chain adds 3.75:1."),
         number("load", "Load at the end", "kg", [0.1, 15.0], 2.0, "The tool with a game piece."),
     ];
-    let t = |id, name, about, fields, build| Def { id, class: "template", group: GROUP, name, about, fields, single: false, build };
+    let t = |id, name, about, fields, build| Def { id, class: "template", group: GROUP, name, about, fields, single: false, presets: vec![], build };
     let mut double = fields([394.0, 800.0], 450.0, [254.0, 1016.0], [240.0, 460.0], [-90.0, 180.0]);
     double.insert(1, mm("second", "Length of the second arm", [267.0, 698.0], 350.0, "From the elbow to the plate for the tool."));
     vec![
@@ -46,10 +46,17 @@ pub struct Arm<'a> {
     pub motors: u32,
     pub stages: u32,
     pub load: f64,
-    /// Space of the tool behind the plate, along X and Z
-    pub tool: P,
+    /// Space of the tool in front of its plate: depth, above and below the middle
+    pub tool: [f64; 3],
     /// Angle at the start, if it is possible
     pub start: f64,
+}
+
+impl Arm<'_> {
+    /// Space of the plate and the tool on an arm of the length `l`
+    fn ahead(&self, l: f64) -> Vec<P> {
+        rect([l - 32.0, l + 6.0 + self.tool[0]], [-39.0f64.max(self.tool[2]), 39.0f64.max(self.tool[1])])
+    }
 }
 
 /// Two posts with a powered shaft between them
@@ -131,7 +138,7 @@ pub fn tower(shop: &mut Shop, deck: &Deck, t: &Tower) -> Done<Axle> {
 
 /// Everything that a tool can hit in the middle: base, tie between the posts, floor
 pub fn below(deck: &Deck, x: f64) -> Vec<Vec<P>> {
-    vec![rect([-3000.0, 3000.0], [-3000.0, 3.0]), rect(deck.frame, [0.0, deck.top + 2.0]), rect([x - 27.0, x + 27.0], [0.0, deck.top + 28.0])]
+    vec![rect([-3000.0, 3000.0], [-3000.0, 3.0]), rect(deck.frame, [0.0, deck.middle + 2.0]), rect([x - 27.0, x + 27.0], [0.0, deck.top + 28.0])]
 }
 
 /// Plate on the side of an arm with a hexagon hole on the shaft
@@ -182,8 +189,7 @@ pub fn arm(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     for t in tubes {
         shop.butt(t, 1, &[cross, tool])?;
     }
-    let z = [25.4f64.max(a.tool[1]), 39.0f64.max(a.tool[1])];
-    let shapes = [rect([-27.0, a.length - 30.0], [-26.0, 26.0]), rect([a.length - 32.0, a.length + 6.0 + a.tool[0]], [-z[1], z[1]])];
+    let shapes = [rect([-27.0, a.length - 30.0], [-26.0, 26.0]), a.ahead(a.length)];
     let solid = below(deck, x);
     let range = range_of(a.range, |d| shapes.iter().all(|s| { let s = placed(s, at, d); solid.iter().all(|o| !hits(&s, o)) }));
     check_range(range)?;
@@ -194,7 +200,7 @@ pub fn arm(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     shop.tell("Highest angle", range[1], "°");
     shop.tell("Ratio", axle.ratio, ": 1");
     shop.group = base;
-    Ok(Tool { item: tool, group: axle.group, at: [x + a.length, 0.0, a.pivot], half: [y - IN - 1.0, 38.0] })
+    Ok(Tool { items: vec![cross, tool], spot: 25.0, group: axle.group, at: [x + a.length, 0.0, a.pivot] })
 }
 
 /// `second` is the length of the second arm
@@ -253,8 +259,13 @@ pub fn double_arm(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm, second: f64) ->
 
     // Every position of the elbow must be possible at every position of the shoulder
     let own = [rect([bar_x - 14.0, bar_x + 14.0], [-26.0, 26.0]), rect([-9.0, 9.0], [-9.0, 9.0])];
-    let outer = [rect([-27.0, second], [-26.0, 26.0]), rect([second - T - 1.0, second + 6.0 + a.tool[0]], [-half[1].max(a.tool[1]) - 1.0, half[1].max(a.tool[1]) + 1.0])];
-    let bend = range_of([0.0, 150.0], |e| outer.iter().all(|s| { let s = placed(s, [a.length, 0.0], e); own.iter().all(|o| !hits(&s, o)) }));
+    let outer = [rect([-27.0, second], [-26.0, 26.0]), a.ahead(second)];
+    // A tool is wide, so it does not pass beside the motor plate of the elbow
+    let plate = rect([motor_at[0] - x - 40.0, motor_at[0] - x + 40.0], [-26.0, up_z + 38.0]);
+    let bend = range_of([0.0, 150.0], |e| {
+        let at = |s: &[P]| placed(s, [a.length, 0.0], e);
+        outer.iter().all(|s| own.iter().all(|o| !hits(&at(s), o))) && (a.tool[0] == 0.0 || !hits(&at(&outer[1]), &plate))
+    });
     let mut solid = below(deck, x);
     let tall = [vec![axle.post.clone(), axle.motor.clone()], solid.clone()].concat();
     // Tubes of the tower beside the second arm are not in its way, but its tie is
@@ -282,7 +293,7 @@ pub fn double_arm(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm, second: f64) ->
     shop.tell("Ratio of the shoulder", axle.ratio, ": 1");
     shop.tell("Ratio of the elbow", ratio, ": 1");
     shop.group = base;
-    Ok(Tool { item: tool, group: turning, at: [elbow[0] + second, 0.0, a.pivot], half })
+    Ok(Tool { items: vec![tool], spot: 25.0, group: turning, at: [elbow[0] + second, 0.0, a.pivot] })
 }
 
 pub fn four_bar(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
@@ -295,7 +306,7 @@ pub fn four_bar(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     let upper_y = y - IN - 7.0;
     let carrier_y = upper_y - HUB - 2.0;
     let half = carrier_y - T;
-    need(half > 24.0, "Width inside of the base: it is too small for this arm")?;
+    need(half > 36.0, "Width inside of the base: it is too small for this arm")?;
     // The tool is in front of the end of the links
     let long = a.length - 60.0;
     let (end, high, far_high) = ([x + long, a.pivot], [x, a.pivot + HIGH], [x + long, a.pivot + HIGH]);
@@ -325,7 +336,7 @@ pub fn four_bar(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     }
     let carrier = shop.body(base);
     let front = x + a.length - T;
-    let tool = shop.front_plate("Tool plate", &[round_box(-half, a.pivot - 25.0, 2.0 * half, HIGH + 50.0, 6.0)], T, front);
+    let tool = shop.front_plate("Tool plate", &[round_box(-half - T - 16.0, a.pivot - 25.0, 2.0 * (half + T + 16.0), HIGH + 50.0, 6.0)], T, front);
     for (_, s, _) in SIDES {
         let ends = [a.pivot - 16.0, a.pivot + HIGH + 16.0];
         let plate = shop.side_plate("Carrier plate", &band(&[(end, 21.0), (far_high, 21.0), ([front - 9.0, ends[0]], 9.0), ([front - 9.0, ends[1]], 9.0)]), T, side_of(s, half, T));
@@ -334,17 +345,17 @@ pub fn four_bar(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
         }
         // A bar with threads in both directions joins the side plate and the tool plate
         let from = a.pivot - 24.0;
-        let bar = shop.solid("Corner bar", ALU, vec![("Bar", centred(0.0, 0.0, 0.0, [16.0, 16.0, HIGH + 48.0], Mode::Add))], shift(front - 8.0, s * (half - 8.0), from));
+        let bar = shop.solid("Corner bar", ALU, vec![("Bar", centred(0.0, 0.0, 0.0, [16.0, 16.0, HIGH + 48.0], Mode::Add))], shift(front - 8.0, s * (half + T + 8.0), from));
         for z in ends {
-            let (across, ahead) = ([front - 8.0, s * half, z], [front, s * (half - 8.0), (z - a.pivot).clamp(-4.0, HIGH + 4.0) + a.pivot]);
+            let (across, ahead) = ([front - 8.0, s * (half + T), z], [front, s * (half + T + 8.0), (z - a.pivot).clamp(-4.0, HIGH + 4.0) + a.pivot]);
             shop.drill(bar, across, Y, THREAD)?;
-            shop.screw(&[plate], across, scale(Y, s), 14.0)?;
+            shop.screw(&[plate], across, scale(Y, -s), 14.0)?;
             shop.drill(bar, ahead, X, THREAD)?;
             shop.screw(&[tool], ahead, X, 14.0)?;
         }
     }
     let sweep = [rect([-27.0, long + 28.0], [-26.0, 26.0])];
-    let ahead = rect([long - 22.0, a.length + 6.0 + a.tool[0]], [(-26.0f64).min(35.0 - a.tool[1]), (HIGH + 26.0).max(35.0 + a.tool[1])]);
+    let ahead = rect([long - 22.0, a.length + 6.0 + a.tool[0]], [(-26.0f64).min(HIGH / 2.0 - a.tool[2]), (HIGH + 26.0).max(HIGH / 2.0 + a.tool[1])]);
     let solid = below(deck, x);
     let free = |d: f64| {
         let (sin, cos) = d.to_radians().sin_cos();
@@ -364,7 +375,7 @@ pub fn four_bar(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     shop.tell("Highest angle", range[1], "°");
     shop.tell("Ratio", axle.ratio, ": 1");
     shop.group = base;
-    Ok(Tool { item: tool, group: carrier, at: [x + a.length, 0.0, a.pivot + HIGH / 2.0], half: [half - 17.0, HIGH / 2.0 - 12.0] })
+    Ok(Tool { items: vec![tool], spot: 25.0, group: carrier, at: [x + a.length, 0.0, a.pivot + HIGH / 2.0] })
 }
 
 pub fn telescope(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
@@ -428,8 +439,7 @@ pub fn telescope(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     need(travel > 40.0, "Length of the arm: it is too short to slide")?;
 
     let over = a.length + travel;
-    let reach = 39.0f64.max(a.tool[1]);
-    let shapes = [rect([-27.0, over], [-26.0, 26.0]), rect([end, over + 6.0 + a.tool[0]], [-reach, reach])];
+    let shapes = [rect([-27.0, over], [-26.0, 26.0]), { let mut s = a.ahead(over); (s[0][0], s[3][0]) = (end, end); s }];
     let gearbox = rect([92.0, 172.0], [27.0, 102.0]);
     let solid = below(deck, x);
     let tall = [vec![axle.post.clone(), axle.motor.clone()], solid.clone()].concat();
@@ -447,7 +457,7 @@ pub fn telescope(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     shop.tell("Highest angle", range[1], "°");
     shop.tell("Ratio", axle.ratio, ": 1");
     shop.group = base;
-    Ok(Tool { item: tool, group: slide, at: [x + a.length, 0.0, a.pivot], half })
+    Ok(Tool { items: vec![tool], spot: 27.0, group: slide, at: [x + a.length, 0.0, a.pivot] })
 }
 
 fn alone(k: &mut Kit, v: &Values, build: impl FnOnce(&mut Shop, &Deck, &Arm) -> Done<Tool>) -> Done {
@@ -455,7 +465,7 @@ fn alone(k: &mut Kit, v: &Values, build: impl FnOnce(&mut Shop, &Deck, &Arm) -> 
     let deck = Deck::alone(&mut shop, v.mm("width") / 2.0 + 12.7, [-200.0, 120.0])?;
     let a = Arm {
         length: v.mm("length"), pivot: v.mm("pivot"), range: [v.mm("low"), v.mm("high")], motor: v.text("motor"), motors: v.count("motors"), stages: v.count("stages"),
-        load: v.mm("load"), tool: [0.0; 2], start: 0.0,
+        load: v.mm("load"), tool: [0.0; 3], start: 0.0,
     };
     build(&mut shop, &deck, &a)?;
     shop.finish(k)

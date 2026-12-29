@@ -266,9 +266,9 @@ impl Component {
             _ => return None,
         };
         if let Some((across, depth)) = self.number("boreHexMm").zip(self.number("socketDepthMm")) {
-            let r = across / 2.0 / 30f64.to_radians().cos();
-            let corners: Vec<[f64; 2]> = (0..6).map(|i| (i as f64 * std::f64::consts::FRAC_PI_3).sin_cos()).map(|(s, c)| [r * c, r * s]).collect();
-            kinds.push(FeatureKind::Extrude { frame: Frame::default(), sketch: frc_model::sketch::Sketch::polygon(&corners), depth, symmetric: false, mode: Mode::Cut });
+            // The socket turns with its shaft, so it is drawn round
+            let frame = Frame { z: [0.0, 0.0, -1.0], ..Frame::default() };
+            kinds.push(FeatureKind::Hole { frame, points: vec![[0.0; 2]], diameter: across / 30f64.to_radians().cos() + 0.05, depth: Some(depth), counterbore: None });
         }
         if let Some(m) = self.mount() {
             // Holes go against the normal of their frame

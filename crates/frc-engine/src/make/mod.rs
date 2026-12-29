@@ -5,10 +5,14 @@ mod arms;
 mod chassis;
 mod draw;
 mod drive;
+mod ftc;
 mod game;
 mod hold;
+mod intake;
 mod lift;
 mod mech;
+mod robot;
+mod shoot;
 mod shop;
 mod structure;
 
@@ -59,6 +63,12 @@ impl Field {
         self
     }
 
+    /// The same field with another key
+    fn named(mut self, key: &'static str) -> Field {
+        self.key = key;
+        self
+    }
+
     fn start(&self) -> Value {
         match &self.input {
             Input::Number { start, .. } => json!(start),
@@ -98,6 +108,13 @@ fn flag(key: &'static str, name: &'static str, start: bool, help: &'static str) 
     Field { key, name, help, input: Input::Flag { start }, when: None }
 }
 
+#[derive(Clone, Debug, Serialize)]
+pub struct Preset {
+    pub name: &'static str,
+    pub about: &'static str,
+    pub values: Value,
+}
+
 #[derive(Clone, Serialize)]
 pub struct Def {
     pub id: &'static str,
@@ -109,6 +126,9 @@ pub struct Def {
     pub fields: Vec<Field>,
     /// One part and not a group of parts
     pub single: bool,
+    /// Examples: values for some of the fields
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub presets: Vec<Preset>,
     #[serde(skip)]
     build: fn(&mut Kit, &Values) -> Done,
 }
@@ -197,6 +217,11 @@ pub fn defs(library: &Library) -> Vec<Def> {
     all.extend(chassis::defs(library));
     all.extend(lift::defs());
     all.extend(arms::defs());
+    all.extend(intake::defs());
+    all.extend(shoot::defs());
+    all.extend(ftc::defs());
+    all.extend(robot::defs(library));
+    all.extend(ftc::robots());
     all
 }
 
@@ -242,9 +267,10 @@ mod tests {
         let mut missing = std::collections::BTreeSet::new();
         for d in defs(&library) {
             let mut texts = vec![d.group.to_owned(), d.name.into(), d.about.into()];
+            texts.extend(d.presets.iter().flat_map(|p| [p.name, p.about]).map(str::to_owned));
             for f in &d.fields {
                 texts.extend([f.name.to_owned(), f.help.into()]);
-                if let (Input::Choice { options, .. }, false) = (&f.input, ["module", "motor"].contains(&f.key)) {
+                if let (Input::Choice { options, .. }, false) = (&f.input, ["module", "motor", "drive"].contains(&f.key)) {
                     texts.extend(options.iter().map(|o| o.name.clone()));
                 }
             }
