@@ -29,6 +29,8 @@ mod ffi {
         inner: bool,
         area: f64,
         triangles: u32,
+        /// 0 without a colour, else 0x1rrggbb
+        color: u32,
     }
 
     struct EdgeData {
@@ -82,9 +84,11 @@ mod ffi {
         fn blend(s: &Shape, chamfer: bool, selector: u8, points: &[f64], size: f64) -> Result<UniquePtr<Shape>>;
         fn bounds(s: &Shape) -> Result<[f64; 6]>;
         fn fault(s: &Shape) -> Result<String>;
-        fn mesh(s: &Shape, linear: f64, angular: f64) -> Result<SolidData>;
+        fn mesh(s: &Shape, linear: f64, angular: f64, shortest: f64, loose: bool) -> Result<SolidData>;
         fn view(s: &Shape, to: [f64; 3], x: [f64; 3]) -> Result<ViewData>;
-        fn read_step(data: &[u8]) -> Result<UniquePtr<Shape>>;
+        fn read_step(data: &[u8], loose: bool) -> Result<UniquePtr<Shape>>;
+        fn pack(s: &Shape) -> Result<Vec<u8>>;
+        fn unpack(data: &[u8]) -> Result<UniquePtr<Shape>>;
 
         type Document;
         fn document() -> Result<UniquePtr<Document>>;

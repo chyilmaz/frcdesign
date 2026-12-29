@@ -2,8 +2,9 @@ import { useSyncExternalStore } from "react";
 import { call, raw } from "./api";
 import { error, setLanguage } from "./i18n";
 import type {
-  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Overlaps, Pick, SceneData, Settings, State, Transform,
+  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Imported, Instance, Look, McpState, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
 } from "./types";
+import type { TeamState } from "./Team";
 import type { View } from "./view";
 
 export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
@@ -32,15 +33,23 @@ export type Store = {
   settings: Settings | null;
   keys: Record<string, boolean>;
   assistant: Assistant | null;
+  mcp: McpState | null;
+  /** What the core knows about the server of the team */
+  team: TeamState | null;
   /** The view shows the proposal and not the project */
-  preview: { document: Doc; scene: SceneData } | null;
+  preview: { document: Doc; scene: SceneData; /** A comparison: colours of all leaves, and the window from which it came */ look?: { title: string; tint: string[]; back: Store["dialog"] } } | null;
   tab: Tab;
   sketch: SketchEdit | null;
   driving: boolean;
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "about" | null;
+  dialog: "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | "imported" | null;
+  /** Page of the settings */
+  page: string;
+  section: Section | null;
+  /** Differences of the opened project of the older application */
+  imported: Imported[];
   snap: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;
@@ -48,8 +57,8 @@ export type Store = {
 
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
-  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
-  driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true, lesson: false,
+  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
+  driving: false, values: {}, message: null, busy: 0, dialog: null, page: "general", section: null, imported: [], snap: true, lesson: false,
 };
 const listeners = new Set<() => void>();
 
@@ -87,7 +96,7 @@ export async function attempt<T>(work: () => Promise<T>): Promise<T | undefined>
 export function unpack(data: ArrayBuffer): Body {
   const size = new DataView(data).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size)));
-  const none = { positions: new Float32Array(), normals: new Float32Array(), indices: new Uint32Array(), edges: new Float32Array() };
+  const none = { positions: new Float32Array(), normals: new Float32Array(), indices: new Uint32Array(), edges: new Float32Array(), coarse: [] };
   if (!head.solid) return { ...head, ...none };
   const { vertices, triangles, edge_points } = head.solid;
   let at = 4 + size;
@@ -95,11 +104,13 @@ export function unpack(data: ArrayBuffer): Body {
   const positions = floats(vertices * 3);
   const normals = floats(vertices * 3);
   const indices = new Uint32Array(data, (at += triangles * 12) - triangles * 12, triangles * 3);
-  return { ...head, positions, normals, indices, edges: floats(edge_points * 3) };
+  const edges = floats(edge_points * 3);
+  const coarse = (head.solid.coarse ?? []).map((c: { triangles: number; error: number }) => ({ error: c.error, indices: new Uint32Array(data, (at += c.triangles * 12) - c.triangles * 12, c.triangles * 3) }));
+  return { ...head, positions, normals, indices, edges, coarse };
 }
 
 /** Loads the shapes of a scene that are not here yet. A failed one is asked again, because a missing file can be there now. */
-async function shapes(scene: SceneData): Promise<Map<string, Body>> {
+export async function shapes(scene: SceneData): Promise<Map<string, Body>> {
   const wanted = [...new Set(scene.shapes.map((x) => x.key).filter((k): k is string => !!k))];
   const bodies = new Map<string, Body>();
   await Promise.all(wanted.map(async (key) => bodies.set(key, (s.bodies.get(key)?.solid ? s.bodies.get(key)! : unpack(await raw("body", { key }))))));
@@ -109,8 +120,9 @@ async function shapes(scene: SceneData): Promise<Map<string, Body>> {
 const GREEN = "#30a46c";
 let turn = 0;
 
-/** Reads the scene again and shows it; only the newest request counts */
-export async function redraw() {
+let fading = 0;
+/** Reads the scene again and shows it; only the newest request counts. `outside`: another program made the change, so its items are green for some seconds. */
+export async function redraw(outside = false) {
   const mine = ++turn;
   const preview = s.preview;
   const scene = preview ? preview.scene : await call<SceneData>("scene", { values: s.values });
@@ -119,16 +131,21 @@ export async function redraw() {
   // The bodies of the project stay loaded while a proposal is shown
   if (preview) for (const [k, b] of s.bodies) bodies.has(k) || bodies.set(k, b);
   const tint = new Map<number, string>();
-  if (preview) {
+  if (preview?.look) {
+    preview.look.tint.forEach((color, i) => tint.set(i, color));
+    set({ bodies });
+  } else if (preview || outside) {
     const known = new Map(s.scene.leaves.map((l) => [l.path.join(), l]));
     scene.leaves.forEach((l, i) => {
       const old = known.get(l.path.join());
       const same = old && s.scene.shapes[old.shape]?.key === scene.shapes[l.shape]?.key && old.matrix.every((x, k) => Math.abs(x - l.matrix[k]!) < 1e-6);
       if (!same) tint.set(i, GREEN);
     });
-    set({ bodies });
-  } else set({ scene, bodies });
+  }
+  set(preview ? { bodies } : { scene, bodies });
   viewport.view?.load(scene, bodies, tint);
+  clearTimeout(fading);
+  if (!preview && tint.size) fading = window.setTimeout(() => viewport.view?.untint(), 5000);
   mark();
 }
 
@@ -152,8 +169,9 @@ export function analyse() {
   }, 250);
 }
 
-/** Takes a new state of the document */
-export async function take(state: State) {
+/** Takes a new state of the document. An answer that comes after a newer one is not taken. */
+export async function take(state: State, outside = false) {
+  if (s.state?.project === state.project && state.revision < s.state.revision) return;
   states++;
   const other = s.state && (s.state.document.root !== state.document.root);
   const empty = !s.scene.leaves.length;
@@ -162,7 +180,8 @@ export async function take(state: State) {
   const alive = (p: string[]) => !!instanceAt(p);
   if (s.selected && !alive(s.selected)) set({ selected: null, feature: null, also: [] });
   set({ also: s.also.filter(alive), picks: [], edges: [], overlaps: null });
-  await redraw();
+  if (s.sketch && !state.document.parts.find((p) => p.id === s.sketch!.part)?.features.some((f) => f.id === s.sketch!.feature)) set({ sketch: null });
+  await redraw(outside);
   analyse();
   if (other || empty) viewport.view?.fit();
 }
@@ -306,14 +325,29 @@ function applySettings(settings: Settings) {
   setLanguage(settings.language);
   if (settings.theme) document.documentElement.dataset.theme = settings.theme;
   else delete document.documentElement.dataset.theme;
+  const { look } = settings;
+  const still = look.motion === "off" || (!look.motion && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  Object.assign(document.documentElement.dataset, { motion: still ? "off" : "on", accent: look.accent });
+  document.documentElement.style.fontSize = `${13 * look.size}px`;
   set({ settings });
-  viewport.view?.theme();
+  const { view } = viewport;
+  view?.theme();
+  view?.apply(look, still, settings.turn_speed, settings.zoom_to_pointer);
+  snapping();
 }
+
+/** Steps of the handle: the ones of the settings, or none */
+export const snapping = () => viewport.view?.snap((s.snap && s.settings?.step_mm) || null, (s.snap && s.settings?.step_degrees) || null);
+
+/** Changes the picture and remembers it */
+export const look = (change: Partial<Look>) => saveSettings({ ...s.settings!, look: { ...s.settings!.look, ...change } });
 
 export const saveSettings = (settings: Settings) =>
   attempt(async () => {
+    const rules = s.settings?.rules !== settings.rules;
     await call("set_settings", { settings });
     applySettings(settings);
+    if (rules) analyse();
   });
 
 export async function loadLibrary() {

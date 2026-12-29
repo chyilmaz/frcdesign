@@ -265,6 +265,9 @@ versions.
 
 ### 3.6 Collaboration
 
+**State.** Versions, compare, merge by item and an own [server](docs/server.md) exist. Branches, reviews and comments do not.
+The roles are read, edit and manage.
+
 **Proposed architecture.** History follows the Onshape idea: immutable named versions, branches, compare, merge and
 restore. A merge compares objects by ID and field. When both sides changed the same field, the user decides. After each
 merge the application rebuilds the geometry and runs the checks again.
@@ -614,7 +617,7 @@ approval required**. They are taken in this order.
 | D-06 | Vendor CAD | Not redistributed; users add files; ask makers for permission |
 | D-07 | Simulation | Rapier inside, WPILib program connected through the official interface |
 | D-08 | Signing accounts | Buy the Apple account only before the first external test |
-| D-09 | Team sharing | Start with a private Git host; own service only when needed |
+| D-09 | Team sharing | Decided: own small server with accounts, no live editing by several people. Open: where it runs |
 | D-10 | AI providers | API key first, off by default |
 | D-11 | Team and time | Not known; decides the size of every phase |
 | D-12 | OCCT binding | **Provisionally accepted:** custom C++ OCCT bridge with shared libraries; Windows validation open ([record](docs/decisions/0006-occt-binding.md)) |

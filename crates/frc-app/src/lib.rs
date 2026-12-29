@@ -2,18 +2,26 @@
 //! the code of the application.
 
 mod assistant;
+mod cad;
+mod building;
+mod exercises;
 mod files;
+mod legacy;
+pub mod mcp;
 mod places;
 mod recovery;
 mod secrets;
 mod settings;
+mod together;
 
+pub use secrets::keep_in_memory as keep_secrets_in_memory;
 pub use settings::Settings;
+pub use together::use_drive_at;
 
 use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, beam, bom, checks, lighten, mass, materials, overlap, season, templates, wires};
+use frc_engine::{Library, Scene, beam, bom, checks, holes, lighten, mass, materials, overlap, rules, season, templates, wires};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
 use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, MechanismKind, Transform};
@@ -75,10 +83,15 @@ pub struct App {
     /// Steps of the shapes that the window knows by key
     shapes: Mutex<HashMap<String, Vec<FeatureKind>>>,
     drive: Mutex<Option<Drive>>,
+    /// What a project of the older application lost, until the window shows it
+    imported: Mutex<Value>,
     settings: Mutex<Settings>,
     recovery: recovery::Recovery,
+    parts: cad::Import,
     assistant: Mutex<assistant::Assistant>,
+    together: together::Together,
     cancel: AtomicBool,
+    mcp: mcp::Mcp,
     log: Mutex<VecDeque<LogLine>>,
 }
 
@@ -158,21 +171,30 @@ impl App {
             Err((true, _)) => {}
             Err((_, e)) => notes.push(("error", format!("library: {e}; {}", set_aside(&places.data.join("library.json"))))),
         }
+        let index = cad::Index::load(&places.data).unwrap_or_else(|e| {
+            notes.push(("error", format!("parts: {e}; {}", set_aside(&places.data.join("parts.json")))));
+            Default::default()
+        });
+        index.add_to(&mut library);
         let settings = Settings::load(&places.data).unwrap_or_else(|e| {
             notes.push(("error", format!("settings: {e}; the standard ones are used; {}", set_aside(&places.data.join("settings.json")))));
             Settings::default()
         });
         let app = App {
-            engine: Engine::new(places.geometry.clone(), assets, 3, Duration::from_secs(60)),
+            engine: Engine::new(places.geometry.clone(), assets, settings.processes(), Duration::from_secs(60)),
             library: RwLock::new(Arc::new(library)),
             project: Mutex::new(Project::new(Document::new("Robot"), None, 0)),
             disk: Default::default(),
             shapes: Default::default(),
             drive: Default::default(),
             settings: Mutex::new(settings),
+            imported: Mutex::default(),
             recovery: recovery::Recovery::new(&places.data),
+            parts: cad::Import::new(index),
             assistant: Default::default(),
+            together: Default::default(),
             cancel: AtomicBool::new(false),
+            mcp: Default::default(),
             log: Default::default(),
             born: Instant::now(),
             places,
@@ -185,6 +207,7 @@ impl App {
 
     /// Starts the geometry process early and saves recovery copies. Both threads end with the application.
     pub fn start(self: &Arc<Self>) {
+        self.mcp_switch();
         let app = self.clone();
         std::thread::spawn(move || {
             if let Err(e) = app.engine.warm_up() {
@@ -193,12 +216,17 @@ impl App {
         });
         let app = Arc::downgrade(self);
         std::thread::spawn(move || {
+            let mut last = Instant::now();
             loop {
-                std::thread::sleep(Duration::from_secs(3));
+                std::thread::sleep(Duration::from_secs(1));
                 let Some(app) = app.upgrade() else { break };
-                app.autosave();
+                if last.elapsed().as_secs() + 1 > lock(&app.settings).autosave_s.clamp(1, 600) {
+                    app.autosave();
+                    last = Instant::now();
+                }
             }
         });
+        together::start(self);
     }
 
     fn note(&self, level: &'static str, text: impl Into<String>) {
@@ -239,7 +267,7 @@ impl App {
         let p = self.project();
         let (undo, redo) = p.history.labels();
         json!({
-            "document": p.history.doc(), "path": p.path, "dirty": p.history.revision() != p.saved, "revision": p.history.revision(),
+            "document": p.history.doc(), "path": p.path, "dirty": p.history.revision() != p.saved, "revision": p.history.revision(), "project": p.number,
             "undo": undo.iter().rev().take(50).collect::<Vec<_>>(), "redo": redo.iter().take(50).collect::<Vec<_>>(),
         })
     }
@@ -256,6 +284,9 @@ impl App {
     }
 
     fn open(&self, path: &Path) -> Answer {
+        if let Some(file) = legacy::file(path) {
+            return self.open_legacy(&file);
+        }
         let loaded = {
             let _alone = lock(&self.disk);
             frc_model::load(path).map_err(text)?
@@ -269,6 +300,27 @@ impl App {
         self.open_document(loaded.document, Some(path.into()), 0);
         self.remember(path);
         Ok(Reply::Json(json!({ "recovered": loaded.recovered, "migrated_from": loaded.migrated_from, "state": self.state() })))
+    }
+
+    /// A project of the older application. The next save asks for a new place, so the old file never changes.
+    fn open_legacy(&self, file: &Path) -> Answer {
+        let library = self.library();
+        let known: Mutex<HashMap<String, Option<Arc<Vec<holes::Rim>>>>> = Default::default();
+        let rims = |key: &str| {
+            if let Some(found) = lock(&known).get(key) {
+                return found.clone();
+            }
+            let steps = library.get(key).filter(|c| c.cad.is_some()).and_then(|c| c.features(None));
+            let found = steps.and_then(|f| self.engine.body(&frc_geometry::canonical(&f).0).ok()).map(|b| Arc::new(holes::rims(&b.solid)));
+            lock(&known).insert(key.into(), found.clone());
+            found
+        };
+        let import = legacy::read(&files::read(file)?, &library, &rims)?;
+        self.note("info", format!("{} was opened as a new project", file.display()));
+        self.open_document(import.document, None, u64::MAX);
+        let notes: Vec<Value> = import.notes.iter().map(|(what, left)| json!({ "what": what, "count": left.count, "names": left.names })).collect();
+        *lock(&self.imported) = json!(notes);
+        Ok(Reply::Json(json!({ "legacy": { "notes": notes, "places": import.places, "moves": import.moves }, "state": self.state() })))
     }
 
     /// Puts a path first in the list of recent projects
@@ -292,7 +344,9 @@ impl App {
         if path.extension().is_none_or(|e| e != "frcdesign") {
             path.as_mut_os_string().push(".frcdesign");
         }
+        self.before_save(&path);
         frc_model::save(&document, &path).map_err(text)?;
+        self.after_save(&path, &document, number);
         {
             let mut p = self.project();
             // Another project can be open now
@@ -361,19 +415,23 @@ impl App {
         (scene, bodies)
     }
 
-    fn analysis(&self) -> Answer {
-        let document = self.document();
-        let (scene, bodies) = self.whole(&document, &HashMap::new());
+    fn analysis(&self, document: &Document) -> Value {
+        let (scene, bodies) = self.whole(document, &HashMap::new());
         let library = self.library();
         let season = document.season.and_then(season::season);
         let started = Instant::now();
-        let findings = checks::check(&document, &library, &scene, &bodies, season.as_ref());
+        let known = (mass::report(document, &library, &scene, &bodies), checks::extent_in(&scene, &bodies, season.as_ref()));
+        let mut findings = checks::check_with(document, &library, &scene, &bodies, season.as_ref(), &known);
+        let (mass, extent) = known;
+        if !scene.leaves.is_empty() {
+            findings.extend(rules::check(&lock(&self.settings).rules, document, &mass, &extent));
+            findings.sort_by_key(|f| f.level);
+        }
         let ms = started.elapsed().as_secs_f64() * 1e3;
-        let zone = season.as_ref().and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4));
-        Ok(Reply::Json(json!({
-            "mass": mass::report(&document, &library, &scene, &bodies), "extent": checks::extent(&scene, &bodies, zone),
-            "findings": findings, "bom": bom::lines(&document, &library, &scene, &bodies), "check_ms": ms, "wires": wires::lengths(&document, &library), "parts": scene.leaves.len(),
-        })))
+        json!({
+            "mass": mass, "extent": extent,
+            "findings": findings, "bom": bom::lines(document, &library, &scene, &bodies), "check_ms": ms, "wires": wires::lengths(document, &library), "parts": scene.leaves.len(),
+        })
     }
 
     fn motor_of(&self, m: &Mechanism) -> Result<Motor, String> {
@@ -450,6 +508,8 @@ impl App {
                 ok(self.state())
             }
             "open" => self.open(&arg::<PathBuf>(args, "path")?),
+            // The window asks after each project that it did not open itself, so the answer comes only once
+            "import_notes" => ok(std::mem::take(&mut *lock(&self.imported))),
             "save" => self.save(arg(args, "path")?),
             "run" => self.run(&arg(args, "command")?),
             "move" => self.move_items(args),
@@ -504,7 +564,14 @@ impl App {
             }
             "materials" => ok(json!(materials::MATERIALS)),
             "seasons" => ok(json!(season::seasons())),
-            "analysis" => self.analysis(),
+            "analysis" => ok(self.analysis(&self.document())),
+            "building_start" => self.building_start(),
+            "building_state" => self.building_state(),
+            "building_put" => self.building_put(args["exact"].as_bool().unwrap_or(false)),
+            "building_drive" => self.building_drive(),
+            "exercises" => self.exercises(),
+            "exercise_start" => self.exercise_start(args["id"].as_str().unwrap_or_default()),
+            "exercise_state" => self.exercise_state(),
             "overlaps" => {
                 let scene = Scene::of(&self.document(), &self.library(), &Self::values(args)?);
                 ok(json!(overlap::find(&scene, &scene.bodies(&self.engine), &self.engine)))
@@ -537,6 +604,10 @@ impl App {
             "export" => self.export(args),
             "import_step" => self.import_step(&arg::<PathBuf>(args, "path")?),
             "import_library" => self.import_library(&arg::<PathBuf>(args, "path")?),
+            "connect_parts" => self.connect_parts(args),
+            "parts_state" => ok(self.parts_state()),
+            "stop_parts" => ok(self.stop_parts()),
+            "component_file" => self.component_file(args),
             "recovery" => ok(json!(self.recovery.list())),
             "recover" => {
                 let id = args["id"].as_str().unwrap_or_default();
@@ -557,7 +628,7 @@ impl App {
             "settings" => {
                 let s = lock(&self.settings).clone();
                 let keys: HashMap<&str, bool> = s.providers.iter().map(|p| (&*p.id, secrets::get(&p.id).is_some())).collect();
-                ok(json!({ "settings": s, "keys": keys, "secure_store": secrets::AVAILABLE }))
+                ok(json!({ "settings": s, "keys": keys, "secure_store": secrets::available() }))
             }
             "set_settings" => {
                 let mut new: Settings = arg(args, "settings")?;
@@ -566,7 +637,29 @@ impl App {
                 new.recent = s.recent.clone();
                 new.save(&self.places.data)?;
                 *s = new;
+                drop(s);
+                self.mcp_switch();
                 ok(Value::Null)
+            }
+            // The copy is a file, so another window or a later start can paste it
+            "copy" => {
+                let clip = frc_model::Clip::of(&self.document(), arg(args, "assembly")?, &arg::<Vec<Id>>(args, "ids")?).map_err(text)?;
+                write_whole(&self.places.data.join("copied.json"), &serde_json::to_vec(&clip).map_err(text)?).map_err(text)?;
+                ok(json!(clip.instances.len()))
+            }
+            "paste" => {
+                let clip = std::fs::read(self.places.data.join("copied.json")).map_err(|_| "nothing was copied")?;
+                let clip: frc_model::Clip = serde_json::from_slice(&clip).map_err(text)?;
+                let by = if args["by"].is_null() { Transform::default() } else { arg(args, "by")? };
+                self.run(&Command::Paste { assembly: arg(args, "assembly")?, clip, by })
+            }
+            "storage" => {
+                let sizes = std::fs::read_dir(self.places.data.join("assets")).map_err(text)?.flatten().filter_map(|e| Some((e.path(), e.metadata().ok()?.len())));
+                let (mut files, mut ready) = (0, 0);
+                for (path, size) in sizes {
+                    *if path.extension().is_some_and(|e| e == "step") { &mut files } else { &mut ready } += size;
+                }
+                ok(json!({ "path": self.places.data, "files": files, "ready": ready, "processes": lock(&self.settings).processes(), "version": env!("CARGO_PKG_VERSION") }))
             }
             "set_key" => {
                 secrets::set(&arg::<String>(args, "provider")?, args["key"].as_str().unwrap_or_default())?;
@@ -591,6 +684,10 @@ impl App {
                 lock(&self.assistant).reject();
                 ok(self.assistant_state())
             }
+            "mcp" => ok(self.mcp_state()),
+            "mcp_setup" => self.mcp_setup(),
+            "mcp_wait" => self.mcp_wait(args),
+            "mcp_answer" => self.mcp_answer(args),
             "log" => ok(json!(lock(&self.log).iter().map(|l| json!({ "at": l.at, "level": l.level, "text": l.text })).collect::<Vec<_>>())),
             "started" => {
                 // The last start, for error reports and for the test of the package. It stays on this computer.
@@ -599,7 +696,7 @@ impl App {
                 ok(Value::Null)
             }
             "about" => ok(json!({ "version": env!("CARGO_PKG_VERSION"), "format": frc_model::FORMAT, "data": self.places.data })),
-            _ => Err(format!("unknown request {name:?}")),
+            _ => self.together(name, args),
         }
     }
 }

@@ -5,13 +5,14 @@ use frc_engine::scene::{Leaf, Origin, Shape};
 use frc_engine::{Scene, bom, drawing, guide, mass, materials, sheet};
 use frc_geometry::Body;
 use frc_geometry::files::{self, Item};
-use frc_geometry::protocol::{Child, Node, Product, Request};
+use frc_geometry::protocol::{Child, Node, Product};
 use frc_model::{Command, Document, Feature, FeatureKind, Id, Part, Placement, Source, Transform};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Largest file that is read
 const LARGEST: u64 = 500 << 20;
@@ -20,7 +21,7 @@ fn color(text: &str) -> [f64; 3] {
     std::array::from_fn(|i| text.get(1 + 2 * i..3 + 2 * i).and_then(|h| u8::from_str_radix(h, 16).ok()).map_or(0.7, |v| v as f64 / 255.0))
 }
 
-fn read(path: &Path) -> Result<Vec<u8>, String> {
+pub(crate) fn read(path: &Path) -> Result<Vec<u8>, String> {
     let size = std::fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?.len();
     if size > LARGEST {
         return Err(format!("the file is larger than {} MB", LARGEST >> 20));
@@ -54,15 +55,26 @@ impl App {
             return Err("there is nothing to export".into());
         }
         let data: Vec<u8> = match &*format {
-            "step" if part || !chosen.is_empty() => self.engine.step_file(&flat(&scene, &leaves)).map_err(text)?,
-            "step" => self.engine.step_file(&tree(&document, &scene, &leaves)).map_err(text)?,
+            "step" if part || !chosen.is_empty() => {
+                let (products, nodes) = flat(&scene, &leaves);
+                self.engine.robot_file(&products, &nodes).map_err(text)?
+            },
+            "step" => {
+                let (products, nodes) = tree(&document, &scene, &leaves);
+                self.engine.robot_file(&products, &nodes).map_err(text)?
+            },
             "stl" | "obj" | "3mf" => {
-                let mut fine = HashMap::new();
-                for l in &leaves {
-                    if !fine.contains_key(&l.shape) {
-                        fine.insert(l.shape, Arc::new(self.engine.fine_body(&scene.shapes[l.shape].steps).map_err(|e| format!("{}: {e}", l.name))?));
+                let names: std::collections::BTreeMap<usize, &str> = leaves.iter().map(|l| (l.shape, &*l.name)).collect();
+                let (jobs, next) = (names.into_iter().collect::<Vec<_>>(), AtomicUsize::new(0));
+                let work = || {
+                    let mut done = vec![];
+                    while let Some((shape, name)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                        done.push((*shape, Arc::new(self.engine.fine_body(&scene.shapes[*shape].steps).map_err(|e| format!("{name}: {e}"))?)));
                     }
-                }
+                    Ok::<_, String>(done)
+                };
+                let fine: Vec<Result<_, String>> = std::thread::scope(|s| (0..4).map(|_| s.spawn(work)).collect::<Vec<_>>().into_iter().map(|w| w.join().unwrap()).collect());
+                let fine: HashMap<usize, Arc<Body>> = fine.into_iter().collect::<Result<Vec<_>, _>>()?.into_iter().flatten().collect();
                 let items: Vec<Item> =
                     leaves.iter().map(|l| Item { name: l.name.clone(), body: fine[&l.shape].clone(), transform: l.transform, color: l.color.clone() }).collect();
                 match &*format {
@@ -131,7 +143,7 @@ impl App {
             crate::write_whole(&place, &data).map_err(text)?;
         }
         let file_name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        let step = FeatureKind::Step { sha256, file_name: file_name.clone() };
+        let step = FeatureKind::Step { sha256, file_name: file_name.clone(), place: None };
         self.engine.body(std::slice::from_ref(&step)).map_err(text)?;
         let name = file_name.rsplit_once('.').map_or(&*file_name, |(n, _)| n).to_owned();
         let part = Part::new(if name.is_empty() { "Imported" } else { &name }, "", vec![Feature::new(file_name, step)]);
@@ -177,14 +189,14 @@ fn products(document: &Document, scene: &Scene, leaves: &[&Leaf]) -> (Vec<Produc
     (list, at)
 }
 
-fn flat(scene: &Scene, leaves: &[&Leaf]) -> Request {
+fn flat(scene: &Scene, leaves: &[&Leaf]) -> (Vec<Product>, Vec<Node>) {
     let (products, at) = products(&Document::new("Export"), scene, leaves);
     let children = leaves.iter().map(|l| Child { name: l.name.clone(), index: at[&l.shape], transform: l.transform }).collect();
-    Request::Step { products, nodes: vec![Node { name: "Export".into(), children }] }
+    (products, vec![Node { name: "Export".into(), children }])
 }
 
 /// The assemblies of the document as assemblies of the file, each one once
-fn tree(document: &Document, scene: &Scene, leaves: &[&Leaf]) -> Request {
+fn tree(document: &Document, scene: &Scene, leaves: &[&Leaf]) -> (Vec<Product>, Vec<Node>) {
     let (products, at) = products(document, scene, leaves);
     let shape_of: HashMap<Id, usize> = leaves.iter().filter_map(|l| Some((*l.path.last()?, at[&l.shape]))).collect();
     let mut nodes: Vec<Node> = vec![];
@@ -208,5 +220,5 @@ fn tree(document: &Document, scene: &Scene, leaves: &[&Leaf]) -> Request {
         first + nodes.len() - 1
     }
     visit(document.root, document, products.len(), &shape_of, &mut nodes, &mut done);
-    Request::Step { products, nodes }
+    (products, nodes)
 }

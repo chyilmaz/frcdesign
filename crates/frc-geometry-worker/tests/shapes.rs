@@ -210,12 +210,23 @@ fn a_step_file_comes_back_with_the_same_volume() {
     let sha256 = "ab".repeat(32);
     std::fs::write(dir.join(format!("{sha256}.step")), &file).unwrap();
     let reader = Engine::new(env!("CARGO_BIN_EXE_frc-geometry").into(), dir, 1, Duration::from_secs(60));
-    let b = body(&reader, vec![FeatureKind::Step { sha256, file_name: "robot.step".into() }]);
+    let b = body(&reader, vec![FeatureKind::Step { sha256, file_name: "robot.step".into(), place: None }]);
     let one = e.body(&steps).unwrap().solid.volume;
     assert_eq!(b.solid.bodies, 2);
     near(b.solid.volume, 2.0 * one, 1e-6 * one);
-    let missing = canonical(&features(vec![FeatureKind::Step { sha256: "cd".repeat(32), file_name: "x.step".into() }])).0;
+    let missing = canonical(&features(vec![FeatureKind::Step { sha256: "cd".repeat(32), file_name: "x.step".into(), place: None }])).0;
     assert!(reader.body(&missing).unwrap_err().to_string().contains("import it again"));
+}
+
+#[test]
+fn two_parts_with_the_same_shape_stay_two_products() {
+    let e = engine();
+    let steps = canonical(&features(vec![block([30.0, 20.0, 6.0], Mode::Add)])).0;
+    let product = |name: &str| Product { name: name.into(), steps: steps.clone(), color: [0.5; 3] };
+    let child = |index| Child { name: format!("item {index}"), index, transform: Transform::default() };
+    let file = e.robot_file(&[product("Left"), product("Right")], &[Node { name: "Robot".into(), children: vec![child(0), child(1)] }]).unwrap();
+    let text = String::from_utf8_lossy(&file);
+    assert!(["PRODUCT('Left'", "PRODUCT('Right'"].iter().all(|n| text.contains(n)));
 }
 
 #[test]

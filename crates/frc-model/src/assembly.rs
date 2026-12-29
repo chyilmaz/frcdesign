@@ -150,7 +150,7 @@ impl Joint {
     }
 
     /// Movement of the child in the coordinates of the parent
-    fn motion(&self, value: f64) -> Transform {
+    pub fn motion(&self, value: f64) -> Transform {
         match self.kind {
             JointKind::Fixed => Transform::default(),
             JointKind::Revolute => Transform::turn_about(self.origin, self.axis, value.to_radians()),

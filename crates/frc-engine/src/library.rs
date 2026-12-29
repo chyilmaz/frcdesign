@@ -1,9 +1,9 @@
 //! Components that can be bought. Each one has the source of its numbers; an unknown number is missing, never guessed.
 //!
 //! The shapes are simple envelopes made from the documented dimensions. Files of manufacturers are not part of this
-//! project; a team can import a STEP file that it downloaded itself.
+//! project; a team can connect the STEP files that it downloaded itself, and then a component shows the real part.
 
-use frc_model::{Bore, Feature, FeatureKind, Frame, Mode};
+use frc_model::{Bore, Feature, FeatureKind, Frame, Mode, Transform};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -54,6 +54,16 @@ pub enum Status {
     Local,
 }
 
+/// STEP file of the maker on this computer
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cad {
+    pub sha256: String,
+    pub file_name: String,
+    /// From the coordinates of the file to the ones of the component, see [`Component::features`]
+    pub place: Transform,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Component {
     pub id: String,
@@ -82,6 +92,8 @@ pub struct Component {
     pub data_licence: String,
     #[serde(default, rename = "cadUrl")]
     pub cad_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cad: Option<Cad>,
     #[serde(default)]
     pub description_en: String,
     #[serde(default)]
@@ -105,9 +117,14 @@ impl Component {
         self.specs.get("canDevice").and_then(Value::as_bool).unwrap_or(false)
     }
 
-    /// The envelope as steps of a part, `None` if no dimension is documented. The mounting side of a cylinder is at Z = 0;
-    /// boxes and tubes are centred on the Z axis.
+    /// The file of the maker if the team has it, else the envelope; `None` if no dimension is documented. The mounting side
+    /// of a motor is at Z = 0 and its body above it. Wheels, gears and bearings turn about the Z axis and start at Z = 0. A
+    /// swerve module stands with its wheel on the origin and is made for the front left corner. Other parts stand on Z = 0, centred on the Z axis.
     pub fn features(&self, length: Option<f64>) -> Option<Vec<Feature>> {
+        if let Some(cad) = self.cad.as_ref().filter(|_| !self.has_length()) {
+            let kind = FeatureKind::Step { sha256: cad.sha256.clone(), file_name: cad.file_name.clone(), place: Some(cad.place) };
+            return Some(vec![Feature::new("Maker file", kind)]);
+        }
         let at = |x: f64, y: f64, z: f64| Frame { origin: [x, y, z], ..Frame::default() };
         let block = |size: [f64; 3], z: f64| FeatureKind::Box { frame: at(-size[0] / 2.0, -size[1] / 2.0, z), size, mode: Mode::Add };
         let length = length.unwrap_or(STOCK_LENGTH);
@@ -162,6 +179,10 @@ impl Library {
         let count = list.len();
         self.components.extend(list.into_iter().map(|c| (c.id.clone(), Component { status: Status::Local, ..c })));
         Ok(count)
+    }
+
+    pub fn put(&mut self, c: Component) {
+        self.components.insert(c.id.clone(), c);
     }
 
     pub fn get(&self, key: &str) -> Option<&Component> {

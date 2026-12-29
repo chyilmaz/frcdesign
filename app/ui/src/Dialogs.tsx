@@ -1,11 +1,19 @@
 import { useEffect, useState } from "react";
 import { call, chooseFile, confirm } from "./api";
 import { motorsOf } from "./Bottom";
+import { startBuilding } from "./Building";
 import { commands } from "./commands";
-import { error, isTurkish, t } from "./i18n";
-import { Check, Dialog, Num, Pick, Row, Text } from "./parts";
-import { attempt, change, loadSettings, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
-import type { Provider, Season, Settings } from "./types";
+import { ExercisesDialog } from "./Exercises";
+import { PartsFolder } from "./Files";
+import { Backups } from "./Backup";
+import { isTurkish, t } from "./i18n";
+import { ImportedDialog } from "./Imported";
+import { LANGUAGES, SettingsDialog } from "./Settings";
+import { Check, Dialog, Num, Pick, Row } from "./parts";
+import { attempt, change, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
+import { TeamDialog } from "./Team";
+import type { Season, Settings } from "./types";
+import { Merge, Versions } from "./Versions";
 
 const close = () => set({ dialog: null });
 
@@ -20,7 +28,14 @@ export function Dialogs() {
     case "template": return <TemplateDialog />;
     case "export": return <ExportDialog />;
     case "recovery": return <RecoveryDialog />;
+    case "parts": return <PartsFolder />;
+    case "exercises": return <ExercisesDialog />;
     case "about": return <About />;
+    case "versions": return <Versions />;
+    case "merge": return <Merge />;
+    case "team": return <TeamDialog />;
+    case "backups": return <Backups />;
+    case "imported": return <ImportedDialog />;
     default: return null;
   }
 }
@@ -30,22 +45,21 @@ export async function mayLeave() {
   return !s.state?.dirty || confirm(t("The project has changes that are not saved. Continue without saving?"), t("Continue"), t("Cancel"));
 }
 
-const LANGUAGES = [["", "System"], ["tr", "Türkçe"], ["en", "English"]] as const;
-
 function Welcome() {
   const settings = useStore((x) => x.settings!);
   const put = (x: Partial<Settings>) => saveSettings({ ...settings, ...x });
   return (
     <Dialog title="FRCDesign" onClose={() => put({ welcomed: true })} actions={
       <>
-        <button className="soft" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "settings" }))}>{t("Set up the assistant")}</button>
-        <button className="soft" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "new", lesson: true }))}>{t("First robot, step by step")}</button>
+        <button className="soft" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "settings", page: "assistant" }))}>{t("Set up the assistant")}</button>
+        <button className="soft" onClick={() => put({ welcomed: true }).then(startBuilding)}>{t("Build a robot, item by item")}</button>
         <button className="main" onClick={() => put({ welcomed: true }).then(() => set({ dialog: "new" }))}>{t("New project")}</button>
       </>
     }>
       <p>{t("Design, check and simulate a robot on this computer. No account is needed.")}</p>
       <Row name={t("Language")}><Pick value={settings.language} onChange={(language) => put({ language })} options={LANGUAGES.map(([k, n]) => [k, k ? n : t("System")] as const)} /></Row>
       <Check value={settings.inches} onChange={(inches) => put({ inches })}>{t("Show inches too")}</Check>
+      <Check value={settings.simple} onChange={(simple) => put({ simple })}>{t("Simple window: fewer buttons, and their names are shown")}</Check>
       <p className="small muted">{t("The assistant is optional and off. It works with a model on this computer or with your own API key. FRCDesign sends no usage data.")}</p>
     </Dialog>
   );
@@ -203,77 +217,6 @@ function About() {
       <p className="small muted">{t("The geometry comes from Open CASCADE Technology (LGPL 2.1). The licences are in the application package.")}</p>
       <p className="small muted">{t("FRCDesign is not connected with FIRST or a component maker.")}</p>
     </Dialog>
-  );
-}
-
-// ---- settings --------------------------------------------------------------------------------------------------------
-
-function SettingsDialog() {
-  const settings = useStore((x) => x.settings!);
-  const put = (x: Partial<Settings>) => saveSettings({ ...settings, ...x });
-  const provider = (i: number, x: Partial<Provider>) => put({ providers: settings.providers.map((p, k) => (k === i ? { ...p, ...x } : p)) });
-  const move = (i: number) => {
-    const providers = [...settings.providers];
-    [providers[i - 1], providers[i]] = [providers[i]!, providers[i - 1]!];
-    put({ providers });
-  };
-  return (
-    <Dialog wide title={t("Settings")} onClose={close}>
-      <Row name={t("Language")}><Pick value={settings.language} onChange={(language) => put({ language })} options={LANGUAGES.map(([k, n]) => [k, k ? n : t("System")] as const)} /></Row>
-      <Row name={t("Appearance")}><Pick value={settings.theme} onChange={(theme) => put({ theme })} options={[["", t("System")], ["light", t("Light")], ["dark", t("Dark")]]} /></Row>
-      <Check value={settings.inches} onChange={(inches) => put({ inches })}>{t("Show inches too")}</Check>
-      <h4>{t("Assistant")}</h4>
-      <Check value={settings.local_only} onChange={(local_only) => put({ local_only })}>{t("Use only models on this computer or in this network")}</Check>
-      {!settings.local_only && <p className="warn small">{t("The request, the project data that the assistant reads and your notes go to the provider that you switch on. The provider may charge for it.")}</p>}
-      <p className="small muted">{t("The first provider that is on is used. If it fails, the next one is tried.")}</p>
-      {settings.providers.map((p, i) => <ProviderCard key={p.id} p={p} blocked={settings.local_only && !p.local} first={i === 0} put={(x) => provider(i, x)} up={() => move(i)} />)}
-      <Row name={t("Most steps for one request")}><Num value={settings.task_steps} whole min={1} max={200} onChange={(v) => put({ task_steps: v! })} /></Row>
-      <Row name={t("Most tokens for one request")}><Num value={settings.task_tokens} whole min={1000} max={5000000} onChange={(v) => put({ task_tokens: v! })} /></Row>
-      <h4>{t("What the assistant should always know")}</h4>
-      <Text area value={settings.memory} onChange={(memory) => put({ memory })} placeholder={t("For example: our team has a router for 6 mm aluminium and prints PETG")} />
-    </Dialog>
-  );
-}
-
-function ProviderCard({ p, blocked, first, put, up }: { p: Provider; blocked: boolean; first: boolean; put: (x: Partial<Provider>) => void; up: () => void }) {
-  const known = useStore((x) => x.keys[p.id]);
-  const [models, setModels] = useState<string[]>([]);
-  const [status, setStatus] = useState("");
-  const [key, setKey] = useState("");
-  const test = async () => {
-    setStatus(t("Connecting…"));
-    try {
-      const list = await call<string[]>("provider_models", { provider: p });
-      setModels(list);
-      setStatus(t("Connected, {0} models", list.length));
-    } catch (e) {
-      setStatus(error(String(e)));
-    }
-  };
-  return (
-    <div className={`provider${blocked ? " faint" : ""}`}>
-      <div className="line">
-        <Check value={p.enabled} onChange={(enabled) => (put({ enabled }), enabled && test())}><b>{p.name}</b></Check>
-        <span className="grow small muted">{p.local ? t("on this computer or network") : t("on the internet")}</span>
-        {!first && <button className="soft" onClick={up}>{t("Move up")}</button>}
-        <button className="soft" onClick={test}>{t("Test")}</button>
-      </div>
-      {p.enabled && (
-        <>
-          {(p.id === "ollama" || p.id === "custom") && <Row name={t("Address")}><Text value={p.base_url} onChange={(base_url) => put({ base_url })} /></Row>}
-          <Row name={t("Model")}>
-            {models.length ? <Pick value={p.model} onChange={(model) => put({ model })} options={[...(models.includes(p.model) ? [] : [[p.model, p.model || t("choose")] as const]), ...models.map((m) => [m, m] as const)]} /> : <Text value={p.model} onChange={(model) => put({ model })} />}
-          </Row>
-          {!p.local && (
-            <Row name={t("API key")}>
-              <input type="password" autoComplete="off" value={key} placeholder={known ? t("saved in the key store of the system") : ""} onChange={(e) => setKey(e.target.value)} />
-              <button className="soft" onClick={() => attempt(async () => (await call("set_key", { provider: p.id, key }), setKey(""), await loadSettings()))}>{key || !known ? t("Save") : t("Delete")}</button>
-            </Row>
-          )}
-        </>
-      )}
-      {status && <p className="small muted">{status}</p>}
-    </div>
   );
 }
 

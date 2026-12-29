@@ -34,7 +34,12 @@ const ERRORS: [RegExp, string][] = [
   [/^part (.+): the first step must make a solid$/, "$1 parçası: ilk adım bir katı üretmeli"],
   [/^the motor (.+) has no complete data in the library$/, "$1 motorunun verisi kütüphanede eksik"],
   [/^(.+): the provider cannot be reached: .*$/, "$1: sağlayıcıya ulaşılamıyor"],
+  [/^(.+) sent version (\d+) before you; get the changes first$/, "$1 senden önce $2. sürümü gönderdi; önce değişiklikleri al"],
+  [/^this project is on another server: (.+)$/, "bu proje başka bir sunucuda: $1"],
+  [/^Google Drive refused \((\d+)\): (.*)$/, "Google Drive reddetti ($1): $2"],
   [/^the provider cannot be reached: .*$/, "sağlayıcıya ulaşılamıyor"],
+  [/^this is not a project of FRC Tasarım: (.*)$/, "bu bir FRC Tasarım projesi değil: $1"],
+  [/^this project of FRC Tasarım has the format (.+); only format 1 is known$/, "bu FRC Tasarım projesi $1 biçiminde; yalnız biçim 1 biliniyor"],
 ];
 
 export const error = (text: string) => {
@@ -44,4 +49,5 @@ export const error = (text: string) => {
 };
 
 export const number = (v: number, digits = 1) =>
-  v.toLocaleString(turkish ? "tr" : "en", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  // Rounded first and "+ 0", so there is no "-0"
+  (Math.round(v * 10 ** digits) / 10 ** digits + 0).toLocaleString(turkish ? "tr" : "en", { maximumFractionDigits: digits, minimumFractionDigits: 0 });

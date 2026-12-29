@@ -1,14 +1,14 @@
 /** Times with the large robot: measure.mjs [samples]. Prints JSON. The browser is Chrome without a window. */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { cpus, loadavg, totalmem, tmpdir } from "node:os";
 import { join } from "node:path";
-import { browser, wait } from "./browser.mjs";
+import { browser, temporary, wait } from "./browser.mjs";
 import { large } from "./robots.mjs";
 import { server } from "./server.mjs";
 
 const samples = Number(process.argv[2] ?? 20);
-const out = mkdtempSync(join(tmpdir(), "frc-measure-"));
+const out = temporary("frc-measure-");
 const stat = (list) => {
   const v = [...list].sort((a, b) => a - b);
   const at = (q) => +v[Math.min(v.length - 1, Math.floor(q * v.length))].toFixed(2);

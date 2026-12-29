@@ -51,6 +51,13 @@ impl History {
         Ok(())
     }
 
+    /// Changes data in every step that is not a change of the design, for example the link to the server of the team
+    pub fn relabel(&mut self, change: impl Fn(&mut Document)) {
+        let steps = self.undo.iter_mut().chain(&mut self.redo).map(|(_, d)| d);
+        steps.chain([&mut self.doc]).for_each(change);
+        self.revision += 1;
+    }
+
     /// Goes back one step and returns its label
     pub fn undo(&mut self) -> Option<String> {
         let (label, before) = self.undo.pop()?;

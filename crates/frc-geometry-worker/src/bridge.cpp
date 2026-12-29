@@ -7,6 +7,7 @@
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBndLib.hxx>
+#include <BRepBuilderAPI_Copy.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakeVertex.hxx>
@@ -23,8 +24,10 @@
 #include <BRepPrimAPI_MakeRevol.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
+#include <BinTools.hxx>
 #include <Bnd_Box.hxx>
 #include <BRepLib.hxx>
+#include <GCPnts_AbscissaPoint.hxx>
 #include <GC_MakeArcOfCircle.hxx>
 #include <GProp_GProps.hxx>
 #include <HLRAlgo_Projector.hxx>
@@ -35,11 +38,13 @@
 #include <NCollection_IndexedDataMap.hxx>
 #include <NCollection_IndexedMap.hxx>
 #include <NCollection_List.hxx>
+#include <NCollection_Sequence.hxx>
 #include <Poly_PolygonOnTriangulation.hxx>
 #include <Poly_Triangulation.hxx>
 #include <Quantity_Color.hxx>
-#include <STEPControl_Reader.hxx>
+#include <STEPCAFControl_Reader.hxx>
 #include <STEPCAFControl_Writer.hxx>
+#include <STEPControl_Reader.hxx>
 #include <ShapeFix_Face.hxx>
 #include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
@@ -52,14 +57,18 @@
 #include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Compound.hxx>
+#include <UnitsMethods_LengthUnit.hxx>
 #include <XCAFApp_Application.hxx>
 #include <XCAFDoc_ColorTool.hxx>
 #include <XCAFDoc_DocumentTool.hxx>
 #include <XCAFDoc_ShapeTool.hxx>
+#include <XCAFPrs.hxx>
+#include <XCAFPrs_Style.hxx>
 #include <gp_Ax2.hxx>
 #include <gp_Circ.hxx>
 #include <gp_Pln.hxx>
 #include <gp_Trsf.hxx>
+#include <algorithm>
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
@@ -177,7 +186,11 @@ std::unique_ptr<Shape> revolve(const Shape& f, Point origin, Point axis, double 
 
 std::unique_ptr<Shape> moved(const Shape& s, Matrix m)
 {
-    return guard([&] { return make(s.shape.Moved(TopLoc_Location(transform(m)))); });
+    return guard([&] {
+        auto out = make(s.shape.Moved(TopLoc_Location(transform(m))));
+        out->colors = s.colors;
+        return out;
+    });
 }
 
 std::unique_ptr<Shape> mirrored(const Shape& s, Point at, Point normal)
@@ -362,15 +375,24 @@ static FaceData describe(const TopoDS_Face& face)
     return out;
 }
 
-SolidData mesh(const Shape& s, double linear, double angular)
+SolidData mesh(const Shape& s, double linear, double angular, double shortest, bool loose)
 {
     return guard([&] {
-        BRepMesh_IncrementalMesh(s.shape, linear, false, angular, true);
+        if (linear > 0) BRepMesh_IncrementalMesh(s.shape, linear, false, angular, true);
         SolidData out{};
-        for (const auto& part : parts(s.shape, TopAbs_FACE)) {
+        const auto all = parts(s.shape, TopAbs_FACE);
+        const bool colored = s.colors.size() == all.size();
+        size_t number = 0;
+        for (const auto& part : all) {
+            const size_t mine = number++;
+            if (linear <= 0) {
+                out.faces.push_back(describe(TopoDS::Face(part)));
+                continue;
+            }
             const TopoDS_Face& face = TopoDS::Face(part);
             TopLoc_Location at;
             Handle(Poly_Triangulation) t = BRep_Tool::Triangulation(face, at);
+            if (t.IsNull() && loose) continue;
             if (t.IsNull()) throw std::runtime_error("a face has no triangles");
             BRepLib_ToolTriangulatedShape::ComputeNormals(face, t);
             const bool reversed = face.Orientation() == TopAbs_REVERSED;
@@ -389,13 +411,16 @@ SolidData mesh(const Shape& s, double linear, double angular)
             }
             FaceData info = describe(face);
             info.triangles = uint32_t(t->NbTriangles());
+            info.color = colored ? s.colors[mine] : 0;
             out.faces.push_back(info);
         }
-        for (const auto& e : sharp_edges(s.shape)) {
+        for (const auto& e : linear > 0 ? sharp_edges(s.shape) : std::vector<TopoDS_Edge>()) {
             const BRepAdaptor_Curve c(e);
             EdgeData info{};
             info.middle = array(middle(c));
             const double a = c.FirstParameter(), b = c.LastParameter();
+            if (shortest > 0 && c.GetType() != GeomAbs_Circle && GCPnts_AbscissaPoint::Length(c) < shortest) continue;
+            if (shortest > 0 && c.GetType() == GeomAbs_Circle && c.Circle().Radius() * (b - a) < shortest) continue;
             info.start = array(c.Value(a));
             info.end = array(c.Value(b));
             int steps = 24;
@@ -464,21 +489,101 @@ ViewData view(const Shape& s, Point to, Point x)
 
 void quiet() { Message::DefaultMessenger()->ChangePrinters().Clear(); }
 
-std::unique_ptr<Shape> read_step(rust::Slice<const uint8_t> data)
+static Handle(XCAFDoc_ShapeTool) tool(const Handle(TDocStd_Document)& d) { return XCAFDoc_DocumentTool::ShapeTool(d->Main()); }
+
+/// Colour of each face of `s`. A colour of a face wins over the one of its solid, and that one over an assembly.
+static std::vector<uint32_t> colors_of(const TopoDS_Shape& s, const NCollection_IndexedDataMap<TopoDS_Shape, XCAFPrs_Style, TopTools_ShapeMapHasher>& styles)
+{
+    NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> all;
+    TopExp::MapShapes(s, TopAbs_FACE, all);
+    std::vector<uint32_t> out(all.Extent(), 0);
+    bool any = false;
+    // From the large shapes to the small ones
+    for (int kind = TopAbs_COMPOUND; kind <= TopAbs_FACE; kind++) {
+        for (int i = 1; i <= styles.Extent(); i++) {
+            const TopoDS_Shape& owner = styles.FindKey(i);
+            const XCAFPrs_Style& style = styles(i);
+            if (owner.ShapeType() != kind || !style.IsSetColorSurf()) continue;
+            double r, g, b;
+            style.GetColorSurf().Values(r, g, b, Quantity_TOC_sRGB);
+            const auto byte = [](double v) { return uint32_t(std::lround(std::clamp(v, 0.0, 1.0) * 255)); };
+            const uint32_t color = 1u << 24 | byte(r) << 16 | byte(g) << 8 | byte(b);
+            for (TopExp_Explorer e(owner, TopAbs_FACE); e.More(); e.Next()) {
+                const int at = all.FindIndex(e.Current());
+                if (at > 0) out[at - 1] = color, any = true;
+            }
+        }
+    }
+    if (!any) out.clear();
+    return out;
+}
+
+std::unique_ptr<Shape> read_step(rust::Slice<const uint8_t> data, bool loose)
 {
     return guard([&] {
         std::istringstream text(std::string(reinterpret_cast<const char*>(data.data()), data.size()));
-        STEPControl_Reader reader; // converts the units of the file to millimetres
+        Document made;
+        const Handle(TDocStd_Document) doc = made.doc;
+        XCAFDoc_DocumentTool::SetLengthUnit(doc, 1.0, UnitsMethods_LengthUnit_Millimeter); // the units of the file are converted
+        STEPCAFControl_Reader reader;
+        reader.SetColorMode(true);
+        reader.SetNameMode(false);
+        reader.SetLayerMode(false);
         if (reader.ReadStream("input", text) != IFSelect_RetDone) throw std::runtime_error("the STEP file could not be read");
-        reader.TransferRoots();
-        if (reader.NbShapes() == 0) throw std::runtime_error("the STEP file has no shapes");
-        const TopoDS_Shape s = reader.OneShape();
-        if (parts(s, TopAbs_SOLID).empty()) throw std::runtime_error("the STEP file has surfaces but no solid");
-        return solids(s);
+        if (!reader.Transfer(doc)) throw std::runtime_error("the STEP file has no shapes");
+        NCollection_Sequence<TDF_Label> roots;
+        tool(doc)->GetFreeShapes(roots);
+        TopoDS_Compound all;
+        BRep_Builder b;
+        b.MakeCompound(all);
+        NCollection_IndexedDataMap<TopoDS_Shape, XCAFPrs_Style, TopTools_ShapeMapHasher> styles;
+        for (const auto& root : roots) {
+            const TopoDS_Shape s = XCAFDoc_ShapeTool::GetShape(root);
+            if (s.IsNull()) continue;
+            b.Add(all, s);
+            XCAFPrs::CollectStyleSettings(root, TopLoc_Location(), styles);
+        }
+        if (parts(all, TopAbs_FACE).empty()) throw std::runtime_error("the STEP file has no shapes");
+        const bool solid = !parts(all, TopAbs_SOLID).empty();
+        if (!solid && !loose) throw std::runtime_error("the STEP file has surfaces but no solid");
+        auto out = solid ? solids(all) : make(all);
+        out->colors = colors_of(out->shape, styles);
+        return out;
     });
 }
 
-static Handle(XCAFDoc_ShapeTool) tool(const Handle(TDocStd_Document)& d) { return XCAFDoc_DocumentTool::ShapeTool(d->Main()); }
+rust::Vec<uint8_t> pack(const Shape& s)
+{
+    return guard([&] {
+        std::ostringstream text;
+        const uint32_t count = uint32_t(s.colors.size());
+        text.write(reinterpret_cast<const char*>(&count), sizeof count);
+        text.write(reinterpret_cast<const char*>(s.colors.data()), std::streamsize(count * sizeof(uint32_t)));
+        BinTools::Write(s.shape, text, false, false, BinTools_FormatVersion_CURRENT);
+        const std::string all = text.str();
+        rust::Vec<uint8_t> out;
+        out.reserve(all.size());
+        for (char c : all) out.push_back(uint8_t(c));
+        return out;
+    });
+}
+
+std::unique_ptr<Shape> unpack(rust::Slice<const uint8_t> data)
+{
+    return guard([&] {
+        std::istringstream text(std::string(reinterpret_cast<const char*>(data.data()), data.size()));
+        uint32_t count = 0;
+        text.read(reinterpret_cast<char*>(&count), sizeof count);
+        if (!text || size_t(count) * sizeof count > data.size()) throw std::runtime_error("the stored shape is damaged");
+        std::vector<uint32_t> colors(count);
+        text.read(reinterpret_cast<char*>(colors.data()), std::streamsize(count * sizeof(uint32_t)));
+        TopoDS_Shape shape;
+        BinTools::Read(shape, text);
+        auto out = make(shape);
+        out->colors = std::move(colors);
+        return out;
+    });
+}
 
 static void set_name(const TDF_Label& label, rust::Str name)
 {
@@ -505,7 +610,10 @@ std::unique_ptr<Document> document()
 size_t Document::add_part(rust::Str name, const Shape& s, std::array<double, 3> c)
 {
     return guard([&] {
-        products.push_back(tool(doc)->AddShape(s.shape, false));
+        // Two parts can have the same shape; the document would join them into one product
+        TDF_Label known;
+        const bool twice = tool(doc)->FindShape(s.shape, known);
+        products.push_back(tool(doc)->AddShape(twice ? BRepBuilderAPI_Copy(s.shape, false, false).Shape() : s.shape, false));
         set_name(products.back(), name);
         const Quantity_Color color(c[0], c[1], c[2], Quantity_TOC_sRGB);
         XCAFDoc_DocumentTool::ColorTool(doc->Main())->SetColor(products.back(), color, XCAFDoc_ColorSurf);
