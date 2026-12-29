@@ -72,6 +72,9 @@ fn serve(stream: TcpStream, app: &Arc<App>, window: &Path, token: &str) -> std::
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [mode, data] = &args[..] && mode == "mcp" {
+        return frc_app::mcp::stdio::run(Path::new(data));
+    }
     let [port, geometry, data, window] = &args[..] else {
         eprintln!("frc-devserver <port> <geometry program> <data directory> <built window>");
         std::process::exit(2);

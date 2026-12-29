@@ -19,6 +19,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Checks for weight, size, motors, wiring and CAN, the reach of all joints, and a search for items in the same place.
 - Simulation of mechanisms with ratios, and a driving simulation with physics.
 - Assistant with local or cloud models, specialists, a preview and undo.
+- Connection for Claude and other MCP programs, with changes at once or as a proposal ([guide](docs/guide/claude.md)).
 - Export to STEP, STL, OBJ, 3MF, DXF, SVG and CSV.
 - Autosave and recovery after a crash. Project format 3; format 2 is converted after a backup.
 

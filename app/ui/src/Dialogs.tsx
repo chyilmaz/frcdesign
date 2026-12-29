@@ -3,6 +3,7 @@ import { call, chooseFile, confirm } from "./api";
 import { motorsOf } from "./Bottom";
 import { commands } from "./commands";
 import { error, isTurkish, t } from "./i18n";
+import { McpSettings } from "./Mcp";
 import { Check, Dialog, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, loadSettings, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
 import type { Provider, Season, Settings } from "./types";
@@ -231,6 +232,7 @@ function SettingsDialog() {
       <Row name={t("Most tokens for one request")}><Num value={settings.task_tokens} whole min={1000} max={5000000} onChange={(v) => put({ task_tokens: v! })} /></Row>
       <h4>{t("What the assistant should always know")}</h4>
       <Text area value={settings.memory} onChange={(memory) => put({ memory })} placeholder={t("For example: our team has a router for 6 mm aluminium and prints PETG")} />
+      <McpSettings />
     </Dialog>
   );
 }

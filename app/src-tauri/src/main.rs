@@ -14,9 +14,12 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
 type Core = Arc<App>;
 
-#[tauri::command(async)]
-fn request(core: State<Core>, name: &str, args: Value) -> Result<Response, String> {
-    Ok(match core.invoke(name, &args)? {
+/// On a thread that may wait, because some requests take seconds
+#[tauri::command]
+async fn request(core: State<'_, Core>, name: String, args: Value) -> Result<Response, String> {
+    let core = core.inner().clone();
+    let reply = tauri::async_runtime::spawn_blocking(move || core.invoke(&name, &args)).await.map_err(|e| e.to_string())??;
+    Ok(match reply {
         Reply::Json(v) => Response::new(v.to_string().into_bytes()),
         Reply::Bytes(b) => Response::new(b),
     })
@@ -92,6 +95,15 @@ fn open_project(app: &AppHandle, path: PathBuf) {
 }
 
 fn main() {
+    // An MCP client such as Claude starts the program this way; it must not open a window
+    let words: Vec<_> = std::env::args_os().skip(1).collect();
+    if words.first().is_some_and(|w| w == "mcp") {
+        match words.get(1) {
+            Some(data) => frc_app::mcp::stdio::run(data.as_ref()),
+            None => eprintln!("frcdesign mcp <data directory>: copy the complete command from the settings of FRCDesign"),
+        }
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -147,7 +159,10 @@ fn main() {
                 }
             }
             // Work that is not saved is in the recovery copy before the program ends
-            RunEvent::Exit => app.state::<Core>().autosave(),
+            RunEvent::Exit => {
+                app.state::<Core>().autosave();
+                app.state::<Core>().disconnect();
+            }
             _ => {}
         });
 }

@@ -4,6 +4,7 @@ import { call } from "./api";
 import { drive, driven } from "./Bottom";
 import { commands, tool } from "./commands";
 import { number, t } from "./i18n";
+import { McpBar } from "./Mcp";
 import { Icon } from "./parts";
 import { SketchEditor } from "./Sketch";
 import { change, faceOf, leavesUnder, mark, measured, moveSelection, s, say, select, set, showProposal, type Tool, useStore, viewport } from "./store";
@@ -103,6 +104,7 @@ export function Center() {
       {preview && <p className="float">{t("Preview of the proposal. New and changed items are green.")} <button className="link" onClick={() => showProposal(false)}>{t("Show project")}</button></p>}
       {driving && <Driving />}
       {sketch && <SketchEditor key={sketch.feature} edit={sketch} />}
+      <McpBar />
     </main>
   );
 }

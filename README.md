@@ -16,7 +16,8 @@ Windows program yet. What works, what is partial and what is missing: [compariso
    Settings → Privacy & Security* and choose *Open Anyway*.
 
 No account and no internet connection are necessary. The assistant needs a model: a local one such as Ollama, or your own
-API key. The key is stored in the keychain.
+API key. The key is stored in the keychain. Claude Code and Claude Desktop can work in the open window with your own Claude
+account: [guide](docs/guide/claude.md).
 
 ## Build and test
 
