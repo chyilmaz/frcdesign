@@ -1,4 +1,5 @@
 /** Copies of a project in another place: a folder, and Google Drive */
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { call, chooseFile, inApp } from "./api";
 import { mayLeave } from "./Dialogs";
@@ -60,7 +61,7 @@ export function BackupSettings() {
     const { url } = await call<{ url: string }>("drive_connect", { secret });
     setSecret("");
     if (page) page.location.href = url;
-    else await openLink(url);
+    else await invoke("open_link", { url });
   });
   const on = config.folder || config.drive;
   return (
@@ -87,7 +88,7 @@ export function BackupSettings() {
           </>
         ) : (
           <form className="grid1" onSubmit={(e) => (e.preventDefault(), void connect())}>
-            <p className="small muted">{t("This needs an own client ID from the Google Cloud, of the type for desktop applications. The manual tells how. FRCDesign sees only the files that it made.")}</p>
+            <p className="small muted">{t("This needs an own client ID from the Google Cloud, of the type for desktop applications. The file docs/backup.md tells how. FRCDesign sees only the files that it made.")}</p>
             <Row name={t("Client ID")}><input aria-label={t("Client ID")} value={client ?? config.drive_client} spellCheck={false} onChange={(e) => setClient(e.target.value)} /></Row>
             <Row name={t("Client secret")}><input type="password" aria-label={t("Client secret")} placeholder={drive.secret ? "••••••••" : t("only if Google gave one")} value={secret} onChange={(e) => setSecret(e.target.value)} /></Row>
             {drive.error && <p className="small err">{error(drive.error)}</p>}
@@ -108,7 +109,6 @@ export function BackupSettings() {
   );
 }
 
-const openLink = async (url: string) => (await import("@tauri-apps/api/core")).invoke("open_link", { url });
 
 type Copy = { at: number; bytes: number | null; drive?: string };
 type Found = { folder: { dir: string; name: string; copies: Copy[] }[]; drive: (Copy & { name: string; drive: string })[] };

@@ -117,6 +117,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
         <NewJoint assembly={assembly} instance={instance} has={!!fixed} />
         {instance.source.type !== "component" && <button className="soft" onClick={commands().find((c) => c.id === "screws")!.run}>{t("Put screws in holes")}</button>}
       </section>
+      <Who ids={[instance.id, ...(part ? [part.id] : []), ...(fixed ? [fixed.id] : [])]} />
       {part && <PartPanel part={part} path={path} />}
       {component && (
         <>
@@ -127,7 +128,6 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
           <ComponentCard c={component} placed />
         </>
       )}
-      <Who ids={[instance.id, ...(part ? [part.id] : []), ...(fixed ? [fixed.id] : [])]} />
       {source.type === "component" && !component && <p className="err pad">{t("This component is not in the library of this computer: {0}", source.key)}</p>}
     </>
   );

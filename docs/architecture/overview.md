@@ -40,6 +40,7 @@ crates/
   frc-engine/           library, mass, checks, overlaps, mechanism and driving simulation, templates
   frc-ai/               model providers, tools, specialists, proposals
   frc-app/              all requests of the window, autosave, recovery, settings, secrets
+  frc-server/           accounts and shared projects of a team, see [server](../server.md)
   frc-devserver/        the same requests over HTTP on this computer, for the browser tests
 app/
   src-tauri/            window; passes requests to frc-app

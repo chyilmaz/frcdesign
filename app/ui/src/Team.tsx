@@ -191,7 +191,7 @@ function Accounts({ me }: { me: string }) {
       {code && (
         <div className="code">
           <p className="small">{t("Give this code to {0}. It works once, and it is shown only now.", code.name)}</p>
-          <div className="line tight"><code>{code.code}</code><button className="soft" onClick={() => navigator.clipboard.writeText(code.code).then(() => say(t("Copied")))}><Icon name="copy" />{t("Copy")}</button></div>
+          <div className="line tight"><code>{code.code}</code><button className="soft" onClick={() => attempt(async () => (await navigator.clipboard.writeText(code.code), say(t("Copied"))))}><Icon name="copy" />{t("Copy")}</button></div>
         </div>
       )}
       <table><tbody>
@@ -264,7 +264,7 @@ function Work({ team }: { team: TeamState }) {
   const get = async () => {
     const r = await act("team_get");
     if (r?.report) return startMerge(r.report, "team");
-    if (r) say(r.changes?.length ? t("{0} changes came in. Undo takes them back.", r.changes.length) : t("There is nothing new."));
+    if (r) say(r.changes?.length ? t("Changes that came in: {0}. Undo takes them back.", r.changes.length) : t("There is nothing new."));
   };
   const unlink = async () => {
     if (await confirm(t("This copy will not get or send changes any more. The project on the server stays. Continue?"), t("Disconnect"), t("Cancel"))) await act("team_unlink");
@@ -280,7 +280,7 @@ function Work({ team }: { team: TeamState }) {
           </span>
         </span>
         {newer && <button className="main" disabled={team.offline} onClick={get}>{t("Get changes")}</button>}
-        <button className="icon" title={t("Disconnect from the server")} aria-label={t("Disconnect from the server")} onClick={unlink}><Icon name="x" /></button>
+        <button className="soft" title={t("This copy will not get or send changes any more.")} onClick={unlink}>{t("Disconnect")}</button>
       </div>
       {team.state === "set_back" && <p className="small warn">{t("The server was set back to an older backup. Disconnect this project and share it again.")}</p>}
       {team.waiting && <p className="small">{t("A version waits to be sent.")}</p>}
@@ -339,7 +339,7 @@ function History({ versions, base }: { versions: Version[]; base: number }) {
   return (
     <div className="split short">
       <div className="list" role="listbox" aria-label={t("History")}>
-        {versions.map((v) => <button key={v.n} role="option" aria-selected={v.n === n} onClick={() => setN(v.n)}><VersionLine v={v} more={v.n === base && ` · ${t("yours")}`} /></button>)}
+        {versions.map((v) => <button key={v.n} role="option" aria-selected={v.n === n} onClick={() => setN(v.n)}><VersionLine v={v} more={v.n === base && ` · ${t("you work from this one")}`} /></button>)}
       </div>
       {!at ? <p className="hint">{t("Choose a version to see what it changed.")}</p> : (
         <div className="about">
@@ -398,7 +398,12 @@ function Share() {
 function Projects({ here }: { here?: string }) {
   const [all, setAll] = useState<{ projects: Shared[]; trash: Shared[] } | null>(null);
   const read = () => attempt(async () => setAll(await call("team_projects")));
-  useEffect(() => void read(), [here]);
+  useEffect(() => {
+    read();
+    // Teammates share projects while the list is open. Without a connection the last list stays
+    const again = setInterval(() => call<typeof all>("team_projects").then(setAll, () => {}), 5000);
+    return () => clearInterval(again);
+  }, [here]);
   const open = async (project: string) => {
     if (!(await mayLeave())) return;
     const r = await attempt(async () => (await take(await call("team_open", { project })), true));

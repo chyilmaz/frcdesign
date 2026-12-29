@@ -185,6 +185,8 @@ test("accounts: the first one, an invitation, and the second person", async () =
   await field(b, "Who gets the invitation", "Bora");
   await b.press("Invite", "dialog");
   const code = await b.until(`document.querySelector(".code code")?.textContent`);
+  await b.press("Copy", "dialog");
+  await b.until(`document.querySelector(".toast")?.textContent === "Copied"`);
   assert.match(code, /^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$/);
   await b.js(`document.querySelector(".accounts").scrollIntoView()`);
   await shot("11-accounts");
@@ -218,6 +220,25 @@ test("accounts: the first one, an invitation, and the second person", async () =
   await b.until(`/Eve invited/.test(document.querySelector(".accounts table").textContent) && !/Bora invited/.test(document.querySelector(".accounts table").textContent)`);
   await b.press("css:.accounts tr:last-child button", "dialog");
   await b.until(`![...document.querySelectorAll(".accounts button")].some((x) => x.textContent === "Take back")`);
+  const rights = 'document.querySelector(".accounts select")';
+  for (const r of ["admin", "off", "member"]) {
+    await b.choose(".accounts select", r);
+    await b.until(`${rights}.value === "${r}"`);
+  }
+  // Switching the account off ended the session of Bora
+  await b2.press("Projects of the team", "dialog");
+  await b2.find("Continue", "dialog");
+  await b.press("css:.accounts tr:nth-child(2) button", "dialog");
+  const reset = await b.until(`document.querySelector(".code p").textContent.includes("Bora") && document.querySelector(".code code").textContent`);
+  await b2.press("Continue", "dialog");
+  await b2.press("Other server", "dialog");
+  await b2.press("Continue", "dialog");
+  await b2.press("I have a code", "dialog");
+  await field(b2, "Code", reset);
+  await field(b2, "Password", "password after reset");
+  await field(b2, "Password again", "password after reset");
+  await b2.press("Use the code", "dialog");
+  await b2.until(`document.querySelector("dialog .tabs")?.textContent.includes("Projects of the team")`);
   await b.press("Close", "dialog");
   await closed();
 });
@@ -263,6 +284,20 @@ test("a project is shared, opened, sent and taken", async () => {
   await b.press("Members", "dialog");
   await b.until(`document.querySelectorAll("dialog .short select").length === 3`);
   await shot("15-members");
+  const role = (label, value) => b.choose(`[aria-label="${label}"]`, value);
+  await role("Add a person", await b.js(`document.querySelector('[aria-label="Add a person"] option:last-child').value`));
+  await b.until(`document.querySelector('[aria-label="Bora"]')?.value === "edit"`);
+  await role("Everyone of the team", "read");
+  await b.until(`document.querySelector('[aria-label="Everyone of the team"]').value === "read"`);
+  await role("Bora", "read");
+  await b.until(`document.querySelector('[aria-label="Bora"]').value === "read"`);
+  await b2.press("Close", "dialog");
+  await b2.press("css:.chip", ".top");
+  await b2.until(`document.querySelector("dialog").textContent.includes("You can look at this project")`);
+  await role("Bora", "edit");
+  await b2.press("Close", "dialog");
+  await b2.press("css:.chip", ".top");
+  await b2.until(`!document.querySelector("dialog").textContent.includes("You can look at this project")`);
   await b.press("Close", "dialog");
   await closed();
 });
@@ -287,6 +322,10 @@ test("the same item on both sides opens the merge", async () => {
   await b.press("Get changes", "dialog");
   await b.until(`document.querySelector("dialog h2").textContent.includes("Bora (3)")`);
   await shot("17-merge");
+  await b.press("All theirs", "dialog");
+  await b.until(`document.querySelector(".sides button:last-child").ariaChecked === "true"`);
+  await b.press("Cancel", "dialog footer");
+  await b.press("Get changes", "dialog");
   await b.press("All mine", "dialog");
   await b.press("Merge", "dialog footer");
   await closed();
@@ -331,7 +370,13 @@ test("a teammate sees which files are missing", async () => {
   b2.answer(file);
   await b2.press("Add a STEP file", "dialog");
   await b2.until(`!document.querySelector(".missing")`);
-  await b2.press("Close", "dialog");
+  const root = (await s2.call("state")).document.root;
+  await s2.call("run", { command: { do: "put_instance", assembly: root, instance: { name: "Motor", source: { type: "component", key: "part-of-ada" }, transform: { at: [0, 0, 0] } } } });
+  await b2.press("css:.missing summary", "dialog");
+  await b2.press("Parts folder", "dialog");
+  await b2.until(`document.querySelector("dialog h2").textContent !== "Team"`);
+  await b2.key("Escape");
+  await closed(b2);
 });
 
 test("a project goes to the trash of the server and comes back", async () => {
@@ -341,8 +386,20 @@ test("a project goes to the trash of the server and comes back", async () => {
   await b.press("Delete on the server", "dialog");
   await b.press("Bring back", "dialog");
   await b.until(`document.querySelector("dialog .short [role=option]")`);
-  b.answer(null);
-  await b.press("Close", "dialog");
   assert.equal((await s.call("team")).state, "none");
+  await b.press("Close", "dialog");
+  await b.press("Settings", ".top");
+  await b.press("Team", "dialog .tabs");
+  await b.press("Sign out everywhere", "dialog");
+  await b.find("Continue", "dialog");
+  b.answer(null);
+
+  // The project is there again, so Bora disconnects the own copy
+  await menu("Team", b2);
+  b2.answer("");
+  await b2.press("Disconnect", "dialog");
+  await b2.find("Share this project", "dialog");
+  b2.answer(null);
+  assert.equal((await s2.call("team")).link, null);
   assert.deepEqual(b.problems.concat(b2.problems), []);
 });

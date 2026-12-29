@@ -15,7 +15,7 @@ const time = async (work) => { const t = performance.now(); await work(); return
 const settings = { ...(await s.call("settings")).settings, welcomed: true, language: "en" };
 await s.call("set_settings", { settings });
 const result = { slower: +slower, flags, parts: !!parts };
-result.make_ms = await time(() => large(s.call, "Slow"));
+result.make_ms = await time(() => (process.env.FILE ? s.call("open", { path: process.env.FILE }) : large(s.call, "Slow")));
 const b = await browser(s.url, { flags, motion: true, scale: +(process.env.SCALE ?? 2) });
 await b.send("Emulation.setCPUThrottlingRate", { rate: +slower });
 result.open_ms = await time(async () => (await b.js("location.reload()"), await wait(100), await b.until("document.documentElement.dataset.ready !== undefined && view.batches.length > 3", 120000)));

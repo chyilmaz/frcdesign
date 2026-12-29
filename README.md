@@ -41,6 +41,8 @@ node --test tests/ui/app.test.mjs      # the window in Chrome
 | [docs/research/asset-sources.md](docs/research/asset-sources.md) | Part libraries and their licences |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | Processes, modules, data flow |
 | [docs/decisions/README.md](docs/decisions/README.md) | Decision records |
+| [docs/backup.md](docs/backup.md) | Versions, team and backup for the user |
+| [docs/server.md](docs/server.md) | Server of a team: run it, administrator, security |
 | [docs/validation/v0.1.0.md](docs/validation/v0.1.0.md) | Tests and measurements of version 0.1.0 |
 | [docs/validation/comparison.md](docs/validation/comparison.md) | FRCDesign and the existing application, function by function |
 | [docs/validation/phase-1.md](docs/validation/phase-1.md) | Results of the FRCDesign prototype |
