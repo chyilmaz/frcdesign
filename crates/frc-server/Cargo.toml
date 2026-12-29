@@ -1,0 +1,22 @@
+[package]
+name = "frc-server"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Server for one team: accounts, shared projects and their versions. It keeps everything in one directory."
+
+[dependencies]
+frc-model = { path = "../frc-model" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+sha2 = "0.10.9"
+# Passwords; MIT or Apache-2.0
+argon2 = "0.5.3"
+base64 = "0.23.1"
+getrandom = "0.2.16"
+# Reads the head of a request; MIT or Apache-2.0
+httparse = "1.10.1"
+
+[lints.rust]
+unsafe_code = "forbid"

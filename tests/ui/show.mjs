@@ -1,12 +1,11 @@
 // Pictures of components with the files of makers: node tests/ui/show.mjs <data directory> <picture directory> [part of id ...]
-import { cpSync, mkdtempSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { browser, wait } from "./browser.mjs";
+import { browser, temporary, wait } from "./browser.mjs";
 import { server } from "./server.mjs";
 
 const [parts, out, ...wanted] = process.argv.slice(2);
-const data = mkdtempSync(join(tmpdir(), "frc-show-"));
+const data = temporary("frc-show-");
 cpSync(join(parts, "parts.json"), join(data, "parts.json"));
 symlinkSync(join(parts, "assets"), join(data, "assets"));
 const s = await server(data);

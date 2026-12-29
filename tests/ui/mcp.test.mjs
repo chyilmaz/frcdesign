@@ -1,15 +1,14 @@
 /** A real MCP client works in the open window: child process, JSON-RPC lines. Run: node --test tests/ui/mcp.test.mjs */
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test as step } from "node:test";
-import { browser, wait } from "./browser.mjs";
+import { browser, temporary, wait } from "./browser.mjs";
 import { client } from "./mcp.mjs";
 import { server } from "./server.mjs";
 
 const shots = process.env.SHOTS;
-const out = mkdtempSync(join(tmpdir(), "frc-mcp-"));
+const out = temporary("frc-mcp-");
 let s, b, c, program;
 const state = () => s.call("state");
 const names = async () => (await state()).document.parts.map((p) => p.name);

@@ -9,6 +9,7 @@ import { McpBar } from "./Mcp";
 import { Icon } from "./parts";
 import { SketchEditor } from "./Sketch";
 import { change, faceOf, leavesUnder, loadSettings, mark, measured, moveSelection, s, say, select, set, showProposal, snapping, type Tool, useStore, viewport } from "./store";
+import { Legend } from "./Versions";
 import type { DriveState, Pick } from "./types";
 import { View } from "./view";
 
@@ -70,6 +71,7 @@ export function Center() {
   const box = useRef<HTMLDivElement>(null);
   const sketch = useStore((x) => x.sketch);
   const preview = useStore((x) => !!x.preview);
+  const proposal = useStore((x) => !!x.preview && !x.preview.look);
   const driving = useStore((x) => x.driving);
   const now = useStore((x) => x.tool);
   const picks = useStore((x) => x.picks);
@@ -110,7 +112,8 @@ export function Center() {
       {!sketch && !driving && <SectionBar />}
       {!sketch && !preview && (result || help[now]) && <p className="float">{result ? result.text : help[now]}</p>}
       {!sketch && face && <p className="float">{face.surface === "cylinder" ? `${face.hole ? t("Hole") : t("Round face")}, Ø ${number(face.radius * 2, 3)} mm` : face.surface === "plane" ? t("Flat face, {0} mm²", number(face.area, 1)) : t("Curved face")}</p>}
-      {preview && <p className="float">{t("Preview of the proposal. New and changed items are green.")} <button className="link" onClick={() => showProposal(false)}>{t("Show project")}</button></p>}
+      <Legend />
+      {proposal && <p className="float">{t("Preview of the proposal. New and changed items are green.")} <button className="link" onClick={() => showProposal(false)}>{t("Show project")}</button></p>}
       {driving && <Driving />}
       {sketch && <SketchEditor key={sketch.feature} edit={sketch} />}
       <McpBar />

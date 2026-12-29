@@ -4,11 +4,14 @@ import { motorsOf } from "./Bottom";
 import { commands } from "./commands";
 import { ExercisesDialog } from "./Exercises";
 import { PartsFolder } from "./Files";
+import { Backups } from "./Backup";
 import { isTurkish, t } from "./i18n";
 import { LANGUAGES, SettingsDialog } from "./Settings";
 import { Check, Dialog, Num, Pick, Row } from "./parts";
 import { attempt, change, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
+import { TeamDialog } from "./Team";
 import type { Season, Settings } from "./types";
+import { Merge, Versions } from "./Versions";
 
 const close = () => set({ dialog: null });
 
@@ -26,6 +29,10 @@ export function Dialogs() {
     case "parts": return <PartsFolder />;
     case "exercises": return <ExercisesDialog />;
     case "about": return <About />;
+    case "versions": return <Versions />;
+    case "merge": return <Merge />;
+    case "team": return <TeamDialog />;
+    case "backups": return <Backups />;
     default: return null;
   }
 }

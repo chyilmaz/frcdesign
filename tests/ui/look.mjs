@@ -1,12 +1,11 @@
 /** Pictures while working on the window: look.mjs <directory for pictures> [data directory with parts] */
-import { cpSync, mkdtempSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { browser, wait } from "./browser.mjs";
+import { browser, temporary, wait } from "./browser.mjs";
 import { large, small } from "./robots.mjs";
 import { server } from "./server.mjs";
 const [out, parts] = process.argv.slice(2);
-const data = mkdtempSync(join(tmpdir(), "frc-look-"));
+const data = temporary("frc-look-");
 if (parts) (cpSync(join(parts, "parts.json"), join(data, "parts.json")), symlinkSync(join(parts, "assets"), join(data, "assets")));
 const s = await server(data);
 await s.call("set_settings", { settings: { ...(await s.call("settings")).settings, welcomed: true, language: "en", theme: process.env.THEME ?? "" } });

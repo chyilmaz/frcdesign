@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { call } from "./api";
+import { BackupChip } from "./Backup";
 import { Bottom } from "./Bottom";
 import { Center } from "./Center";
 import { commands, onKey, open, save } from "./commands";
@@ -8,9 +9,11 @@ import { t } from "./i18n";
 import { Exercise } from "./Exercises";
 import { Left } from "./Left";
 import { Lesson } from "./Lesson";
+import { Toast } from "./Pages";
 import { Icon, Pick } from "./parts";
 import { MATERIALS, Right } from "./Right";
 import { attempt, loadLibrary, loadSettings, run, s, set, take, useStore, viewport } from "./store";
+import { followTeam, TeamChip } from "./Team";
 import type { Season } from "./types";
 
 async function start() {
@@ -19,6 +22,7 @@ async function start() {
   MATERIALS.splice(0, Infinity, ...materials);
   await take(await call("state"));
   if ((await call<unknown[]>("recovery")).length) set({ dialog: "recovery" });
+  followTeam();
   document.documentElement.dataset.ready = "";
   // For projects that are opened from the Finder or the command line
   Object.assign(window, { openProject: open, readAgain: async () => take(await call("state")) });
@@ -56,7 +60,6 @@ function useSize(name: string, first: number, low: number, high: number) {
 
 export function App() {
   const lesson = useStore((x) => x.lesson && !x.sketch);
-  const message = useStore((x) => x.message);
   const ready = useStore((x) => !!x.state && !!x.settings);
   const [left, grabLeft] = useSize("left", 290, 220, 520);
   const [right, grabRight] = useSize("right", 310, 250, 520);
@@ -81,7 +84,7 @@ export function App() {
       {ready && lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Lesson /></div>}
       {ready && !lesson && <div className="over" style={{ left: left + 14, bottom: bottom + 14 }}><Exercise /></div>}
       {ready && <Dialogs />}
-      {message && <div role="status" className={`toast ${message.kind}`} onClick={() => set({ message: null })}>{message.text}</div>}
+      <Toast />
     </div>
   );
 }
@@ -114,7 +117,7 @@ function Top() {
         <button className="soft" aria-expanded={menu} onClick={() => setMenu(!menu)}>{t("Menu")}</button>
         {menu && (
           <div className="popup">
-            {["new", "open", "save", "save_as", "import", "export", "library", "recovery", "lesson", "exercises", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
+            {["new", "open", "save", "save_as", "import", "export", "library", "versions", "team", "recovery", "lesson", "exercises", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
             {recent.length > 0 && <h4>{t("Recent projects")}</h4>}
             {recent.slice(0, 6).map((p) => <button key={p} title={p} onClick={() => open(p)}><span className="cut">{p.split(/[/\\]/).at(-1)}</span></button>)}
           </div>
@@ -123,6 +126,7 @@ function Top() {
       <h1 className="cut" title={state.path ?? t("not saved yet")}>{state.document.name}{state.dirty && <i title={t("Not saved")}> •</i>}</h1>
       {button("undo", "undo")}{button("redo", "redo")}
       <button className="icon" title={t("Save")} aria-label={t("Save")} onClick={() => save()}><Icon name="save" /></button>
+      <TeamChip /><BackupChip />
       <span className="grow">{busy && <i className="busy" />}</span>
       <button className="soft" onClick={get("part").run}><Icon name="plus" />{t("Part")}</button>
       <button className="soft" onClick={get("template").run}><Icon name="group" />{t("Template")}</button>

@@ -1,15 +1,14 @@
 /** Times on a weak computer: slow.mjs <processor slowed down n times> [data directory with parts]. FLAGS has more flags for Chrome,
  *  for example "--disable-gpu" for a computer without a graphics card. Start it with `taskpolicy -b` to slow the core down too. */
-import { cpSync, mkdtempSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { browser, wait } from "./browser.mjs";
+import { browser, temporary, wait } from "./browser.mjs";
 import { large } from "./robots.mjs";
 import { server } from "./server.mjs";
 
 const [slower = "4", parts] = process.argv.slice(2);
 const flags = (process.env.FLAGS ?? "").split(" ").filter(Boolean);
-const data = mkdtempSync(join(tmpdir(), "frc-slow-"));
+const data = temporary("frc-slow-");
 if (parts) (cpSync(join(parts, "parts.json"), join(data, "parts.json")), symlinkSync(join(parts, "assets"), join(data, "assets")));
 const s = await server(data);
 const time = async (work) => { const t = performance.now(); await work(); return Math.round(performance.now() - t); };

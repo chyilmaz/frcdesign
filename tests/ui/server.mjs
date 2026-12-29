@@ -1,13 +1,17 @@
 /** Starts the development server with an empty data directory */
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { temporary } from "./browser.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const programs = process.env.FRC_PROGRAMS ?? join(root, ".build/core/target/release");
 
-export async function server(data = temporary("frc-data-")) {
-  const child = spawn(join(programs, "frc-devserver"), ["0", join(programs, "frc-geometry"), data, join(root, ".build/app/ui")], { stdio: ["ignore", "pipe", "inherit"] });
+export async function server(data = temporary("frc-data-"), env = {}) {
+  const child = spawn(join(programs, "frc-devserver"), ["0", join(programs, "frc-geometry"), data, join(root, ".build/app/ui")], {
+    // Tests never use the key store of the person
+    stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, FRC_SECRETS: "memory", ...env },
+  });
   const url = await new Promise((done, fail) => {
     child.stdout.on("data", (d) => done(String(d).trim()));
     child.on("exit", () => fail(new Error("the server stopped")));
@@ -22,4 +26,14 @@ export async function server(data = temporary("frc-data-")) {
     },
     stop: (signal) => child.kill(signal),
   };
+}
+
+/** The server of a team */
+export async function teamServer({ data = temporary("frc-team-"), port = 0 } = {}) {
+  const child = spawn(join(programs, "frc-server"), ["--data", data, "--bind", `127.0.0.1:${port}`], { stdio: ["ignore", "pipe", "ignore"] });
+  const url = await new Promise((done, fail) => {
+    child.stdout.on("data", (d) => done(String(d).trim()));
+    child.on("exit", () => fail(new Error("the server of the team stopped")));
+  });
+  return { url, data, child, code: () => readFileSync(join(data, "setup-code.txt"), "utf8").trim(), stop: () => child.kill() };
 }

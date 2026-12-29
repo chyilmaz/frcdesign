@@ -10,8 +10,11 @@ mod places;
 mod recovery;
 mod secrets;
 mod settings;
+mod together;
 
+pub use secrets::keep_in_memory as keep_secrets_in_memory;
 pub use settings::Settings;
+pub use together::use_drive_at;
 
 use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};
@@ -82,6 +85,7 @@ pub struct App {
     recovery: recovery::Recovery,
     parts: cad::Import,
     assistant: Mutex<assistant::Assistant>,
+    together: together::Together,
     cancel: AtomicBool,
     mcp: mcp::Mcp,
     log: Mutex<VecDeque<LogLine>>,
@@ -183,6 +187,7 @@ impl App {
             recovery: recovery::Recovery::new(&places.data),
             parts: cad::Import::new(index),
             assistant: Default::default(),
+            together: Default::default(),
             cancel: AtomicBool::new(false),
             mcp: Default::default(),
             log: Default::default(),
@@ -216,6 +221,7 @@ impl App {
                 }
             }
         });
+        together::start(self);
     }
 
     fn note(&self, level: &'static str, text: impl Into<String>) {
@@ -309,7 +315,9 @@ impl App {
         if path.extension().is_none_or(|e| e != "frcdesign") {
             path.as_mut_os_string().push(".frcdesign");
         }
+        self.before_save(&path);
         frc_model::save(&document, &path).map_err(text)?;
+        self.after_save(&path, &document, number);
         {
             let mut p = self.project();
             // Another project can be open now
@@ -585,7 +593,7 @@ impl App {
             "settings" => {
                 let s = lock(&self.settings).clone();
                 let keys: HashMap<&str, bool> = s.providers.iter().map(|p| (&*p.id, secrets::get(&p.id).is_some())).collect();
-                ok(json!({ "settings": s, "keys": keys, "secure_store": secrets::AVAILABLE }))
+                ok(json!({ "settings": s, "keys": keys, "secure_store": secrets::available() }))
             }
             "set_settings" => {
                 let mut new: Settings = arg(args, "settings")?;
@@ -653,7 +661,7 @@ impl App {
                 ok(Value::Null)
             }
             "about" => ok(json!({ "version": env!("CARGO_PKG_VERSION"), "format": frc_model::FORMAT, "data": self.places.data })),
-            _ => Err(format!("unknown request {name:?}")),
+            _ => self.together(name, args),
         }
     }
 }

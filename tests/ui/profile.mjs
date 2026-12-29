@@ -1,12 +1,11 @@
 /** Where the time of a turning camera goes: profile.mjs <processor slowed down n times> [data directory with parts] */
-import { cpSync, mkdtempSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { browser, wait } from "./browser.mjs";
+import { browser, temporary, wait } from "./browser.mjs";
 import { large } from "./robots.mjs";
 import { server } from "./server.mjs";
 const [slower = "6", parts] = process.argv.slice(2);
-const data = mkdtempSync(join(tmpdir(), "frc-profile-"));
+const data = temporary("frc-profile-");
 if (parts) (cpSync(join(parts, "parts.json"), join(data, "parts.json")), symlinkSync(join(parts, "assets"), join(data, "assets")));
 const s = await server(data);
 await s.call("set_settings", { settings: { ...(await s.call("settings")).settings, welcomed: true, language: "en" } });

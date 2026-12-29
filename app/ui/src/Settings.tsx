@@ -1,12 +1,14 @@
 /** Settings of this computer. Every change counts at once. */
 import { type ReactNode, useEffect, useState } from "react";
 import { call } from "./api";
+import { BackupSettings } from "./Backup";
 import { commands } from "./commands";
 import { error, number, t } from "./i18n";
 import { KEYS, keyOf, pressed, shown } from "./keys";
 import { McpSettings } from "./Mcp";
 import { Check, Dialog, Icon, Num, Pick, Row, Text } from "./parts";
 import { attempt, loadSettings, look, saveSettings, set, useStore } from "./store";
+import { TeamSettings } from "./Team";
 import type { Provider, Settings, TeamRule } from "./types";
 
 export const LANGUAGES = [["", "System"], ["tr", "Türkçe"], ["en", "English"]] as const;
@@ -14,7 +16,7 @@ const ACCENTS: [string, string, string][] = [["", "Red", "#de0136"], ["blue", "B
 
 const PAGES: [id: string, icon: string, name: string, Page: () => ReactNode][] = [
   ["general", "gear", "General", General], ["view", "eye", "3D view", Picture], ["work", "move", "Work", Work], ["rules", "check", "Team rules", Rules], ["keys", "keys", "Keys", Keys],
-  ["assistant", "send", "Assistant", Assistant], ["claude", "bolt", "Claude connection", () => <McpSettings />], ["storage", "folder", "Storage", Storage],
+  ["assistant", "send", "Assistant", Assistant], ["team", "group", "Team", () => <TeamSettings />], ["backup", "save", "Backup", () => <BackupSettings />], ["claude", "bolt", "Claude connection", () => <McpSettings />], ["storage", "folder", "Storage", Storage],
 ];
 
 const put = (change: Partial<Settings>, now: Settings) => saveSettings({ ...now, ...change });

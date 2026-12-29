@@ -1,15 +1,14 @@
 /** Works with the window like a person: mouse, keys and the results in the project. Run: node --test tests/ui/app.test.mjs */
 import assert from "node:assert/strict";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test as step } from "node:test";
-import { browser, wait } from "./browser.mjs";
+import { browser, temporary, wait } from "./browser.mjs";
 import { server } from "./server.mjs";
 
 const shots = process.env.SHOTS;
-const out = mkdtempSync(join(tmpdir(), "frc-out-"));
+const out = temporary("frc-out-");
 let s, b;
 const state = () => s.call("state");
 const root = (d) => d.assemblies.find((a) => a.id === d.root);

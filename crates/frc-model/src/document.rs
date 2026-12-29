@@ -136,6 +136,9 @@ fn no_circle(id: Id, all: &HashMap<Id, &Assembly>, path: &mut Vec<Id>, done: &mu
     if done.contains(&id) {
         return Ok(());
     }
+    if path.len() > 200 {
+        return Err(Error::Validation("the assemblies are nested too deep".into()));
+    }
     path.push(id);
     for i in &all[&id].instances {
         if let Source::Assembly { id } = i.source {

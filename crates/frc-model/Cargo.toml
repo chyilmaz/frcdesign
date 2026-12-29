@@ -11,6 +11,8 @@ serde = { version = "1.0.228", features = ["derive", "rc"] }
 # Without `float_roundtrip` a number can change in its last bit each time a file is read
 serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
 getrandom = "0.2.16"
+# Packs of a project; already in use for 3MF, MIT or Apache-2.0
+flate2 = "1.1.5"
 # Solver for sketch constraints, MIT
 ezpz = "0.2.29"
 

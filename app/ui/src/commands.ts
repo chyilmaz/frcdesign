@@ -148,6 +148,8 @@ export function commands(): Command[] {
     { id: "parts", name: t("Parts of makers"), run: () => set({ dialog: "parts" }) },
     { id: "recovery", name: t("Recover unsaved work"), run: () => set({ dialog: "recovery" }) },
     { id: "exercises", name: t("Exercises"), run: () => set({ dialog: "exercises" }) },
+    { id: "versions", name: t("Versions"), run: () => set({ dialog: "versions" }) },
+    { id: "team", name: t("Team"), run: () => set({ dialog: "team" }) },
     { id: "lesson", name: t("First robot, step by step"), run: () => set({ lesson: true }) },
     { id: "settings", name: t("Settings"), run: () => set({ dialog: "settings" }) },
     { id: "keys", name: t("Keys"), run: () => set({ dialog: "settings", page: "keys" }) },

@@ -4,6 +4,7 @@ import { error, setLanguage } from "./i18n";
 import type {
   Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Look, McpState, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
 } from "./types";
+import type { TeamState } from "./Team";
 import type { View } from "./view";
 
 export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
@@ -33,15 +34,17 @@ export type Store = {
   keys: Record<string, boolean>;
   assistant: Assistant | null;
   mcp: McpState | null;
+  /** What the core knows about the server of the team */
+  team: TeamState | null;
   /** The view shows the proposal and not the project */
-  preview: { document: Doc; scene: SceneData } | null;
+  preview: { document: Doc; scene: SceneData; /** A comparison: colours of all leaves, and the window from which it came */ look?: { title: string; tint: string[]; back: Store["dialog"] } } | null;
   tab: Tab;
   sketch: SketchEdit | null;
   driving: boolean;
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | null;
+  dialog: "new" | "settings" | "palette" | "exercises" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | "backups" | null;
   /** Page of the settings */
   page: string;
   section: Section | null;
@@ -52,7 +55,7 @@ export type Store = {
 
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
-  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, preview: null, tab: "checks", sketch: null,
+  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
   driving: false, values: {}, message: null, busy: 0, dialog: null, page: "general", section: null, snap: true, lesson: false,
 };
 const listeners = new Set<() => void>();
@@ -126,7 +129,10 @@ export async function redraw(outside = false) {
   // The bodies of the project stay loaded while a proposal is shown
   if (preview) for (const [k, b] of s.bodies) bodies.has(k) || bodies.set(k, b);
   const tint = new Map<number, string>();
-  if (preview || outside) {
+  if (preview?.look) {
+    preview.look.tint.forEach((color, i) => tint.set(i, color));
+    set({ bodies });
+  } else if (preview || outside) {
     const known = new Map(s.scene.leaves.map((l) => [l.path.join(), l]));
     scene.leaves.forEach((l, i) => {
       const old = known.get(l.path.join());

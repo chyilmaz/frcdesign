@@ -136,7 +136,7 @@ fn serve(stream: TcpStream, app: &Arc<App>, port: u16, key: &str) -> std::io::Re
             (status, json!({ "error": text }))
         }
         Ok(()) => match serde_json::from_slice(&head.body(&mut reader, BODY)?) {
-            Ok(body) => match app.enter(head.first.split(' ').nth(1).unwrap_or_default(), &body) {
+            Ok(body) => match app.receive(head.first.split(' ').nth(1).unwrap_or_default(), &body) {
                 Ok(v) => (200, v),
                 Err(e) => (404, json!({ "error": e })),
             },
@@ -236,7 +236,7 @@ impl App {
     }
 
     /// One request of the process that speaks with the client
-    fn enter(&self, path: &str, v: &Value) -> Result<Value, String> {
+    fn receive(&self, path: &str, v: &Value) -> Result<Value, String> {
         if lock(&self.mcp.inner).door.is_none() {
             return Err("the connection is off".into());
         }

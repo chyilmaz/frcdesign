@@ -14,9 +14,16 @@ frc-model = { path = "../frc-model" }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
 sha2 = "0.10.9"
+# The server of the team and Google Drive; frc-ai uses the same crates
+ureq = { version = "3.6.1", features = ["json"] }
+base64 = "0.23.1"
+getrandom = "0.2.16"
 
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native"] }
+
+[dev-dependencies]
+frc-server = { path = "../frc-server" }
 
 [lints.rust]
 unsafe_code = "forbid"
