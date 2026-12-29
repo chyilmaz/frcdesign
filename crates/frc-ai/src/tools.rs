@@ -329,7 +329,7 @@ impl Bench<'_> {
                 let at = assembly.poses(&HashMap::new())[&id].at;
                 let turn = Transform::turn_about(at, direction(v["rotate_axis"].as_str().unwrap_or("z")), or_zero(v, "rotate_deg").to_radians());
                 let by = Transform::translation([or_zero(v, "dx_mm"), or_zero(v, "dy_mm"), or_zero(v, "dz_mm")]).then_local(&turn);
-                let command = Command::Move { assembly: assembly.id, instances: vec![id], by };
+                let command = Command::Move { assembly: assembly.id, instances: vec![id], by, values: HashMap::new() };
                 self.run(command)?;
                 let (assembly, _) = self.draft.instance(id).ok_or("lost")?;
                 Ok(json!({ "position_mm": assembly.poses(&HashMap::new())[&id].at.map(round) }))

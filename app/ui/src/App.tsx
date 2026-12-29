@@ -85,6 +85,7 @@ function Top() {
   const state = useStore((x) => x.state!);
   const recent = useStore((x) => x.settings!.recent);
   const busy = useStore((x) => x.busy > 0);
+  useStore((x) => !!x.sketch); // some commands are off while a sketch is open
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [menu, setMenu] = useState(false);
   useEffect(() => void call("seasons").then(setSeasons), []);

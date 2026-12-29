@@ -3,10 +3,12 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { t } from "./i18n";
 import { useStore } from "./store";
 
-/** Reads a length or a sum: 25.4*2, 1.5in, (3+4)/2 */
+/** Reads a length or a sum: 25.4*2, 1.5in, (3+4)/2. An inch after a fraction is for all of it: 3/16in */
 export function calculate(text: string): number | null {
   const tokens = text.replaceAll(",", ".").match(/\d+\.?\d*|\.\d+|in|"|mm|[-+*/()]|\S/g) ?? [];
   let i = 0;
+  /** Unit of the last number, in mm */
+  let unit = 0;
   const atom = (): number => {
     const x = tokens[i++];
     let value: number;
@@ -14,14 +16,20 @@ export function calculate(text: string): number | null {
     if (x === "(") {
       value = sum();
       if (tokens[i++] !== ")") throw 0;
-    } else value = x !== undefined && /^[\d.]/.test(x) ? parseFloat(x) : NaN;
-    if (tokens[i] === "in" || tokens[i] === '"') [i, value] = [i + 1, value * 25.4];
-    else if (tokens[i] === "mm") i++;
+    } else unit = 0, value = x !== undefined && /^[\d.]/.test(x) ? parseFloat(x) : NaN;
+    if (tokens[i] === "in" || tokens[i] === '"') [i, value, unit] = [i + 1, value * 25.4, 25.4];
+    else if (tokens[i] === "mm") [i, unit] = [i + 1, 1];
     return value;
   };
   const product = (): number => {
     let v = atom();
-    while (tokens[i] === "*" || tokens[i] === "/") v = tokens[i++] === "*" ? v * atom() : v / atom();
+    let plain = !unit;
+    while (tokens[i] === "*" || tokens[i] === "/") {
+      const times = tokens[i++] === "*";
+      const next = atom();
+      v = times ? v * next : (v / next) * (plain && unit ? unit * unit : 1);
+      plain &&= !unit;
+    }
     return v;
   };
   const sum = (): number => {

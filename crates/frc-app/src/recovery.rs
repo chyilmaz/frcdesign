@@ -20,9 +20,10 @@ pub struct Info {
 
 pub struct Recovery {
     dir: PathBuf,
-    /// Name of the copy of this run, and the revision in it
+    /// Name of the copy of this run
     id: String,
-    written: Mutex<Option<u64>>,
+    /// Project and revision in it
+    written: Mutex<Option<(u64, u64)>>,
 }
 
 fn text(e: impl std::fmt::Display) -> String {
@@ -34,9 +35,9 @@ impl Recovery {
         Recovery { dir: data.join("recovery"), id: Id::new().to_string(), written: Mutex::new(None) }
     }
 
-    pub fn write(&self, document: &Document, path: Option<&Path>, revision: u64) -> Result<(), String> {
+    pub fn write(&self, document: &Document, path: Option<&Path>, state: (u64, u64)) -> Result<(), String> {
         let mut written = lock(&self.written);
-        if *written == Some(revision) {
+        if *written == Some(state) {
             return Ok(());
         }
         let place = self.dir.join(&self.id);
@@ -46,8 +47,13 @@ impl Recovery {
         // The copy counts only when this file exists
         let part = place.join("info.json.tmp");
         fs::write(&part, serde_json::to_string(&info).map_err(text)?).and_then(|_| fs::rename(&part, place.join("info.json"))).map_err(text)?;
-        *written = Some(revision);
+        *written = Some(state);
         Ok(())
+    }
+
+    /// True if this run has a copy
+    pub fn written(&self) -> bool {
+        lock(&self.written).is_some()
     }
 
     /// Forgets the copy of this run

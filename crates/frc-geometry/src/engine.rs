@@ -167,14 +167,15 @@ impl Engine {
     }
 
     /// Body of canonical steps. A known body comes from memory. A failed operation is remembered too, because it would
-    /// fail again; a crash is not.
+    /// fail again; a crash is not. An imported file can be missing now and there later.
     pub fn body(&self, steps: &[FeatureKind]) -> Result<Arc<Body>, Failure> {
         let key = serde_json::to_string(steps).expect("steps are plain data");
         if let Some(known) = self.cache.lock().unwrap().bodies.get(&key) {
             return known.clone();
         }
         let result = self.build(steps, false).map(Arc::new);
-        if matches!(result, Ok(_) | Err(Failure::Operation(_))) {
+        let imported = steps.iter().any(|s| matches!(s, FeatureKind::Step { .. }));
+        if result.is_ok() || matches!(result, Err(Failure::Operation(_))) && !imported {
             let mut cache = self.cache.lock().unwrap();
             if cache.bodies.insert(key.clone(), result.clone()).is_none() {
                 cache.order.push_back(key);

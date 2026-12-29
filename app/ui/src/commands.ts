@@ -3,7 +3,7 @@ import { call, chooseFile } from "./api";
 import { mayLeave } from "./Dialogs";
 import { BASE, make } from "./features";
 import { error, t } from "./i18n";
-import { change, loadLibrary, mark, run, s, say, select, selection, set, attempt, instanceAt, type Tool, viewport } from "./store";
+import { analyse, change, loadLibrary, mark, redraw, run, s, say, select, selection, set, attempt, instanceAt, type Tool, viewport } from "./store";
 
 export type Command = { id: string; name: string; key?: string; run: () => void; off?: boolean };
 const PROJECT = [{ name: "FRCDesign", extensions: ["frcdesign"] }];
@@ -53,8 +53,8 @@ export function commands(): Command[] {
     { id: "open", name: t("Open project"), key: `${cmd}O`, run: () => open() },
     { id: "save", name: t("Save"), key: `${cmd}S`, run: () => save() },
     { id: "save_as", name: t("Save as"), key: `⇧${cmd}S`, run: () => save(true) },
-    { id: "undo", name: t("Undo"), key: `${cmd}Z`, off: !s.state?.undo.length, run: () => change("undo") },
-    { id: "redo", name: t("Redo"), key: `⇧${cmd}Z`, off: !s.state?.redo.length, run: () => change("redo") },
+    { id: "undo", name: t("Undo"), key: `${cmd}Z`, off: !s.state?.undo.length || !!s.sketch, run: () => change("undo") },
+    { id: "redo", name: t("Redo"), key: `⇧${cmd}Z`, off: !s.state?.redo.length || !!s.sketch, run: () => change("redo") },
     { id: "template", name: t("Add from a template"), run: () => set({ dialog: "template" }) },
     { id: "part", name: t("New part"), run: async () => {
       const f = { ...make("extrude"), frame: BASE };
@@ -69,7 +69,7 @@ export function commands(): Command[] {
     { id: "export", name: t("Export"), key: `${cmd}E`, run: () => set({ dialog: "export" }) },
     { id: "library", name: t("Import team library"), run: async () => {
       const path = await chooseFile("open", t("Import team library"), [{ name: "JSON", extensions: ["json"] }]);
-      if (path) attempt(async () => (say(t("{0} components added", (await call("import_library", { path })).added)), loadLibrary()));
+      if (path) attempt(async () => (say(t("{0} components added", (await call("import_library", { path })).added)), await loadLibrary(), await redraw(), analyse()));
     } },
     { id: "select", name: t("Select"), key: "S", run: () => tool("select") },
     { id: "move", name: t("Move"), key: "M", run: () => tool("move") },
@@ -92,7 +92,8 @@ export function onKey(e: KeyboardEvent) {
   if (s.sketch || s.dialog || (e.target as HTMLElement).closest?.("input, textarea, select")) return;
   const ctrl = e.metaKey || e.ctrlKey;
   const key = e.key.toLowerCase();
-  if (s.driving) return;
+  // The person does not see the project while a proposal is shown
+  if (s.driving || (s.preview && e.key !== "Escape")) return;
   const id = ctrl
     ? { n: "new", o: "open", s: e.shiftKey ? "save_as" : "save", z: e.shiftKey ? "redo" : "undo", y: "redo", e: "export", d: "duplicate", ",": "settings", k: "palette" }[key]
     : { s: "select", m: "move", r: "rotate", j: "mate", d: "measure", f: "fit", delete: "delete", backspace: "delete", escape: "escape", "1": "view0", "2": "view1", "3": "view2", "4": "view3" }[key];

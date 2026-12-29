@@ -21,8 +21,9 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -42,10 +43,19 @@ pub struct Places {
 }
 
 pub(crate) struct Project {
+    /// Different for every project that was open in this run
+    number: u64,
     history: History,
     path: Option<PathBuf>,
     /// Revision of the last save
     saved: u64,
+}
+
+impl Project {
+    fn new(document: Document, path: Option<PathBuf>, saved: u64) -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        Project { number: NEXT.fetch_add(1, Ordering::Relaxed), history: History::new(document), path, saved }
+    }
 }
 
 struct LogLine {
@@ -58,8 +68,10 @@ pub struct App {
     born: Instant,
     places: Places,
     engine: Engine,
-    library: RwLock<Library>,
+    library: RwLock<Arc<Library>>,
     project: Mutex<Project>,
+    /// Held while a project is read or written, so two saves cannot mix their files
+    disk: Mutex<()>,
     /// Steps of the shapes that the window knows by key
     shapes: Mutex<HashMap<String, Vec<FeatureKind>>>,
     drive: Mutex<Option<Drive>>,
@@ -97,6 +109,24 @@ fn shape_key(steps: &[FeatureKind]) -> String {
     format!("{:016x}{:016x}", half(0), half(1))
 }
 
+/// Keeps a file that cannot be read, so the next save does not overwrite it. The answer is a text for the log.
+fn set_aside(path: &Path) -> String {
+    let kept = path.with_extension(format!("damaged-{}", now()));
+    match std::fs::rename(path, &kept) {
+        Ok(()) => format!("the old file is now {}", kept.display()),
+        Err(e) => format!("the old file could not be kept: {e}"),
+    }
+}
+
+/// Writes a file completely or not at all
+fn write_whole(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    let part = path.with_extension("part");
+    let mut file = std::fs::File::create(&part)?;
+    file.write_all(data)?;
+    file.sync_all()?;
+    std::fs::rename(&part, path)
+}
+
 /// Columns of a 4 x 4 matrix, as WebGL wants it
 fn matrix(t: &Transform) -> [f64; 16] {
     let (x, y, z) = (t.direction([1.0, 0.0, 0.0]), t.direction([0.0, 1.0, 0.0]), t.direction([0.0, 0.0, 1.0]));
@@ -120,20 +150,23 @@ impl App {
         std::fs::create_dir_all(&assets).map_err(|e| format!("{}: {e}", assets.display()))?;
         let mut library = Library::builtin();
         let mut notes = vec![];
-        if let Ok(own) = std::fs::read_to_string(places.data.join("library.json")) {
-            match library.add(&own) {
+        match std::fs::read_to_string(places.data.join("library.json")).map_err(|e| (e.kind() == ErrorKind::NotFound, text(e))) {
+            Ok(own) => match library.add(&own) {
                 Ok(n) => notes.push(("info", format!("{n} own components"))),
-                Err(e) => notes.push(("error", e)),
-            }
+                Err(e) => notes.push(("error", format!("{e}; {}", set_aside(&places.data.join("library.json"))))),
+            },
+            Err((true, _)) => {}
+            Err((_, e)) => notes.push(("error", format!("library: {e}; {}", set_aside(&places.data.join("library.json"))))),
         }
         let settings = Settings::load(&places.data).unwrap_or_else(|e| {
-            notes.push(("error", format!("settings: {e}; the standard ones are used")));
+            notes.push(("error", format!("settings: {e}; the standard ones are used; {}", set_aside(&places.data.join("settings.json")))));
             Settings::default()
         });
         let app = App {
             engine: Engine::new(places.geometry.clone(), assets, 3, Duration::from_secs(60)),
-            library: RwLock::new(library),
-            project: Mutex::new(Project { history: History::new(Document::new("Robot")), path: None, saved: 0 }),
+            library: RwLock::new(Arc::new(library)),
+            project: Mutex::new(Project::new(Document::new("Robot"), None, 0)),
+            disk: Default::default(),
             shapes: Default::default(),
             drive: Default::default(),
             settings: Mutex::new(settings),
@@ -184,17 +217,18 @@ impl App {
         self.project().history.doc().clone()
     }
 
-    fn library(&self) -> std::sync::RwLockReadGuard<'_, Library> {
-        self.library.read().unwrap_or_else(|e| e.into_inner())
+    /// The library as it is now. A long task keeps its own one and does not stop an import.
+    fn library(&self) -> Arc<Library> {
+        self.library.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Writes a recovery copy when there are changes that are not saved
     pub fn autosave(&self) {
-        let (document, path, revision, dirty) = {
+        let (document, path, state, dirty) = {
             let p = self.project();
-            (p.history.doc().clone(), p.path.clone(), p.history.revision(), p.history.revision() != p.saved)
+            (p.history.doc().clone(), p.path.clone(), (p.number, p.history.revision()), p.history.revision() != p.saved)
         };
-        let result = if dirty { self.recovery.write(&document, path.as_deref(), revision) } else { self.recovery.clear() };
+        let result = if dirty { self.recovery.write(&document, path.as_deref(), state) } else { self.recovery.clear() };
         if let Err(e) = result {
             self.note("error", format!("recovery copy: {e}"));
         }
@@ -215,23 +249,24 @@ impl App {
         Ok(Reply::Json(json!({ "touched": touched, "state": self.state() })))
     }
 
-    fn open_document(&self, document: Document, path: Option<PathBuf>) {
-        let mut p = self.project();
-        *p = Project { history: History::new(document), path, saved: 0 };
-        drop(p);
+    fn open_document(&self, document: Document, path: Option<PathBuf>, saved: u64) {
+        *self.project() = Project::new(document, path, saved);
         *lock(&self.drive) = None;
         lock(&self.assistant).forget();
     }
 
     fn open(&self, path: &Path) -> Answer {
-        let loaded = frc_model::load(path).map_err(text)?;
+        let loaded = {
+            let _alone = lock(&self.disk);
+            frc_model::load(path).map_err(text)?
+        };
         if loaded.recovered {
             self.note("warning", "an interrupted save was completed");
         }
         if let Some(n) = loaded.migrated_from {
             self.note("info", format!("the project has the older format {n}; the next save writes format {} and keeps a copy", frc_model::FORMAT));
         }
-        self.open_document(loaded.document, Some(path.into()));
+        self.open_document(loaded.document, Some(path.into()), 0);
         self.remember(path);
         Ok(Reply::Json(json!({ "recovered": loaded.recovered, "migrated_from": loaded.migrated_from, "state": self.state() })))
     }
@@ -248,9 +283,10 @@ impl App {
     }
 
     fn save(&self, path: Option<PathBuf>) -> Answer {
-        let (document, old, revision) = {
+        let alone = lock(&self.disk);
+        let (document, old, number, revision) = {
             let p = self.project();
-            (p.history.doc().clone(), p.path.clone(), p.history.revision())
+            (p.history.doc().clone(), p.path.clone(), p.number, p.history.revision())
         };
         let mut path = path.or(old).ok_or("choose a place for the project")?;
         if path.extension().is_none_or(|e| e != "frcdesign") {
@@ -259,9 +295,13 @@ impl App {
         frc_model::save(&document, &path).map_err(text)?;
         {
             let mut p = self.project();
-            p.path = Some(path.clone());
-            p.saved = revision;
+            // Another project can be open now
+            if p.number == number {
+                p.path = Some(path.clone());
+                p.saved = revision;
+            }
         }
+        drop(alone);
         self.remember(&path);
         self.autosave();
         Ok(Reply::Json(self.state()))
@@ -293,7 +333,9 @@ impl App {
             .iter()
             .map(|l| json!({ "path": l.path, "name": l.name, "shape": l.shape, "matrix": matrix(&l.transform), "color": l.color, "hidden": l.hidden }))
             .collect();
-        json!({ "shapes": shapes, "leaves": leaves })
+        // Places in the assembly of each instance, with the joints where the person sees them
+        let places: HashMap<Id, Transform> = document.assemblies.iter().flat_map(|a| a.poses(values)).collect();
+        json!({ "shapes": shapes, "leaves": leaves, "places": places })
     }
 
     fn values(args: &Value) -> Result<HashMap<Id, f64>, String> {
@@ -313,15 +355,15 @@ impl App {
         }
     }
 
-    fn whole(&self, document: &Document) -> (Scene, Vec<Option<Arc<Body>>>) {
-        let scene = Scene::of(document, &self.library(), &HashMap::new());
+    fn whole(&self, document: &Document, values: &HashMap<Id, f64>) -> (Scene, Vec<Option<Arc<Body>>>) {
+        let scene = Scene::of(document, &self.library(), values);
         let bodies = scene.bodies(&self.engine);
         (scene, bodies)
     }
 
     fn analysis(&self) -> Answer {
         let document = self.document();
-        let (scene, bodies) = self.whole(&document);
+        let (scene, bodies) = self.whole(&document, &HashMap::new());
         let library = self.library();
         let season = document.season.and_then(season::season);
         let started = Instant::now();
@@ -348,7 +390,7 @@ impl App {
         let MechanismKind::Drivetrain { wheel_diameter_mm, robot_mass_kg, friction, wheel_base_mm, track_width_mm, cg_height_mm } = m.kind else {
             return Err("this mechanism is not a drivetrain".into());
         };
-        let (scene, bodies) = self.whole(&document);
+        let (scene, bodies) = self.whole(&document, &HashMap::new());
         let zone = document.season.and_then(season::season).and_then(|s| s.bumper_zone_in).unwrap_or([2.5, 5.75]).map(|v| v * 25.4);
         let extent = checks::extent(&scene, &bodies, Some(zone));
         let drawn = mass::report(&document, &self.library(), &scene, &bodies);
@@ -404,7 +446,7 @@ impl App {
                 let mut document = Document::new(name);
                 document.season = args["season"].as_u64().and_then(|y| u16::try_from(y).ok());
                 document.validate().map_err(text)?;
-                self.open_document(document, None);
+                self.open_document(document, None, 0);
                 ok(self.state())
             }
             "open" => self.open(&arg::<PathBuf>(args, "path")?),
@@ -472,10 +514,15 @@ impl App {
             "import_library" => self.import_library(&arg::<PathBuf>(args, "path")?),
             "recovery" => ok(json!(self.recovery.list())),
             "recover" => {
-                let found = self.recovery.open(args["id"].as_str().unwrap_or_default())?;
-                self.open_document(found.0, found.1);
+                let id = args["id"].as_str().unwrap_or_default();
+                let (document, path) = self.recovery.open(id)?;
                 // It is not saved yet, also when nothing changes after this
-                self.project().saved = u64::MAX;
+                self.open_document(document, path, u64::MAX);
+                // This run has its own copy now. An old one could overwrite newer work later.
+                self.autosave();
+                if self.recovery.written() {
+                    self.recovery.discard(id)?;
+                }
                 ok(self.state())
             }
             "forget_recovery" => {
@@ -488,9 +535,12 @@ impl App {
                 ok(json!({ "settings": s, "keys": keys, "secure_store": secrets::AVAILABLE }))
             }
             "set_settings" => {
-                let new: Settings = arg(args, "settings")?;
+                let mut new: Settings = arg(args, "settings")?;
+                let mut s = lock(&self.settings);
+                // The window does not know the projects that were opened after it read the settings
+                new.recent = s.recent.clone();
                 new.save(&self.places.data)?;
-                *lock(&self.settings) = new;
+                *s = new;
                 ok(Value::Null)
             }
             "set_key" => {
@@ -504,7 +554,7 @@ impl App {
             "assistant" => ok(self.assistant_state()),
             "ask" => self.ask(args),
             "stop" => {
-                self.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+                self.cancel.store(true, Ordering::Relaxed);
                 ok(Value::Null)
             }
             "proposal_scene" => {

@@ -47,7 +47,6 @@ impl Settings {
 
     pub fn save(&self, data: &Path) -> Result<(), String> {
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        let (path, part) = (data.join("settings.json"), data.join("settings.json.tmp"));
-        std::fs::write(&part, text).and_then(|_| std::fs::rename(&part, &path)).map_err(|e| e.to_string())
+        crate::write_whole(&data.join("settings.json"), text.as_bytes()).map_err(|e| e.to_string())
     }
 }

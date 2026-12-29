@@ -29,7 +29,11 @@ export type State = { document: Doc; path: string | null; dirty: boolean; revisi
 
 export type Shape = { origin: { part?: string; component?: string; missing?: string }; key: string | null; features: string[] };
 export type Leaf = { path: string[]; name: string; shape: number; matrix: number[]; color: string; hidden: boolean };
-export type SceneData = { shapes: Shape[]; leaves: Leaf[] };
+export type SceneData = {
+  shapes: Shape[]; leaves: Leaf[];
+  /** Place of each instance in its assembly, with the joints as shown */
+  places: Record<string, Transform>;
+};
 
 export type Face = {
   surface: "plane" | "cylinder" | "other"; center: V3; normal: V3; axis: V3; x: V3; radius: number; hole: boolean; area: number; triangles: number;

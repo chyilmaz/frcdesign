@@ -144,6 +144,7 @@ impl Component {
     }
 }
 
+#[derive(Clone)]
 pub struct Library {
     components: BTreeMap<String, Component>,
 }

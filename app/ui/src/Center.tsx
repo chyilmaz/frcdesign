@@ -1,12 +1,12 @@
 /** The viewport with its tools */
 import { useEffect, useRef, useState } from "react";
 import { call } from "./api";
-import { drive } from "./Bottom";
+import { drive, driven } from "./Bottom";
 import { commands, tool } from "./commands";
 import { number, t } from "./i18n";
 import { Icon } from "./parts";
 import { SketchEditor } from "./Sketch";
-import { attempt, change, faceOf, leavesUnder, mark, measured, moveSelection, s, say, select, set, showProposal, type Tool, useStore, viewport } from "./store";
+import { change, faceOf, leavesUnder, mark, measured, moveSelection, s, say, select, set, showProposal, type Tool, useStore, viewport } from "./store";
 import type { DriveState, Pick } from "./types";
 import { View } from "./view";
 
@@ -41,7 +41,7 @@ async function click(pick: Pick | null, e: MouseEvent) {
       const [first, second] = s.picks as [Pick, Pick];
       if ([first, second].every((p) => faceOf(p)!.hole)) {
         const paths = [first, second].map((p) => s.scene.leaves[p.leaf]!.path);
-        const found = await change("mate_holes", { path: paths[0], point: first.point, eye: first.eye, to_path: paths[1], to_point: second.point, to_eye: second.eye });
+        const found = await change("mate_holes", { path: paths[0], point: first.point, eye: first.eye, to_path: paths[1], to_point: second.point, to_eye: second.eye, values: s.values });
         if (found) say(found.holes > 1 ? t("Joined; {0} holes meet.", found.holes) : t("Joined at one hole. No other holes meet."));
         set({ picks: [] });
         return mark();
@@ -50,7 +50,7 @@ async function click(pick: Pick | null, e: MouseEvent) {
         const f = faceOf(p)!;
         return { path: s.scene.leaves[p.leaf]!.path, frame: { origin: f.center, z: f.surface === "plane" ? f.normal : f.axis, x: f.x } };
       }) as [{ path: string[]; frame: object }, { path: string[]; frame: object }];
-      const done = await change("mate", { ...a, to_path: b.path, to_frame: b.frame, join: true });
+      const done = await change("mate", { ...a, to_path: b.path, to_frame: b.frame, join: true, values: s.values });
       if (done) say(t("Joined. Release it on the right side to move it alone."));
       set({ picks: [] });
       mark();
@@ -151,7 +151,7 @@ function Driving() {
       removeEventListener("blur", lost);
     };
   }, []);
-  const again = (o: object) => attempt(async () => viewport.view!.drive(await call("drive_start", { swerve, from_drawing: drawn, ...o })));
+  const again = (o: object) => drive(true, driven, { swerve, from_drawing: drawn, ...o });
   return (
     <div className="driving">
       <div className="line">

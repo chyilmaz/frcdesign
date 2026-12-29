@@ -157,8 +157,8 @@ pub fn extent(scene: &Scene, bodies: &[Option<Arc<Body>>], zone: Option<[f64; 2]
     out
 }
 
-/// Positions of the joints that are tried for the reach
-const POSITIONS: usize = 300;
+/// Positions of the joints that are tried first for the reach
+const POSITIONS: usize = 100;
 
 /// Highest point and farthest point outside the frame with the joints anywhere between their limits
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -197,43 +197,67 @@ pub fn reach(document: &Document, library: &Library, scene: &Scene, bodies: &[Op
     if joints.is_empty() || !scene.leaves.iter().any(|l| l.moving) {
         return None;
     }
-    // A slider is farthest at one of its ends; a turning joint can be farthest anywhere
-    let turning = joints.iter().filter(|(j, _)| j.kind == JointKind::Revolute).count();
-    let ends = 1usize << (joints.len() - turning).min(20);
-    let mut steps = 73;
-    while steps > 2 && turning > 0 && ends.saturating_mul(usize::pow(steps, turning.min(8) as u32)) > POSITIONS {
-        steps -= 1;
-    }
-    let choices: Vec<usize> = joints.iter().map(|(j, _)| if j.kind == JointKind::Revolute { steps } else { 2 }).collect();
-    let total = choices.iter().fold(1usize, |n, c| n.saturating_mul(*c)).min(POSITIONS.max(1));
-
     let mut points: HashMap<usize, Vec<[f64; 3]>> = HashMap::new();
     for l in scene.leaves.iter().filter(|l| l.moving) {
         if let Some(b) = &bodies[l.shape] {
             points.entry(l.shape).or_insert_with(|| extremes(b));
         }
     }
-    let mut out = Reach { height: drawn.high[2] - drawn.low[2], outside: drawn.outside, ..Default::default() };
-    for n in 0..total {
-        let mut rest = n;
-        let mut values = HashMap::new();
-        for ((j, [low, high]), c) in joints.iter().zip(&choices) {
-            values.insert(j.id, low + (high - low) * (rest % c) as f64 / (c - 1) as f64);
-            rest /= c;
-        }
-        let text = || joints.iter().map(|(j, _)| format!("{} {:.0}", j.name, values[&j.id])).collect::<Vec<_>>().join(", ");
+    // Height above the floor and distance outside the frame; `at` is from 0 to 1 between the limits
+    let measure = |at: &[f64]| -> [f64; 2] {
+        let values = joints.iter().zip(at).map(|((j, [low, high]), k)| (j.id, low + (high - low) * k)).collect();
+        let mut out = [f64::MIN, 0.0f64];
         // The order of the leaves and shapes does not depend on the positions
         for l in Scene::of(document, library, &values).leaves.iter().filter(|l| l.moving) {
             for p in points.get(&l.shape).into_iter().flatten().map(|p| l.transform.point(*p)) {
-                if p[2] - drawn.low[2] > out.height + 0.01 {
-                    (out.height, out.height_at) = (p[2] - drawn.low[2], text());
-                }
-                let far = outside(&drawn.frame, [p[0], p[1]]);
-                if far > out.outside + 0.01 {
-                    (out.outside, out.outside_at) = (far, text());
-                }
+                out = [out[0].max(p[2] - drawn.low[2]), out[1].max(outside(&drawn.frame, [p[0], p[1]]))];
             }
         }
+        out
+    };
+    // Even positions first: the parts of n times an irrational number, another one for each joint
+    let step = |n: usize| ((n * n + n + 41) as f64).sqrt().fract();
+    let mut starts: Vec<Vec<f64>> = (1..=POSITIONS).map(|i| (0..joints.len()).map(|n| (i as f64 * step(n)).fract()).collect()).collect();
+    starts.push(joints.iter().map(|(j, [low, high])| ((j.value - low) / (high - low)).clamp(0.0, 1.0)).collect());
+    let found: Vec<[f64; 2]> = starts.iter().map(|at| measure(at)).collect();
+    // Then the best ones get better, one joint after the other. A slider is farthest at one of its ends.
+    let best = |goal: usize| {
+        let mut order: Vec<usize> = (0..starts.len()).collect();
+        order.sort_by(|a, b| found[*b][goal].total_cmp(&found[*a][goal]));
+        let mut best = (f64::MIN, vec![]);
+        for start in order.into_iter().take(3).chain([starts.len() - 1]) {
+            let (mut at, mut value) = (starts[start].clone(), found[start][goal]);
+            for _ in 0..4 {
+                let before = value;
+                for n in 0..joints.len() {
+                    let parts = if joints[n].0.kind == JointKind::Revolute { 72 } else { 1 };
+                    let mut next = at.clone();
+                    for k in 0..=parts {
+                        next[n] = k as f64 / parts as f64;
+                        let v = measure(&next)[goal];
+                        if v > value + 1e-6 {
+                            (value, at[n]) = (v, next[n]);
+                        }
+                    }
+                }
+                if value - before < 0.1 {
+                    break;
+                }
+            }
+            if value > best.0 {
+                best = (value, at);
+            }
+        }
+        best
+    };
+    let text = |at: &[f64]| joints.iter().zip(at).map(|((j, [low, high]), k)| format!("{} {:.0}", j.name, low + (high - low) * k)).collect::<Vec<_>>().join(", ");
+    let mut out = Reach { height: drawn.high[2] - drawn.low[2], outside: drawn.outside, ..Default::default() };
+    let (up, far) = (best(0), best(1));
+    if up.0 > out.height + 0.01 {
+        (out.height, out.height_at) = (up.0, text(&up.1));
+    }
+    if far.0 > out.outside + 0.01 {
+        (out.outside, out.outside_at) = (far.0, text(&far.1));
     }
     Some(out)
 }

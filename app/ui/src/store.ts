@@ -45,7 +45,7 @@ export type Store = {
 };
 
 export let s: Store = {
-  state: null, scene: { shapes: [], leaves: [] }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
+  state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
   driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true,
 };
@@ -96,11 +96,11 @@ export function unpack(data: ArrayBuffer): Body {
   return { ...head, positions, normals, indices, edges: floats(edge_points * 3) };
 }
 
-/** Loads the shapes of a scene that are not here yet */
+/** Loads the shapes of a scene that are not here yet. A failed one is asked again, because a missing file can be there now. */
 async function shapes(scene: SceneData): Promise<Map<string, Body>> {
   const wanted = [...new Set(scene.shapes.map((x) => x.key).filter((k): k is string => !!k))];
   const bodies = new Map<string, Body>();
-  await Promise.all(wanted.map(async (key) => bodies.set(key, s.bodies.get(key) ?? unpack(await raw("body", { key })))));
+  await Promise.all(wanted.map(async (key) => bodies.set(key, (s.bodies.get(key)?.solid ? s.bodies.get(key)! : unpack(await raw("body", { key }))))));
   return bodies;
 }
 
@@ -130,29 +130,33 @@ export async function redraw() {
   mark();
 }
 
+/** Goes up with every state of a document. A revision is not enough: two projects can have the same one. */
+let states = 0;
 export async function overlaps() {
-  const revision = s.state?.revision;
+  const mine = states;
   set({ overlaps: "busy" });
   const found = await attempt(() => call<Overlaps>("overlaps", { values: s.values }));
-  if (s.state?.revision === revision) set({ overlaps: found ?? null });
+  if (mine === states) set({ overlaps: found ?? null });
 }
 
 let later = 0;
 export function analyse() {
   clearTimeout(later);
   later = window.setTimeout(async () => {
-    const revision = s.state?.revision;
+    const mine = states;
     set({ analysing: true });
     const analysis = await call<Analysis>("analysis").catch(() => null);
-    if (s.state?.revision === revision) set({ analysis, analysing: false });
+    if (mine === states) set({ analysis, analysing: false });
   }, 250);
 }
 
 /** Takes a new state of the document */
 export async function take(state: State) {
+  states++;
   const other = s.state && (s.state.document.root !== state.document.root);
   const empty = !s.scene.leaves.length;
-  set({ state, ...(other ? { selected: null, also: [], values: {}, picks: [], sketch: null, preview: null, analysis: null, joint: null, feature: null } : {}) });
+  // A change is a change of the project, so the view shows the project again
+  set({ state, preview: null, ...(other ? { selected: null, also: [], values: {}, picks: [], sketch: null, analysis: null, joint: null, feature: null } : {}) });
   const alive = (p: string[]) => !!instanceAt(p);
   if (s.selected && !alive(s.selected)) set({ selected: null, feature: null, also: [] });
   set({ also: s.also.filter(alive), picks: [], edges: [], overlaps: null });
@@ -286,7 +290,7 @@ export function measured(): { text: string; line: [[number, number, number], [nu
   return { text: `${Math.hypot(...sub(b.point, a.point)).toFixed(3)} mm`, line: [a.point, b.point] };
 }
 
-export const moveSelection = (by: Transform) => change("move", { paths: selection(), by });
+export const moveSelection = (by: Transform) => change("move", { paths: selection(), by, values: s.values });
 
 // ---- assistant and settings ------------------------------------------------------------------------------------------
 

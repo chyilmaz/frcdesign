@@ -51,6 +51,9 @@ pub enum Command {
         assembly: Id,
         instances: Vec<Id>,
         by: Transform,
+        /// Positions of joints that the person sees now, if they are not the stored ones
+        #[serde(default)]
+        values: HashMap<Id, f64>,
     },
     /// Puts a plane of one instance on a plane of another one, face to face
     Mate {
@@ -72,6 +75,9 @@ pub enum Command {
         /// Keeps them together with a fixed joint
         #[serde(default)]
         join: bool,
+        /// As in `Move`
+        #[serde(default)]
+        values: HashMap<Id, f64>,
     },
     PutJoint {
         assembly: Id,
@@ -139,8 +145,8 @@ fn part_mut(doc: &mut Document, id: Id) -> Result<&mut Part> {
 }
 
 /// Moves one instance so that it is at `pose` with the joints at their values, and takes its children with it
-fn place(assembly: &mut Assembly, id: Id, pose: Transform) -> Result<()> {
-    let now = *assembly.poses(&HashMap::new()).get(&id).ok_or(Error::NotFound(id))?;
+fn place(assembly: &mut Assembly, id: Id, pose: Transform, values: &HashMap<Id, f64>) -> Result<()> {
+    let now = *assembly.poses(values).get(&id).ok_or(Error::NotFound(id))?;
     let rest = assembly.instance(id).ok_or(Error::NotFound(id))?.transform;
     // pose = joints * rest, and only the rest position can change
     let joints = now.then_local(&rest.inverse());
@@ -220,54 +226,69 @@ impl Command {
                 touched.push(instance.id);
                 put(&mut assembly_mut(doc, *assembly)?.instances, instance, |i| i.id);
             }
-            Command::Move { assembly, instances, by } => {
+            Command::Move { assembly, instances, by, values } => {
                 let by = by.checked()?;
                 let a = assembly_mut(doc, *assembly)?;
-                let poses = a.poses(&HashMap::new());
+                let poses = a.poses(values);
                 // An instance below another chosen one already moves with it
                 let below: HashSet<Id> = instances.iter().flat_map(|i| a.with_children(*i).into_iter().skip(1)).collect();
                 for id in instances.iter().filter(|i| !below.contains(i)) {
                     let pose = poses.get(id).ok_or(Error::NotFound(*id))?;
-                    place(a, *id, by.then_local(pose))?;
+                    place(a, *id, by.then_local(pose), values)?;
                 }
                 touched.extend(instances);
             }
-            Command::Mate { assembly, instance, frame, to, to_frame, offset, turn, flip, join } => {
+            Command::Mate { assembly, instance, frame, to, to_frame, offset, turn, flip, join, values } => {
                 frame.validate()?;
                 to_frame.validate()?;
+                let before = doc.clone();
                 let a = assembly_mut(doc, *assembly)?;
                 if a.with_children(*instance).contains(to) {
                     return Err(Error::Validation("the target moves with the chosen part; choose the other one first".into()));
                 }
-                let poses = a.poses(&HashMap::new());
+                let poses = a.poses(values);
                 let target = poses.get(to).ok_or(Error::NotFound(*to))?.then_local(&Transform::from_frame(to_frame));
                 let mut face = Transform::translation([0.0, 0.0, *offset]).then_local(&Transform::turn([0.0, 0.0, 1.0], turn.to_radians()));
                 if !flip {
                     face = face.then_local(&Transform::turn([1.0, 0.0, 0.0], std::f64::consts::PI));
                 }
                 let pose = target.then_local(&face).then_local(&Transform::from_frame(frame).inverse());
-                place(a, *instance, pose.checked()?)?;
                 if *join {
                     a.joints.retain(|j| j.child != *instance);
                     a.joints.push(Joint::fixed(*to, *instance));
                 }
+                place(a, *instance, pose.checked()?, values)?;
+                release_joints(doc, &before);
                 touched.push(*instance);
             }
             Command::PutJoint { assembly, joint } => {
                 let a = assembly_mut(doc, *assembly)?;
                 match a.joints.iter_mut().find(|j| j.id == joint.id) {
-                    Some(j) => *j = joint.clone(),
-                    None => a.joints.push(joint.clone()),
+                    Some(j) if (j.parent, j.child) == (joint.parent, joint.child) => *j = joint.clone(),
+                    _ => {
+                        // The place in the drawing is the position zero of the new joint
+                        let zero = Joint { value: 0.0, follows: None, ..joint.clone() };
+                        let pose = *a.poses(&HashMap::new()).get(&joint.child).ok_or(Error::NotFound(joint.child))?;
+                        a.joints.retain(|j| j.id != joint.id);
+                        zero.validate()?;
+                        if a.with_children(joint.child).contains(&joint.parent) {
+                            return Err(Error::Validation("the joints make a circle".into()));
+                        }
+                        a.joints.push(zero);
+                        place(a, joint.child, pose, &HashMap::new())?;
+                        *a.joints.last_mut().expect("it was added") = joint.clone();
+                    }
                 }
                 touched.push(joint.id);
             }
             Command::DeleteJoint { assembly, joint } => {
+                let before = doc.clone();
                 let a = assembly_mut(doc, *assembly)?;
-                if !a.joints.iter().any(|j| j.id == *joint) {
-                    return Err(Error::NotFound(*joint));
-                }
+                let child = a.joints.iter().find(|j| j.id == *joint).ok_or(Error::NotFound(*joint))?.child;
+                let pose = a.poses(&HashMap::new())[&child];
                 a.joints.retain(|j| j.id != *joint);
-                release_joints(doc);
+                place(a, child, pose, &HashMap::new())?;
+                release_joints(doc, &before);
             }
             Command::PutMechanism { mechanism } => {
                 touched.push(mechanism.id);
@@ -369,13 +390,17 @@ fn rename(doc: &mut Document, id: Id, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// A mechanism and a joint that follows stay when their joint is deleted; only the link goes
-fn release_joints(doc: &mut Document) {
+/// A mechanism and a joint that follows stay when their joint is deleted; only the link goes. The joint keeps its present
+/// position, which `before` still has.
+fn release_joints(doc: &mut Document, before: &Document) {
     let joints: HashSet<Id> = doc.assemblies.iter().flat_map(|a| a.joints.iter().map(|j| j.id)).collect();
     for a in &mut doc.assemblies {
         if a.joints.iter().any(|j| j.follows.is_some_and(|f| !joints.contains(&f.joint))) {
-            for j in Arc::make_mut(a).joints.iter_mut() {
-                j.follows = j.follows.filter(|f| joints.contains(&f.joint));
+            let old = before.assemblies.iter().find(|b| b.id == a.id);
+            for j in Arc::make_mut(a).joints.iter_mut().filter(|j| j.follows.is_some_and(|f| !joints.contains(&f.joint))) {
+                j.follows = None;
+                let value = old.map_or(0.0, |b| b.value(j_of(b, j.id).unwrap_or(j), &HashMap::new()));
+                j.value = j.limits.map_or(value, |[low, high]| value.clamp(low, high));
             }
         }
     }
@@ -384,7 +409,12 @@ fn release_joints(doc: &mut Document) {
     }
 }
 
+fn j_of(assembly: &Assembly, id: Id) -> Option<&Joint> {
+    assembly.joints.iter().find(|j| j.id == id)
+}
+
 fn delete(doc: &mut Document, ids: &[Id]) -> Result<()> {
+    let before = doc.clone();
     if ids.contains(&doc.root) {
         return Err(Error::Validation("the robot assembly cannot be deleted".into()));
     }
@@ -416,12 +446,12 @@ fn delete(doc: &mut Document, ids: &[Id]) -> Result<()> {
             let loose: Vec<Id> = a.joints.iter().filter(|j| !left.contains(&j.parent) && left.contains(&j.child)).map(|j| j.child).collect();
             a.joints.retain(|j| left.contains(&j.parent) && left.contains(&j.child));
             for id in loose {
-                place(a, id, poses[&id])?;
+                place(a, id, poses[&id], &HashMap::new())?;
             }
         }
     }
     let left: HashSet<Id> = doc.assemblies.iter().flat_map(|a| a.instances.iter().map(|i| i.id)).collect();
     doc.wires.retain(|w| !gone.contains(&w.id) && left.contains(&w.from.instance) && left.contains(&w.to.instance));
-    release_joints(doc);
+    release_joints(doc, &before);
     Ok(())
 }

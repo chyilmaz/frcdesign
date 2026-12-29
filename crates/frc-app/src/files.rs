@@ -121,8 +121,7 @@ impl App {
         let sha256: String = Sha256::digest(&data).iter().map(|b| format!("{b:02x}")).collect();
         let place = self.places.data.join("assets").join(format!("{sha256}.step"));
         if !place.exists() {
-            let part = place.with_extension("part");
-            std::fs::write(&part, &data).and_then(|_| std::fs::rename(&part, &place)).map_err(text)?;
+            crate::write_whole(&place, &data).map_err(text)?;
         }
         let file_name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         let step = FeatureKind::Step { sha256, file_name: file_name.clone() };
@@ -136,12 +135,12 @@ impl App {
     /// Adds components of the team and keeps them for the next start
     pub(crate) fn import_library(&self, path: &Path) -> Answer {
         let new = String::from_utf8(read(path)?).map_err(|_| "the file is not text")?;
-        let count = self.library.write().unwrap_or_else(|e| e.into_inner()).add(&new)?;
-        let own: Vec<Value> = {
-            let library = self.library();
-            library.all().filter(|c| c.status == frc_engine::library::Status::Local).map(|c| json!(c)).collect()
-        };
-        std::fs::write(self.places.data.join("library.json"), json!(own).to_string()).map_err(text)?;
+        let mut present = self.library.write().unwrap_or_else(|e| e.into_inner());
+        let mut library = (**present).clone();
+        let count = library.add(&new)?;
+        let own: Vec<Value> = library.all().filter(|c| c.status == frc_engine::library::Status::Local).map(|c| json!(c)).collect();
+        crate::write_whole(&self.places.data.join("library.json"), json!(own).to_string().as_bytes()).map_err(text)?;
+        *present = Arc::new(library);
         Ok(Reply::Json(json!({ "added": count })))
     }
 }

@@ -175,7 +175,7 @@ fn a_crash_loses_nothing() {
     assert_eq!((list.as_array().unwrap().len(), &list[0]["name"]), (1, &json!("Robot")));
     let state = call(&app, "recover", json!({ "id": list[0]["id"] }));
     assert_eq!((&state["document"], &state["dirty"]), (&before, &json!(true)));
-    assert_eq!(call(&app, "forget_recovery", json!({ "id": list[0]["id"] })), json!([]));
+    assert!(error(&app, "forget_recovery", json!({ "id": list[0]["id"] })).contains("does not exist"));
     // After a save there is nothing to recover
     app.autosave();
     call(&app, "save", json!({ "path": data.join("Saved.frcdesign") }));
@@ -213,6 +213,26 @@ fn files_go_out_and_come_back() {
     assert!((back / expected - 1.0).abs() < 1e-6, "{back} and {expected}");
     std::fs::write(dir.join("wrong.step"), "hello").unwrap();
     assert!(error(&app, "import_step", json!({ "path": dir.join("wrong.step") })).contains("not a STEP"));
+}
+
+#[test]
+fn a_missing_step_file_can_be_imported_again() {
+    let dir = folder();
+    let app = app_in(&dir.join("data"));
+    call(&app, "template", chassis());
+    let part = call(&app, "state", json!({}))["document"]["parts"][0]["id"].clone();
+    let step = dir.join("bracket.step");
+    call(&app, "export", json!({ "format": "step", "part": part, "path": step }));
+    call(&app, "new", json!({}));
+    call(&app, "import_step", json!({ "path": step }));
+    call(&app, "save", json!({ "path": dir.join("A.frcdesign") }));
+    // Another computer has the project without the file
+    let app = app_in(&dir.join("other"));
+    call(&app, "open", json!({ "path": dir.join("A.frcdesign") }));
+    let key = call(&app, "scene", json!({}))["shapes"][0]["key"].clone();
+    assert!(body(&app, &key).0["error"].as_str().unwrap().contains("import it again"));
+    call(&app, "import_step", json!({ "path": step }));
+    assert!(body(&app, &key).0["solid"].is_object());
 }
 
 #[test]
@@ -334,6 +354,21 @@ fn the_reach_is_found_over_all_joint_positions() {
 }
 
 #[test]
+fn the_reach_does_not_depend_on_other_joints() {
+    let app = app_in(&folder());
+    call(&app, "new", json!({ "name": "Reach", "season": 2026 }));
+    call(&app, "template", chassis());
+    let arm = |length: f64, z: f64, x: f64| json!({ "template": { "template": "arm", "length_mm": length, "pivot_z_mm": z, "x_mm": x, "min_deg": 0, "max_deg": 180 } });
+    for (length, z, x) in [(200.0, 200.0, -200.0), (1000.0, 500.0, 0.0), (250.0, 200.0, 200.0), (150.0, 200.0, 300.0), (150.0, 200.0, -300.0)] {
+        call(&app, "template", arm(length, z, x));
+    }
+    let a = call(&app, "analysis", json!({}));
+    let up = a["findings"].as_array().unwrap().iter().find(|f| f["code"] == "reach_height").unwrap()["value"].as_f64().unwrap();
+    let corner = (1000.0f64 - 25.4).hypot(25.4);
+    assert!((up - 500.0 - corner).abs() < 3.0, "{up}");
+}
+
+#[test]
 fn a_drill_sheet_has_every_hole() {
     let dir = folder();
     let app = app_in(&dir);
@@ -398,4 +433,89 @@ fn holes_snap_together_and_get_screws() {
     assert_eq!(call(&app, "scene", json!({}))["leaves"].as_array().unwrap().len(), 2);
     let off = leaf("Base")["path"].clone();
     assert!(error(&app, "mate_holes", json!({ "path": off, "point": [0, 0, 0], "to_path": off, "to_point": [0, 0, 0], "eye": [0, 0, 9], "to_eye": [0, 0, 9] })).contains("round hole"));
+}
+
+#[test]
+fn a_blind_hole_gets_no_screw() {
+    let app = app_in(&folder());
+    drilled(&app, "Cover", [40.0, 40.0, 6.0], vec![[10.0, 10.0], [30.0, 10.0]], [0.0; 3], 0.0);
+    let block = |depth: Value| {
+        let up = json!({ "origin": [0, 0, 0], "z": [0, 0, 1], "x": [1, 0, 0] });
+        json!({ "name": "Block", "material": "aluminium_6061", "features": [
+            { "name": "Box", "type": "box", "frame": up, "size": [40, 40, 20] },
+            { "name": "Blind", "type": "hole", "frame": { "origin": [0, 0, 20], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[10, 10]], "diameter": 5.1, "depth": depth },
+            { "name": "Through", "type": "hole", "frame": { "origin": [0, 0, 20], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[30, 10]], "diameter": 5.1 }] })
+    };
+    let root = call(&app, "state", json!({}))["document"]["root"].clone();
+    let put = json!({ "do": "put_part", "part": block(json!(10)), "place": { "assembly": root, "transform": { "at": [0, 0, -20], "rotation": [0, 0, 0, 1] } } });
+    call(&app, "run", json!({ "command": put }));
+    let r = call(&app, "add_screws", json!({}))["screws"].clone();
+    assert_eq!((&r["added"], r["failed"].as_object().unwrap().keys().any(|k| k.contains("closed end"))), (&json!(1), true), "{r}");
+}
+
+#[test]
+fn a_recovered_copy_is_offered_only_once() {
+    let dir = folder();
+    let app = app_in(&dir);
+    for (name, times) in [("First", 1), ("Second", 1)] {
+        // Two projects with the same number of changes are two states
+        call(&app, "new", json!({ "name": name }));
+        for _ in 0..times {
+            call(&app, "template", chassis());
+        }
+        app.autosave();
+    }
+    let app = app_in(&dir);
+    let list = call(&app, "recovery", json!({}));
+    assert_eq!((list.as_array().unwrap().len(), &list[0]["name"]), (1, &json!("Second")));
+    call(&app, "recover", json!({ "id": list[0]["id"] }));
+    assert_eq!(call(&app, "recovery", json!({})), json!([]));
+    // The work has a copy all the time: another crash before the save
+    let app = app_in(&dir);
+    let list = call(&app, "recovery", json!({}));
+    assert_eq!(list[0]["name"], "Second");
+    call(&app, "recover", json!({ "id": list[0]["id"] }));
+    call(&app, "save", json!({ "path": dir.join("Second.frcdesign") }));
+    assert_eq!(call(&app_in(&dir), "recovery", json!({})), json!([]));
+}
+
+#[test]
+fn many_saves_at_the_same_time_leave_the_last_state() {
+    let dir = folder();
+    let app = app_in(&dir.join("data"));
+    call(&app, "template", chassis());
+    let path = dir.join("Robot.frcdesign");
+    call(&app, "save", json!({ "path": path }));
+    std::thread::scope(|s| {
+        for n in 0..12 {
+            let (app, path) = (&app, &path);
+            s.spawn(move || {
+                call(app, "run", json!({ "command": { "do": "set_project", "name": format!("Name {n}") } }));
+                call(app, "save", json!({ "path": path }));
+            });
+        }
+    });
+    let state = call(&app, "state", json!({}));
+    assert_eq!(state["dirty"], json!(false));
+    let other = app_in(&dir.join("other"));
+    assert_eq!(call(&other, "open", json!({ "path": path }))["state"]["document"], state["document"]);
+}
+
+#[test]
+fn damaged_files_of_the_application_are_kept() {
+    let dir = folder();
+    for name in ["library.json", "settings.json"] {
+        std::fs::write(dir.join(name), "[{ \"id\": \"cut").unwrap();
+    }
+    let app = app_in(&dir);
+    let mut settings = call(&app, "settings", json!({}))["settings"].clone();
+    // The window has an old list of projects
+    let path = dir.join("A.frcdesign");
+    call(&app, "save", json!({ "path": path }));
+    settings["theme"] = json!("dark");
+    call(&app, "set_settings", json!({ "settings": settings }));
+    let now = call(&app, "settings", json!({}))["settings"].clone();
+    assert_eq!((&now["recent"], &now["theme"]), (&json!([path]), &json!("dark")));
+    let kept = std::fs::read_dir(&dir).unwrap().filter(|f| f.as_ref().unwrap().file_name().to_string_lossy().contains("damaged")).count();
+    assert_eq!(kept, 2);
 }

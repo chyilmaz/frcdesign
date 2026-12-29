@@ -191,7 +191,8 @@ export function SketchEditor({ edit }: { edit: SketchEdit }) {
     if (keep) {
       if (solved?.open) return say(error(solved.open), "error");
       const f = s.state!.document.parts.find((p) => p.id === edit.part)?.features.find((x) => x.id === edit.feature);
-      if (f && !(await run({ do: "put_feature", part: edit.part, feature: { ...f, sketch: data } }))) return;
+      if (!f) return say(t("The part of this sketch does not exist any more."), "error");
+      if (!(await run({ do: "put_feature", part: edit.part, feature: { ...f, sketch: data } }))) return;
     }
     set({ sketch: null });
   };

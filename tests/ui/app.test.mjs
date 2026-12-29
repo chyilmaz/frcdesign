@@ -131,6 +131,9 @@ test("components come from the library, and one face goes on another", async () 
   const [plate, motor] = root(d).instances;
   assert.equal(motor.source.type, "component");
   // Away from the plate, so that both can be clicked
+  // An inch after a fraction is for the whole fraction
+  await b.fill("css:.three label:nth-child(1) input", '3/16"', ".right");
+  await becomes((d) => Math.abs(root(d).instances[1].transform.at[0] - 4.7625) < 1e-9, "the motor at 3/16 in");
   await b.fill("css:.three label:nth-child(1) input", "250", ".right");
   await becomes((d) => root(d).instances[1].transform.at[0] === 250, "the motor at 250 mm");
   await b.until("view.data.leaves.length === 2 && view.matrices.includes(250)");
@@ -209,6 +212,17 @@ test("a template makes a robot that is checked against the season", async () => 
   await shot("16-overlaps");
   await b.press("Parts list", ".bottom");
   await b.until(`document.querySelectorAll(".bottom tr").length > 4`);
+});
+
+test("the colour of a part changes", async () => {
+  const { id, name } = (await state()).document.parts[0];
+  await b.press("Project", ".left .tabs");
+  await b.js(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent.includes(${JSON.stringify(name)})).click()`);
+  await b.until(`document.querySelector(".right input[type=color]")`);
+  await b.js(`(() => { const e = document.querySelector(".right input[type=color]"); e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "#1144cc"); e.dispatchEvent(new Event("input", { bubbles: true })); e.blur(); })()`);
+  await becomes((d) => d.parts.find((p) => p.id === id).color === "#1144cc", "a blue part");
+  await s.call("undo");
+  await reload();
 });
 
 test("two holes are put together with the mouse, the others meet, and screws go in", async () => {

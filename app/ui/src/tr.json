@@ -474,5 +474,8 @@
  "itself": "kendi başına",
  "Ratio": "Oran",
  "Greatest height with every joint position": "Bütün mafsal konumlarındaki en büyük yükseklik",
- "Farthest outside the frame with every joint position": "Bütün mafsal konumlarında çerçeve dışına en uzak nokta"
+ "Farthest outside the frame with every joint position": "Bütün mafsal konumlarında çerçeve dışına en uzak nokta",
+ "The part of this sketch does not exist any more.": "Bu eskizin parçası artık yok.",
+ "a hole has a closed end, or no space for the head or the nut": "bir deliğin ucu kapalı ya da baş veya somun için yer yok",
+ "it is empty": "cevap boş"
 }

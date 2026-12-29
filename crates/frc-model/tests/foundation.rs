@@ -105,13 +105,13 @@ fn a_move_takes_joined_parts_along() {
     let before = (pose(&h, base), pose(&h, arm));
     let by = Transform { at: [5.0, -7.0, 20.0], ..Transform::turn([0.0, 0.0, 1.0], 1.0) };
     // The arm is also in the list; it must not move twice
-    h.run(&Command::Move { assembly: root, instances: vec![arm, base], by }).unwrap();
+    h.run(&Command::Move { assembly: root, instances: vec![arm, base], by, values: HashMap::new() }).unwrap();
     for (id, old) in [(base, before.0), (arm, before.1)] {
         assert!(length(sub(pose(&h, id).at, by.then_local(&old).at)) < 1e-9);
     }
     // Only the arm, with its joint at 45 degrees
     let old = pose(&h, arm);
-    h.run(&Command::Move { assembly: root, instances: vec![arm], by: Transform::translation([0.0, 0.0, 9.0]) }).unwrap();
+    h.run(&Command::Move { assembly: root, instances: vec![arm], by: Transform::translation([0.0, 0.0, 9.0]), values: HashMap::new() }).unwrap();
     assert!(length(sub(pose(&h, arm).at, [old.at[0], old.at[1], old.at[2] + 9.0])) < 1e-9);
 }
 
@@ -124,7 +124,7 @@ fn a_mate_puts_faces_together() {
     // Bottom of B on the top of A
     let mate = Command::Mate {
         assembly: root, instance: b, frame: Frame::on([0.0; 3], [0.0, 0.0, -1.0]), to: a,
-        to_frame: Frame::on([0.0, 0.0, 3.0], [0.0, 0.0, 1.0]), offset: 0.0, turn: 0.0, flip: false, join: true,
+        to_frame: Frame::on([0.0, 0.0, 3.0], [0.0, 0.0, 1.0]), offset: 0.0, turn: 0.0, flip: false, join: true, values: HashMap::new(),
     };
     h.run(&mate).unwrap();
     let t = pose(&h, b);
@@ -133,9 +133,58 @@ fn a_mate_puts_faces_together() {
     assert_eq!(h.doc().assemblies[0].joints.len(), 1);
     // A now carries B, so it cannot be put on B
     let back = Command::Mate {
-        assembly: root, instance: a, frame: Frame::default(), to: b, to_frame: Frame::default(), offset: 0.0, turn: 0.0, flip: false, join: false,
+        assembly: root, instance: a, frame: Frame::default(), to: b, to_frame: Frame::default(), offset: 0.0, turn: 0.0, flip: false, join: false, values: HashMap::new(),
     };
     assert!(h.run(&back).is_err());
+}
+
+#[test]
+fn nothing_jumps_when_a_joint_comes_or_goes() {
+    let mut h = History::new(Document::new("R"));
+    let root = h.doc().root;
+    let place = |n: f64| [0.0, 200.0 * n, 0.0];
+    let ids: Vec<Id> = (0..4).map(|n| add_plate(&mut h, &format!("P{n}"), place(n as f64)).1).collect();
+    let slider = |parent, child, value| Joint { kind: JointKind::Slider, axis: [0.0, 0.0, 1.0], value, ..Joint::fixed(parent, child) };
+    // The carriage stands at 300 mm, and a second stage follows with one half
+    let lift = slider(ids[0], ids[1], 0.0);
+    let second = Joint { follows: Some(Follow { joint: lift.id, ratio: 0.5 }), ..slider(ids[0], ids[2], 0.0) };
+    for joint in [lift.clone(), second.clone(), Joint { value: 300.0, ..lift.clone() }] {
+        h.run(&Command::PutJoint { assembly: root, joint }).unwrap();
+    }
+    let z = |h: &History, n: usize| pose(h, ids[n]).at[2];
+    assert_eq!([z(&h, 1), z(&h, 2), z(&h, 3)], [300.0, 150.0, 0.0]);
+    // A joint on the raised carriage, and without it again
+    let fixed = Joint::fixed(ids[1], ids[3]);
+    h.run(&Command::PutJoint { assembly: root, joint: fixed.clone() }).unwrap();
+    assert!(z(&h, 3).abs() < 1e-9);
+    h.run(&Command::DeleteJoint { assembly: root, joint: fixed.id }).unwrap();
+    assert!(z(&h, 3).abs() < 1e-9);
+    // On the top of the carriage, also while the window shows the carriage at another height
+    let mate = |values| Command::Mate {
+        assembly: root, instance: ids[3], frame: Frame::on([0.0; 3], [0.0, 0.0, -1.0]), to: ids[1],
+        to_frame: Frame::on([0.0, 0.0, 3.0], [0.0, 0.0, 1.0]), offset: 0.0, turn: 0.0, flip: false, join: true, values,
+    };
+    for values in [HashMap::new(), HashMap::from([(lift.id, 120.0)])] {
+        h.run(&mate(values)).unwrap();
+        assert!((z(&h, 3) - 303.0).abs() < 1e-9, "{}", z(&h, 3));
+    }
+    // A move at the shown height is a move at every height
+    let up = Command::Move { assembly: root, instances: vec![ids[1]], by: Transform::translation([0.0, 0.0, 10.0]), values: HashMap::from([(lift.id, 120.0)]) };
+    h.run(&up).unwrap();
+    assert!((z(&h, 1) - 310.0).abs() < 1e-9 && (z(&h, 3) - 313.0).abs() < 1e-9);
+    // Without its leader the second stage stays where it is
+    h.run(&Command::DeleteJoint { assembly: root, joint: lift.id }).unwrap();
+    assert!((z(&h, 1) - 310.0).abs() < 1e-9 && (z(&h, 2) - 150.0).abs() < 1e-9);
+    // A part that a mechanism moves can be joined to another one
+    let mut h = full();
+    let robot = h.doc().assemblies[0].clone();
+    let (_, extra) = add_plate(&mut h, "Extra", [0.0; 3]);
+    let arm = robot.instances[1].id;
+    let mate = Command::Mate {
+        assembly: robot.id, instance: arm, frame: Frame::default(), to: extra, to_frame: Frame::default(), offset: 0.0, turn: 0.0, flip: false, join: true, values: HashMap::new(),
+    };
+    h.run(&mate).unwrap();
+    assert_eq!(h.doc().mechanisms[0].joint, None);
 }
 
 #[test]

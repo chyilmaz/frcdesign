@@ -134,7 +134,7 @@ impl Run<'_> {
             if !reply.text.is_empty() {
                 (self.tell)(Event::Text { who: who.into(), text: reply.text.clone() });
             }
-            messages.push(Message::Assistant { text: reply.text.clone(), calls: reply.calls.clone() });
+            messages.push(Message::Assistant { text: reply.text.clone(), calls: reply.calls.clone(), raw: reply.raw });
             if reply.calls.is_empty() {
                 return Ok((reply.text, messages));
             }
@@ -196,7 +196,7 @@ pub fn work(
     let mut messages = vec![];
     for (person, assistant) in &task.history {
         messages.push(Message::User(person.clone()));
-        messages.push(Message::Assistant { text: assistant.clone(), calls: vec![] });
+        messages.push(Message::Assistant { text: assistant.clone(), calls: vec![], raw: None });
     }
     let mut request = task.request.clone();
     if !task.selection.is_empty() {
@@ -227,9 +227,14 @@ pub fn work(
                 "(Automatic check of your draft) These checks fail now and did not fail before:\n{}\nRepair the draft if the request allows it. Then answer the person again.",
                 new_problems.join("\n")
             )));
-            if let Ok((again, _)) = run.talk(who, &system, messages, &list, &mut bench) {
-                text = again;
-                new_problems = fresh(&bench);
+            let first = (bench.draft.clone(), bench.changes.clone());
+            match run.talk(who, &system, messages, &list, &mut bench) {
+                Ok((again, _)) => {
+                    text = again;
+                    new_problems = fresh(&bench);
+                }
+                // One half of a repair was checked by nobody
+                Err(_) => (bench.draft, bench.changes) = first,
             }
         }
     }

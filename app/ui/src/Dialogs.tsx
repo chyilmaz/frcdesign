@@ -160,7 +160,7 @@ function RecoveryDialog() {
         <div key={x.id} className="line item">
           <span className="grow"><b>{x.name}</b><br /><small className="muted">{new Date(x.at * 1000).toLocaleString()} · {t("{0} items", x.instances)}</small></span>
           <button className="soft" onClick={() => attempt(async () => setList(await call("forget_recovery", { id: x.id })))}>{t("Delete")}</button>
-          <button className="main" onClick={() => change("recover", { id: x.id }).then(close)}>{t("Open")}</button>
+          <button className="main" onClick={async () => (await mayLeave()) && (await change("recover", { id: x.id })) && close()}>{t("Open")}</button>
         </div>
       ))}
       {list && !list.length && <p className="muted">{t("There is nothing to recover.")}</p>}

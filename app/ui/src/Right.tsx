@@ -8,7 +8,7 @@ import { Check, Icon, Num, Pick, Row, Text } from "./parts";
 import {
   bodyOf, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, set, useStore,
 } from "./store";
-import type { Assembly, Feature, Frame, Instance, Joint, Part, V3 } from "./types";
+import type { Assembly, Feature, Frame, Instance, Joint, Part, Transform, V3 } from "./types";
 
 export const MATERIALS: { key: string; name: string; density: number; color: string }[] = [];
 
@@ -77,7 +77,8 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
   const part = source.type === "part" ? d.parts.find((p) => p.id === source.id) : undefined;
   const component = source.type === "component" ? library.get(source.key) : undefined;
   const fixed = assembly.joints.find((j) => j.child === instance.id);
-  const at = instance.transform.at;
+  const at = useStore((x) => x.scene.places[instance.id] ?? instance.transform).at;
+  const move = (by: Transform) => run({ do: "move", assembly: assembly.id, instances: [instance.id], by, values: s.values });
   return (
     <>
       <section>
@@ -89,7 +90,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
               <Num label={n} value={at[i]} unit="mm" onChange={(v) => {
                 const by: V3 = [0, 0, 0];
                 by[i] = (v ?? 0) - at[i]!;
-                run({ do: "move", assembly: assembly.id, instances: [instance.id], by: { at: by, rotation: [0, 0, 0, 1] } });
+                move({ at: by, rotation: [0, 0, 0, 1] });
               }} />
             </label>
           ))}
@@ -103,7 +104,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
               // About the place of the instance: p' = p + q(x - p)
               const [x, y, z] = at;
               const turned: V3 = i === 0 ? [x, -z, y] : i === 1 ? [z, y, -x] : [-y, x, z];
-              run({ do: "move", assembly: assembly.id, instances: [instance.id], by: { at: at.map((v, k) => v - turned[k]!) as V3, rotation: q } });
+              move({ at: at.map((v, k) => v - turned[k]!) as V3, rotation: q });
             }}><Icon name="rotate" size={13} />{n} 90°</button>
           ))}
         </div>
@@ -146,15 +147,27 @@ function ElectricalPanel({ instance, can, put }: { instance: Instance; can: bool
   );
 }
 
+/** The vector before a turn by the quaternion */
+function turnBack([x, y, z, w]: Transform["rotation"], v: V3): V3 {
+  const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const q: V3 = [-x, -y, -z];
+  const twice = cross(q, v).map((c) => 2 * c) as V3;
+  const more = cross(q, twice);
+  return v.map((c, i) => c + w * twice[i]! + more[i]!) as V3;
+}
+
 function NewJoint({ assembly, instance, has }: { assembly: Assembly; instance: Instance; has: boolean }) {
   const picks = useStore((x) => x.picks);
   if (has || assembly.instances.length < 2) return null;
   const others = assembly.instances.filter((i) => i.id !== instance.id);
   const make = (kind: Joint["kind"], parent: string) => {
-    const p = assembly.instances.find((i) => i.id === parent)!;
+    // The axis goes through the place of the instance, in the coordinates of the parent
+    const place = (i: Instance) => s.scene.places[i.id] ?? i.transform;
+    const p = place(assembly.instances.find((i) => i.id === parent)!);
+    const origin = turnBack(p.rotation, place(instance).at.map((v, i) => v - p.at[i]!) as V3);
     run({ do: "put_joint", assembly: assembly.id, joint: {
       name: kind === "fixed" ? "Fixed" : instance.name, kind, parent, child: instance.id, axis: [0, 0, 1],
-      origin: instance.transform.at.map((v, i) => v - p.transform.at[i]!), ...(kind !== "fixed" && { limits: kind === "slider" ? [0, 300] : [0, 90] }),
+      origin, ...(kind !== "fixed" && { limits: kind === "slider" ? [0, 300] : [0, 90] }),
     } });
   };
   return (
@@ -257,7 +270,7 @@ function PartPanel({ part, path }: { part: Part; path: string[] }) {
         <Pick value={part.material} onChange={(m) => put({ material: m })} options={[["", t("not chosen")], ...MATERIALS.map((m) => [m.key, m.name] as const)]} />
       </Row>
       <Row name={t("Mass")}><Num value={part.mass_kg ?? line?.mass_kg} unit="kg" min={0.0001} empty onChange={(v) => put({ mass_kg: v ?? undefined })} /></Row>
-      <Row name={t("Colour")}><input type="color" value={part.color ?? material?.color ?? "#a7adb5"} onChange={(e) => e.target.value} onBlur={(e) => e.target.value !== (part.color ?? material?.color) && put({ color: e.target.value })} /></Row>
+      <Row name={t("Colour")}><input type="color" key={`${part.id}${part.color}${part.material}`} defaultValue={part.color ?? material?.color ?? "#a7adb5"} aria-label={t("Colour")} onBlur={(e) => e.target.value !== (part.color ?? material?.color) && put({ color: e.target.value })} /></Row>
       {body?.solid && body.solid.bodies > 1 && <p className="warn small">{t("The part has {0} separate bodies.", body.solid.bodies)}</p>}
       <h4>{t("Steps")}</h4>
       <ol className="features">

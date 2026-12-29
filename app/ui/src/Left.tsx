@@ -4,7 +4,7 @@ import { call } from "./api";
 import { error, isTurkish, number, t } from "./i18n";
 import { Icon, Num, Pick } from "./parts";
 import {
-  assemblyOf, attempt, decide, doc, follow, instanceAt, run, select, set, showProposal, useStore,
+  assemblyOf, attempt, decide, doc, follow, instanceAt, redraw, run, select, set, showProposal, useStore,
 } from "./store";
 import type { AiEvent, Assembly, Component, Turn } from "./types";
 
@@ -212,6 +212,7 @@ function Assistant() {
       const at = selected && instanceAt(selected);
       set({ assistant: await call("ask", { text, specialist: who, selection: at ? [`${at.instance.name} (${at.instance.id})`] : [] }), preview: null });
       setText("");
+      await redraw();
       await follow();
     });
   return (

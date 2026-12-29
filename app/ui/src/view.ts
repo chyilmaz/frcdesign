@@ -30,7 +30,7 @@ export class View {
   /** Before each picture; true asks for another one */
   onFrame: ((seconds: number) => boolean) | null = null;
   frames = 0;
-  data: SceneData = { shapes: [], leaves: [] };
+  data: SceneData = { shapes: [], leaves: [], places: {} };
 
   private readonly scene = new Scene();
   private readonly robot = new Group();

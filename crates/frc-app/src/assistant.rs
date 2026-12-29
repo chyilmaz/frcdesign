@@ -67,9 +67,9 @@ impl App {
         if providers.is_empty() {
             return Err("switch on a model provider in the settings first".into());
         }
-        let (document, base) = {
+        let (document, base, number) = {
             let p = self.project();
-            (p.history.doc().clone(), p.history.revision())
+            (p.history.doc().clone(), p.history.revision(), p.number)
         };
         let mut a = lock(&self.assistant);
         if a.busy {
@@ -97,17 +97,19 @@ impl App {
             // A fault in this thread must not leave the assistant busy for ever
             let work = || frc_ai::work(&task, &document, &app.library(), &app.engine, &providers, &app.cancel, &tell);
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|_| Err("internal error of the assistant".into()));
-            app.finish(result, base);
+            app.finish(result, base, number);
         });
         Ok(Reply::Json(self.assistant_state()))
     }
 
-    fn finish(&self, result: Result<Outcome, String>, base: u64) {
+    fn finish(&self, result: Result<Outcome, String>, base: u64, number: u64) {
         let error = result.as_ref().err().cloned();
+        let here = self.project().number == number;
         let mut a = lock(&self.assistant);
         a.busy = false;
         let events = json!(a.events);
-        let last = a.talk.last_mut().expect("every request is in the list");
+        // Another project was opened during the request, so nobody waits for the answer
+        let Some(last) = a.talk.last_mut().filter(|_| here) else { return a.events.clear() };
         last["events"] = events;
         match result {
             Ok(o) => {

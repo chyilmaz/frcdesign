@@ -52,12 +52,15 @@ pub struct Call {
     pub id: String,
     pub name: String,
     pub input: Value,
+    /// More data of the provider in this call, for example a signature. It goes back with the call.
+    pub extra: Value,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Message {
     User(String),
-    Assistant { text: String, calls: Vec<Call> },
+    /// `raw` is the ID of the provider and the content as it came. Thoughts in it must go back unchanged, but only there.
+    Assistant { text: String, calls: Vec<Call>, raw: Option<(String, Value)> },
     /// Answers to all calls of the message before: call ID, text, and if it failed
     Results(Vec<(String, String, bool)>),
 }
@@ -74,6 +77,7 @@ pub struct Tool {
 pub struct Reply {
     pub text: String,
     pub calls: Vec<Call>,
+    pub raw: Option<(String, Value)>,
     pub input_tokens: u64,
     pub output_tokens: u64,
 }
@@ -108,7 +112,7 @@ impl fmt::Display for ChatError {
     }
 }
 
-const MOST_TOKENS: u32 = 8000;
+const MOST_TOKENS: u32 = 16_000;
 
 fn agent(limit: Duration) -> ureq::Agent {
     ureq::Agent::config_builder().timeout_global(Some(limit)).http_status_as_error(false).build().into()
@@ -164,11 +168,15 @@ impl Provider {
             return Err(ChatError::Refused("no model is chosen".into()));
         }
         // A model on this computer can need minutes for a long prompt
-        let limit = Duration::from_secs(if self.local { 600 } else { 180 });
-        match self.kind {
+        let limit = Duration::from_secs(if self.local { 600 } else { 300 });
+        let reply = match self.kind {
             Kind::Anthropic => read_anthropic(&self.request(key, "messages", Some(&self.anthropic(system, messages, tools)), limit)?),
             Kind::OpenAiCompatible => read_openai(&self.request(key, "chat/completions", Some(&self.openai(system, messages, tools)), limit)?),
+        }?;
+        if reply.text.trim().is_empty() && reply.calls.is_empty() {
+            return Err(ChatError::BadAnswer("it is empty".into()));
         }
+        Ok(Reply { raw: reply.raw.map(|(_, v)| (self.id.clone(), v)), ..reply })
     }
 
     fn anthropic(&self, system: &str, messages: &[Message], tools: &[Tool]) -> Value {
@@ -176,7 +184,8 @@ impl Provider {
             .iter()
             .map(|m| match m {
                 Message::User(text) => json!({ "role": "user", "content": text }),
-                Message::Assistant { text, calls } => {
+                Message::Assistant { raw: Some((id, content)), .. } if *id == self.id => json!({ "role": "assistant", "content": content }),
+                Message::Assistant { text, calls, .. } => {
                     let text = (!text.is_empty()).then(|| json!({ "type": "text", "text": text }));
                     let calls = calls.iter().map(|c| json!({ "type": "tool_use", "id": c.id, "name": c.name, "input": c.input }));
                     json!({ "role": "assistant", "content": text.into_iter().chain(calls).collect::<Vec<_>>() })
@@ -198,10 +207,17 @@ impl Provider {
         for m in messages {
             match m {
                 Message::User(text) => list.push(json!({ "role": "user", "content": text })),
-                Message::Assistant { text, calls } => {
+                Message::Assistant { text, calls, raw } => {
                     let mut message = json!({ "role": "assistant", "content": text });
                     if !calls.is_empty() {
-                        let call = |c: &Call| json!({ "id": c.id, "type": "function", "function": { "name": c.name, "arguments": c.input.to_string() } });
+                        let same = raw.as_ref().is_some_and(|(id, _)| *id == self.id);
+                        let call = |c: &Call| {
+                            let mut v = json!({ "id": c.id, "type": "function", "function": { "name": c.name, "arguments": c.input.to_string() } });
+                            if same && !c.extra.is_null() {
+                                v["extra_content"] = c.extra.clone();
+                            }
+                            v
+                        };
                         message["tool_calls"] = calls.iter().map(call).collect();
                     }
                     list.push(message);
@@ -224,6 +240,7 @@ impl Provider {
 fn read_anthropic(v: &Value) -> Result<Reply, ChatError> {
     let blocks = v["content"].as_array().ok_or_else(|| ChatError::BadAnswer("it has no content".into()))?;
     let mut out = Reply {
+        raw: Some((String::new(), v["content"].clone())),
         input_tokens: ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"].iter().filter_map(|k| v["usage"][k].as_u64()).sum(),
         output_tokens: v["usage"]["output_tokens"].as_u64().unwrap_or(0),
         ..Default::default()
@@ -235,20 +252,28 @@ fn read_anthropic(v: &Value) -> Result<Reply, ChatError> {
                 id: b["id"].as_str().unwrap_or_default().into(),
                 name: b["name"].as_str().unwrap_or_default().into(),
                 input: b["input"].clone(),
+                extra: Value::Null,
             }),
             _ => {}
         }
     }
-    if v["stop_reason"] == "max_tokens" && !out.calls.is_empty() {
-        return Err(ChatError::BadAnswer("it was cut off in the middle of a change".into()));
+    finished(v["stop_reason"].as_str(), out)
+}
+
+/// A part of an answer must not look like a complete one
+fn finished(reason: Option<&str>, reply: Reply) -> Result<Reply, ChatError> {
+    match reason {
+        Some("max_tokens" | "length") => Err(ChatError::BadAnswer("it was cut off, because it is too long".into())),
+        Some("refusal" | "content_filter") => Err(ChatError::BadAnswer("the model refused to answer".into())),
+        _ => Ok(reply),
     }
-    Ok(out)
 }
 
 fn read_openai(v: &Value) -> Result<Reply, ChatError> {
     let message = v["choices"].get(0).map(|c| &c["message"]).ok_or_else(|| ChatError::BadAnswer("it has no message".into()))?;
     let mut out = Reply {
         text: without_thoughts(message["content"].as_str().unwrap_or_default()),
+        raw: Some(Default::default()),
         input_tokens: v["usage"]["prompt_tokens"].as_u64().unwrap_or(0),
         output_tokens: v["usage"]["completion_tokens"].as_u64().unwrap_or(0),
         ..Default::default()
@@ -262,9 +287,9 @@ fn read_openai(v: &Value) -> Result<Reply, ChatError> {
             None => arguments.clone(),
         };
         let id = c["id"].as_str().filter(|s| !s.is_empty()).map_or_else(|| format!("call_{i}"), str::to_owned);
-        out.calls.push(Call { id, name: c["function"]["name"].as_str().unwrap_or_default().into(), input });
+        out.calls.push(Call { id, name: c["function"]["name"].as_str().unwrap_or_default().into(), input, extra: c["extra_content"].clone() });
     }
-    Ok(out)
+    finished(v["choices"][0]["finish_reason"].as_str(), out)
 }
 
 /// Some local models write their thoughts into the answer
@@ -320,7 +345,7 @@ mod tests {
     fn talk() -> Vec<Message> {
         vec![
             Message::User("hello".into()),
-            Message::Assistant { text: "I look".into(), calls: vec![Call { id: "a1".into(), name: "overview".into(), input: json!({ "x": 1 }) }] },
+            Message::Assistant { text: "I look".into(), calls: vec![Call { id: "a1".into(), name: "overview".into(), input: json!({ "x": 1 }), extra: Value::Null }], raw: None },
             Message::Results(vec![("a1".into(), "nothing".into(), false)]),
         ]
     }
@@ -336,7 +361,8 @@ mod tests {
         let (url, thread) = server(200, answer);
         let reply = provider(Kind::Anthropic, url).chat(Some("secret"), "sys", &talk(), &[tool()]).unwrap();
         assert_eq!((reply.text.as_str(), reply.input_tokens, reply.output_tokens), ("ok", 15, 7));
-        assert_eq!(reply.calls, [Call { id: "t2".into(), name: "move".into(), input: json!({ "dx": 5 }) }]);
+        assert_eq!(reply.calls, [Call { id: "t2".into(), name: "move".into(), input: json!({ "dx": 5 }), extra: Value::Null }]);
+        assert_eq!(reply.raw.unwrap().0, "t");
         let (head, body) = thread.join().unwrap();
         assert!(head.starts_with("post /v1/messages ") && head.contains("x-api-key: secret") && head.contains("anthropic-version: 2023-06-01"));
         assert_eq!(body["messages"][1]["content"][1]["type"], "tool_use");
@@ -359,6 +385,41 @@ mod tests {
         assert_eq!(body["messages"][0]["role"], "system");
         assert_eq!(body["messages"][2]["tool_calls"][0]["function"]["arguments"], "{\"x\":1}");
         assert_eq!(body["messages"][3]["tool_call_id"], "a1");
+    }
+
+    #[test]
+    fn data_of_the_provider_goes_back_to_it_only() {
+        let signed = json!({ "google": { "thought_signature": "s" } });
+        let answer = json!({ "choices": [{ "finish_reason": "tool_calls", "message": { "tool_calls": [{ "id": "c", "extra_content": signed, "function": { "name": "overview", "arguments": "" } }] } }] });
+        let (url, _t) = server(200, answer);
+        let p = provider(Kind::OpenAiCompatible, url);
+        let r = p.chat(None, "", &talk(), &[]).unwrap();
+        let next = [Message::Assistant { text: r.text, calls: r.calls, raw: r.raw }];
+        assert_eq!(p.openai("", &next, &[])["messages"][1]["tool_calls"][0]["extra_content"], signed);
+        let other = Provider { id: "other".into(), ..p };
+        assert!(other.openai("", &next, &[])["messages"][1]["tool_calls"][0].get("extra_content").is_none());
+        // Thoughts of Anthropic stay in their place
+        let content = json!([{ "type": "thinking", "thinking": "hm", "signature": "s" }, { "type": "tool_use", "id": "t", "name": "overview", "input": {} }]);
+        let (url, _t) = server(200, json!({ "content": content, "stop_reason": "tool_use" }));
+        let p = provider(Kind::Anthropic, url);
+        let r = p.chat(None, "", &talk(), &[]).unwrap();
+        let next = [Message::Assistant { text: r.text, calls: r.calls, raw: r.raw }];
+        assert_eq!(p.anthropic("", &next, &[])["messages"][0]["content"], content);
+        assert_eq!(Provider { id: "other".into(), ..p }.anthropic("", &next, &[])["messages"][0]["content"][0]["type"], "tool_use");
+    }
+
+    #[test]
+    fn a_part_of_an_answer_is_an_error() {
+        let text = json!([{ "type": "text", "text": "The robot is" }]);
+        for (kind, answer) in [
+            (Kind::Anthropic, json!({ "content": text, "stop_reason": "max_tokens" })),
+            (Kind::Anthropic, json!({ "content": [], "stop_reason": "refusal" })),
+            (Kind::Anthropic, json!({ "content": [], "stop_reason": "end_turn" })),
+            (Kind::OpenAiCompatible, json!({ "choices": [{ "finish_reason": "length", "message": { "content": "The robot is" } }] })),
+        ] {
+            let (url, _t) = server(200, answer);
+            assert!(matches!(provider(kind, url).chat(None, "", &[], &[]), Err(ChatError::BadAnswer(_))));
+        }
     }
 
     #[test]

@@ -252,11 +252,15 @@ function play(samples: Sample[], joint: string, scale: number) {
   step();
 }
 
+/** The drivetrain in the simulation */
+export let driven: string | undefined;
+
 export async function drive(on: boolean, mechanism?: string, options: object = {}) {
   await attempt(async () => {
     if (on) {
       const start = await call("drive_start", { mechanism, ...options });
-      select(null);
+      driven = mechanism;
+      if (!s.driving) select(null);
       set({ driving: true });
       viewport.view?.drive(start);
     } else {
