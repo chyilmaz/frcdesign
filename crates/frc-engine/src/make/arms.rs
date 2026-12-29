@@ -50,6 +50,8 @@ pub struct Arm<'a> {
     pub tool: [f64; 3],
     /// Angle at the start, if it is possible
     pub start: f64,
+    /// Space of other mechanisms, in X and Z
+    pub avoid: Vec<Vec<P>>,
 }
 
 impl Arm<'_> {
@@ -136,9 +138,10 @@ pub fn tower(shop: &mut Shop, deck: &Deck, t: &Tower) -> Done<Axle> {
     Ok(Axle { posts, group, ratio, motor, post: rect([x - 27.0, x + 27.0], [0.0, t.top + 1.0]) })
 }
 
-/// Everything that a tool can hit in the middle: base, tie between the posts, floor
-pub fn below(deck: &Deck, x: f64) -> Vec<Vec<P>> {
-    vec![rect([-3000.0, 3000.0], [-3000.0, 3.0]), rect(deck.frame, [0.0, deck.middle + 2.0]), rect([x - 27.0, x + 27.0], [0.0, deck.top + 28.0])]
+/// Everything that a tool can hit in the middle: base, tie between the posts, floor, other mechanisms
+fn below(deck: &Deck, x: f64, a: &Arm) -> Vec<Vec<P>> {
+    let own = vec![rect([-3000.0, 3000.0], [-3000.0, 3.0]), rect(deck.frame, [0.0, deck.middle + 2.0]), rect([x - 27.0, x + 27.0], [0.0, deck.top + 28.0])];
+    [own, a.avoid.clone()].concat()
 }
 
 /// Plate on the side of an arm with a hexagon hole on the shaft
@@ -190,7 +193,7 @@ pub fn arm(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
         shop.butt(t, 1, &[cross, tool])?;
     }
     let shapes = [rect([-27.0, a.length - 30.0], [-26.0, 26.0]), a.ahead(a.length)];
-    let solid = below(deck, x);
+    let solid = below(deck, x, a);
     let range = range_of(a.range, |d| shapes.iter().all(|s| { let s = placed(s, at, d); solid.iter().all(|o| !hits(&s, o)) }));
     check_range(range)?;
     let joint = shop.joint("Arm", JointKind::Revolute, base, axle.group, [x, 0.0, a.pivot], LIFT, Some(range));
@@ -266,7 +269,7 @@ pub fn double_arm(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm, second: f64) ->
         let at = |s: &[P]| placed(s, [a.length, 0.0], e);
         outer.iter().all(|s| own.iter().all(|o| !hits(&at(s), o))) && (a.tool[0] == 0.0 || !hits(&at(&outer[1]), &plate))
     });
-    let mut solid = below(deck, x);
+    let mut solid = below(deck, x, a);
     let tall = [vec![axle.post.clone(), axle.motor.clone()], solid.clone()].concat();
     // Tubes of the tower beside the second arm are not in its way, but its tie is
     solid.push(rect([x - 9.0, x + 9.0], [a.pivot - 9.0, a.pivot + 9.0]));
@@ -356,7 +359,7 @@ pub fn four_bar(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     }
     let sweep = [rect([-27.0, long + 28.0], [-26.0, 26.0])];
     let ahead = rect([long - 22.0, a.length + 6.0 + a.tool[0]], [(-26.0f64).min(HIGH / 2.0 - a.tool[2]), (HIGH + 26.0).max(HIGH / 2.0 + a.tool[1])]);
-    let solid = below(deck, x);
+    let solid = below(deck, x, a);
     let free = |d: f64| {
         let (sin, cos) = d.to_radians().sin_cos();
         let moved = placed(&ahead, [x + long * (cos - 1.0), a.pivot + long * sin], 0.0);
@@ -441,7 +444,7 @@ pub fn telescope(shop: &mut Shop, deck: &Deck, x: f64, a: &Arm) -> Done<Tool> {
     let over = a.length + travel;
     let shapes = [rect([-27.0, over], [-26.0, 26.0]), { let mut s = a.ahead(over); (s[0][0], s[3][0]) = (end, end); s }];
     let gearbox = rect([92.0, 172.0], [27.0, 102.0]);
-    let solid = below(deck, x);
+    let solid = below(deck, x, a);
     let tall = [vec![axle.post.clone(), axle.motor.clone()], solid.clone()].concat();
     let free = |d: f64| shapes.iter().all(|s| { let s = placed(s, at, d); solid.iter().all(|o| !hits(&s, o)) }) && { let g = placed(&gearbox, at, d); tall.iter().all(|o| !hits(&g, o)) };
     let range = range_of(a.range, free);
@@ -465,7 +468,7 @@ fn alone(k: &mut Kit, v: &Values, build: impl FnOnce(&mut Shop, &Deck, &Arm) -> 
     let deck = Deck::alone(&mut shop, v.mm("width") / 2.0 + 12.7, [-200.0, 120.0])?;
     let a = Arm {
         length: v.mm("length"), pivot: v.mm("pivot"), range: [v.mm("low"), v.mm("high")], motor: v.text("motor"), motors: v.count("motors"), stages: v.count("stages"),
-        load: v.mm("load"), tool: [0.0; 3], start: 0.0,
+        load: v.mm("load"), tool: [0.0; 3], start: 0.0, avoid: vec![],
     };
     build(&mut shop, &deck, &a)?;
     shop.finish(k)

@@ -1,17 +1,18 @@
 //! Parts that hit each other while the joints move, what holds a joint that should move, and joints for shafts in bearings.
 
 use crate::mounts::Kind;
+use crate::scene::{Origin, Scene};
 use crate::works::{Fix, Robot};
 use frc_geometry::{Body, near, tree};
 use frc_model::math::{Vec3, add, dot, length, scale, sub, unit};
-use frc_model::{Assembly, Command, FeatureKind, Id, Joint, JointKind, Source, Transform};
+use frc_model::{Assembly, Command, Document, FeatureKind, Id, Joint, JointKind, Source, Transform};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// Less shared volume than this is a press fit, or flat triangles on round faces
-const TOUCH_MM3: f64 = 50.0;
+pub(crate) const TOUCH_MM3: f64 = 50.0;
 /// A point moves at most this far between two positions of one joint
 const STEP_MM: f64 = 4.0;
 const MOST_STEPS: usize = 720;
@@ -30,12 +31,34 @@ pub struct Free {
     pub value: f64,
 }
 
+/// A joint that a closed chain moves
+#[derive(Clone, Debug)]
+struct Passive {
+    id: Id,
+    /// Place of its assembly in the document
+    assembly: usize,
+    value: f64,
+    /// The free joints of its assembly that are in closed chains
+    drivers: Vec<usize>,
+}
+
+/// The joints of a robot at one position. The numbers of `all` are first the ones of `free` and then the ones of `passive`.
+pub(crate) struct Joints<'a> {
+    pub document: &'a Document,
+    /// Positions of the joints that are not in `free`
+    values: HashMap<Id, f64>,
+    pub free: Vec<Free>,
+    passive: Vec<Passive>,
+}
+
 /// One joint above an item, in the coordinates of the robot as it is now
 #[derive(Clone, Debug)]
 pub(crate) struct Link {
     /// The instances above the joint, and the joint
     key: (Vec<Id>, Id),
-    pub(crate) free: usize,
+    /// Number of the joint that gives the position, see `Joints`
+    from: usize,
+    base: f64,
     ratio: f64,
     kind: JointKind,
     origin: Vec3,
@@ -43,6 +66,14 @@ pub(crate) struct Link {
 }
 
 impl Link {
+    pub(crate) fn key(&self) -> &(Vec<Id>, Id) {
+        &self.key
+    }
+
+    pub(crate) fn line(&self) -> (Vec3, Vec3) {
+        (self.origin, self.axis)
+    }
+
     fn motion(&self, by: f64) -> Transform {
         match self.kind {
             JointKind::Fixed => Transform::default(),
@@ -77,7 +108,7 @@ struct Sweep {
 
 pub struct Plan<'a> {
     robot: &'a Robot<'a>,
-    pub free: Vec<Free>,
+    joints: Joints<'a>,
     groups: Vec<Group>,
     sweeps: Vec<Sweep>,
     pub pairs: Vec<Pair>,
@@ -101,70 +132,112 @@ pub struct Hit {
     pub way: f64,
 }
 
-/// The joints that a person can move, and the names of the ones without limits
-pub(crate) fn joints(robot: &Robot, values: &HashMap<Id, f64>) -> (Vec<Free>, Vec<String>) {
-    let mut free = vec![];
-    let mut unlimited = vec![];
-    for (a, j) in robot.document.assemblies.iter().flat_map(|a| a.joints.iter().map(move |j| (a, j))) {
-        if j.kind == JointKind::Fixed || j.follows.is_some() || free.iter().any(|f: &Free| f.id == j.id) {
-            continue;
-        }
-        let value = a.value(j, values);
-        let range = match (j.limits, j.kind) {
-            (Some(l), _) => l,
-            (None, JointKind::Revolute) => [value - 180.0, value + 180.0],
-            _ => {
-                unlimited.push(j.name.clone());
-                continue;
+impl<'a> Joints<'a> {
+    /// The joints that a person can move, and the names of the sliders without limits. `far` is the range of such a slider;
+    /// without it they stay where they are.
+    pub(crate) fn of(document: &'a Document, values: &HashMap<Id, f64>, far: Option<f64>) -> (Joints<'a>, Vec<String>) {
+        let mut out = Joints { document, values: values.clone(), free: vec![], passive: vec![] };
+        let mut unlimited = vec![];
+        for a in &document.assemblies {
+            for j in a.joints.iter().filter(|j| a.is_free(j)) {
+                let value = a.value(j, values);
+                let range = match (j.limits, j.kind, far) {
+                    (Some(l), ..) => l,
+                    (None, JointKind::Revolute, _) => [value - 180.0, value + 180.0],
+                    (None, _, Some(far)) => [value - far, value + far],
+                    _ => {
+                        unlimited.push(j.name.clone());
+                        continue;
+                    }
+                };
+                if range[1] - range[0] > 1e-9 {
+                    out.free.push(Free { id: j.id, name: j.name.clone(), kind: j.kind, range, value });
+                }
             }
-        };
-        if range[1] - range[0] > 1e-9 {
-            free.push(Free { id: j.id, name: j.name.clone(), kind: j.kind, range, value });
         }
+        for (assembly, a) in document.assemblies.iter().enumerate().filter(|(_, a)| !a.loops.is_empty()) {
+            let settled = a.settled(values);
+            let drivers: Vec<usize> = out.free.iter().enumerate().filter(|(_, f)| a.loops.iter().any(|l| l.at.contains_key(&f.id))).map(|(n, _)| n).collect();
+            let moved = a.joints.iter().filter(|j| a.set_by_chain(j.id));
+            out.passive.extend(moved.map(|j| Passive { id: j.id, assembly, value: settled.get(&j.id).copied().unwrap_or(j.value), drivers: drivers.clone() }));
+        }
+        (out, unlimited)
     }
-    (free, unlimited)
-}
 
-/// All joints above a leaf that are not fixed, from the robot down
-pub(crate) fn links(robot: &Robot, n: usize, free: &[Free], values: &HashMap<Id, f64>) -> Vec<Link> {
-    let path = &robot.scene.leaves[n].path;
-    let (mut place, mut out) = (Transform::default(), vec![]);
-    for depth in 0..path.len() {
-        let Some(a) = robot.assembly(&path[..depth]) else { break };
-        let poses = a.poses(values);
-        let (mut at, mut here) = (path[depth], vec![]);
-        while let Some(j) = a.joints.iter().find(|j| j.child == at) {
-            if let Some((driver, ratio)) = (j.kind != JointKind::Fixed).then(|| driver(a, j)).flatten()
-                && let Some(k) = free.iter().position(|f| f.id == driver)
-                && let Some(parent) = poses.get(&j.parent)
-            {
-                let place = place.then_local(parent);
-                let axis = unit(place.direction(j.axis)).unwrap_or([0.0, 0.0, 1.0]);
-                here.push(Link { key: (path[..depth].to_vec(), j.id), free: k, ratio, kind: j.kind, origin: place.point(j.origin), axis });
+    pub(crate) fn now(&self) -> Vec<f64> {
+        self.free.iter().map(|f| f.value).collect()
+    }
+
+    /// The positions of all joints for the positions of the free ones
+    pub(crate) fn all(&self, free: &[f64]) -> Vec<f64> {
+        let mut out = free.to_vec();
+        if !self.passive.is_empty() {
+            let values = self.named(free);
+            let mut known: Option<(usize, HashMap<Id, f64>)> = None;
+            for p in &self.passive {
+                if known.as_ref().is_none_or(|k| k.0 != p.assembly) {
+                    known = Some((p.assembly, self.document.assemblies[p.assembly].settled(&values)));
+                }
+                out.push(known.as_ref().and_then(|k| k.1.get(&p.id)).copied().unwrap_or(p.value));
             }
-            at = j.parent;
         }
-        out.extend(here.into_iter().rev());
-        place = place.then_local(poses.get(&path[depth]).unwrap_or(&Transform::default()));
+        out
     }
-    out
-}
 
-/// The joint that a joint follows in the end, with the ratio
-fn driver(a: &Assembly, j: &Joint) -> Option<(Id, f64)> {
-    let (mut at, mut ratio) = (j, 1.0);
-    for _ in 0..=a.joints.len() {
-        let Some(f) = at.follows else { return Some((at.id, ratio)) };
-        (at, ratio) = (a.joints.iter().find(|j| j.id == f.joint)?, ratio * f.ratio);
+    pub(crate) fn named(&self, free: &[f64]) -> HashMap<Id, f64> {
+        let mut values = self.values.clone();
+        values.extend(self.free.iter().zip(free).map(|(f, v)| (f.id, *v)));
+        values
     }
-    None
+
+    /// The free joints that move these links
+    pub(crate) fn used<'l>(&self, links: impl Iterator<Item = &'l Link>) -> Vec<usize> {
+        let n = self.free.len();
+        let mut out: Vec<usize> = links.flat_map(|l| if l.from < n { vec![l.from] } else { self.passive[l.from - n].drivers.clone() }).collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    fn number(&self, id: Id) -> Option<usize> {
+        self.free.iter().position(|f| f.id == id).or_else(|| Some(self.free.len() + self.passive.iter().position(|p| p.id == id)?))
+    }
+
+    /// All joints above an item that are not fixed, from the robot down
+    pub(crate) fn links(&self, path: &[Id]) -> Vec<Link> {
+        let (mut place, mut out) = (Transform::default(), vec![]);
+        let Some(mut a) = self.document.assembly(self.document.root) else { return out };
+        for depth in 0..path.len() {
+            let poses = a.poses(&self.values);
+            let (mut at, mut here) = (path[depth], vec![]);
+            while let Some(j) = a.joints.iter().find(|j| j.child == at) {
+                if j.kind != JointKind::Fixed && let (master, ratio) = a.master(j)
+                    && let Some(from) = self.number(master.id)
+                    && let Some(parent) = poses.get(&j.parent)
+                {
+                    let place = place.then_local(parent);
+                    let axis = unit(place.direction(j.axis)).unwrap_or([0.0, 0.0, 1.0]);
+                    let base = self.free.get(from).map_or_else(|| self.passive[from - self.free.len()].value, |f| f.value);
+                    here.push(Link { key: (path[..depth].to_vec(), j.id), from, base, ratio, kind: j.kind, origin: place.point(j.origin), axis });
+                }
+                at = j.parent;
+            }
+            out.extend(here.into_iter().rev());
+            place = place.then_local(poses.get(&path[depth]).unwrap_or(&Transform::default()));
+            let Some(Source::Assembly { id }) = a.instance(path[depth]).map(|i| &i.source) else { break };
+            let Some(next) = self.document.assembly(*id) else { break };
+            a = next;
+        }
+        out
+    }
 }
 
-pub(crate) fn moved(links: &[Link], free: &[Free], values: &[f64]) -> Transform {
-    links.iter().fold(Transform::default(), |t, l| t.then_local(&l.motion(values[l.free] - free[l.free].value)))
+/// From the present place of an item to the one with the positions `all` of the joints
+pub(crate) fn moved(links: &[Link], all: &[f64]) -> Transform {
+    links.iter().fold(Transform::default(), |t, l| t.then_local(&l.motion(all[l.from] - l.base)))
 }
 
-fn placed(b: &Body, t: &Transform) -> [Vec3; 2] {
+pub(crate) fn placed(b: &Body, t: &Transform) -> [Vec3; 2] {
     let half = scale(sub(b.solid.high, b.solid.low), 0.5);
     let middle = t.point(add(b.solid.low, half));
     let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|v| t.direction(v));
@@ -172,12 +245,12 @@ fn placed(b: &Body, t: &Transform) -> [Vec3; 2] {
     [sub(middle, wide), add(middle, wide)]
 }
 
-fn meet(a: &[Vec3; 2], b: &[Vec3; 2]) -> bool {
+pub(crate) fn meet(a: &[Vec3; 2], b: &[Vec3; 2]) -> bool {
     (0..3).all(|i| a[0][i] < b[1][i] - 1e-3 && b[0][i] < a[1][i] - 1e-3)
 }
 
 /// Shared volume, if the surfaces cross; the place is in the coordinates of `a`. An open surface gives an endless volume.
-fn crossing(a: &Body, b: &Body, place: &Transform) -> Option<(f64, Vec3)> {
+pub(crate) fn crossing(a: &Body, b: &Body, place: &Transform) -> Option<(f64, Vec3)> {
     let [low, high] = placed(b, place);
     let low: Vec3 = std::array::from_fn(|i| low[i].max(a.solid.low[i]));
     let high: Vec3 = std::array::from_fn(|i| high[i].min(a.solid.high[i]));
@@ -188,16 +261,22 @@ fn crossing(a: &Body, b: &Body, place: &Transform) -> Option<(f64, Vec3)> {
     Some((tree::shared(a.tree(), b.tree(), place, low, high).unwrap_or(f64::INFINITY), point))
 }
 
+/// An own part with teeth
+pub(crate) fn gears(document: &Document, scene: &Scene, n: usize) -> bool {
+    let Origin::Part(id) = scene.shapes[scene.leaves[n].shape].origin else { return false };
+    document.part(id).is_some_and(|p| p.features.iter().any(|f| f.enabled && matches!(f.kind, FeatureKind::Gear { .. })))
+}
+
 impl<'a> Plan<'a> {
     /// `values` are the present positions, and the scene of `robot` is at them
     pub fn of(robot: &'a Robot<'a>, values: &HashMap<Id, f64>) -> Plan<'a> {
-        let (free, unlimited) = joints(robot, values);
+        let (joints, unlimited) = Joints::of(robot.document, values, None);
         let mut groups: Vec<Group> = vec![];
-        if !free.is_empty() {
+        if !joints.free.is_empty() {
             let mut known: HashMap<Vec<(Vec<Id>, Id)>, usize> = HashMap::new();
             // Leaves with the same instances above them often have the same joints, but only the walk knows it
             for n in robot.shown().filter(|n| robot.body(*n).is_some()) {
-                let links = links(robot, n, &free, values);
+                let links = joints.links(&robot.scene.leaves[n].path);
                 let g = *known.entry(links.iter().map(|l| l.key.clone()).collect()).or_insert_with(|| {
                     groups.push(Group { links, leaves: vec![] });
                     groups.len() - 1
@@ -205,7 +284,7 @@ impl<'a> Plan<'a> {
                 groups[g].leaves.push(n);
             }
         }
-        let mut plan = Plan { robot, free, groups, sweeps: vec![], pairs: vec![], unlimited };
+        let mut plan = Plan { robot, joints, groups, sweeps: vec![], pairs: vec![], unlimited };
         for a in 0..plan.groups.len() {
             for b in a + 1..plan.groups.len() {
                 plan.compare(a, b);
@@ -218,22 +297,21 @@ impl<'a> Plan<'a> {
         self.robot.body(n).expect("only leaves with a body are in a group")
     }
 
-    fn now(&self) -> Vec<f64> {
-        self.free.iter().map(|f| f.value).collect()
+    pub fn free(&self) -> &[Free] {
+        &self.joints.free
     }
 
     /// From the second group to the first one, both as they are now
     fn between(&self, groups: [usize; 2], values: &[f64]) -> Transform {
-        let [a, b] = groups.map(|g| moved(&self.groups[g].links, &self.free, values));
+        let all = self.joints.all(values);
+        let [a, b] = groups.map(|g| moved(&self.groups[g].links, &all));
         a.inverse().then_local(&b)
     }
 
     fn compare(&mut self, a: usize, b: usize) {
         let (la, lb) = (&self.groups[a].links, &self.groups[b].links);
         let same = la.iter().zip(lb).take_while(|(x, y)| x.key == y.key).count();
-        let mut joints: Vec<usize> = la[same..].iter().chain(&lb[same..]).map(|l| l.free).collect();
-        joints.sort();
-        joints.dedup();
+        let joints = self.joints.used(la[same..].iter().chain(&lb[same..]));
         if joints.is_empty() {
             return;
         }
@@ -241,30 +319,32 @@ impl<'a> Plan<'a> {
         let (ba, bb) = (boxes(a), boxes(b));
         let positions: Vec<Vec<f64>> = match joints[..] {
             [j] => {
+                // A joint of a closed chain can be faster than the joint that moves the chain
+                let rates = self.rates(j);
                 // The farthest corner decides how far the points move
                 let far = [(la, &ba), (lb, &bb)].into_iter().flat_map(|(links, boxes)| links[same..].iter().map(move |l| (l, boxes))).map(|(l, boxes)| {
                     if l.kind == JointKind::Slider {
-                        return l.ratio.abs();
+                        return l.ratio.abs() * rates[l.from];
                     }
                     let corner = |b: &[Vec3; 2], c: usize| -> Vec3 { std::array::from_fn(|i| b[c >> i & 1][i]) };
                     let radius = boxes.iter().flat_map(|b| (0..8).map(move |c| corner(b, c))).map(|p| {
                         let v = sub(p, l.origin);
                         length(sub(v, scale(l.axis, dot(v, l.axis))))
                     });
-                    l.ratio.abs().to_radians() * radius.fold(0.0, f64::max)
+                    l.ratio.abs().to_radians() * rates[l.from] * radius.fold(0.0, f64::max)
                 });
-                let [low, high] = self.free[j].range;
+                let [low, high] = self.free()[j].range;
                 let steps = ((high - low) * far.sum::<f64>() / STEP_MM).ceil().clamp(8.0, MOST_STEPS as f64) as usize;
                 (0..=steps).map(|k| vec![low + (high - low) * k as f64 / steps as f64]).collect()
             }
             [i, j] => {
-                let at = |j: usize, k: usize| self.free[j].range[0] + (self.free[j].range[1] - self.free[j].range[0]) * k as f64 / GRID as f64;
+                let at = |j: usize, k: usize| self.free()[j].range[0] + (self.free()[j].range[1] - self.free()[j].range[0]) * k as f64 / GRID as f64;
                 (0..=GRID).flat_map(|x| (0..=GRID).map(move |y| (x, y))).map(|(x, y)| vec![at(i, x), at(j, y)]).collect()
             }
             _ => {
                 // Even positions: the parts of n times an irrational number, another one for each joint
                 let step = |n: usize| ((n * n + n + 41) as f64).sqrt().fract();
-                (0..MANY).map(|k| joints.iter().enumerate().map(|(n, j)| self.free[*j].range[0] + (self.free[*j].range[1] - self.free[*j].range[0]) * (k as f64 * step(n)).fract()).collect()).collect()
+                (0..MANY).map(|k| joints.iter().enumerate().map(|(n, j)| self.free()[*j].range[0] + (self.free()[*j].range[1] - self.free()[*j].range[0]) * (k as f64 * step(n)).fract()).collect()).collect()
             }
         };
         let moves: Vec<Transform> = positions.iter().map(|p| self.between([a, b], &self.all(&joints, p))).collect();
@@ -287,15 +367,37 @@ impl<'a> Plan<'a> {
         let sweep = self.sweeps.len();
         let turning = |links: &[Link]| links.last().filter(|l| l.kind == JointKind::Revolute).map(|l| l.axis);
         let parallel = turning(la).zip(turning(lb)).is_some_and(|(x, y)| dot(x, y).abs() > 0.999);
-        let gear = |n: usize| self.robot.part(n).is_some_and(|p| p.features.iter().any(|f| f.enabled && matches!(f.kind, FeatureKind::Gear { .. })));
+        let gear = |n: usize| gears(self.robot.document, self.robot.scene, n);
         // The teeth of gears go into each other; the check of the gears looks at them
         self.pairs.extend(pairs.into_iter().filter(|(m, n)| !(parallel && gear(*m) && gear(*n))).map(|(m, n)| Pair { a: m, b: n, groups: [a, b], sweep }));
         self.sweeps.push(Sweep { joints, positions, moves });
     }
 
-    /// All values, with some of them changed
+    /// Largest speed of each joint while the free joint `j` moves with the speed 1
+    fn rates(&self, j: usize) -> Vec<f64> {
+        let n = self.joints.free.len();
+        let mut out: Vec<f64> = vec![1.0; n + self.joints.passive.len()];
+        if out.len() > n {
+            let [low, high] = self.joints.free[j].range;
+            let mut at = self.joints.now();
+            let mut last: Option<Vec<f64>> = None;
+            for k in 0..=72 {
+                at[j] = low + (high - low) * k as f64 / 72.0;
+                let next = self.joints.all(&at);
+                if let Some(last) = &last {
+                    for i in n..out.len() {
+                        out[i] = out[i].max((next[i] - last[i]).abs() * 72.0 / (high - low));
+                    }
+                }
+                last = Some(next);
+            }
+        }
+        out
+    }
+
+    /// The free joints, with some of them changed
     fn all(&self, joints: &[usize], values: &[f64]) -> Vec<f64> {
-        let mut out = self.now();
+        let mut out = self.joints.now();
         for (j, v) in joints.iter().zip(values) {
             out[*j] = *v;
         }
@@ -318,9 +420,17 @@ impl<'a> Plan<'a> {
         }
         for g in pair.groups {
             for l in &self.groups[g].links {
-                let f = &self.free[l.free];
-                (f.id, l.kind == JointKind::Slider).hash(&mut h);
-                l.origin.iter().chain(&l.axis).chain(&f.range).chain([&l.ratio, &f.value]).for_each(|v| number(*v, &mut h));
+                l.kind.hash(&mut h);
+                l.origin.iter().chain(&l.axis).chain([&l.ratio, &l.base]).for_each(|v| number(*v, &mut h));
+                for f in self.joints.used(std::iter::once(l)).into_iter().map(|n| &self.free()[n]) {
+                    f.id.hash(&mut h);
+                    f.range.iter().chain([&f.value]).for_each(|v| number(*v, &mut h));
+                }
+                if let Some(p) = l.from.checked_sub(self.free().len()).map(|n| &self.joints.passive[n]) {
+                    let a = &self.robot.document.assemblies[p.assembly];
+                    let links = a.joints.iter().map(|j| (j.id, j.parent, j.child, j.origin, j.axis, j.follows));
+                    serde_json::to_string(&(&a.loops, links.collect::<Vec<_>>())).unwrap_or_default().hash(&mut h);
+                }
             }
             7u8.hash(&mut h);
         }
@@ -364,8 +474,8 @@ impl<'a> Plan<'a> {
                 None => {}
             }
         }
-        let now = self.now();
-        let way = |p: &[f64]| sweep.joints.iter().zip(p).map(|(j, v)| ((v - now[*j]) / (self.free[*j].range[1] - self.free[*j].range[0])).powi(2)).sum::<f64>().sqrt();
+        let now = self.joints.now();
+        let way = |p: &[f64]| sweep.joints.iter().zip(p).map(|(j, v)| ((v - now[*j]) / (self.free()[*j].range[1] - self.free()[*j].range[0])).powi(2)).sum::<f64>().sqrt();
         let nearest = *hits.iter().min_by(|x, y| way(&sweep.positions[**x]).total_cmp(&way(&sweep.positions[**y])))?;
         let start: Vec<f64> = sweep.joints.iter().map(|j| now[*j]).collect();
         // The place between a position that is free and one that is not. The first touch counts, if nothing touches in the drawing.
@@ -399,9 +509,9 @@ impl<'a> Plan<'a> {
         };
         let values = self.all(&sweep.joints, &first);
         let point = crossing(a, b, &place(&self.between(pair.groups, &values))).or_else(|| bad(&sweep.moves[nearest])).map(|h| h.1).unwrap_or_default();
-        let to_world = moved(&self.groups[pair.groups[0]].links, &self.free, &values).then_local(&pa);
+        let to_world = moved(&self.groups[pair.groups[0]].links, &self.joints.all(&values)).then_local(&pa);
         Some(Hit {
-            values: sweep.joints.iter().zip(&first).map(|(j, v)| (self.free[*j].id, *v)).collect(),
+            values: sweep.joints.iter().zip(&first).map(|(j, v)| (self.free()[*j].id, *v)).collect(),
             ranges,
             share: hits.len() as f64 / sweep.positions.len() as f64,
             point: to_world.point(point),
@@ -454,12 +564,16 @@ pub fn why(robot: &Robot, path: &[Id], values: &HashMap<Id, f64>) -> Vec<Reason>
         out.push(Reason { args: vec![json!(chain.join(" → ")), json!(j.name)], ..with("carried") });
     }
     if let Some(f) = j.follows {
-        let first = driver(a, j).and_then(|d| a.joints.iter().find(|x| x.id == d.0));
+        let first = Some(a.master(j).0);
         let free = Command::PutJoint { assembly: a.id, joint: Joint { follows: None, value: a.value(j, values), ..j.clone() } };
         out.push(Reason { args: vec![json!(j.name), json!(first.map(|f| &f.name)), json!(f.ratio)], fix: j.limits.is_none().then_some(Fix { label: "Let it move alone", command: free }), ..with("follows") });
     }
+    if let Some(l) = a.loops.iter().find(|l| l.sets.contains(&j.id)) {
+        let first: Vec<&str> = a.joints.iter().filter(|x| l.at.contains_key(&x.id) && a.is_free(x)).map(|x| &*x.name).collect();
+        out.push(Reason { args: vec![json!(j.name), json!(l.name), json!(first.join(", "))], ..with("chain") });
+    }
     let value = a.value(j, values);
-    if let Some([low, high]) = j.limits.filter(|_| j.follows.is_none()) {
+    if let Some([low, high]) = j.limits.filter(|_| a.is_free(j)) {
         if high - low < 1e-6 {
             out.push(Reason { args: vec![json!(j.name), json!(low)], ..with("no_range") });
         } else if value - low < 1e-6 || high - value < 1e-6 {
@@ -541,7 +655,7 @@ pub fn why(robot: &Robot, path: &[Id], values: &HashMap<Id, f64>) -> Vec<Reason>
             out.push(Reason { items: vec![robot.path(m), robot.path(n)], args: vec![json!(robot.name(m)), json!(robot.name(n)), json!(j.name)], ..with(if side == 0 { "stops_up" } else { "stops_down" }) });
         }
     }
-    if !out.iter().any(|r| matches!(r.code, "no_range" | "pin" | "follows")) && blocked != [true, true] {
+    if !out.iter().any(|r| matches!(r.code, "no_range" | "pin" | "follows" | "chain")) && blocked != [true, true] {
         let range = j.limits.map(|l| (json!(l[0]), json!(l[1])));
         let args = [vec![json!(j.name)], range.map(|r| vec![r.0, r.1]).unwrap_or_default()].concat();
         out.push(Reason { args, ..with(if j.limits.is_some() { "can_move" } else { "can_move_freely" }) });

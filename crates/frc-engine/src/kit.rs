@@ -9,7 +9,7 @@ use frc_model::math::Vec3;
 use frc_model::*;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 pub type Done<T = ()> = std::result::Result<T, String>;
@@ -32,6 +32,7 @@ pub struct Kit<'a> {
     pub assembly: Assembly,
     /// Mechanisms, wires and notes
     more: Vec<Command>,
+    poses: Vec<Pose>,
     pub info: Vec<Info>,
     pub notes: Vec<&'static str>,
 }
@@ -52,7 +53,7 @@ const MADE: &str = "made";
 impl<'a> Kit<'a> {
     pub fn new(library: &'a Library, base: Id, name: &str) -> Kit<'a> {
         let mut kit = Kit {
-            library, base, used: HashMap::new(), parts: vec![], inner: vec![], assembly: Assembly::new(name), more: vec![], info: vec![], notes: vec![],
+            library, base, used: HashMap::new(), parts: vec![], inner: vec![], assembly: Assembly::new(name), more: vec![], poses: vec![], info: vec![], notes: vec![],
         };
         kit.assembly.id = kit.id("assembly", "");
         kit
@@ -180,6 +181,13 @@ impl<'a> Kit<'a> {
         self.more.push(Command::PutWire { wire: Wire { id, name: name.into(), kind, from: end(from), to: end(to), channel: None, auto: false, awg: None, breaker_a: None, length_mm: None, extra: Map::new() } });
     }
 
+    /// A named position of the robot
+    pub fn pose(&mut self, name: &str, values: BTreeMap<Id, f64>, start: bool) {
+        let id = self.id("pose", name);
+        let extra = Map::from_iter([(MADE.to_owned(), json!(values))]);
+        self.poses.push(Pose { id, start, extra, ..Pose::new(name, values) });
+    }
+
     pub fn tell(&mut self, name: &'static str, value: f64, unit: &'static str) {
         self.info.push(Info { name, value, unit });
     }
@@ -194,6 +202,7 @@ impl<'a> Kit<'a> {
         let value = result?;
         self.inner.append(&mut kit.inner);
         self.more.append(&mut kit.more);
+        self.poses.append(&mut kit.poses);
         self.inner.push(kit.marked(record));
         let id = self.inner.last().map(|a| a.id).unwrap_or_default();
         Ok((self.place(name, Source::Assembly { id }, at), value))
@@ -254,6 +263,7 @@ impl<'a> Kit<'a> {
             _ => None,
         }).collect();
         commands.extend(self.more);
+        let poses = self.poses;
         let mut all = Command::Batch { label, commands };
         if let Some(b) = before {
             // Parts that nothing uses any more, and mechanisms and wires that are not there any more
@@ -268,12 +278,35 @@ impl<'a> Kit<'a> {
                 commands.push(Command::Delete { ids: gone });
             }
         }
+        if !poses.is_empty() {
+            let (draft, _) = all.apply(document).map_err(|e| e.to_string())?;
+            let value = json!(merge_poses(&draft, poses, before.is_none()));
+            if let Command::Batch { commands, .. } = &mut all {
+                commands.push(Command::SetData { key: POSES.into(), value });
+            }
+        }
         Ok(all)
     }
 }
 
 fn ids(extra: &Map<String, Value>, key: &str) -> Vec<Id> {
     extra.get(MADE).and_then(|m| serde_json::from_value(m[key].clone()).ok()).unwrap_or_default()
+}
+
+/// Keeps the poses that the person made, changed or deleted, inside the limits that are now there
+fn merge_poses(draft: &Document, made: Vec<Pose>, new: bool) -> Vec<Pose> {
+    let mut out = draft.poses();
+    let started = out.iter().any(|p| p.start);
+    for p in made {
+        match out.iter_mut().find(|o| o.id == p.id) {
+            Some(o) if o.extra.get(MADE) == Some(&json!(o.values)) => (o.values, o.extra) = (p.values, p.extra),
+            None if new => out.push(Pose { start: p.start && !started, ..p }),
+            _ => {}
+        }
+    }
+    let limits: HashMap<Id, [f64; 2]> = draft.assemblies.iter().flat_map(|a| &a.joints).filter_map(|j| Some((j.id, j.limits?))).collect();
+    out.iter_mut().flat_map(|p| &mut p.values).for_each(|(j, v)| if let Some([low, high]) = limits.get(j) { *v = v.clamp(*low, *high) });
+    out
 }
 
 /// Keeps the name, the material, the colour and the steps of the person
@@ -319,4 +352,7 @@ fn merge_assembly(old: &Assembly, new: &mut Assembly) {
             new.joints.push(j.clone());
         }
     }
+    // Chains that the person closed
+    let moving: HashSet<Id> = new.joints.iter().map(|j| j.id).collect();
+    new.loops.extend(old.loops.iter().filter(|l| there.contains(&l.parent) && there.contains(&l.child) && l.sets.iter().all(|j| moving.contains(j))).cloned());
 }

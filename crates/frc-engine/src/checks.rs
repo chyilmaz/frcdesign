@@ -296,8 +296,8 @@ pub fn reach(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], d
     let free: HashMap<Id, &Joint> = document
         .assemblies
         .iter()
-        .flat_map(|a| &a.joints)
-        .filter(|j| j.kind != JointKind::Fixed && j.follows.is_none() && j.limits.is_some_and(|l| l[1] > l[0]))
+        .flat_map(|a| a.joints.iter().filter(|j| a.is_free(j)))
+        .filter(|j| j.limits.is_some_and(|l| l[1] > l[0]))
         .map(|j| (j.id, j))
         .collect();
     let limits = free.iter().map(|(id, j)| (*id, j.limits.expect("only joints with limits"))).collect();

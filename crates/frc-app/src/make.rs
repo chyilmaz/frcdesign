@@ -2,7 +2,7 @@
 
 use crate::{Answer, App, Reply, arg, text};
 use frc_engine::{bom, make, mass, relief};
-use frc_model::{Command, Document, Id, JointKind, Placement, Transform};
+use frc_model::{Command, Document, Id, Placement, Transform};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -20,7 +20,7 @@ impl App {
         let command = if wires { self.wired(&empty, &made)? } else { made.command.clone() };
         let (draft, _) = command.apply(&empty).map_err(|e| e.text())?;
         let open = args["open"].as_f64().unwrap_or(0.0).clamp(0.0, 1.0);
-        let joints = draft.assemblies.iter().flat_map(|a| &a.joints).filter(|j| j.kind != JointKind::Fixed && j.follows.is_none());
+        let joints = draft.assemblies.iter().flat_map(|a| a.joints.iter().filter(|j| a.is_free(j)));
         let values = joints.filter_map(|j| Some((j.id, j.value, j.limits?))).map(|(id, start, [low, high])| (id, if args["open"].is_null() { start } else { low + (high - low) * open }));
         let values = values.collect();
         Ok((draft, values, made))

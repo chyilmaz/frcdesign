@@ -69,6 +69,8 @@ pub struct Scene {
     pub leaves: Vec<Leaf>,
     /// Mass in kg and middle of the wires with a known one
     pub wires: Vec<(f64, Vec3)>,
+    /// Belts, chains and ropes that are not parts of the project
+    pub drives: Vec<crate::drives::Drive>,
 }
 
 /// Colour of a component when the instance has none

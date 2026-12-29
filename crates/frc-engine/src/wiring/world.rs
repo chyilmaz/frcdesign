@@ -207,7 +207,7 @@ fn master<'a>(joints: &'a [Joint], j: &'a Joint) -> &'a Joint {
 }
 
 pub fn masters(document: &Document) -> Vec<&Joint> {
-    document.assemblies.iter().flat_map(|a| &a.joints).filter(|j| j.kind != JointKind::Fixed && j.follows.is_none()).collect()
+    document.assemblies.iter().flat_map(|a| a.joints.iter().filter(|j| a.is_free(j))).collect()
 }
 
 /// Joint values for the pose where the routes are made. It does not change when a person moves a joint.

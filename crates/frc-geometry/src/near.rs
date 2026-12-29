@@ -143,6 +143,77 @@ pub fn near(a: &Tree, b: &Tree, place: &Transform, gap: f64) -> Option<Vec3> {
     None
 }
 
+/// Nearest points of two triangles that do not cross
+fn closest(a: &Triangle, b: &Triangle) -> (f64, Vec3, Vec3) {
+    let mut best = (f64::INFINITY, a[0], b[0]);
+    let mut take = |x: Vec3, y: Vec3| {
+        let d = length(sub(x, y));
+        if d < best.0 {
+            best = (d, x, y);
+        }
+    };
+    for i in 0..3 {
+        take(a[i], nearest(a[i], b));
+        take(nearest(b[i], a), b[i]);
+        for j in 0..3 {
+            let (x, y) = pieces(a[i], a[(i + 1) % 3], b[j], b[(j + 1) % 3]);
+            take(x, y);
+        }
+    }
+    best
+}
+
+/// Smallest distance of two surfaces that is less than `most`, with its points on `a` and on `b`, in the coordinates of `a`.
+/// Surfaces that cross have the distance 0.
+pub fn distance(a: &Tree, b: &Tree, place: &Transform, most: f64) -> Option<(f64, Vec3, Vec3)> {
+    if a.cells.is_empty() || b.cells.is_empty() {
+        return None;
+    }
+    let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|v| place.direction(v));
+    // Distance of the boxes of two cells: never more than the one of their triangles
+    let apart = |m: usize, n: usize| {
+        let (ca, cb) = (&a.cells[m], &b.cells[n]);
+        let half: Vec3 = std::array::from_fn(|i| f64::from(cb.high[i] - cb.low[i]) / 2.0);
+        let middle = place.point(std::array::from_fn(|i| f64::from(cb.high[i] + cb.low[i]) / 2.0));
+        let gap: Vec3 = std::array::from_fn(|i| {
+            let wide: f64 = (0..3).map(|k| axes[k][i].abs() * half[k]).sum();
+            (middle[i] - wide - f64::from(ca.high[i])).max(f64::from(ca.low[i]) - middle[i] - wide).max(0.0)
+        });
+        length(gap)
+    };
+    let list = |t: &Tree, n: usize| -> Vec<Triangle> { t.triangles[t.cells[n].at as usize..(t.cells[n].at + t.cells[n].count) as usize].iter().map(|t| t.map(|p| p.map(f64::from))).collect() };
+    let size = |t: &Tree, n: usize| (0..3).map(|i| t.cells[n].high[i] - t.cells[n].low[i]).fold(0.0, f32::max);
+    let mut best: Option<(f64, Vec3, Vec3)> = None;
+    let mut stack = vec![(apart(0, 0), 0usize, 0usize)];
+    while let Some((low, m, n)) = stack.pop() {
+        if low >= best.map_or(most, |b| b.0) {
+            continue;
+        }
+        let (ca, cb) = (&a.cells[m], &b.cells[n]);
+        if ca.count > 0 && cb.count > 0 {
+            let others: Vec<Triangle> = list(b, n).into_iter().map(|t| t.map(|p| place.point(p))).collect();
+            for x in list(a, m) {
+                for y in &others {
+                    if let Some(p) = meet(&x, y, 0.0) {
+                        return Some((0.0, p, p));
+                    }
+                    let found = closest(&x, y);
+                    if found.0 < best.map_or(most, |b| b.0) {
+                        best = Some(found);
+                    }
+                }
+            }
+            continue;
+        }
+        let divide = cb.count > 0 || (ca.count == 0 && size(a, m) >= size(b, n));
+        let mut next = if divide { [(ca.at as usize, n), (m + 1, n)] } else { [(m, cb.at as usize), (m, n + 1)] }.map(|(m, n)| (apart(m, n), m, n));
+        // The nearer one first, so the others are often not needed
+        next.sort_by(|x, y| y.0.total_cmp(&x.0));
+        stack.extend(next);
+    }
+    best
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -172,5 +243,18 @@ mod tests {
         let turned = |z: f64| Transform { at: [50.0, 25.0, z], ..Transform::turn([1.0, 0.0, 0.0], std::f64::consts::FRAC_PI_4) };
         assert!(near(&a, &b, &turned(9.95), 0.0).is_some());
         assert_eq!(near(&a, &b, &turned(10.05), 0.0), None);
+    }
+
+    #[test]
+    fn the_distance_of_boxes() {
+        let (a, b) = (cube([100.0, 50.0, 10.0]), cube([10.0; 3]));
+        let at = |x, y, z| Transform::translation([x, y, z]);
+        let (d, p, q) = distance(&a, &b, &at(103.0, 20.0, 14.0), 1000.0).unwrap();
+        assert!((d - 5.0).abs() < 1e-5 && (p[0] - 100.0).abs() < 1e-5 && (q[2] - 14.0).abs() < 1e-5, "{d} {p:?} {q:?}");
+        assert_eq!(distance(&a, &b, &at(95.0, 20.0, 3.0), 1000.0).unwrap().0, 0.0);
+        assert_eq!(distance(&a, &b, &at(300.0, 0.0, 0.0), 150.0), None);
+        // The corner of a turned box over the face
+        let turned = Transform { at: [50.0, 25.0, 30.0], ..Transform::turn([1.0, 0.0, 0.0], std::f64::consts::FRAC_PI_4) };
+        assert!((distance(&a, &b, &turned, 100.0).unwrap().0 - 20.0).abs() < 1e-5);
     }
 }

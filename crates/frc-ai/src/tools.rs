@@ -120,7 +120,7 @@ pub fn all() -> Vec<Tool> {
         Tool { name: "delete", description: "Deletes parts, instances, mechanisms or notes, with everything that needs them.", schema: object(json!({ "ids": { "type": "array", "items": { "type": "string" } } }), &["ids"]) },
         Tool {
             name: "run_command",
-            description: "Any other change as a command of the document, for example {\"do\":\"rename\",\"id\":\"...\",\"name\":\"...\"}, put_feature, put_joint, mate, duplicate. Use the other tools when they fit.",
+            description: "Any other change as a command of the document, for example {\"do\":\"rename\",\"id\":\"...\",\"name\":\"...\"}, put_feature, put_joint, mate, duplicate. {\"do\":\"set_data\",\"key\":\"poses\",\"value\":[...]} sets all named poses: id, name, values (joint ID to mm or degrees), start for the one where the match begins. put_loop with chain {name, kind, parent, child, origin, axis} closes a chain such as a four-bar linkage. Use the other tools when they fit.",
             schema: object(json!({ "command": { "type": "object" } }), &["command"]),
         },
         Tool {
@@ -438,12 +438,12 @@ impl Bench<'_> {
                 json!({ "id": i.id, "name": i.name, "source": source, "position_mm": poses[&i.id].at.map(round) })
             }).collect();
             json!({ "id": a.id, "name": a.name, "is_robot": a.id == d.root, "instance_count": a.instances.len(), "instances": instances,
-                "joints": a.joints.iter().filter(|j| j.kind != JointKind::Fixed).collect::<Vec<_>>() })
+                "joints": a.joints.iter().filter(|j| j.kind != JointKind::Fixed).collect::<Vec<_>>(), "closed_chains": a.loops })
         }).collect();
         let parts: Vec<Value> = d.parts.iter().take(120).map(|p| json!({ "id": p.id, "name": p.name, "material": p.material, "steps": p.features.iter().map(|f| &f.name).collect::<Vec<_>>() })).collect();
         json!({
             "project": d.name, "season": d.season, "units": "mm; X forward, Y left, Z up", "assemblies": assemblies, "parts": parts,
-            "mechanisms": d.mechanisms, "notes": d.notes.iter().map(|n| json!({ "title": n.name, "text": n.text, "source": n.source })).collect::<Vec<_>>(),
+            "mechanisms": d.mechanisms, "poses": d.poses(), "notes": d.notes.iter().map(|n| json!({ "title": n.name, "text": n.text, "source": n.source })).collect::<Vec<_>>(),
         })
     }
 

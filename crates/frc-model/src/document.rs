@@ -7,7 +7,7 @@ use crate::part::check_name;
 use crate::{Assembly, Error, Id, Instance, Mechanism, Note, Part, Result, Source, Wire};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 /// Lengths and angles are always stored in these units; the window can show others
@@ -33,6 +33,31 @@ pub struct Document {
     pub notes: Vec<Arc<Note>>,
     /// Unknown fields from a file, kept and written back unchanged
     pub extra: Map<String, Value>,
+}
+
+/// Key of the named positions of the robot in `Document::extra`
+pub const POSES: &str = "poses";
+
+/// A named position of the robot, for example "Start" or "Score"
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pose {
+    #[serde(default)]
+    pub id: Id,
+    pub name: String,
+    /// Positions of joints. The others stay where they are.
+    #[serde(default)]
+    pub values: BTreeMap<Id, f64>,
+    /// The robot starts the match like this
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub start: bool,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+impl Pose {
+    pub fn new(name: impl Into<String>, values: BTreeMap<Id, f64>) -> Pose {
+        Pose { id: Id::new(), name: name.into(), values, start: false, extra: Map::new() }
+    }
 }
 
 impl Default for Document {
@@ -64,6 +89,20 @@ impl Document {
 
     pub fn assembly(&self, id: Id) -> Option<&Arc<Assembly>> {
         self.assemblies.iter().find(|a| a.id == id)
+    }
+
+    /// The named positions of the robot
+    pub fn poses(&self) -> Vec<Pose> {
+        self.extra.get(POSES).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default()
+    }
+
+    /// Without poses the document has no field for them
+    pub fn set_poses(&mut self, poses: Vec<Pose>) {
+        if poses.is_empty() {
+            self.extra.remove(POSES);
+        } else {
+            self.extra.insert(POSES.into(), serde_json::to_value(poses).expect("a pose is plain data"));
+        }
     }
 
     /// An instance and the assembly that has it

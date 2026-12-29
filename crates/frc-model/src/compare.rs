@@ -70,7 +70,7 @@ impl Item {
             (Item::Season(a), Item::Season(b)) => a == b,
             (Item::Extra(a), Item::Extra(b)) => a == b,
             (Item::Part(a), Item::Part(b)) => a == b,
-            (Item::Assembly(a), Item::Assembly(b)) => a.name == b.name && a.extra == b.extra,
+            (Item::Assembly(a), Item::Assembly(b)) => a.name == b.name && a.loops == b.loops && a.extra == b.extra,
             (Item::Instance(in_a, a), Item::Instance(in_b, b)) => {
                 in_a == in_b && same_place(&a.transform, &b.transform) && **a == Instance { transform: a.transform, ..(**b).clone() }
             }
@@ -96,7 +96,7 @@ impl Table {
         extra.iter().for_each(|(k, v)| t.put(Key::Extra(k.clone()), Item::Extra(v.clone())));
         parts.iter().for_each(|p| t.put(Key::Part(p.id), Item::Part(p.clone())));
         for a in assemblies {
-            let bare = Assembly { id: a.id, name: a.name.clone(), instances: vec![], joints: vec![], extra: a.extra.clone() };
+            let bare = Assembly { id: a.id, name: a.name.clone(), instances: vec![], joints: vec![], loops: a.loops.clone(), extra: a.extra.clone() };
             t.put(Key::Assembly(a.id), Item::Assembly(Arc::new(bare)));
             a.instances.iter().for_each(|i| t.put(Key::Instance(i.id), Item::Instance(a.id, i.clone())));
             a.joints.iter().for_each(|j| t.put(Key::Joint(j.child), Item::Joint(a.id, j.clone())));
@@ -315,7 +315,14 @@ pub(crate) fn details(key: &Key, a: &Table, b: &Table) -> Vec<Detail> {
         (Some(Item::Season(x)), Some(Item::Season(y))) => d.add("season", json!(x), json!(y), ""),
         (Some(Item::Extra(x)), Some(Item::Extra(y))) => d.fields(&Map::from_iter([("value".into(), x.clone())]), &Map::from_iter([("value".into(), y.clone())]), &[]),
         (Some(Item::Part(x)), Some(Item::Part(y))) => return part_details(x, y),
-        (Some(Item::Assembly(x)), Some(Item::Assembly(y))) => d.fields(&object(&**x), &object(&**y), &["id"]),
+        (Some(Item::Assembly(x)), Some(Item::Assembly(y))) => {
+            d.fields(&object(&**x), &object(&**y), &["id", "loops"]);
+            let names = |a: &Assembly| json!(a.loops.iter().map(|l| l.name.clone()).collect::<Vec<_>>().join(", "));
+            d.add("closed_chains", names(x), names(y), "");
+            if x.loops != y.loops && names(x) == names(y) {
+                d.0.push(Detail { field: "closed_chains".into(), step: None, from: Value::Null, to: Value::Null, unit: "" });
+            }
+        }
         (Some(Item::Instance(in_x, x)), Some(Item::Instance(in_y, y))) => {
             d.add("name", json!(x.name), json!(y.name), "");
             d.add("shows", json!(a.source(&x.source)), json!(b.source(&y.source)), "");

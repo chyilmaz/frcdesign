@@ -1,6 +1,6 @@
 //! Copied items that can go into any project: the instances, the joints between them, and the parts and assemblies they use
 
-use crate::{Assembly, Document, Error, Id, Instance, Joint, Part, Result, Source, Transform};
+use crate::{Assembly, Document, Error, Id, Instance, Joint, Loop, Part, Result, Source, Transform};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -9,6 +9,8 @@ use std::sync::Arc;
 pub struct Clip {
     pub instances: Vec<Instance>,
     pub joints: Vec<Joint>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loops: Vec<Loop>,
     pub parts: Vec<Arc<Part>>,
     /// An assembly comes after the assemblies that it uses
     pub assemblies: Vec<Arc<Assembly>>,
@@ -29,6 +31,15 @@ impl Clip {
         for j in a.joints.iter().filter(|j| inside.contains(&j.parent) && inside.contains(&j.child)) {
             let limits = j.limits.map(|[low, high]| [low - j.value, high - j.value]);
             clip.joints.push(Joint { value: 0.0, limits, ..j.clone() });
+        }
+        let known: HashSet<Id> = clip.joints.iter().map(|j| j.id).collect();
+        let loops: Vec<Loop> = a.loops.iter().filter(|l| inside.contains(&l.parent) && inside.contains(&l.child) && l.at.keys().all(|j| known.contains(j))).cloned().collect();
+        if !loops.is_empty() {
+            // Closed again where the items are now
+            let ids = loops.iter().map(|l| l.id).collect();
+            let mut now = Assembly { instances: clip.instances.iter().cloned().map(Arc::new).collect(), joints: clip.joints.clone(), loops, ..Assembly::new("clip") };
+            now.renew(&ids, &HashMap::new())?;
+            clip.loops = now.loops;
         }
         Ok(clip)
     }
@@ -73,6 +84,7 @@ impl Clip {
                     let ids: HashMap<Id, Id> = new.instances.iter().map(|i| i.id).chain(new.joints.iter().map(|j| j.id)).map(|id| (id, Id::new())).collect();
                     new.instances.iter_mut().for_each(|i| Arc::make_mut(i).id = ids[&i.id]);
                     new.joints.iter_mut().for_each(|j| *j = moved(j, &ids));
+                    new.loops = new.loops.iter().filter_map(|l| l.copied(&ids)).collect();
                     doc.assemblies.push(Arc::new(new));
                 }
             }
@@ -89,6 +101,7 @@ impl Clip {
             target.instances.push(Arc::new(new));
         }
         target.joints.extend(self.joints.iter().map(|j| moved(j, &ids)));
+        target.loops.extend(self.loops.iter().filter_map(|l| l.copied(&ids)));
         Ok(())
     }
 }

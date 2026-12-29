@@ -1,7 +1,7 @@
 //! Places that a mechanism must reach: the official ones of the field, each with its section of the manual, and own ones.
 
 use crate::checks::{Extent, extremes, outside};
-use crate::motion::{Free, Link, joints, links, moved};
+use crate::motion::{Free, Joints, Link, moved};
 use crate::works::Robot;
 use frc_model::Id;
 use frc_model::math::Vec3;
@@ -95,9 +95,10 @@ struct Tool {
 }
 
 impl Tool {
-    /// Missing distance and the point that is nearest to the target
-    fn miss(&self, t: &Target, free: &[Free], values: &[f64], e: &Extent) -> (f64, Vec3) {
-        let place = moved(&self.links, free, values);
+    /// Missing distance and the point that is nearest to the target.
+    /// `all` are the positions of all joints, see `Joints`
+    fn miss(&self, t: &Target, all: &[f64], e: &Extent) -> (f64, Vec3) {
+        let place = moved(&self.links, all);
         let (low, high) = (t.low.unwrap_or(f64::NEG_INFINITY), t.high.unwrap_or(f64::INFINITY));
         let mut best = (f64::INFINITY, [0.0; 3]);
         let (mut under, mut above) = (None::<Vec3>, None::<Vec3>);
@@ -174,22 +175,17 @@ pub fn reach(robot: &Robot, values: &HashMap<Id, f64>, tool: Option<&[Id]>, exte
     if let Some(own) = robot.document.extra.get(KEY) {
         all.extend(serde_json::from_value::<Vec<Target>>(own.clone()).map_err(|e| format!("own targets: {e}"))?);
     }
-    let (free, _) = joints(robot, values);
-    let now: Vec<f64> = free.iter().map(|f| f.value).collect();
+    let (joints_of, _) = Joints::of(robot.document, values, None);
+    let (free, now) = (&joints_of.free, joints_of.now());
     let mut shapes: HashMap<usize, Vec<Vec3>> = HashMap::new();
     let mut items = vec![];
     for leaf in robot.shown() {
         let Some(b) = robot.body(leaf) else { continue };
         let l = &robot.scene.leaves[leaf];
         let points = shapes.entry(l.shape).or_insert_with(|| extremes(&b.rough().0.iter().map(|p| p.map(f64::from)).collect::<Vec<_>>())).iter().map(|p| l.transform.point(*p)).collect();
-        items.push(Tool { leaf, links: links(robot, leaf, &free, values), points });
+        items.push(Tool { leaf, links: joints_of.links(&l.path), points });
     }
-    let used = |tools: &[&Tool]| {
-        let mut out: Vec<usize> = tools.iter().flat_map(|t| t.links.iter().map(|l| l.free)).collect();
-        out.sort();
-        out.dedup();
-        out
-    };
+    let used = |tools: &[&Tool]| joints_of.used(tools.iter().flat_map(|t| &t.links));
     // Without a chosen tool, everything that moves; without joints, everything
     let chosen: Vec<&Tool> = match tool {
         Some(path) => items.iter().filter(|t| robot.scene.leaves[t.leaf].path.starts_with(path)).collect(),
@@ -203,8 +199,9 @@ pub fn reach(robot: &Robot, values: &HashMap<Id, f64>, tool: Option<&[Id]>, exte
             let joints = used(&every);
             let top = |v: &[f64]| {
                 let mut out = (f64::NEG_INFINITY, None);
+                let all = joints_of.all(v);
                 for i in &items {
-                    let place = moved(&i.links, &free, v);
+                    let place = moved(&i.links, &all);
                     for p in &i.points {
                         let p = place.point(*p);
                         if p[2] - extent.low[2] > out.0 {
@@ -215,7 +212,7 @@ pub fn reach(robot: &Robot, values: &HashMap<Id, f64>, tool: Option<&[Id]>, exte
                 out
             };
             let limit = t.high.unwrap_or(f64::INFINITY);
-            let (miss, at) = smallest(&free, &joints, &now, |v| (top(v).0 - limit).max(0.0));
+            let (miss, at) = smallest(free, &joints, &now, |v| (top(v).0 - limit).max(0.0));
             let item = top(&at).1;
             return Answer {
                 target: t, reached: miss < 0.05, miss, values: named(&at, &joints),
@@ -233,8 +230,11 @@ pub fn reach(robot: &Robot, values: &HashMap<Id, f64>, tool: Option<&[Id]>, exte
         }
         let mut best: Option<(f64, f64, Vec<f64>, Vec<usize>, usize, Vec3)> = None;
         for (joints, tools) in &groups {
-            let nearest = |v: &[f64]| tools.iter().map(|i| (i.miss(&t, &free, v, extent), i.leaf)).min_by(|a, b| a.0.0.total_cmp(&b.0.0)).expect("a group has an item");
-            let (miss, mut at) = smallest(&free, joints, &now, |v| nearest(v).0.0);
+            let nearest = |v: &[f64]| {
+                let all = joints_of.all(v);
+                tools.iter().map(|i| (i.miss(&t, &all, extent), i.leaf)).min_by(|a, b| a.0.0.total_cmp(&b.0.0)).expect("a group has an item")
+            };
+            let (miss, mut at) = smallest(free, joints, &now, |v| nearest(v).0.0);
             if miss <= 0.0 {
                 // Not farther than needed
                 let mut start = now.clone();

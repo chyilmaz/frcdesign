@@ -3,6 +3,8 @@
 use frc_model::math::{Vec3, scale};
 use frc_model::sketch::{Curve, CurveKind, Point, Sketch};
 use frc_model::{Bore, EdgeSet, Feature, FeatureKind, Frame, Mode};
+use frc_engine::drives::wheel;
+use frc_model::BeltProfile;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -33,7 +35,6 @@ pub enum Less {
     Maxtube,
     Windows,
     Lettering,
-    Pulley,
     Maker,
 }
 
@@ -46,6 +47,8 @@ pub struct Made {
     pub less: Vec<Less>,
     /// Bumpers, game pieces and the field are not the robot
     pub aside: Option<&'static str>,
+    /// Spool, guide pulley or end of a rope
+    pub rope: Option<Value>,
     spots: HashMap<String, Spot>,
     shaft: Option<f64>,
 }
@@ -518,6 +521,7 @@ fn model(m: &mut Made, maker: &str, v: &Values, centroid: Vec3) {
             }
             m.holes("Hole", up(0.0, 0.0, boy), &[[c, c]], delik);
             m.pair("orta", [c, c], 0.0, boy);
+            m.rope = Some(wheel("end", 0.0, 0.0, [c, c, boy / 2.0]));
         }
         "makara" => {
             let (r, high, bore) = (get("cap") / 2.0 + get("kenar"), en + 4.0, Mount::of(v));
@@ -528,6 +532,7 @@ fn model(m: &mut Made, maker: &str, v: &Values, centroid: Vec3) {
             m.bore(&bore, [r, r], high);
             m.pair("vida", [r, r], 0.0, high);
             m.pair("mil", [r, r], 0.0, high);
+            m.rope = Some(wheel("spool", (get("cap") + get("ip")) / 2.0, get("ip"), [r, r, high / 2.0]));
         }
         "disli" | "kasnak" => {
             // The middle of the wheel is also its centre of mass
@@ -540,17 +545,16 @@ fn model(m: &mut Made, maker: &str, v: &Values, centroid: Vec3) {
                 m.put("Gear", FeatureKind::Gear { frame: at(0.0), teeth: n as u32, module_mm, width: en, pressure_angle, backlash: 0.0, bore: Bore::None });
                 en
             } else {
-                // Pitch of the belt, and how far its pitch line is outside the pulley
-                let (pitch, line) = [(5.0, 0.5715), (3.0, 0.381), (3.0, 0.381), (2.0, 0.254)][(get("profil") as usize).min(3)];
-                let (tip, flange) = (n * pitch / TAU - line, get("flans"));
-                let high = en + 1.0 + if flange > 0.0 { 3.0 } else { 0.0 };
-                m.bar("Pulley", at(0.0), 2.0 * tip, high, ADD);
+                let profile = [BeltProfile::Htd5m, BeltProfile::Gt2_3m, BeltProfile::Htd3m, BeltProfile::Gt2_2m][(get("profil") as usize).min(3)];
+                let (flange, wide) = (get("flans"), en + 1.0);
+                let (edge, tip) = (if flange > 0.0 { 1.5 } else { 0.0 }, profile.outside(n as u32));
+                let high = wide + 2.0 * edge;
+                m.put("Pulley", FeatureKind::Pulley { frame: at(edge), teeth: n as u32, profile, width: wide, clearance: get("bosluk"), bore: Bore::None });
                 if flange > 0.0 {
-                    for z in [0.0, high - 1.5] {
-                        m.bar("Flange", at(z), 2.0 * (tip + flange), 1.5, ADD);
+                    for z in [0.0, high - edge] {
+                        m.bar("Flange", at(z), 2.0 * (tip + flange), edge, ADD);
                     }
                 }
-                m.less.push(Less::Pulley);
                 high
             };
             let hub = get("gobek_boy");

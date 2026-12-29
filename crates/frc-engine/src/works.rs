@@ -641,7 +641,7 @@ impl<'a> Work<'a> {
     fn joints(&mut self) {
         let r = self.r;
         let mut count = 0;
-        for (a, j) in r.document.assemblies.iter().flat_map(|a| a.joints.iter().map(move |j| (a, j))).filter(|(_, j)| j.kind != JointKind::Fixed && j.follows.is_none()) {
+        for (a, j) in r.document.assemblies.iter().flat_map(|a| a.joints.iter().map(move |j| (a, j))).filter(|(a, j)| a.is_free(j)) {
             count += 1;
             if j.limits.is_some_and(|l| l[1] > l[0]) {
                 continue;

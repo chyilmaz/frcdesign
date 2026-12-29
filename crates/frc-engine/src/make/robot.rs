@@ -34,10 +34,10 @@ pub(super) fn defs(library: &Library) -> Vec<Def> {
         mm("arm", "Length of the arm", [420.0, 800.0], 480.0, "From the pivot to the plate for the tool.").when("main", &arms),
         mm("pivot", "Height of the pivot", [300.0, 1016.0], 450.0, "Above the floor.").when("main", &arms),
         deg("angle", "Angle of the shot", [15.0, 45.0], 40.0, "From the horizontal.").when("main", &shots),
-        choice("tool", "Tool", &[("none", "None"), ("claw", "Claw")], "claw", "On the elevator or on the arm.").when("main", &[lifts.as_slice(), arms.as_slice()].concat()),
-        choice("intake", "Intake", &[("none", "None"), ("pivot", "Intake that turns down"), ("rollers", "Intake with two rollers")], "none", "At the front. An arm and a claw need the front for themselves."),
+        choice("tool", "Tool", &[("none", "None"), ("claw", "Claw"), ("roller", "End roller")], "claw", "On the elevator or on the arm.").when("main", &[lifts.as_slice(), arms.as_slice()].concat()),
+        choice("intake", "Intake", &[("none", "None"), ("pivot", "Intake that turns down"), ("rollers", "Intake with two rollers")], "none", "At the front. An arm above it has a smaller range, so that they do not hit each other."),
         mm("piece", "Size of the game piece", [80.0, 200.0], 150.0, "For the rollers, the shooter and the claw."),
-        flag("climber", "Climber", false, "Two telescopic hooks at the front. It fits with an elevator without a claw, or alone."),
+        flag("climber", "Climber", false, "Two telescopic hooks: at the front, or behind the other mechanisms if they need the front."),
         motor_field("Motor of the mechanisms", "wcp-kraken-x60"),
         choice("control", "Electronics", &[("ni-roborio-2", "roboRIO 2"), ("limelight-systemcore", "Systemcore (from 2027)"), ("none", "None")], "ni-roborio-2", "Battery, main breaker, power distribution, controller, radio, light and all power wires."),
     ];
@@ -49,6 +49,9 @@ pub(super) fn defs(library: &Library) -> Vec<Def> {
                 "length": 698.5, "width": 685.8, "main": "shooter_turning_hood", "angle": 40, "intake": "pivot", "piece": 150,
             })),
             example("Elevator with a claw", "Swerve drive with a cascade elevator, inside of the 2025 size at the start.", json!({ "main": "elevator_cascade", "height": 900, "tool": "claw", "piece": 110 })),
+            example("Arm, intake and climber", "Swerve drive with an arm that has a roller, an intake that turns down, and hooks behind the arm.", json!({
+                "main": "arm_single", "arm": 480, "pivot": 600, "tool": "roller", "intake": "pivot", "climber": true, "piece": 110,
+            })),
             example("Tank with an arm", "West Coast drive with one arm and a claw.", json!({ "base": "west_coast", "length": 762, "width": 685.8, "main": "arm_single", "arm": 420, "pivot": 450, "tool": "claw", "piece": 110 })),
         ],
     }]
@@ -64,10 +67,11 @@ fn assemble(k: &mut Kit, v: &Values) -> Done {
     let shop = &mut shop;
     let (main, intake) = (v.text("main"), v.text("intake"));
     let group = main.split('_').next().unwrap_or("none");
-    let claw = ["elevator", "arm"].contains(&group) && v.text("tool") == "claw";
+    let tool = if ["elevator", "arm"].contains(&group) { v.text("tool") } else { "none" };
     let climb = v.on("climber");
-    need(!(climb && (claw || ["arm", "shooter"].contains(&group) || intake != "none")), "A climber needs the front of the robot. It fits with an elevator without a claw, or alone.")?;
-    need(!(intake != "none" && (claw || group == "arm")), "An arm and a claw need the front of the robot. Choose no intake for them.")?;
+    // The climber gets the front only if nothing else needs it
+    let behind = climb && (tool != "none" || ["arm", "shooter"].contains(&group) || intake != "none");
+    need(!(group == "elevator" && tool != "none" && intake != "none"), "A tool on an elevator goes down to the floor at the front, where the intake is. Choose an arm, or no intake.")?;
 
     let size = [v.mm("length"), v.mm("width")];
     let mut c = match v.text("base") {
@@ -83,24 +87,28 @@ fn assemble(k: &mut Kit, v: &Values) -> Done {
     let (motor, piece) = (v.text("motor"), v.mm("piece"));
     let half = size[0] / 2.0;
     let section = |shop: &mut Shop, name: &str| { shop.section(name, deck.rails[0]); };
-    let mut tool: Option<Tool> = None;
+    let mut end: Option<Tool> = None;
+    let folding = Pivot { width: size[1] - 60.0, reach: 150.0, roller: 70.0, up: 125.0, wheels: 6, motor };
+    let rolling = half - 146.0;
     match group {
         "elevator" => {
             section(shop, "Elevator");
             let kind = match main { "elevator_one" => Lift::One, "elevator_cascade" => Lift::Cascade, _ => Lift::Continuous };
-            // The climber stands in front of it
-            tool = Some(lift::elevator(shop, &deck, if climb { -90.0 } else { 0.0 }, &Elevator { kind, height: v.mm("height"), travel: 0.0, motor, motors: 2, stages: 1, load: 5.0 })?);
+            // The climber stands in front of it or behind it
+            end = Some(lift::elevator(shop, &deck, if behind { 60.0 } else if climb { -90.0 } else { 0.0 }, &Elevator { kind, height: v.mm("height"), travel: 0.0, motor, motors: 2, stages: 1, load: 5.0 })?);
         }
         "arm" => {
             section(shop, "Arm");
-            let space = if claw { intake::claw_space(FINGER) } else { [0.0; 3] };
+            let space = match tool { "claw" => intake::claw_space(FINGER), "roller" => intake::end_roller_space(piece), _ => [0.0; 3] };
+            let avoid = match intake { "pivot" => folding.space(&deck)?, "rollers" => vec![intake::rollers_space(&deck, rolling, piece)], _ => vec![] };
+            let x = if climb { 60.0 } else { -40.0 };
             let long = if main == "arm_double" { v.mm("arm").max(394.0) } else { v.mm("arm") };
-            let a = Arm { length: long, pivot: v.mm("pivot"), range: [-60.0, 110.0], motor, motors: 1, stages: 2, load: 3.0, tool: space, start: 90.0 };
-            tool = Some(match main {
-                "arm_single" => arms::arm(shop, &deck, -40.0, &a),
-                "arm_double" => arms::double_arm(shop, &deck, -40.0, &a, 300.0),
-                "arm_four_bar" => arms::four_bar(shop, &deck, -40.0, &a),
-                _ => arms::telescope(shop, &deck, -40.0, &a),
+            let a = Arm { length: long, pivot: v.mm("pivot"), range: [-60.0, 110.0], motor, motors: 1, stages: 2, load: 3.0, tool: space, start: 90.0, avoid };
+            end = Some(match main {
+                "arm_single" => arms::arm(shop, &deck, x, &a),
+                "arm_double" => arms::double_arm(shop, &deck, x, &a, 300.0),
+                "arm_four_bar" => arms::four_bar(shop, &deck, x, &a),
+                _ => arms::telescope(shop, &deck, x, &a),
             }?);
         }
         "shooter" => {
@@ -115,26 +123,28 @@ fn assemble(k: &mut Kit, v: &Values) -> Done {
         }
         _ => {}
     }
-    if let (true, Some(t)) = (claw, &tool) {
-        intake::claw(shop, t, piece, FINGER, motor)?;
+    match (tool, &end) {
+        ("claw", Some(t)) => intake::claw(shop, t, piece, FINGER, motor)?,
+        ("roller", Some(t)) => intake::end_roller(shop, t, piece, 3, motor)?,
+        _ => {}
     }
     match intake {
         "pivot" => {
             section(shop, "Intake");
-            let width = size[1] - 60.0;
-            intake::pivot(shop, &deck, &Pivot { width, reach: 150.0, roller: 70.0, up: 125.0, wheels: 6, motor })?;
+            intake::pivot(shop, &deck, &folding)?;
         }
         "rollers" => {
             section(shop, "Intake");
-            intake::rollers(shop, &deck, half - 146.0, piece, 4, motor)?;
+            intake::rollers(shop, &deck, rolling, piece, 4, motor)?;
         }
         _ => {}
     }
     if climb {
         section(shop, "Climber");
-        // Behind the front modules
-        let front = c.bays.iter().map(|b| b[1]).fold(f64::MIN, f64::max) - 45.0;
-        lift::climber(shop, &deck, front.min(half - 170.0), 600.0, motor, 2, 60.0)?;
+        // Between the front and the back modules
+        let front = (c.bays.iter().map(|b| b[1]).fold(f64::MIN, f64::max) - 45.0).min(half - 170.0);
+        let back = (c.bays.iter().map(|b| b[0]).fold(f64::MAX, f64::min) + 45.0).max(170.0 - half);
+        lift::climber(shop, &deck, if behind { back } else { front }, 600.0, motor, 2, 60.0)?;
     }
     c.braces(shop)?;
     let pan = c.finish(shop)?;
@@ -157,6 +167,7 @@ fn assemble(k: &mut Kit, v: &Values) -> Done {
     shop.info.retain(|(name, _, _)| *name != "Ratio");
     shop.tell("Ratio of the drive", c.drive.ratio, ": 1");
     shop.note("Bumpers are not a part of this robot. Make them with the Bumper maker.");
+    shop.usual_poses();
     std::mem::replace(shop, Shop::new(k.library)).finish(k)
 }
 

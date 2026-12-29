@@ -112,6 +112,8 @@ pub struct Shop<'l> {
     pub group: Group,
     pub info: Vec<(&'static str, f64, &'static str)>,
     pub notes: Vec<&'static str>,
+    /// Name, positions of joints, and if the robot starts like this
+    pub poses: Vec<(&'static str, Vec<(usize, f64)>, bool)>,
 }
 
 /// Z of an item along `z` and its X along `x`
@@ -127,7 +129,7 @@ impl<'l> Shop<'l> {
     pub fn new(library: &'l Library) -> Shop<'l> {
         Shop {
             library, pieces: vec![], rigid: vec![Rigid { section: 0, base: None, with: 0 }], sections: vec![Section { name: String::new(), on: None }], moves: vec![],
-            drives: vec![], cables: vec![], motors: vec![], group: 0, info: vec![], notes: vec![],
+            drives: vec![], cables: vec![], motors: vec![], group: 0, info: vec![], notes: vec![], poses: vec![],
         }
     }
 
@@ -421,6 +423,22 @@ impl<'l> Shop<'l> {
         self.moves[joint].follows = Some((other, ratio));
     }
 
+    /// The poses that most robots need: how it starts, takes a game piece, scores and climbs
+    pub fn usual_poses(&mut self) {
+        let free: Vec<(usize, [f64; 2])> = self.moves.iter().enumerate().filter(|(_, m)| m.follows.is_none()).filter_map(|(n, m)| Some((n, m.limits?))).collect();
+        let pose = |to: &dyn Fn(&Move, [f64; 2]) -> Option<f64>| -> Option<Vec<(usize, f64)>> {
+            let moved: Vec<(usize, Option<f64>)> = free.iter().map(|(n, l)| (*n, to(&self.moves[*n], *l).map(|v| v.clamp(l[0], l[1])))).collect();
+            moved.iter().any(|m| m.1.is_some()).then(|| moved.into_iter().map(|(n, v)| (n, v.unwrap_or(self.moves[n].value))).collect())
+        };
+        let list = [
+            ("Start", pose(&|m, _| Some(m.value)), true),
+            ("Collect", pose(&|m, [low, high]| match &*m.name { "Intake" | "Elevator" | "Arm" | "Shoulder" => Some(low), "Claw" => Some(high), _ => None }), false),
+            ("Score", pose(&|m, [_, high]| match &*m.name { "Elevator" => Some(high), "Arm" | "Shoulder" => Some(45.0), _ => None }), false),
+            ("Climb", pose(&|m, [_, high]| (m.name == "Climber").then_some(high)), false),
+        ];
+        self.poses = list.into_iter().filter_map(|(name, values, start)| Some((name, values?, start))).collect();
+    }
+
     // --- result ---
 
     fn steps(&self, piece: &Piece) -> Vec<(&'static str, FeatureKind)> {
@@ -522,6 +540,9 @@ impl<'l> Shop<'l> {
         }
         for (name, value, unit) in self.info {
             k.tell(name, value, unit);
+        }
+        for (name, values, start) in self.poses {
+            k.pose(name, values.into_iter().filter_map(|(j, v)| Some((joints[j]?, v))).collect(), start);
         }
         k.notes.extend(self.notes);
         Ok(())

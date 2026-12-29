@@ -41,6 +41,8 @@ export class View {
   adjust: (by: V3) => V3 | null = () => null;
   /** Pictures over the model from other files */
   readonly extra = new Group();
+  /** Pictures that move with the robot: belts, driving directions */
+  readonly over = new Group();
   /** Before each picture; true asks for another one */
   onFrame: ((seconds: number) => boolean) | null = null;
   /** The camera has another direction */
@@ -81,7 +83,7 @@ export class View {
     parent.append(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.scene.add(this.camera, this.robot, this.marks, this.grid, this.handle, this.solid, this.extra);
-    this.robot.add(this.wires.group);
+    this.robot.add(this.wires.group, this.over);
     this.renderer.localClippingEnabled = true;
     this.stage = new Stage(this.renderer, this.scene, this.camera);
     this.camera.up.set(0, 0, 1);
@@ -546,6 +548,13 @@ export class View {
     const p = hit.point;
     const eye = this.robot.worldToLocal(this.camera.position.clone());
     return { leaf: batch.leaves[hit.k]!, face, point: [p.x, p.y, p.z], eye: [eye.x, eye.y, eye.z] };
+  }
+
+  /** The line from the eye through this place of the screen, in the coordinates of the robot */
+  line(x: number, y: number): { from: V3; way: V3 } {
+    this.aim(x, y);
+    const ray = this.ray.ray.clone().applyMatrix4(this.robot.matrixWorld.clone().invert());
+    return { from: ray.origin.toArray() as V3, way: ray.direction.toArray() as V3 };
   }
 
   /** A wire in front of all parts at this place */

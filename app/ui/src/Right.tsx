@@ -4,12 +4,14 @@ import { call } from "./api";
 import { commands } from "./commands";
 import { BASE, KINDS, type FieldSpec, make, onFace, read, write } from "./features";
 import { error, number, t } from "./i18n";
+import { chainOf, CloseChain, MovedByChain } from "./Chain";
 import { Lighten } from "./Lighten";
 import { ComponentCard } from "./Left";
 import { changeNumbers } from "./Make";
+import { move, stop } from "./moves";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
 import { Who } from "./Team";
-import { bodyOf, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, set, useStore,  } from "./store";
+import { bodyOf, edgeOf, faceOf, instanceAt, leavesUnder, mark, run, s, set, useStore } from "./store";
 import { PlateStrength } from "./PlateStrength";
 import type { Assembly, Feature, Frame, Instance, Joint, Part, Transform, V3 } from "./types";
 
@@ -118,6 +120,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
             <button className="link" onClick={() => run({ do: "delete_joint", assembly: assembly.id, joint: fixed.id })}>{t("Release")}</button></p>
         )}
         <NewJoint assembly={assembly} instance={instance} has={!!fixed} />
+        {fixed && <CloseChain key={instance.id} assembly={assembly} instance={instance} path={path} />}
         <div className="line">
           {made && <button className="soft" title={made.name} onClick={() => changeNumbers(made.name, made.id, made.make!)}><Icon name="gear" />{t("Change the numbers")}</button>}
           <button className="soft" onClick={() => set({ tab: "fits" })}>{t("What fits here")}</button>
@@ -209,10 +212,8 @@ function JointPanel({ assembly, joint }: { assembly: Assembly; joint: Joint }) {
   // Joints that do not follow this one, also not through others
   const under = (j: Joint): boolean => j.id === joint.id || assembly.joints.some((x) => x.id === j.follows?.joint && under(x));
   const leaders = assembly.joints.filter((j) => j.kind !== "fixed" && !under(j));
-  const show = (v: number) => {
-    set({ values: { ...s.values, [joint.id]: v } });
-    redraw();
-  };
+  const show = (v: number) => (stop(), void move({ [joint.id]: v }));
+  const chain = chainOf(assembly, joint.id);
   return (
     <>
     <section>
@@ -223,7 +224,7 @@ function JointPanel({ assembly, joint }: { assembly: Assembly; joint: Joint }) {
           <Pick value={joint.follows?.joint ?? ""} onChange={(id) => put({ follows: id ? { joint: id, ratio: joint.follows?.ratio ?? 1 } : undefined })} options={[["", t("itself")], ...leaders.map((j) => [j.id, j.name] as const)]} />
         </Row>
       )}
-      {joint.follows ? <Row name={t("Ratio")}><Num value={joint.follows.ratio} onChange={(v) => v && put({ follows: { ...joint.follows!, ratio: v } })} /></Row> : (
+      {joint.follows ? <Row name={t("Ratio")}><Num value={joint.follows.ratio} onChange={(v) => v && put({ follows: { ...joint.follows!, ratio: v } })} /></Row> : chain ? <MovedByChain assembly={assembly} joint={joint} chain={chain} /> : (
         <>
           <Row name={t("Position")}><Num value={value} unit={unit} min={low} max={high} onChange={(v) => show(v ?? 0)} /></Row>
           <input type="range" aria-label={t("Position")} min={low} max={high} step={(high - low) / 200} value={value} onChange={(e) => show(+e.target.value)} />

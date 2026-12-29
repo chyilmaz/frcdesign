@@ -4,6 +4,8 @@ import { commands, tool } from "./commands";
 import { number, t } from "./i18n";
 import { LookTools, SectionBar } from "./Look";
 import { McpBar } from "./Mcp";
+import { PullSwitch } from "./Movement";
+import { pulling } from "./moves";
 import { Icon } from "./parts";
 import { follow } from "./snapping";
 import { SketchEditor } from "./Sketch";
@@ -90,6 +92,7 @@ export function Center() {
     view.onClick = (p, e) => void click(p, e);
     view.onMove = (by) => void moveSelection(by);
     follow(view, () => s.magnet, () => s.values);
+    pulling();
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", () => view.theme());
     if (s.settings) loadSettings();
@@ -110,6 +113,7 @@ export function Center() {
           <hr />
           <button title={steps} aria-label={steps} aria-pressed={snap} onClick={() => (set({ snap: !snap }), snapping())}><Icon name="dot" size={18} /></button>
           <button title={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-label={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-pressed={pull} onClick={() => set({ magnet: !pull })}><Icon name="magnet" size={18} /></button>
+          <PullSwitch />
           <WireSwitch />
           <button title={`${t("Show everything")} (${commands().find((c) => c.id === "fit_all")?.key})`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
         </div>

@@ -16,7 +16,10 @@ export type Joint = {
   id: string; name: string; kind: "fixed" | "revolute" | "slider"; parent: string; child: string; origin: V3; axis: V3;
   limits?: V2; value: number; follows?: { joint: string; ratio: number };
 };
-export type Assembly = { id: string; name: string; instances: Instance[]; joints: Joint[]; make?: Made };
+/** The connection that closes a chain, and the joints that the chain moves */
+export type Loop = { id: string; name: string; kind: "fixed" | "revolute" | "slider"; parent: string; child: string; origin: V3; axis: V3; sets: string[] };
+export type Pose = { id: string; name: string; values: Record<string, number>; start?: boolean };
+export type Assembly = { id: string; name: string; instances: Instance[]; joints: Joint[]; loops?: Loop[]; make?: Made };
 export type Mechanism = {
   id: string; name: string; type: string; motor: string; motors: number; ratio: number; efficiency: number; current_limit_a: number;
   joint?: string; [field: string]: any;

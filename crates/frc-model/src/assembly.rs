@@ -5,7 +5,7 @@
 
 use crate::math::{Transform, Vec3, unit};
 use crate::part::{check_color, check_name};
-use crate::{Error, Id, Result};
+use crate::{Error, Id, Loop, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -79,7 +79,7 @@ impl Instance {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum JointKind {
     Fixed,
@@ -120,7 +120,7 @@ pub struct Joint {
     pub extra: Map<String, Value>,
 }
 
-fn up() -> Vec3 {
+pub(crate) fn up() -> Vec3 {
     [0.0, 0.0, 1.0]
 }
 
@@ -168,28 +168,27 @@ pub struct Assembly {
     pub instances: Vec<Arc<Instance>>,
     #[serde(default)]
     pub joints: Vec<Joint>,
+    /// Connections that close a chain of joints
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loops: Vec<Loop>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
 
 impl Assembly {
     pub fn new(name: impl Into<String>) -> Self {
-        Assembly { id: Id::new(), name: name.into(), instances: vec![], joints: vec![], extra: Map::new() }
+        Assembly { id: Id::new(), name: name.into(), instances: vec![], joints: vec![], loops: vec![], extra: Map::new() }
     }
 
     pub fn instance(&self, id: Id) -> Option<&Arc<Instance>> {
         self.instances.iter().find(|i| i.id == id)
     }
 
-    /// Position of a joint, also of one that follows. `values` replaces stored values.
+    /// Position of a joint, also of one that follows or that a closed chain moves. `values` replaces stored values.
     pub fn value(&self, joint: &Joint, values: &HashMap<Id, f64>) -> f64 {
-        let (mut at, mut ratio) = (joint, 1.0);
-        // `validate` refuses circles; the limit is for a document that was not checked
-        for _ in 0..self.joints.len() {
-            let Some((f, next)) = at.follows.and_then(|f| Some((f, self.joints.iter().find(|j| j.id == f.joint)?))) else { break };
-            (at, ratio) = (next, ratio * f.ratio);
-        }
-        ratio * values.get(&at.id).copied().unwrap_or(at.value)
+        let (master, ratio) = self.master(joint);
+        let found = if self.loops.is_empty() { None } else { self.settled(values).get(&master.id).copied() };
+        ratio * found.or(values.get(&master.id).copied()).unwrap_or(master.value)
     }
 
     /// The instance and everything that is joined below it
@@ -209,6 +208,11 @@ impl Assembly {
     /// Placement of every instance with the joints at their values. `values` replaces stored values, for example during a
     /// simulation.
     pub fn poses(&self, values: &HashMap<Id, f64>) -> HashMap<Id, Transform> {
+        if self.loops.is_empty() { self.raw_poses(values) } else { self.raw_poses(&self.settled(values)) }
+    }
+
+    /// The same without the closed chains
+    pub(crate) fn raw_poses(&self, values: &HashMap<Id, f64>) -> HashMap<Id, Transform> {
         let rest: HashMap<Id, Transform> = self.instances.iter().map(|i| (i.id, i.transform)).collect();
         let by_child: HashMap<Id, &Joint> = self.joints.iter().map(|j| (j.child, j)).collect();
         let mut done: HashMap<Id, Transform> = HashMap::new();
@@ -226,7 +230,9 @@ impl Assembly {
                 let pose = match by_child.get(&id) {
                     Some(j) if done.contains_key(&j.parent) => {
                         let local = rest[&j.parent].inverse().then_local(&rest[&id]);
-                        done[&j.parent].then_local(&j.motion(self.value(j, values))).then_local(&local)
+                        let (master, ratio) = self.master(j);
+                        let value = ratio * values.get(&master.id).copied().unwrap_or(master.value);
+                        done[&j.parent].then_local(&j.motion(value)).then_local(&local)
                     }
                     _ => rest[&id],
                 };
@@ -286,7 +292,7 @@ impl Assembly {
                 }
             }
         }
-        Ok(())
+        self.validate_loops()
     }
 }
 

@@ -3,7 +3,7 @@
 use crate::wiring::{Routes, list};
 use crate::{Library, Scene};
 use frc_model::math::sub;
-use frc_model::{Document, Id, JointKind, WireKind};
+use frc_model::{Document, Id, WireKind};
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -55,7 +55,7 @@ pub fn lengths(document: &Document, library: &Library, routes: &Routes) -> Vec<L
     if document.wires.is_empty() {
         return vec![];
     }
-    let joints = document.assemblies.iter().flat_map(|a| &a.joints).filter(|j| j.kind != JointKind::Fixed && j.follows.is_none());
+    let joints = document.assemblies.iter().flat_map(|a| a.joints.iter().filter(|j| a.is_free(j)));
     let limits: Vec<(Id, [f64; 2])> = joints.filter_map(|j| Some((j.id, j.limits?))).take(50).collect();
     let mut positions: Vec<HashMap<Id, f64>> = vec![HashMap::new()];
     for end in [0, 1] {

@@ -32,8 +32,9 @@ fn problems(engine: &Engine, library: &Library, def: &Def, fields: &Map<String, 
     let mut out = vec![];
     let joints: Vec<_> = document.assemblies.iter().flat_map(|a| &a.joints).filter(|j| j.kind != JointKind::Fixed && j.follows.is_none()).filter_map(|j| Some((j.id, j.limits?))).collect();
     let ends = if joints.is_empty() { vec![0.0] } else { vec![0.0, 1.0, 0.5] };
-    for open in ends {
-        let values: HashMap<_, _> = joints.iter().map(|(id, [low, high])| (*id, low + (high - low) * open)).collect();
+    let mut positions: Vec<(String, HashMap<_, _>)> = ends.into_iter().map(|open| (open.to_string(), joints.iter().map(|(id, [low, high])| (*id, low + (high - low) * open)).collect())).collect();
+    positions.extend(document.poses().into_iter().map(|p| (p.name, p.values.into_iter().collect())));
+    for (open, values) in positions {
         let scene = Scene::of(&document, library, &values);
         let bodies = scene.bodies(engine);
         for (s, b) in scene.shapes.iter().zip(&bodies) {
@@ -87,6 +88,11 @@ fn variants(def: &Def) -> Vec<Map<String, Value>> {
             json!({ "main": "none", "climber": true }), json!({ "main": "elevator_one", "tool": "none", "climber": true }), json!({ "main": "elevator_cascade", "tool": "none", "intake": "pivot" }),
             json!({ "main": "shooter_two", "intake": "rollers" }), json!({ "main": "shooter_hood", "intake": "pivot", "motor": "rev-neo-v1-1", "drive": "rev-neo-v1-1" }),
             json!({ "main": "none", "intake": "rollers", "base": "kit_tank" }), json!({ "main": "arm_four_bar", "width": 740 }), json!({ "main": "elevator_one", "base": "west_coast", "drive": "rev-neo-v1-1", "control": "limelight-systemcore" }),
+            json!({ "main": "arm_single", "tool": "roller" }), json!({ "main": "elevator_cascade", "tool": "roller" }), json!({ "main": "arm_single", "pivot": 600, "tool": "roller", "intake": "rollers" }),
+            json!({ "main": "arm_single", "pivot": 600, "tool": "claw", "intake": "pivot" }), json!({ "main": "arm_double", "tool": "roller", "climber": true }), json!({ "main": "arm_telescope", "pivot": 600, "tool": "roller", "intake": "pivot" }),
+            json!({ "main": "arm_four_bar", "width": 740, "tool": "roller", "climber": true }), json!({ "main": "elevator_cascade", "tool": "none", "intake": "pivot", "climber": true }),
+            json!({ "main": "elevator_one", "tool": "claw", "climber": true }), json!({ "main": "shooter_hood", "intake": "pivot", "climber": true }), json!({ "main": "shooter_turning_hood", "intake": "rollers", "climber": true }),
+            json!({ "main": "none", "intake": "pivot", "climber": true }),
         ];
         out.extend(more.iter().filter_map(|v| v.as_object().cloned()));
     }

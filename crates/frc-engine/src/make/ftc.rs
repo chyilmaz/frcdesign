@@ -323,6 +323,7 @@ fn robot(k: &mut Kit, v: &Values) -> Done {
         electronics(shop, &base, &motors)?;
     }
     shop.note("The rules of FTC allow 8 motors and an 18 in cube at the start. Read the manual of your season.");
+    shop.usual_poses();
     std::mem::replace(shop, Shop::new(k.library)).finish(k)
 }
 

@@ -11,7 +11,7 @@ use frc_engine::holes::{self, Rim};
 use frc_engine::library::Component;
 use frc_model::math::{Vec3, add, dot, length, perpendicular, scale, sub};
 use frc_model::{
-    Assembly, Document, Feature, FeatureKind, Follow, Frame, Id, Instance, Joint, JointKind, Mode, Note, Part, Source, Transform, Wire, WireEnd, WireKind,
+    Assembly, Document, Feature, FeatureKind, Follow, Frame, Id, Instance, Joint, JointKind, Loop, Mode, Note, Part, Source, Transform, Wire, WireEnd, WireKind,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -137,6 +137,8 @@ struct Couple {
 
 #[derive(Deserialize)]
 struct Pose {
+    #[serde(default)]
+    id: String,
     name: String,
     values: BTreeMap<String, f64>,
 }
@@ -193,7 +195,7 @@ pub(crate) enum What {
     NoMakerFile,
     /// Joints to parts that are not in the project
     LostJoints,
-    /// Movements that close a loop, for example in a four-bar linkage
+    /// Movements that close a loop which cannot move
     Loops,
     /// Movements between parts that are also joined firmly
     Stuck,
@@ -207,20 +209,20 @@ pub(crate) enum What {
     ScrewsLeft,
     /// Rivets and screws that are not in the library are own parts
     OwnScrews,
-    /// Belts, chains and ropes were calculated and are not in the file
+    /// Movements with a belt, a chain or a rope whose wheels are not there. The application adds it.
     Belts,
     Maxtube,
     Windows,
     Lettering,
-    Pulley,
     Maker,
     /// Printed parts with infill have the mass of a solid here
     Infill,
     Material,
     /// The weighed mass of a component cannot be kept
     Weighed,
-    /// Kept as notes of the project
+    /// Positions of movements that are not in the project
     Poses,
+    /// Kept as notes of the project
     Extras,
     WireRoutes,
     Settings,
@@ -470,7 +472,6 @@ impl Work<'_> {
                 Less::Maxtube => What::Maxtube,
                 Less::Windows => What::Windows,
                 Less::Lettering => What::Lettering,
-                Less::Pulley => What::Pulley,
                 Less::Maker => What::Maker,
             };
             self.notes.add(what, &label);
@@ -488,6 +489,9 @@ impl Work<'_> {
         part.color = made.color.map(Into::into);
         if let Some(aside) = made.aside {
             part.extra.insert(frc_engine::scene::ASIDE.into(), aside.into());
+        }
+        if let Some(rope) = &made.rope {
+            part.extra.insert(frc_engine::drives::ROPE.into(), rope.clone());
         }
         part.mass_kg = common.measured_weight.map(|g| g / 1000.0);
         part.validate().map_err(|e| e.text())?;
@@ -619,6 +623,8 @@ impl Work<'_> {
             links.push(Link { motion: m, a, b, origin: from.point(m.origin), axis: from.direction(m.axis) });
         }
 
+        // One movement of a closed chain closes it: one without limits that nothing follows
+        links.sort_by_key(|l| (l.motion.couple.is_none() && project.motions.iter().all(|m| m.couple.as_ref().is_none_or(|c| c.to != l.motion.id)), l.motion.min.is_none() && l.motion.max.is_none()));
         // From the frame outwards: a body that no movement drives first, then the largest one
         let mut size = vec![0; bodies.count];
         bodies.of.iter().for_each(|b| size[*b] += 1);
@@ -662,11 +668,6 @@ impl Work<'_> {
                 }
             }
         }
-        for l in &links {
-            if !joint_of.contains_key(&*l.motion.id) {
-                self.notes.add(What::Loops, &l.motion.name);
-            }
-        }
         self.follow(&links, &joint_of, &mut joints);
         self.moves = joint_of.iter().map(|(old, n)| (old.to_string(), joints[*n].id)).collect();
 
@@ -683,6 +684,17 @@ impl Work<'_> {
         }
         robot.instances = nodes.into_iter().map(|n| Arc::new(n.instance)).collect();
         robot.joints = joints;
+        for l in links.iter().filter(|l| !joint_of.contains_key(&*l.motion.id)) {
+            let [a, b] = [l.a, l.b].map(|i| robot.instances[node_of[i]].clone());
+            let back = a.transform.inverse();
+            let kind = if l.motion.kind == "kayma" { JointKind::Slider } else { JointKind::Revolute };
+            let mut closed = robot.clone();
+            if closed.close(Loop::new(name(&l.motion.name, "Joint"), kind, a.id, b.id, back.point(l.origin), back.direction(l.axis)), None).is_ok() {
+                robot = closed;
+            } else {
+                self.notes.add(What::Loops, &l.motion.name);
+            }
+        }
         self.document.assemblies[0] = Arc::new(robot);
     }
 
@@ -833,10 +845,6 @@ impl Work<'_> {
         if ["bumper", "driveMotors", "motors", "servos", "own"].iter().any(|k| filled(k)) {
             self.notes.add(What::Settings, "");
         }
-        for m in project.motions.iter().filter(|m| m.couple.as_ref().is_some_and(|c| ["kayis", "tambur"].contains(&&*c.kind))) {
-            self.notes.add(What::Belts, &m.name);
-        }
-
         let names: HashMap<&str, (Id, &str)> = self.items.iter().map(|i| (&*i.id, (i.instance.id, &*i.name))).collect();
         for w in &project.wires {
             let (Some((a, from)), Some((b, to))) = (names.get(&*w.a), names.get(&*w.b)) else {
@@ -867,12 +875,7 @@ impl Work<'_> {
             let first: String = n.text.lines().next().unwrap_or_default().chars().take(60).collect();
             notes.push((format!("{}{part}{first}", if n.done { "✓ " } else { "" }), n.text.clone()));
         }
-        let motions: HashMap<&str, (&str, &str)> = project.motions.iter().map(|m| (&*m.id, (&*m.name, if m.kind == "kayma" { "mm" } else { "°" }))).collect();
-        for p in &project.poses {
-            let line = |(id, v): (&String, &f64)| motions.get(&**id).map(|(name, unit)| format!("{name}: {} {unit}", (v * 100.0).round() / 100.0));
-            notes.push((p.name.clone(), p.values.iter().filter_map(line).collect::<Vec<_>>().join("\n")));
-            self.notes.add(What::Poses, &p.name);
-        }
+        self.poses(project);
         for e in &project.extras {
             notes.push((e.name.clone(), format!("{} g", e.grams)));
             self.notes.add(What::Extras, &e.name);
@@ -881,6 +884,35 @@ impl Work<'_> {
             let note = Note { id: Id::new(), name: name(&title, "Note"), text, source: "FRC Tasarım".into(), extra: Default::default() };
             self.document.notes.push(Arc::new(note));
         }
+    }
+}
+
+impl Work<'_> {
+    /// Named positions, with the one where the robot starts
+    fn poses(&mut self, project: &Project) {
+        let start = project.checks["startPose"].as_str();
+        let robot = self.document.assemblies[0].clone();
+        let mut out = vec![];
+        for p in &project.poses {
+            let mut values: BTreeMap<Id, f64> = BTreeMap::new();
+            // A joint that follows gives its position to the joint that drives it, if that one has none
+            for follows in [false, true] {
+                for (id, v) in &p.values {
+                    let Some(j) = self.moves.get(id).and_then(|id| robot.joints.iter().find(|j| j.id == *id)) else { continue };
+                    let (master, ratio) = robot.master(j);
+                    if j.follows.is_some() == follows {
+                        let v = v / ratio;
+                        values.entry(master.id).or_insert(master.limits.map_or(v, |[low, high]| v.clamp(low, high)));
+                    }
+                }
+            }
+            if values.is_empty() && !p.values.is_empty() {
+                self.notes.add(What::Poses, &p.name);
+                continue;
+            }
+            out.push(frc_model::Pose { start: start == Some(&*p.id), ..frc_model::Pose::new(name(&p.name, "Pose"), values) });
+        }
+        self.document.set_poses(out);
     }
 }
 

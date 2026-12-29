@@ -78,7 +78,7 @@ fn machine() -> Value {
             motion("stuck", "donme", "base", "base2", json!({})),
             motion("close", "donme", "slide", "bar", json!({})),
         ],
-        "poses": [{ "name": "Up", "values": { "turn": 45.126 } }],
+        "poses": [{ "id": "up", "name": "Up", "values": { "turn": 45.126 } }],
         "extras": [{ "name": "Battery cable", "grams": 350 }],
         "notes": [{ "id": "n", "text": "Look here\nagain", "part": "arm", "done": true }, { "id": "m", "text": "Later", "part": null, "done": false }],
         "hidden": ["slide"],
@@ -86,7 +86,7 @@ fn machine() -> Value {
             { "id": "w1", "kind": "guc", "core": "arti", "a": "base", "b": "arm", "awg": 12, "breaker": 40, "via": ["base2"], "slack": 10 },
             { "id": "w2", "kind": "can", "a": "base", "b": "nothing", "awg": 22, "breaker": null, "via": [], "slack": 0 },
         ],
-        "checks": { "season": "frc-2026", "bumper": { "x": 1 } },
+        "checks": { "season": "frc-2026", "startPose": "up", "bumper": { "x": 1 } },
     })
 }
 
@@ -114,8 +114,10 @@ fn movements_become_joints_that_turn_the_same_way() {
     let lift = joint("lift");
     assert_eq!((lift.kind, lift.follows.unwrap().ratio), (JointKind::Slider, 0.1));
     assert_eq!(lift.limits, Some([-10_000.0, 300.0]));
-    let kinds = [What::OneLimit, What::Stuck, What::Loops, What::LostJoints, What::Belts, What::Poses, What::Extras, What::WireRoutes, What::Settings];
-    assert_eq!(kinds.map(|w| count(&i, w)), [1, 1, 1, 2, 1, 1, 1, 1, 1]);
+    let kinds = [What::OneLimit, What::Stuck, What::Loops, What::LostJoints, What::Poses, What::Extras, What::WireRoutes, What::Settings];
+    assert_eq!(kinds.map(|w| count(&i, w)), [1, 1, 1, 2, 0, 1, 1, 1]);
+    let pose = &i.document.poses()[0];
+    assert_eq!((&*pose.name, pose.start, pose.values.get(&turn.id)), ("Up", true, Some(&45.126)));
 }
 
 #[test]
@@ -133,8 +135,8 @@ fn a_movement_whose_second_part_is_the_frame() {
     let c = of("c").unwrap();
     assert_eq!(c.parent, i.places["slide"][0]);
     near(c.axis, [0.0, 0.0, 1.0]);
-    // One of the two movements between base and arm closes a loop
-    assert_eq!((of("a").is_some() as u8 + of("b").is_some() as u8, count(&i, What::Loops)), (1, 1));
+    // The two axes between base and arm are at different places, so together they would let nothing move
+    assert_eq!((of("a").is_some() as u8 + of("b").is_some() as u8, count(&i, What::Loops), robot.loops.len()), (1, 1, 0));
     if let Some(a) = of("a") {
         near(a.axis, [0.0, 0.0, -1.0]);
         assert_eq!(a.limits, Some([0.0, 10.0]));
@@ -146,7 +148,7 @@ fn notes_wires_and_season_are_kept() {
     let d = import(machine()).document;
     assert_eq!((d.season, d.name.as_str()), (Some(2026), "Machine"));
     let texts: Vec<(&str, &str)> = d.notes.iter().map(|n| (&*n.name, &*n.text)).collect();
-    assert_eq!(texts, [("✓ Arm: Look here", "Look here\nagain"), ("Later", "Later"), ("Up", "turn: 45.13 °"), ("Battery cable", "350 g")]);
+    assert_eq!(texts, [("✓ Arm: Look here", "Look here\nagain"), ("Later", "Later"), ("Battery cable", "350 g")]);
     assert_eq!(d.wires.len(), 1);
     assert_eq!((&*d.wires[0].name, d.wires[0].awg, d.wires[0].breaker_a), ("Power +: Base 1 - Arm", Some(12), Some(40.0)));
     let slide = d.assemblies[0].instances.iter().find(|i| i.name == "Slide").unwrap();
@@ -218,4 +220,32 @@ fn a_file_that_is_no_project_gives_a_message() {
 #[test]
 fn numbers_at_the_end_of_a_name() {
     assert_eq!(["Rail 2", "NEO 550", "M5", "7", " 3", "Arm"].map(without_number), ["Rail", "NEO", "M5", "7", " 3", "Arm"]);
+}
+
+#[test]
+fn a_linkage_with_four_bars_moves() {
+    // A parallelogram: two cranks of 100 on a base and a coupler between them
+    let bar = |id: &str, at: Vec3| { let mut p = plate(id, id, at); p["width"] = json!(20); p["depth"] = json!(20); p };
+    let hinge = |id: &str, a: &str, b: &str, origin: Vec3, min: Value, max: Value| {
+        json!({ "id": id, "name": id, "type": "donme", "a": a, "b": b, "origin": origin, "axis": [0, 0, 1], "min": min, "max": max, "frees": [], "couple": null })
+    };
+    let i = import(json!({
+        "version": 1, "name": "Linkage", "joints": [], "checks": null,
+        "parts": [plate("base", "base", [0.0; 3]), bar("left", [0.0, 0.0, 10.0]), bar("right", [200.0, 0.0, 10.0]), bar("top", [0.0, 100.0, 20.0])],
+        "motions": [
+            hinge("top left", "left", "top", [0.0, 100.0, 0.0], Value::Null, Value::Null),
+            hinge("crank", "base", "left", [0.0; 3], json!(-60), json!(60)),
+            hinge("right", "base", "right", [200.0, 0.0, 0.0], Value::Null, Value::Null),
+            hinge("top right", "right", "top", [0.0, 100.0, 0.0], Value::Null, Value::Null),
+        ],
+    }));
+    let robot = &i.document.assemblies[0];
+    assert_eq!((robot.loops.len(), robot.joints.iter().filter(|j| robot.is_free(j)).count(), count(&i, What::Loops)), (1, 1, 0));
+    let crank = robot.joints.iter().find(|j| robot.is_free(j)).unwrap();
+    assert_eq!(crank.name, "crank");
+    let poses = robot.poses(&HashMap::from([(crank.id, 30.0)]));
+    // The coupler moves on a circle and does not turn
+    let top = &poses[&i.places["top"][0]];
+    near(top.direction([1.0, 0.0, 0.0]), [1.0, 0.0, 0.0]);
+    near(top.at, [-50.0, 100.0 * 30f64.to_radians().cos(), 20.0]);
 }

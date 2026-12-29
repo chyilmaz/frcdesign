@@ -37,6 +37,11 @@ pub(super) fn defs() -> Vec<Def> {
             mm("finger", "Length of the fingers", [140.0, 305.0], 180.0, "From the plate to the tip."),
             motor_field("Motor", "rev-neo-v1-1"),
         ], claw_alone),
+        t("end_roller", "Roller at the end of an arm", "A roller with a motor that takes a game piece and holds it on a bar. It fits on an arm or an elevator.", vec![
+            mm("piece", "Size of the game piece", [40.0, 260.0], 110.0, "The roller presses it by 10 mm."),
+            count("wheels", "Wheels on each roller", [2, 3], 3, "Soft wheels of 3 in, with equal distances."),
+            motor_field("Motor", "rev-neo-v1-1"),
+        ], end_roller_alone),
     ]
 }
 
@@ -49,21 +54,44 @@ pub struct Pivot<'a> {
     pub motor: &'a str,
 }
 
+impl Pivot<'_> {
+    /// Shaft that the intake turns about, the motor of the roller, and the roller when the intake is down
+    fn points(&self, deck: &Deck) -> Done<[P; 3]> {
+        let at = [deck.x[1] - 51.0, deck.clear + 44.0];
+        let roller = [deck.frame[1] + self.reach, self.roller];
+        // The motor of the roller is above it, where the plates bend
+        let (profile, back) = super::drive::belt("htd5");
+        let (_, d) = super::drive::belt_for(profile, TURN, (at[1] - roller[1]).max(90.0), 5, 2.0 * back + 2.0)?;
+        Ok([at, [roller[0], roller[1] + d], roller])
+    }
+
+    /// Everything that it goes through between down and up, in X and Z
+    pub fn space(&self, deck: &Deck) -> Done<Vec<Vec<P>>> {
+        let [at, motor, roller] = self.points(deck)?;
+        let leg = |a: P, b: P, half: f64| -> Vec<P> {
+            let d = far(a, b);
+            let [x, z] = [(b[0] - a[0]) / d * half, (b[1] - a[1]) / d * half];
+            [[a[0] - x - z, a[1] - z + x], [a[0] - x + z, a[1] - z - x], [b[0] + x + z, b[1] + z - x], [b[0] + x - z, b[1] + z + x]].map(|p| [p[0] - at[0], p[1] - at[1]]).to_vec()
+        };
+        let shapes = [leg(at, motor, 38.0), leg(motor, roller, 42.0)];
+        let steps = (self.up / 6.0).ceil();
+        Ok((0..=steps as u32).flat_map(|i| shapes.iter().map(move |s| (i, s))).map(|(i, s)| placed(s, at, self.up * i as f64 / steps)).collect())
+    }
+}
+
+/// Pulleys from the motor to the roller of a pivoting intake
+const TURN: [u32; 2] = [18, 24];
+
 /// Roller on two side plates that turn about a shaft at the front of the base
 pub fn pivot(shop: &mut Shop, deck: &Deck, i: &Pivot) -> Done {
     let base = shop.group;
-    let at = [deck.x[1] - 51.0, deck.clear + 44.0];
+    let [at, motor, roller] = i.points(deck)?;
     let half = i.width / 2.0;
     need(half > deck.outer() + 8.0, "Width between the side plates: it must be wider than the base")?;
     const PLATE: f64 = 6.35;
     let axle = tower(shop, deck, &Tower { name: "intake", at, top: at[1] + 32.0, motor: i.motor, motors: 1, stages: 2, teeth: [16, 48], half: half + PLATE })?;
     shop.group = axle.group;
-    let roller = [deck.frame[1] + i.reach, i.roller];
-    // The motor of the roller is above it, where the plates bend
-    let (profile, back) = super::drive::belt("htd5");
-    let teeth = [18, 24];
-    let (_, d) = super::drive::belt_for(profile, teeth, (at[1] - roller[1]).max(90.0), 5, 2.0 * back + 2.0)?;
-    let motor = [roller[0], roller[1] + d];
+    let teeth = TURN;
     let mut plates = [0; 2];
     for (n, s, side) in SIDES {
         let leg = |a: P, b: P| extrude(up(0.0, 0.0, 0.0), sketch(&[slot(a, b, 44.0)]), PLATE, Mode::Add);
@@ -139,6 +167,11 @@ pub fn rollers(shop: &mut Shop, deck: &Deck, x: f64, piece: f64, wheels: u32, mo
     Ok(())
 }
 
+/// Space of the two rollers and their motors, in X and Z
+pub fn rollers_space(deck: &Deck, x: f64, piece: f64) -> Vec<P> {
+    rect([x - 75.0, x + 105.0 + 45.0], [0.0, deck.middle + 2.0 * WHEEL_R + 12.0 + piece - 10.0 + WHEEL_R + 160.0])
+}
+
 /// Space of the claw in front of its plate: depth, above and below its middle
 pub fn claw_space(finger: f64) -> [f64; 3] {
     [finger + 10.0, 172.0, 34.0]
@@ -211,6 +244,75 @@ pub fn claw(shop: &mut Shop, tool: &Tool, piece: f64, finger: f64, motor: &str) 
     Ok(())
 }
 
+/// Space of the end roller in front of its plate: depth, above and below its middle
+pub fn end_roller_space(piece: f64) -> [f64; 3] {
+    [END + piece / 2.0 + WHEEL_R + 4.0, piece / 2.0 + WHEEL_R + 130.0, piece / 2.0 + 16.0]
+}
+
+/// From the plate to the game piece
+const END: f64 = 24.0;
+
+/// A roller above the game piece and a bar below it, between two plates in front of the tool plate
+pub fn end_roller(shop: &mut Shop, tool: &Tool, piece: f64, wheels: u32, motor: &str) -> Done {
+    const HIGH: f64 = 40.0;
+    const HALF: f64 = 50.0;
+    let [x, _, z] = tool.at;
+    let base = tool.group;
+    shop.group = base;
+    let bar = shop.slab("Roller block", ALU, vec![("Block", block(up(x, -HALF, 0.0), [16.0, 2.0 * HALF, HIGH], Mode::Add))], HIGH, shift(0.0, 0.0, z - HIGH / 2.0));
+    shop.clear_screws(bar, 0)?;
+    for y in [-tool.spot, tool.spot] {
+        for dz in [-12.7, 12.7] {
+            let p = [x, y, z + dz];
+            shop.drill(bar, p, X, THREAD)?;
+            shop.screw(&tool.items, p, [-1.0, 0.0, 0.0], 15.5)?;
+        }
+    }
+    let ahead = x + END + piece / 2.0;
+    let (roller, rest) = ([ahead, z + piece / 2.0 + WHEEL_R - 10.0], [ahead, z - piece / 2.0 - 6.35]);
+    let (profile, back) = super::drive::belt("htd5");
+    let (_, d) = super::drive::belt_for(profile, TURN, 80.0, 5, 2.0 * back + 2.0)?;
+    let drive = [roller[0], roller[1] + d];
+    let mut plates = [0; 2];
+    for (n, s, side) in SIDES {
+        let screws = [-12.7, 12.7].map(|dz| ([x + 8.0, z + dz], 8.0));
+        let mut circles = vec![screws[0], screws[1], (roller, 21.0), (rest, 9.0)];
+        if n == 0 {
+            circles.push((drive, 36.0));
+        }
+        plates[n] = shop.side_plate(&format!("{side} roller plate"), &band(&circles), T, side_of(s, HALF, T));
+        shop.called(plates[n], if n == 0 { "Roller plate with motor" } else { "Roller plate" });
+        for (p, _) in screws {
+            let p = [p[0], s * HALF, p[1]];
+            shop.drill(bar, p, Y, THREAD)?;
+            shop.screw(&[plates[n]], p, scale(Y, s), 14.0)?;
+        }
+        shop.bearing(&[plates[n]], roller, s, HALF + T, 1.0)?;
+    }
+    shop.rod("Roller rest", [plates[1], plates[0]], rest, [-HALF, HALF])?;
+    shop.motor("End roller motor", motor, &[plates[0]], lay([drive[0], HALF, drive[1]], [0.0, -1.0, 0.0], X))?;
+    let turning = shop.body(base);
+    shop.shaft("End roller shaft", roller, [-HALF - BEARING_WIDTH, HALF + T + 20.0])?;
+    let mass = shop.component(WHEEL)?.mass_kg.unwrap_or(0.05);
+    let room = HALF - 5.0;
+    let gap = (2.0 * room - wheels as f64 * IN) / (wheels - 1) as f64;
+    need(gap > 1.0, "Wheels on each roller: they have no room")?;
+    for n in 0..wheels {
+        let y = -room + n as f64 * (IN + gap);
+        shop.bought("End roller wheel", WHEEL, on_y(roller, y))?;
+        if n + 1 < wheels {
+            shop.collar(roller, y + IN, gap);
+        }
+    }
+    shop.group = base;
+    shop.belt("End roller", TURN, [drive, roller], HALF + T + 3.0 + 6.5, 9.0, [Bore::Round { diameter: 8.0 }, HEX], [base, turning])?;
+    let spin = shop.joint("End roller", JointKind::Revolute, base, turning, [roller[0], 0.0, roller[1]], Y, None);
+    let ratio = TURN[1] as f64 / TURN[0] as f64;
+    shop.power("End roller", motor, 1, ratio, 20.0, Some(spin), MechanismKind::Flywheel { inertia_kg_m2: wheels as f64 * mass * (WHEEL_R / 1000.0).powi(2) / 2.0, target_rpm: 2000.0 });
+    shop.tell("Ratio of the roller", ratio, ": 1");
+    Ok(())
+}
+
 const HUB: f64 = 6.35;
 
 fn pivot_alone(k: &mut Kit, v: &Values) -> Done {
@@ -233,5 +335,13 @@ fn claw_alone(k: &mut Kit, v: &Values) -> Done {
     let plate = shop.front_plate("Tool plate", &[round_box(-50.0, -38.0, 100.0, 76.0, 6.0)], T, -T);
     let tool = Tool { items: vec![plate], spot: 25.0, group: 0, at: [0.0; 3] };
     claw(&mut shop, &tool, v.mm("piece"), v.mm("finger"), v.text("motor"))?;
+    shop.finish(k)
+}
+
+fn end_roller_alone(k: &mut Kit, v: &Values) -> Done {
+    let mut shop = Shop::new(k.library);
+    let plate = shop.front_plate("Tool plate", &[round_box(-50.0, -38.0, 100.0, 76.0, 6.0)], T, -T);
+    let tool = Tool { items: vec![plate], spot: 25.0, group: 0, at: [0.0; 3] };
+    end_roller(&mut shop, &tool, v.mm("piece"), v.count("wheels"), v.text("motor"))?;
     shop.finish(k)
 }

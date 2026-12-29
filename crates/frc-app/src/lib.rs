@@ -100,6 +100,8 @@ pub struct App {
     parts: cad::Import,
     mounts: fitting::Known,
     motion: moving::Last,
+    guard: moving::Kept,
+    drives: moving::Drawn,
     routes: frc_engine::wiring::Cache,
     assistant: Mutex<assistant::Assistant>,
     together: together::Together,
@@ -208,6 +210,8 @@ impl App {
             parts: cad::Import::new(index),
             mounts: Default::default(),
             motion: Default::default(),
+            guard: Default::default(),
+            drives: Default::default(),
             routes: Default::default(),
             assistant: Default::default(),
             together: Default::default(),
@@ -336,8 +340,12 @@ impl App {
         };
         let import = legacy::read(&files::read(file)?, &library, &rims)?;
         self.note("info", format!("{} was opened as a new project", file.display()));
+        let mut notes: Vec<Value> = import.notes.iter().map(|(what, left)| json!({ "what": what, "count": left.count, "names": left.names })).collect();
+        let lost = self.lost_bands(&import.document);
+        if !lost.is_empty() {
+            notes.push(json!({ "what": legacy::What::Belts, "count": lost.len(), "names": lost }));
+        }
         self.open_document(import.document, None, u64::MAX);
-        let notes: Vec<Value> = import.notes.iter().map(|(what, left)| json!({ "what": what, "count": left.count, "names": left.names })).collect();
         *lock(&self.imported) = json!(notes);
         Ok(Reply::Json(json!({ "legacy": { "notes": notes, "places": import.places, "moves": import.moves }, "state": self.state() })))
     }
@@ -432,6 +440,7 @@ impl App {
         let mut scene = Scene::of(document, &self.library(), values);
         let bodies = scene.bodies(&self.engine);
         self.add_wires(document, &mut scene, &bodies);
+        self.add_drives(document, &mut scene, &bodies, values);
         (scene, bodies)
     }
 
@@ -497,6 +506,13 @@ impl App {
             "shaft_strength" => self.shaft_strength(args),
             "targets" => self.targets(args),
             "why" => self.why(args),
+            "pull" => self.pull(args),
+            "advance" => self.advance(args),
+            "joint_values" => self.joint_values(args),
+            "check_poses" => self.check_poses(args),
+            "drives" => self.drives(args),
+            "shared_axes" => self.shared_axes(args),
+            "field_distance" => self.field_distance(args),
             "suggest_joints" => self.suggest_joints(args),
             "place_fit" => self.place_fit(args),
             "snap_points" => self.snap_points(args),

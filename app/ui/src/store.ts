@@ -6,6 +6,7 @@ import type {
 } from "./types";
 import type { TeamState } from "./Team";
 import type { View } from "./view";
+import { type Drives, showDrives } from "./belts";
 import { showWires } from "./Wiring";
 
 export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
@@ -44,6 +45,13 @@ export type Store = {
   sketch: SketchEdit | null;
   driving: boolean;
   values: Record<string, number>;
+  /** Parts can be pulled with the mouse */
+  pull: boolean;
+  /** Joints stop at the first collision */
+  stops: boolean;
+  /** The joint that goes from end to end */
+  playing: string | null;
+  drives: Drives | null;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
   /** Numbers of something that was made and is made again */
@@ -64,7 +72,7 @@ export type Store = {
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, wire: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", sketch: null,
-  driving: false, values: {}, message: null, busy: 0, making: null, dialog: null, page: "general", section: null, imported: [], snap: true, magnet: true, lesson: false,
+  driving: false, values: {}, pull: false, stops: false, playing: null, drives: null, message: null, busy: 0, making: null, dialog: null, page: "general", section: null, imported: [], snap: true, magnet: true, lesson: false,
 };
 const listeners = new Set<() => void>();
 
@@ -153,6 +161,7 @@ export async function redraw(outside = false) {
   clearTimeout(fading);
   if (!preview && tint.size) fading = window.setTimeout(() => viewport.view?.untint(), 5000);
   void showWires();
+  void showDrives(true);
   mark();
 }
 

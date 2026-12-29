@@ -57,6 +57,19 @@ pub fn lines(document: &Document, library: &Library, scene: &Scene, bodies: &[Op
             }
         })
         .collect();
+    for d in &scene.drives {
+        let name = d.label();
+        if let Some(line) = out.iter_mut().find(|l| l.name == name) {
+            line.count += 1;
+            continue;
+        }
+        // A shop is only named for the belt that it has
+        let stock = d.stock.as_ref().filter(|s| Some(s.count) == d.count);
+        out.push(Line {
+            name, count: 1, manufacturer: stock.map_or(String::new(), |s| s.manufacturer.clone()), part_number: String::new(), material: String::new(),
+            mass_kg: d.mass_kg, size_mm: None, made: false, url: stock.map_or(String::new(), |s| s.url.clone()),
+        });
+    }
     out.sort_by(|a, b| (a.made, &a.name).cmp(&(b.made, &b.name)));
     out
 }

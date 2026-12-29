@@ -19,6 +19,7 @@ mod structure;
 
 use crate::Library;
 use crate::kit::{Done, Info, Kit, RECORD};
+pub(crate) use drive::{band_distance, band_length, chain_for};
 use draw::*;
 use frc_model::*;
 use serde::Serialize;

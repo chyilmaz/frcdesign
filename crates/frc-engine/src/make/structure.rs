@@ -71,6 +71,16 @@ pub(super) fn defs() -> Vec<Def> {
             mm("face_d", "Face holes, diameter", [1.0, 15.0], 3.4, "3.4 mm is a free hole for an M3 screw."),
             flag("ribs", "Ribs on both sides", true, "They make the mount stiff."),
         ], angle_mount),
+        part("l_bracket", "L bracket", "Joins two parts at a right angle, with holes in both legs.", vec![
+            mm("a", "Length of the base leg", [12.0, 200.0], 38.1, "On the first part, measured from the outer corner."),
+            mm("b", "Length of the upright leg", [12.0, 200.0], 38.1, "On the second part, measured from the outer corner."),
+            mm("w", "Width", [10.0, 200.0], 25.4, "Along the corner."),
+            mm("t", "Thickness", [1.5, 15.0], 4.0, "Of both legs and of the ribs."),
+            count("n", "Holes in each leg", [1.0, 8.0], 2.0, "In one line."),
+            mm("pitch", "Distance between holes", [6.0, 50.0], 12.7, "Also from the end of the leg to its last hole. Hole patterns of tubes have 12.7 mm."),
+            hole(),
+            flag("ribs", "Ribs on both sides", true, "They make a printed bracket stiff. Without them it can be cut from an aluminium angle."),
+        ], l_bracket),
         part("pipe_clamp", "Pipe clamp", "One half of a clamp around a pipe. Two of them hold a pipe on a plate.", vec![
             mm("pipe", "Outside diameter of the pipe", [4.0, 200.0], 25.4, "Measure it with a caliper."),
             mm("grip", "Gap between the halves", [0.0, 6.0], 1.0, "The screws close it and press the pipe."),
@@ -290,6 +300,32 @@ fn angle_mount(k: &mut Kit, v: &Values) -> Done {
     let points = pair(fx).into_iter().flat_map(|x| pair(fy).into_iter().map(move |y| [x, y + middle])).collect();
     steps.push(("Face holes", blind(normal, points, v.mm("face_d"), t)));
     k.one("Angled mount", PRINT, steps, Transform::default());
+    Ok(())
+}
+
+fn l_bracket(k: &mut Kit, v: &Values) -> Done {
+    let (a, b, w, t, d, pitch) = (v.mm("a"), v.mm("b"), v.mm("w"), v.mm("t"), v.mm("hole"), v.mm("pitch"));
+    let ribs = v.on("ribs");
+    need(a > t + 5.0 && b > t + 5.0, "Thickness: it is too large for the legs")?;
+    // The head of a screw is about two times as wide as its hole
+    need(if ribs { 2.0 * t + 2.0 * d <= w } else { d + 4.0 <= w }, "Width: the screws have no room")?;
+    need(d + 1.0 <= pitch, "Distance between holes: the holes touch each other")?;
+    let along = |leg: f64| -> Vec<f64> { (0..v.mm("n") as usize).map(|i| leg - pitch * (i + 1) as f64).collect() };
+    need(along(a.min(b)).iter().all(|x| x - d >= t), "Holes in each leg: a leg is too short for them")?;
+    // The section stands in the XZ plane and goes along the width
+    let side = |y: f64| Frame { origin: [0.0, y, 0.0], z: [0.0, -1.0, 0.0], x: [1.0, 0.0, 0.0] };
+    let r = t.min(3.0);
+    let outline = [([0.0, 0.0], 0.0), ([a, 0.0], r * 0.4), ([a, t], r * 0.4), ([t, t], r), ([t, b], r * 0.4), ([0.0, b], r * 0.4)];
+    let mut steps = vec![("Section", extrude(side(w), sketch(&[rounded(&outline)]), w, Mode::Add))];
+    if ribs {
+        for (name, y) in [("Left rib", w), ("Right rib", t)] {
+            steps.push((name, extrude(side(y), sketch(&[lines(&[[t * 0.5, t * 0.5], [a - r * 0.4, t * 0.5], [a - r * 0.4, t], [t, b - r * 0.4], [t * 0.5, b - r * 0.4]])]), t, Mode::Add)));
+        }
+    }
+    steps.push(("Base holes", blind(up(0.0, 0.0, t), along(a).into_iter().map(|x| [x, w / 2.0]).collect(), d, t)));
+    let wall = Frame { origin: [t, w / 2.0, 0.0], z: [1.0, 0.0, 0.0], x: [0.0, 1.0, 0.0] };
+    steps.push(("Upright holes", blind(wall, along(b).into_iter().map(|z| [0.0, z]).collect(), d, t)));
+    k.one("L bracket", if ribs { PRINT } else { ALU }, steps, Transform::default());
     Ok(())
 }
 

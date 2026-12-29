@@ -4,7 +4,7 @@
 //! whole result is valid, so there is no partial change. An item without an ID gets a new one.
 
 use crate::math::{Frame, Transform};
-use crate::{Assembly, Clip, Document, Error, Feature, Id, Instance, Joint, Mechanism, Note, Part, Result, Source, Wire};
+use crate::{Assembly, Clip, Document, Error, Feature, Id, Instance, Joint, Loop, Mechanism, Note, POSES, Part, Pose, Result, Source, Wire};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -87,6 +87,18 @@ pub enum Command {
         assembly: Id,
         joint: Id,
     },
+    /// Closes a chain of joints with one more connection, where the parts are now, or changes the connection
+    PutLoop {
+        assembly: Id,
+        chain: Loop,
+        /// Joint of the chain that a person moves; the others go with it
+        #[serde(default)]
+        drive: Option<Id>,
+    },
+    DeleteLoop {
+        assembly: Id,
+        chain: Id,
+    },
     PutMechanism {
         mechanism: Mechanism,
     },
@@ -96,7 +108,7 @@ pub enum Command {
     PutNote {
         note: Note,
     },
-    /// Numbers of a team for the checks. `null` removes them.
+    /// Numbers of a team for the checks, and the poses of the robot. `null` removes them.
     SetData {
         key: String,
         value: serde_json::Value,
@@ -134,8 +146,8 @@ pub enum Command {
     },
 }
 
-/// Keys of `SetData`: limits of the checks, points to reach, and forces on the frame
-const DATA: [&str; 3] = ["check_limits", "targets", "loads"];
+/// Keys of `SetData`: limits of the checks, points to reach, forces on the frame, and named positions of the robot
+const DATA: [&str; 4] = ["check_limits", "targets", "loads", POSES];
 
 fn present<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<Option<u16>>, D::Error> {
     Option::<u16>::deserialize(d).map(Some)
@@ -183,6 +195,7 @@ impl Command {
     pub fn apply(&self, doc: &Document) -> Result<(Document, Vec<Id>)> {
         let (mut next, mut touched) = (doc.clone(), vec![]);
         self.run(&mut next, &mut touched)?;
+        crate::chain::mend(&mut next.assemblies, &doc.assemblies)?;
         next.validate()?;
         Ok((next, touched))
     }
@@ -310,6 +323,18 @@ impl Command {
                 place(a, child, pose, &HashMap::new())?;
                 release_joints(doc, &before);
             }
+            Command::PutLoop { assembly, chain, drive } => {
+                assembly_mut(doc, *assembly)?.close(chain.clone(), *drive)?;
+                touched.push(chain.id);
+            }
+            Command::DeleteLoop { assembly, chain } => {
+                let a = assembly_mut(doc, *assembly)?;
+                let before = a.loops.len();
+                a.loops.retain(|l| l.id != *chain);
+                if a.loops.len() == before {
+                    return Err(Error::NotFound(*chain));
+                }
+            }
             Command::PutMechanism { mechanism } => {
                 touched.push(mechanism.id);
                 put(&mut doc.mechanisms, mechanism.clone(), |m| m.id);
@@ -325,6 +350,9 @@ impl Command {
             Command::SetData { key, value } => {
                 if !DATA.contains(&key.as_str()) {
                     return Err(Error::Validation(format!("{key} is not data of a project")));
+                }
+                if key == POSES && !value.is_null() {
+                    check_poses(doc, value)?;
                 }
                 if value.is_null() { doc.extra.remove(key) } else { doc.extra.insert(key.clone(), value.clone()) };
             }
@@ -362,6 +390,10 @@ impl Command {
                     j.follows = j.follows.and_then(|f| Some(crate::Follow { joint: *new_ids.get(&f.joint)?, ..f }));
                 }
                 a.joints.extend(joints);
+                new_ids.extend(copies);
+                let loops: Vec<Loop> = a.loops.iter().filter_map(|l| l.copied(&new_ids)).collect();
+                a.loops.extend(loops.iter().cloned());
+                a.renew(&loops.iter().map(|l| l.id).collect(), &HashMap::new())?;
             }
             Command::Paste { assembly, clip, by } => clip.paste(doc, *assembly, &by.checked()?, touched)?,
             Command::Hide { ids, hidden } => {
@@ -393,6 +425,8 @@ impl Command {
             Command::Mate { .. } => "Mate".into(),
             Command::PutJoint { joint, .. } => format!("Set joint {}", joint.name),
             Command::DeleteJoint { .. } => "Delete joint".into(),
+            Command::PutLoop { chain, .. } => format!("Close chain {}", chain.name),
+            Command::DeleteLoop { .. } => "Open chain".into(),
             Command::PutMechanism { mechanism } => format!("Set {}", mechanism.name),
             Command::PutWire { wire } => format!("Set {}", wire.name),
             Command::PutNote { note } => format!("Note {}", note.name),
@@ -405,6 +439,25 @@ impl Command {
             Command::Batch { label, .. } => label.clone(),
         }
     }
+}
+
+fn check_poses(doc: &Document, value: &serde_json::Value) -> Result<()> {
+    let bad = |text: String| Err(Error::Validation(text));
+    let poses: Vec<Pose> = serde_json::from_value(value.clone())?;
+    let mut ids = HashSet::new();
+    for p in &poses {
+        crate::part::check_name(&p.name)?;
+        if !ids.insert(p.id) {
+            return bad(format!("pose {:?}: two poses share its id", p.name));
+        }
+        for (id, v) in &p.values {
+            let Some(j) = doc.assemblies.iter().find_map(|a| j_of(a, *id)) else { return bad(format!("pose {:?} uses a joint that does not exist", p.name)) };
+            if !v.is_finite() || j.limits.is_some_and(|[low, high]| !(low - 1e-6..=high + 1e-6).contains(v)) {
+                return bad(format!("pose {:?}: {v} is outside the limits of {:?}", p.name, j.name));
+            }
+        }
+    }
+    if poses.iter().filter(|p| p.start).count() > 1 { bad("only one pose can be the start".into()) } else { Ok(()) }
 }
 
 fn solve(feature: &mut Feature) -> Result<()> {
@@ -446,6 +499,10 @@ fn release_joints(doc: &mut Document, before: &Document) {
     }
     for m in doc.mechanisms.iter_mut().filter(|m| m.joint.is_some_and(|j| !joints.contains(&j))) {
         Arc::make_mut(m).joint = None;
+    }
+    if doc.poses().iter().any(|p| p.values.keys().any(|j| !joints.contains(j))) {
+        let kept = |p: Pose| Pose { values: p.values.into_iter().filter(|(j, _)| joints.contains(j)).collect(), ..p };
+        doc.set_poses(doc.poses().into_iter().map(kept).collect());
     }
 }
 

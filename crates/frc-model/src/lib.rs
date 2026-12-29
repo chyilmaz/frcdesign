@@ -7,6 +7,7 @@
 //! See `docs/architecture/phase-2-foundation.md`.
 
 mod assembly;
+mod chain;
 mod clip;
 mod command;
 pub mod compare;
@@ -23,9 +24,10 @@ mod store;
 pub mod text;
 
 pub use assembly::{Assembly, Electrical, Follow, Instance, Joint, JointKind, Source};
+pub use chain::Loop;
 pub use clip::Clip;
 pub use command::{Command, Placement};
-pub use document::{Document, Units};
+pub use document::{Document, POSES, Pose, Units};
 pub use history::History;
 pub use id::Id;
 pub use math::{Frame, Transform};

@@ -31,7 +31,7 @@ const FIELD: Record<string, string> = {
   angle: "Angle", pressure_angle: "Pressure angle", across_flats: "Across flats", mode: "Operation", symmetric: "Both sides", edges: "Edges", wheel_diameter_mm: "Wheel diameter",
   robot_mass_kg: "Robot mass", friction: "Friction", wheel_base_mm: "Wheel base", track_width_mm: "Track width", cg_height_mm: "Height of the centre of mass",
   spool_diameter_mm: "Spool diameter", load_kg: "Load", travel_mm: "Travel", stages: "Stages", cg_distance_mm: "Distance to the centre of mass", from_deg: "From", to_deg: "To",
-  inertia_kg_m2: "Inertia", target_rpm: "Target speed", type: "Kind",
+  inertia_kg_m2: "Inertia", closed_chains: "Closed chains", target_rpm: "Target speed", type: "Kind",
 };
 const WORD: Record<string, string> = {
   fixed: "Fixed", revolute: "Turning", slider: "Slider", add: "Add", cut: "Cut", intersect: "Intersect", elevator: "Elevator", arm: "Arm", drivetrain: "Drivetrain", flywheel: "Flywheel",

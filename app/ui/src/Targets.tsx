@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { call } from "./api";
 import { number, t } from "./i18n";
-import { point, pose } from "./Motion";
+import { point, pose, stop } from "./moves";
 import { Icon, Num, Pick, Text } from "./parts";
 import { attempt, instanceAt, leavesUnder, run, s, useStore, viewport } from "./store";
 
@@ -35,6 +35,7 @@ export function Targets() {
   };
   const show = async (x: Target) => {
     setOpen(x.id);
+    stop();
     await pose(x.values);
     if (x.path) viewport.view?.select(leavesUnder(x.path));
     if (x.point) point(x.point, x.reached ? x.name : t("{0} mm missing", number(x.miss ?? 0, 0)), x.reached ? "#30a46c" : "#dc2626");

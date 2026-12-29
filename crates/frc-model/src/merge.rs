@@ -401,6 +401,19 @@ fn build(table: &Table, sides: [&Document; 2], notices: &mut Vec<Noticed>) -> Do
         }
         notices.push(Noticed { kind: "mechanism", name: m.name.clone(), notice: Notice::JointGone });
     }
+    for a in doc.assemblies.iter_mut().filter(|a| !a.loops.is_empty()) {
+        // A chain without one of its joints is open
+        let a = Arc::make_mut(a);
+        let known: HashSet<Id> = a.instances.iter().map(|i| i.id).chain(a.joints.iter().map(|j| j.id)).collect();
+        let name = a.name.clone();
+        a.loops.retain(|l| {
+            let whole = [l.parent, l.child].iter().chain(&l.sets).chain(l.at.keys()).all(|id| known.contains(id));
+            if !whole {
+                notices.push(Noticed { kind: "joint", name: format!("{name}: {}", l.name), notice: Notice::LeftOut });
+            }
+            whole
+        });
+    }
     for a in &mut doc.assemblies {
         // A release can take the leader of another joint only when a leader is fixed, and a fixed joint follows nothing
         let moving: HashSet<Id> = a.joints.iter().filter(|j| j.kind != JointKind::Fixed).map(|j| j.id).collect();
