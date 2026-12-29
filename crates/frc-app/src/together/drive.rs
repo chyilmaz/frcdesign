@@ -11,7 +11,7 @@ use frc_model::Id;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -97,34 +97,39 @@ fn read(r: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<Valu
 fn wait_for_code(listener: &TcpListener, state: &str, stop: impl Fn() -> bool) -> Result<String, String> {
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
     let end = Instant::now() + LONGEST;
+    let (send, found) = std::sync::mpsc::channel();
     while Instant::now() < end && !stop() {
-        let Ok((mut stream, _)) = listener.accept() else {
-            std::thread::sleep(Duration::from_millis(100));
-            continue;
-        };
-        let _ = stream.set_nonblocking(false).and_then(|()| stream.set_read_timeout(Some(Duration::from_secs(5))));
-        let mut head = [0; 8192];
-        let n = stream.read(&mut head).unwrap_or(0);
-        let line = String::from_utf8_lossy(&head[..n]).lines().next().unwrap_or_default().to_owned();
-        let query = line.strip_prefix("GET /?").and_then(|l| l.split(' ').next()).unwrap_or_default();
-        let get = |k: &str| query.split('&').find_map(|p| p.split_once('=').filter(|(n, _)| *n == k)).map(|(_, v)| plain(v));
-        // Another page or a request for an icon is not the answer
-        let ours = get("state").as_deref() == Some(state);
-        let result = if !ours { None } else { Some(get("code").ok_or_else(|| "the access to Google Drive was not allowed".to_owned())) };
-        let text = match &result {
-            Some(Ok(_)) => "FRCDesign is connected. You can close this page.",
-            Some(Err(_)) => "FRCDesign is not connected. You can close this page.",
-            None => "Not found",
-        };
-        let _ = write!(
-            stream, "HTTP/1.1 {}\r\ncontent-type: text/html; charset=utf-8\r\ncontent-length: {}\r\ncache-control: no-store\r\nconnection: close\r\n\r\n{text}",
-            if ours { "200 OK" } else { "404 Not Found" }, text.len()
-        );
-        if let Some(r) = result {
+        // A browser opens connections that it may never use, so one of them must not stop the others
+        if let Ok((stream, _)) = listener.accept() {
+            let (send, state) = (send.clone(), state.to_owned());
+            std::thread::spawn(move || page(stream, &state).map(|r| send.send(r)));
+        } else if let Ok(r) = found.recv_timeout(Duration::from_millis(50)) {
             return r;
         }
     }
     Err("the sign-in at Google was not completed".into())
+}
+
+/// Answers one request of the browser. `None` if it is not the answer of the sign-in.
+fn page(mut stream: TcpStream, state: &str) -> Option<Result<String, String>> {
+    stream.set_nonblocking(false).and_then(|()| stream.set_read_timeout(Some(Duration::from_secs(20)))).ok()?;
+    let mut head = [0; 8192];
+    let n = stream.read(&mut head).ok().filter(|n| *n > 0)?;
+    let line = String::from_utf8_lossy(&head[..n]).lines().next().unwrap_or_default().to_owned();
+    let query = line.strip_prefix("GET /?").and_then(|l| l.split(' ').next()).unwrap_or_default();
+    let get = |k: &str| query.split('&').find_map(|p| p.split_once('=').filter(|(n, _)| *n == k)).map(|(_, v)| plain(v));
+    // Another page or a request for an icon is not the answer
+    let result = (get("state").as_deref() == Some(state)).then(|| get("code").ok_or_else(|| "the access to Google Drive was not allowed".to_owned()));
+    let text = match &result {
+        Some(Ok(_)) => "FRCDesign is connected. You can close this page.",
+        Some(Err(_)) => "FRCDesign is not connected. You can close this page.",
+        None => "Not found",
+    };
+    let _ = write!(
+        stream, "HTTP/1.1 {}\r\ncontent-type: text/html; charset=utf-8\r\ncontent-length: {}\r\ncache-control: no-store\r\nconnection: close\r\n\r\n{text}",
+        if result.is_some() { "200 OK" } else { "404 Not Found" }, text.len()
+    );
+    result
 }
 
 impl App {
