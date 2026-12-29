@@ -238,6 +238,7 @@ impl App {
             loop {
                 std::thread::sleep(Duration::from_secs(1));
                 let Some(app) = app.upgrade() else { break };
+                app.engine.rest();
                 if last.elapsed().as_secs() + 1 > lock(&app.settings).autosave_s.clamp(1, 600) {
                     app.autosave();
                     last = Instant::now();

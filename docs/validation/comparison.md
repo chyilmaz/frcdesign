@@ -61,19 +61,27 @@ Code can be ported only after the [permission](../release/provenance.md#3-permis
 
 ## 3. Speed and memory
 
-The robots are **different**: the existing one has 549 parts with maker CAD and 5.73 million triangles, ours has 569 items
-with simple shapes and 258,152 triangles. So these numbers show what a user gets today. They do not prove a faster engine.
+The **same robot** in both: the largest one of the existing application, 551 parts with maker CAD (1,987 items here). Mac mini M4,
+packaged applications, 2026-12-29. The existing application ran one day earlier.
 
-| Value | FRCDesign | Existing |
-|---|---:|---:|
-| Start of the packaged application | 0.39 s | 3.24 s |
-| Memory, empty | 130 MB | 1,364 MB |
-| Memory with the robot | 409 MB | 1,588 MB |
-| Space on the disk | 88 MB | 6.9 GB with the library of maker CAD |
-| Export STEP | 0.93 s, 27 MB | 31.3 s, 223 MB |
-| Invalid solids in STEP | 0 of 569 | 10 of 2,469, in another robot with 99 parts |
-| Click to selection | 32 ms, Chrome | 44 ms, packaged |
-| Frame rate on a screen | Not measured | 95.9 on a display with 144 Hz |
+| Value | FRCDesign | Existing | |
+|---|---:|---:|---:|
+| Start, empty | 0.36 to 0.42 s | 2.70 to 3.24 s | 7 times |
+| Start with this robot on the picture | 0.77 to 0.81 s | Not measured; it must start empty first | |
+| First start after an installation, with this robot | 7.7 s with other work on the computer | Not measured | |
+| Memory, empty | 120 MB | 1,364 MB | 11 times |
+| Memory with this robot | 868 to 925 MB | 1,588 MB | 1.8 times |
+| Export STEP | 1.3 to 2.6 s | 31.3 s | 12 to 24 times |
+| Space on the disk | 88 MB and the files of makers | 6.9 GB with the files of makers | |
+| Click to selection | 32 ms, Chrome | 44 ms, packaged | |
+| Frame rate on a screen | Not measured, the screen of the computer was locked | 95.9 on a display with 144 Hz | |
+
+Own parts are made once and stay on the disk (`*.made` in the assets). Before that, each start with this robot needed 1.7 s and
+1 GB more. Nothing here is 100 times faster as a whole; the wish for it is not reached.
+
+With the efficiency cores only (`taskpolicy -b`), which is about a slow notebook, the same robot opens in 0.15 s, the checks take
+0.5 to 0.7 s, the search for items in the same place 18 to 21 s (5.3 s with all cores) and the STEP file 7.8 to 9.5 s. A limit of
+memory was set to 512 MB too, but macOS did not enforce it, so this case is not proven.
 
 ## 4. Order for the next functions
 

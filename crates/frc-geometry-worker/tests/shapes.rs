@@ -251,6 +251,29 @@ fn two_parts_with_the_same_shape_stay_two_products() {
 }
 
 #[test]
+fn a_finished_part_comes_from_the_disk() {
+    let dir = assets();
+    let at = |program: &str| Engine::new(program.into(), dir.clone(), 1, Duration::from_secs(60));
+    let program = env!("CARGO_BIN_EXE_frc-geometry");
+    let steps = canonical(&features(vec![block([40.0, 30.0, 5.0], Mode::Add)])).0;
+    let first = at(program).body(&steps).unwrap();
+    let made = || std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "made")).collect::<Vec<_>>();
+    let [file] = &made()[..] else { panic!("one file") };
+    let again = at(program).body(&steps).unwrap();
+    assert_eq!(first, again);
+    assert_eq!(first.solid.ms, again.solid.ms, "it was not built a second time");
+    // A damaged file is made again
+    let good = std::fs::read(file).unwrap();
+    for bad in [&good[..good.len() / 2], b"", &[255; 64]] {
+        std::fs::write(file, bad).unwrap();
+        assert_eq!(at(program).body(&steps).unwrap().mesh, first.mesh);
+        assert_eq!(std::fs::read(file).unwrap().len() / 100, good.len() / 100);
+    }
+    // Another program does not use it
+    assert!(at("/does/not/exist").body(&steps).is_err());
+}
+
+#[test]
 fn mesh_files_have_the_volume_of_the_solid() {
     let e = engine();
     let b = plate(&e);

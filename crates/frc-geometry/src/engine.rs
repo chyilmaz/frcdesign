@@ -14,7 +14,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Why there is no answer from the geometry process
 #[derive(Clone, Debug, PartialEq)]
@@ -50,6 +51,10 @@ const CACHE_BYTES: usize = 300 << 20;
 const IMPORT_LIMIT: Duration = Duration::from_secs(900);
 /// Changes when the same steps give another mesh, so old files on the disk are not used
 const MESH: u32 = 1;
+/// Bytes of finished own parts on the disk; the ones that were not used for the longest time go first
+const MADE_BYTES: u64 = 256 << 20;
+/// A process that built large parts keeps some hundred MB for the next change of them
+const REST: Duration = Duration::from_secs(120);
 
 type Reply = (Value, Vec<u8>);
 
@@ -58,6 +63,7 @@ struct Host {
     input: ChildStdin,
     answers: Receiver<Reply>,
     next: u64,
+    worked: Instant,
 }
 
 impl Host {
@@ -81,12 +87,13 @@ impl Host {
                 line.clear();
             }
         });
-        Ok(Host { input: child.stdin.take().expect("stdin is a pipe"), child, answers, next: 0 })
+        Ok(Host { input: child.stdin.take().expect("stdin is a pipe"), child, answers, next: 0, worked: Instant::now() })
     }
 
     /// After any failure except `Operation` the process must be replaced
     fn ask(&mut self, request: &Request, limit: Duration) -> Result<Reply, Failure> {
         self.next += 1;
+        self.worked = Instant::now();
         let _ = writeln!(self.input, "{}", json!({ "id": self.next, "request": request })); // a dead process is reported below
         match self.answers.recv_timeout(limit) {
             Ok((v, _)) if v["id"] != self.next => Err(Failure::BadAnswer("it is for another request".into())),
@@ -135,6 +142,10 @@ pub struct Engine {
     freed: Condvar,
     cache: Mutex<Cache>,
     shared: Mutex<HashMap<Placed, f64>>,
+    /// Another geometry program can make another mesh, so its size and date are in the names of finished own parts
+    program_mark: (u64, Option<SystemTime>),
+    /// Written since the last look at the limit
+    written: AtomicU64,
 }
 
 /// Two shapes and the place of the second one in the axes of the first one, rounded
@@ -144,7 +155,8 @@ const MOST_SHARED: usize = 100_000;
 
 impl Engine {
     pub fn new(program: PathBuf, assets: PathBuf, processes: usize, limit: Duration) -> Self {
-        Engine { program, assets, limit, idle: Mutex::new((vec![], processes.max(1))), freed: Condvar::new(), cache: Default::default(), shared: Default::default() }
+        let program_mark = std::fs::metadata(&program).map_or((0, None), |m| (m.len(), m.modified().ok()));
+        Engine { program_mark, written: AtomicU64::new(MADE_BYTES), program, assets, limit, idle: Mutex::new((vec![], processes.max(1))), freed: Condvar::new(), cache: Default::default(), shared: Default::default() }
     }
 
     fn ask(&self, request: &Request) -> Result<Reply, Failure> {
@@ -184,6 +196,23 @@ impl Engine {
         self.ask(&Request::Ready).map(|_| ())
     }
 
+    /// Ends the processes without work for some time and starts one small one again. Gives the number of ended ones.
+    pub fn rest(&self) -> usize {
+        let tired: Vec<Host> = {
+            let mut idle = self.idle.lock().unwrap();
+            let (stay, go) = std::mem::take(&mut idle.0).into_iter().partition(|h: &Host| h.next <= 1 || h.worked.elapsed() < REST);
+            idle.0 = stay;
+            idle.1 += Vec::len(&go);
+            go
+        };
+        let ended = tired.len();
+        drop(tired);
+        if ended > 0 && self.idle.lock().unwrap().0.is_empty() {
+            let _ = self.warm_up();
+        }
+        ended
+    }
+
     fn build(&self, steps: &[FeatureKind], fine: bool) -> Result<Body, Failure> {
         let (answer, mesh) = self.ask(&Request::Build { steps: steps.to_vec(), fine })?;
         let solid = Solid::deserialize(answer).map_err(|e| Failure::BadAnswer(e.to_string()))?;
@@ -221,6 +250,54 @@ impl Engine {
         std::fs::rename(&part, path)
     }
 
+    /// Place of a finished own part. `None` if a file that it needs is not there, because then the person must know it.
+    fn made(&self, steps: &[FeatureKind], key: &str) -> Option<PathBuf> {
+        let there = |s: &FeatureKind| !matches!(s, FeatureKind::Step { sha256, .. } if !self.assets.join(format!("{sha256}.step")).exists());
+        if bought(steps) || !steps.iter().all(there) {
+            return None;
+        }
+        let mut hash = std::hash::DefaultHasher::new();
+        std::hash::Hash::hash(&(MESH, self.program_mark, key), &mut hash);
+        Some(self.assets.join(format!("{:016x}.made", std::hash::Hasher::finish(&hash))))
+    }
+
+    /// The steps are in the file too, so two parts with the same name of the file cannot be mixed up
+    fn load_made(path: &Path, key: &str) -> Option<Body> {
+        let file = std::fs::File::options().read(true).write(true).open(path).ok()?;
+        let mut data = vec![];
+        (&file).read_to_end(&mut data).ok()?;
+        let _ = file.set_modified(SystemTime::now()); // used now, so it stays
+        let rest = data.strip_prefix(&(key.len() as u32).to_le_bytes())?.strip_prefix(key.as_bytes())?;
+        let (size, rest) = rest.split_at_checked(4)?;
+        let (head, mesh) = rest.split_at_checked(u32::from_le_bytes(size.try_into().ok()?) as usize)?;
+        let body = Body::new(serde_json::from_slice(head).ok()?, mesh.to_vec());
+        body.check(false).ok().map(|_| body)
+    }
+
+    fn store_made(&self, path: &Path, key: &str, body: &Body) -> std::io::Result<()> {
+        let head = serde_json::to_vec(&body.solid)?;
+        let data = [&(key.len() as u32).to_le_bytes(), key.as_bytes(), &(head.len() as u32).to_le_bytes(), &head, &body.mesh].concat();
+        let part = path.with_extension(format!("part{:?}", std::thread::current().id()).replace(['(', ')'], ""));
+        std::fs::write(&part, &data)?;
+        std::fs::rename(&part, path)?;
+        if self.written.fetch_add(data.len() as u64, Ordering::Relaxed) >= MADE_BYTES / 4 {
+            self.written.store(0, Ordering::Relaxed);
+            let mut all: Vec<(SystemTime, u64, PathBuf)> = std::fs::read_dir(&self.assets)?.flatten().map(|e| (e.path(), e.metadata()))
+                .filter(|(p, _)| p.extension().is_some_and(|e| e == "made")).filter_map(|(p, m)| m.ok().and_then(|m| Some((m.modified().ok()?, m.len(), p)))).collect();
+            all.sort();
+            let mut size: u64 = all.iter().map(|a| a.1).sum();
+            for (_, bytes, old) in all {
+                if size <= MADE_BYTES {
+                    break;
+                }
+                if std::fs::remove_file(old).is_ok() {
+                    size -= bytes;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Deletes the finished bodies of files of makers that none of `used` has; they come again when they are necessary
     pub fn forget_others<'a>(&self, used: impl Iterator<Item = &'a FeatureKind>) -> usize {
         let used: std::collections::HashSet<PathBuf> = used.filter_map(|s| self.stored(std::slice::from_ref(s))).collect();
@@ -255,11 +332,13 @@ impl Engine {
             return known.clone();
         }
         let place = self.stored(steps);
-        let result = match place.as_deref().and_then(Self::load) {
+        let made = self.made(steps, &key);
+        let result = match place.as_deref().and_then(Self::load).or_else(|| Self::load_made(made.as_deref()?, &key)) {
             Some(body) => Ok(Arc::new(body)),
             None => self.build(steps, false).map(|body| {
                 // Without the stored copy the next start is only slower
                 let _ = place.map(|p| Self::store(&p, &body));
+                let _ = made.map(|p| self.store_made(&p, &key, &body));
                 Arc::new(body)
             }),
         };
