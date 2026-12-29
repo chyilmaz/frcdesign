@@ -85,7 +85,7 @@ impl Job {
     }
 }
 
-fn plain(s: &str) -> String {
+pub(crate) fn plain(s: &str) -> String {
     s.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_lowercase()
 }
 
@@ -112,7 +112,7 @@ struct OldEntry {
 }
 
 /// Names of the older application for components that have another number or none here
-const SAME: &[(&str, &str)] = &[
+pub(crate) const SAME: &[(&str, &str)] = &[
     ("ni-roborio-2", "NI-roboRIO-2"), ("sds-mk4i", "SDS-MK4I"), ("sds-mk4n", "SDS-MK4N"), ("sds-mk5i", "SDS-MK5I"), ("sds-mk5n", "SDS-MK5N"),
     ("ctre-minion", "WCP-1691"),
 ];
