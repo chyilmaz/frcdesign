@@ -125,14 +125,14 @@ export const Check = ({ value, onChange, children }: { value: boolean; onChange:
   </label>
 );
 
-export function Dialog({ title, onClose, children, actions, wide }: {
-  title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean;
+export function Dialog({ title, onClose, children, actions, wide, big }: {
+  title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean; big?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
   return (
     <dialog
-      ref={ref} className={wide ? "wide" : ""} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}
+      ref={ref} className={big ? "big" : wide ? "wide" : ""} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}
       onKeyDown={(e) => e.stopPropagation()} onClick={(e) => e.target === ref.current && onClose()}
     >
       <header>

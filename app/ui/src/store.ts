@@ -33,14 +33,14 @@ export type Store = {
   keys: Record<string, boolean>;
   assistant: Assistant | null;
   /** The view shows the proposal and not the project */
-  preview: { document: Doc; scene: SceneData } | null;
+  preview: { document: Doc; scene: SceneData; /** A comparison: colours of all leaves, and the window from which it came */ look?: { title: string; tint: string[]; back: Store["dialog"] } } | null;
   tab: Tab;
   sketch: SketchEdit | null;
   driving: boolean;
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | null;
+  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | null;
   snap: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;
@@ -121,7 +121,10 @@ export async function redraw() {
   // The bodies of the project stay loaded while a proposal is shown
   if (preview) for (const [k, b] of s.bodies) bodies.has(k) || bodies.set(k, b);
   const tint = new Map<number, string>();
-  if (preview) {
+  if (preview?.look) {
+    preview.look.tint.forEach((color, i) => tint.set(i, color));
+    set({ bodies });
+  } else if (preview) {
     const known = new Map(s.scene.leaves.map((l) => [l.path.join(), l]));
     scene.leaves.forEach((l, i) => {
       const old = known.get(l.path.join());

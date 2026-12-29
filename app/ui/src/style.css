@@ -176,3 +176,17 @@ dialog header { display: flex; align-items: center; padding: 12px 12px 4px 18px;
 @media (prefers-reduced-motion: reduce) { .busy { animation-duration: 3s; } }
 .over { position: absolute; z-index: 20; } .lesson { width: 270px; padding: 10px 14px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 8px 30px rgba(0, 0, 0, .2); } .lesson h4 { margin: 4px 0; } .lesson p { margin: 4px 0 10px; }
 progress { width: 100%; accent-color: var(--accent); }
+
+/* Versions, merge and team */
+dialog.big { width: 820px; } dialog.big .body { min-height: 0; }
+.tight { margin: 0; flex-wrap: nowrap; } .swatch { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 3px; }
+.split { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 16px; height: min(480px, calc(100vh - 230px)); }
+.split > * { display: flex; flex-direction: column; min-height: 0; } .split > .hint { justify-content: center; align-items: center; text-align: center; }
+.list { gap: 1px; overflow: auto; } .list [role=option] { display: grid; flex: none; padding: 5px 9px; border-radius: 8px; } .list [role=option]:hover { background: var(--fill); }
+.list [aria-selected=true] { background: color-mix(in srgb, var(--accent) 14%, transparent) !important; } .list > .soft { margin-top: 8px; flex: none; align-self: start; }
+.about .scroll { margin-top: 8px; border-top: 1px solid var(--line); }
+.changes { list-style: none; user-select: text; -webkit-user-select: text; } .changes li { display: grid; grid-template-columns: 9px 1fr; align-items: baseline; gap: 9px; padding: 6px 2px; } .changes li + li { border-top: 1px solid var(--line); }
+.question { padding: 9px 11px; border: 1px solid var(--line); border-radius: 12px; } .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.sides button { display: grid; align-content: start; gap: 2px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; overflow-wrap: anywhere; } .sides button:hover { background: var(--fill); } .sides .one { display: block; }
+.sides [aria-checked=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); } dialog ul:not(.changes) { padding-left: 18px; }
+.legend { display: flex; align-items: center; gap: 14px; max-width: calc(100% - 24px); padding: 6px 8px 6px 15px; } .legend span { display: flex; align-items: center; gap: 6px; } .legend b { max-width: 260px; }

@@ -7,6 +7,7 @@ import { error, isTurkish, t } from "./i18n";
 import { Check, Dialog, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, loadSettings, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
 import type { Provider, Season, Settings } from "./types";
+import { Merge, Versions } from "./Versions";
 
 const close = () => set({ dialog: null });
 
@@ -23,6 +24,8 @@ export function Dialogs() {
     case "recovery": return <RecoveryDialog />;
     case "parts": return <PartsFolder />;
     case "about": return <About />;
+    case "versions": return <Versions />;
+    case "merge": return <Merge />;
     default: return null;
   }
 }
