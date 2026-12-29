@@ -15,6 +15,8 @@ const read = (x, id) => id.split(".").reduce((v, k) => v[k], x);
 const page = async (name) => {
   if (!(await b.js(`!!document.querySelector("dialog.settings")`))) (await leave(), await b.press("Settings", ".top"));
   await b.press(name, ".settings nav");
+  // Values that few teams change are in a closed part
+  await b.js(`document.querySelectorAll(".page details").forEach((d) => (d.open = true))`);
 };
 const leave = async () => { while (await b.js(`!!document.querySelector("dialog[open]")`)) (await b.press("Close", "dialog"), await wait(120)); };
 const row = (id) => `[data-option="${id}"]`;
@@ -60,7 +62,7 @@ const stage = async (name, season = null) => {
 
 before(async () => {
   s = await server();
-  await s.call("set_settings", { settings: { ...(await settings()), welcomed: true, language: "en" } });
+  await s.call("set_settings", { settings: { ...(await settings()), welcomed: true, language: "en", save_after_s: 5 } });
   await stage("Settings", 2026);
   b = await browser(s.url);
   await b.until("document.documentElement.dataset.ready !== undefined");
@@ -87,16 +89,16 @@ test("general: texts, colours, lines, movement, digits", async () => {
   await effect("look.motion", () => b.press("On", row("look.motion")), "view.controls.enableDamping && !view.still");
   seen.add("full");
   await switchTo("full", false);
-  await b.until(`!!document.querySelector(".tools.named")`);
+  await b.until(`document.querySelectorAll(".bottom .tabs button").length < 6`);
   await switchTo("full", true);
-  await b.until(`!document.querySelector(".tools.named")`);
+  await b.until(`document.querySelectorAll(".bottom .tabs button").length > 6`);
   await effect("language", () => pick("language", "tr"), `document.querySelector("dialog h2").textContent === "Ayarlar"`);
   await s.call("set_settings", { settings: { ...(await settings()), language: "en" } });
 });
 
 test("general: the digits and the inches of a measured length", async () => {
   await leave();
-  await b.press("Measure", ".tools");
+  await b.more("Measure");
   // Two parallel sides of the frame
   const text = `document.querySelector(".center").textContent.match(/([\\d.]+ mm(?: · [\\d.]+ in)?)/)?.[1]`;
   await b.js(`view.fit([0, -1, 0.0001])`);
@@ -117,7 +119,8 @@ test("general: the digits and the inches of a measured length", async () => {
   await effect("decimals", () => number("decimals", 1), `/^\\d+\\.\\d mm$/.test(${text})`);
   await effect("inches", () => switchTo("inches", true), `/mm · [\\d.]+ in$/.test(${text})`);
   await leave();
-  await b.press("Select", ".tools");
+  await b.js("document.activeElement.blur()");
+  await b.key("Escape");
 });
 
 test("3D view: quality, surroundings and camera", async () => {
@@ -283,31 +286,19 @@ test("mouse: the buttons of other programs, speeds, wheel and touchpad", async (
   for (const id of ["mouse.zoom_speed", "mouse.reverse", "mouse.touchpad"]) seen.add(id);
 });
 
-test("work: steps, snapping, processes and memory", async () => {
-  await page("Work");
+test("work: steps and snapping", async () => {
+  await page("Work and checks");
   await effect("step_mm", () => number("step_mm", 4), "view.gizmo.translationSnap === 4");
   await effect("step_degrees", () => number("step_degrees", 30), "Math.abs(view.gizmo.rotationSnap - Math.PI / 6) < 1e-9");
-  const magnet = `document.querySelector(".tools [aria-label^='Snap to holes']").getAttribute("aria-pressed")`;
-  await effect("magnet", () => switchTo("magnet", false), `${magnet} === "false"`);
+  await switchTo("magnet", false);
+  await has("magnet", false);
   // The button of the view is the same setting
   await leave();
-  await b.press("css:[aria-label^='Snap to holes']", ".tools");
-  await has("magnet", false);
-  await b.press("css:[aria-label^='Snap to holes']", ".tools");
+  await b.more("Snap to parts");
   await has("magnet", true);
-  await page("Work");
+  seen.add("magnet");
+  await page("Work and checks");
   await effect("ask_delete", () => switchTo("ask_delete", false), `!document.querySelector('${row("ask_delete")} input').checked`);
-  await number("processes", 2);
-  assert.equal((await s.call("computer")).most_processes, 2);
-  await b.press("css:.back", row("processes"));
-  await has("processes", 0);
-  const before = (await s.call("computer")).shapes_bytes;
-  assert.ok(before > 0);
-  await number("memory_mb", 20);
-  assert.ok((await s.call("computer")).shapes_bytes <= Math.max(before, 20 << 20));
-  await b.press("Standard values", ".page");
-  await has("memory_mb", 300);
-  for (const id of ["processes", "memory_mb"]) seen.add(id);
   await shot("s05-work");
 });
 
@@ -332,7 +323,7 @@ test("a joined item is deleted without a question when the settings say so", asy
   await b.key("Backspace");
   await wait(400);
   assert.equal(await count(), 2, "the question was answered with no");
-  await page("Work");
+  await page("Work and checks");
   await switchTo("ask_delete", false);
   await leave();
   await b.key("Backspace");
@@ -340,42 +331,13 @@ test("a joined item is deleted without a question when the settings say so", asy
   assert.equal(await count(), 1);
   await b.press("Undo", ".top");
   for (let i = 0; i < 60 && (await count()) === 1; i++) await wait(50);
-  await page("Work");
+  await page("Work and checks");
   await b.press("css:.back", row("ask_delete"));
   await has("ask_delete", true);
 });
 
-test("how near a moved item must be to snap", async () => {
-  await leave();
-  const near = async () => {
-    // The place of the tool in the search is what the settings give
-    await b.key("Escape");
-    await b.press("css:.leaf .name", ".left");
-    await b.until("view.size");
-    await b.key("m", { code: "KeyM" });
-    await b.until("!!view.gizmo.object");
-    const at = await b.js(`(() => { const p = view.handle.position.clone().project(view.camera); const r = view.renderer.domElement.getBoundingClientRect(); return [r.x + (p.x + 1) / 2 * r.width, r.y + (1 - p.y) / 2 * r.height]; })()`);
-    await b.js("snapping.near = 0");
-    await b.drag(at, [at[0] + 40, at[1] + 6], 6);
-    await wait(200);
-    await b.press("Undo", ".top");
-    await b.key("s", { code: "KeyS" });
-    return b.js("snapping.near");
-  };
-  const normal = await near();
-  await page("Work");
-  await number("magnet_px", 4);
-  await leave();
-  const small = await near();
-  assert.ok(normal > small && small > 0, `${normal} ${small}`);
-  await page("Work");
-  await b.press("css:.back", row("magnet_px"));
-  await has("magnet_px", 12);
-  seen.add("magnet_px");
-});
-
 test("checks: by hand, by themselves, and overlaps", async () => {
-  await page("Checks");
+  await page("Work and checks");
   await switchTo("check_auto", false);
   await leave();
   await b.press("Checks", ".bottom");
@@ -387,7 +349,7 @@ test("checks: by hand, by themselves, and overlaps", async () => {
   await b.press("Check now", ".bottom");
   await b.until(`document.querySelectorAll(".bottom tbody tr").length > 0`);
   await b.press("Undo", ".top");
-  await page("Checks");
+  await page("Work and checks");
   await b.press("css:.back", row("check_auto"));
   await b.until(`document.querySelectorAll(".bottom tbody tr").length > 0`);
   await effect("overlaps_auto", () => switchTo("overlaps_auto", true), `/pairs|No items are in the same place/.test(document.querySelector(".bottom .actions").textContent)`, "true");
@@ -400,13 +362,11 @@ test("saving: the project file, the versions and the recovery copy", async () =>
   b.answer(path);
   await b.press("css:[aria-label=Save]", ".top");
   await b.until(`!document.querySelector("h1 i")`);
-  await page("Saving");
+  await page("Saving and exports");
   await shot("s06-saving");
   await switchTo("save_project", true);
-  await number("save_after_s", 5);
   await number("versions", 7);
   assert.equal(read(await settings(), "versions"), 7);
-  await number("autosave_s", 1);
   await leave();
   await b.press("css:.leaf .name", ".left");
   await b.key("r", { code: "KeyR", modifiers: 8 });
@@ -416,7 +376,7 @@ test("saving: the project file, the versions and the recovery copy", async () =>
   assert.ok(Date.now() - at > 3500, "it waits for some seconds");
   assert.equal((await s.call("state")).dirty, false);
   assert.ok(existsSync(join(path, "project.json")));
-  await page("Saving");
+  await page("Saving and exports");
   await b.press("Standard values", ".page");
   await has("save_project", false);
   await b.key("Escape");
@@ -425,18 +385,18 @@ test("saving: the project file, the versions and the recovery copy", async () =>
   await wait(6500);
   assert.equal((await s.call("state")).dirty, true);
   b.answer(null);
-  for (const id of ["save_project", "save_after_s", "versions", "autosave_s"]) seen.add(id);
+  for (const id of ["save_project", "versions"]) seen.add(id);
 });
 
 test("exports: format, name and triangles", async () => {
-  await page("Files and exports");
+  await page("Saving and exports");
   await pick("exports.format", "stl");
   await b.fill("css:input", "{project} {date}", row("exports.name"));
   await leave();
   const size = async () => {
     const file = join(dir, `x${Math.random()}.stl`);
     b.answer(file);
-    await b.press("Export", ".top");
+    await b.menu("Export");
     await b.until(`document.querySelector(".choices [aria-pressed=true] b").textContent === "STL"`);
     await b.js(`window.asked = []; window.prompt = ((old) => (t, d) => (window.asked.push(d), old(t, d)))(window.prompt)`);
     await b.press("Export", "dialog footer");
@@ -448,12 +408,12 @@ test("exports: format, name and triangles", async () => {
   const day = new Date();
   const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
   assert.equal((await b.js("window.asked"))[0], `/tmp/Two gears ${date}.stl`);
-  await page("Files and exports");
+  await page("Saving and exports");
   await switchTo("exports.fine", false);
   await leave();
   const simple = await size();
   assert.ok(simple < fine, `${simple} ${fine}`);
-  await page("Files and exports");
+  await page("Saving and exports");
   await b.press("Standard values", ".page");
   await has("exports.format", "step");
   for (const id of ["exports.format", "exports.name", "exports.fine"]) seen.add(id);
@@ -466,7 +426,7 @@ test("low power mode, the information page and its report", async () => {
   await page("3D view");
   await b.until(`document.querySelector('${row("look.shadows")} fieldset').disabled`);
   await shot("s07-low-power");
-  await page("This computer");
+  await page("Information");
   await b.until(`document.querySelector(".report")`);
   await b.press("Copy a report", "dialog");
   const text = await b.js(`document.querySelector(".report").value`);
@@ -493,7 +453,7 @@ test("search finds values, their choices, keys and pages", async () => {
   await b.press("css:.back", row("look.shadows"));
   await has("look.shadows", true);
   assert.match(await look("solidworks"), /Mouse and touchpad/);
-  assert.match(await look("api key"), /Assistant.*API key/);
+  assert.match(await look("mcp"), /Claude/);
   await shot("s09-search");
   assert.match(await look("zzz"), /Nothing has this name/);
   assert.match(await look("tilt"), /Keys/);
@@ -507,11 +467,9 @@ test("search finds values, their choices, keys and pages", async () => {
 test("settings go to a file and come back, and all of them can be reset", async () => {
   await page("Privacy");
   await switchTo("remember", false);
-  await switchTo("local_only", false);
   await b.press("Standard values", ".page");
   await has("remember", true);
-  await has("local_only", true);
-  for (const id of ["remember", "local_only"]) seen.add(id);
+  for (const id of ["remember"]) seen.add(id);
   await shot("s10-privacy");
   await page("General");
   await b.press("Purple", row("look.accent"));
@@ -522,7 +480,7 @@ test("settings go to a file and come back, and all of them can be reset", async 
   for (let i = 0; i < 60 && !existsSync(file); i++) await wait(50);
   const written = JSON.parse(readFileSync(file));
   assert.equal(written.settings.look.accent, "purple");
-  assert.ok(!("recent" in written.settings) && !("providers" in written.settings));
+  assert.ok(!("recent" in written.settings) && !("memory" in written.settings));
   b.answer("yes");
   await b.press("Reset all settings", ".page");
   await has("look.accent", "");

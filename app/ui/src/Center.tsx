@@ -1,17 +1,16 @@
 /** The viewport with its tools */
 import { useEffect, useRef } from "react";
-import { commands, tool } from "./commands";
 import { number, t } from "./i18n";
 import { LookTools, SectionBar } from "./Look";
 import { McpBar } from "./Mcp";
-import { Icon } from "./parts";
+import { itemEntries, itemMenu, openMenu, placeEntries } from "./Menu";
 import { follow } from "./snapping";
 import { SketchEditor } from "./Sketch";
-import { change, faceOf, leavesUnder, loadSettings, mark, measured, moveSelection, s, saveSettings, say, select, set, showProposal, snapping, type Tool, useStore, viewport } from "./store";
+import { change, run, faceOf, leavesUnder, loadSettings, mark, measured, moveSelection, s, say, select, set, choose as choosePath, showProposal, type Tool, useStore, viewport } from "./store";
 import { Legend } from "./Versions";
 import type { Pick } from "./types";
 import { View } from "./view";
-import { selectWire, WireSwitch } from "./Wiring";
+import { selectWire } from "./Wiring";
 
 /** A click goes one level deeper each time it hits the same item */
 function choose(pick: Pick, more: boolean) {
@@ -23,7 +22,7 @@ function choose(pick: Pick, more: boolean) {
     while (shared < now.length && now[shared] === path[shared]) shared++;
     depth = Math.min(path.length, more ? now.length : shared === now.length ? now.length + 1 : shared + 1);
   }
-  select(path.slice(0, depth), more);
+  choosePath(path.slice(0, depth), more);
   if (depth === path.length && !more) (set({ picks: [pick] }), mark());
 }
 
@@ -66,8 +65,20 @@ async function click(pick: Pick | null, e: MouseEvent) {
   choose(pick, e.shiftKey || e.metaKey || e.ctrlKey);
 }
 
-/** Names on the buttons of the simple window */
-const SHORT: Partial<Record<Tool, string>> = { select: "Select", move: "Move", rotate: "Rotate", mate: "Join", measure: "Measure" };
+/** The right button: the menu of the item below it, of the wire, or of the empty place */
+function menu(x: number, y: number) {
+  if (s.preview || s.driving || s.sketch) return;
+  const at = { clientX: x, clientY: y };
+  const view = viewport.view!;
+  const wire = view.pickWire(x, y);
+  if (wire) return (selectWire(wire), openMenu(at, [{ name: t("Show in the list"), icon: "cable", run: () => set({ tab: "wiring" }) }, null, { name: t("Delete"), icon: "trash", danger: true, run: () => void run({ do: "delete", ids: [wire] }) }]));
+  const pick = view.pick(x, y);
+  if (!pick) return openMenu(at, placeEntries());
+  const path = s.scene.leaves[pick.leaf]!.path;
+  // An item of the selection opens the menu of all of it
+  const own = [s.selected, ...s.also].find((p) => p?.every((id, i) => path[i] === id));
+  own ? openMenu(at, itemEntries()) : itemMenu(at, path.slice(0, 1));
+}
 
 export function Center() {
   const box = useRef<HTMLDivElement>(null);
@@ -77,24 +88,21 @@ export function Center() {
   const driving = useStore((x) => x.driving);
   const now = useStore((x) => x.tool);
   const picks = useStore((x) => x.picks);
-  const snap = useStore((x) => x.snap);
-  const pull = useStore((x) => x.magnet);
-  const settings = useStore((x) => x.settings);
-  const full = !!settings?.full;
-  const steps = t("Steps of {0} mm and {1}°", settings?.step_mm ?? 1, settings?.step_degrees ?? 5);
   useStore((x) => x.settings?.language);
   useEffect(() => {
     const view = new View(box.current!);
     viewport.view = view;
     Object.assign(window, { view }); // for the tests
     view.onClick = (p, e) => void click(p, e);
+    view.onMenu = menu;
     view.onMove = (by) => void moveSelection(by);
     follow(view, () => s.magnet, () => s.values, () => s.settings?.magnet_px ?? 12);
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", () => view.theme());
     if (s.settings) loadSettings();
   }, []);
-  const tools: [Tool, string, string][] = [["select", "select", t("Select")], ["move", "move", t("Move")], ["rotate", "rotate", t("Rotate")], ["mate", "mate", t("Put a face or a hole on another one")], ["measure", "measure", t("Measure")]];
+  // The digits and the inches of a measured length
+  useStore((x) => x.settings);
   const help: Partial<Record<Tool, string>> = {
     mate: picks.length ? t("Now click the face where it goes.") : t("Click a face of the part that moves."),
     measure: t("Click two faces."), edges: t("Click edges of the part."),
@@ -104,16 +112,6 @@ export function Center() {
   return (
     <main className="center">
       <div ref={box} className="view" />
-      {!sketch && !driving && !preview && (
-        <div className={`tools${full ? "" : " named"}`}>
-          {tools.map(([id, icon, name]) => <button key={id} title={`${name} (${commands().find((c) => c.id === id)?.key})`} aria-label={name} aria-pressed={now === id} onClick={() => tool(id)}><Icon name={icon} size={18} />{!full && <span>{t(SHORT[id]!)}</span>}</button>)}
-          {full && <><hr />
-          <button title={steps} aria-label={steps} aria-pressed={snap} onClick={() => (set({ snap: !snap }), snapping())}><Icon name="dot" size={18} /></button>
-          <button title={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-label={t("Snap to holes, shafts and faces; Alt turns it off for the moment")} aria-pressed={pull} onClick={() => saveSettings({ ...s.settings!, magnet: !pull })}><Icon name="magnet" size={18} /></button>
-          <WireSwitch /></>}
-          <button title={`${t("Show everything")} (${commands().find((c) => c.id === "fit_all")?.key})`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={18} /></button>
-        </div>
-      )}
       {!sketch && !driving && <LookTools />}
       {!sketch && !driving && <SectionBar />}
       {!sketch && !preview && (result || help[now]) && <p className="float">{result ? result.text : help[now]}</p>}

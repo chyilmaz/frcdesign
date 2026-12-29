@@ -3,37 +3,42 @@ import { type ReactNode, useEffect, useState } from "react";
 import { call, chooseFile, confirm } from "./api";
 import { BackupSettings } from "./Backup";
 import { commands } from "./commands";
-import { error, number, t } from "./i18n";
+import { number, t } from "./i18n";
 import { Information } from "./Information";
 import { KEYS, keyOf, pressed, shown } from "./keys";
 import { McpSettings } from "./Mcp";
 import { Groups, isStandard, OptionRow, options, reset } from "./options";
-import { Check, Dialog, Icon, Num, Pick, Row, Text } from "./parts";
+import { Check, Dialog, Icon, Num, Pick, Text } from "./parts";
 import { attempt, loadSettings, s, saveSettings, say, set, takeSettings, useStore } from "./store";
 import { TeamSettings } from "./Team";
-import type { Provider, Settings, TeamRule } from "./types";
+import type { Settings, TeamRule } from "./types";
 
 export const LANGUAGES = [["", "System"], ["tr", "Türkçe"], ["en", "English"]] as const;
 
 /** `More` stands below the values of the page in `options`; `words` find the page in the search */
 type Page = { id: string; icon: string; name: string; More?: () => ReactNode; words?: string[] };
-const pages = (): Page[] => [
-  { id: "general", icon: "gear", name: t("General"), More: Everything, words: [t("Export settings"), t("Import settings"), t("Reset all settings")] },
-  { id: "view", icon: "eye", name: t("3D view") },
-  { id: "mouse", icon: "select", name: t("Mouse and touchpad"), More: Buttons },
-  { id: "work", icon: "move", name: t("Work") },
-  { id: "keys", icon: "keys", name: t("Keys"), More: Keys, words: [t("Standard keys"), ...commands().filter((c) => c.id in KEYS).map((c) => c.name)] },
-  { id: "saving", icon: "save", name: t("Saving") },
-  { id: "backup", icon: "copy", name: t("Backup"), More: () => <BackupSettings />, words: ["Google Drive"] },
-  { id: "checks", icon: "check", name: t("Checks") },
-  { id: "rules", icon: "measure", name: t("Team rules"), More: Rules, words: [t("Weight reserve")] },
-  { id: "exports", icon: "out", name: t("Files and exports") },
-  { id: "assistant", icon: "send", name: t("Assistant"), More: Assistant, words: [t("Model"), t("API key"), t("Most steps for one request"), t("Most tokens for one request")] },
-  { id: "claude", icon: "bolt", name: t("Claude connection"), More: () => <McpSettings />, words: ["MCP"] },
-  { id: "team", icon: "group", name: t("Team"), More: () => <TeamSettings /> },
-  { id: "privacy", icon: "off", name: t("Privacy"), More: Privacy, words: [t("Forget all projects of the list")] },
-  { id: "storage", icon: "folder", name: t("Storage"), More: Storage, words: [t("Files of makers")] },
-  { id: "info", icon: "cube", name: t("This computer"), More: () => <Information />, words: [t("Copy a report"), t("Version"), t("Graphics"), t("Memory")] },
+const groups = (): [string, Page[]][] => [
+  [t("Program"), [
+    { id: "general", icon: "gear", name: t("General"), More: Everything, words: [t("Export settings"), t("Import settings"), t("Reset all settings")] },
+    { id: "view", icon: "eye", name: t("3D view") },
+  ]],
+  [t("Use"), [
+    { id: "mouse", icon: "select", name: t("Mouse and touchpad"), More: Buttons },
+    { id: "keys", icon: "keys", name: t("Keys"), More: Keys, words: [t("Standard keys"), ...commands().filter((c) => c.id in KEYS).map((c) => c.name)] },
+    { id: "work", icon: "move", name: t("Work and checks"), More: Rules, words: [t("Team rules"), t("Weight reserve")] },
+  ]],
+  [t("Files"), [
+    { id: "saving", icon: "save", name: t("Saving and exports") },
+    { id: "backup", icon: "copy", name: t("Backup"), More: () => <BackupSettings />, words: ["Google Drive"] },
+  ]],
+  [t("Connections"), [
+    { id: "claude", icon: "bolt", name: "Claude", More: () => <McpSettings />, words: ["MCP", t("Copy the prompt")] },
+    { id: "team", icon: "group", name: t("Team"), More: () => <TeamSettings /> },
+  ]],
+  [t("This computer"), [
+    { id: "privacy", icon: "off", name: t("Privacy"), More: Privacy, words: [t("Forget all projects of the list")] },
+    { id: "info", icon: "cube", name: t("Information"), More: () => <><Information /><Storage /></>, words: [t("Copy a report"), t("Version"), t("Graphics"), t("Memory"), t("Files of makers")] },
+  ]],
 ];
 
 const put = (change: Partial<Settings>, now: Settings) => saveSettings({ ...now, ...change });
@@ -43,7 +48,8 @@ export function SettingsDialog() {
   const x = useSettings();
   const page = useStore((x) => x.page);
   const [text, setText] = useState("");
-  const [all, list] = [options(), pages()];
+  const [all, sorted] = [options(), groups()];
+  const list = sorted.flatMap(([, pages]) => pages);
   const now = list.find((p) => p.id === page) ?? list[0]!;
   const go = (id: string) => (setText(""), set({ page: id }));
   const low = (a: string) => a.toLocaleLowerCase();
@@ -57,7 +63,12 @@ export function SettingsDialog() {
     <Dialog wide="settings" title={t("Settings")} onClose={() => set({ dialog: null })}>
       <nav>
         <div className="search"><Icon name="search" /><input value={text} aria-label={t("Search in the settings")} placeholder={t("Search")} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => (e.stopPropagation(), e.key === "Escape" && text && (e.preventDefault(), setText("")))} /></div>
-        {list.map(({ id, icon, name }) => <button key={id} aria-current={(!words && id === now.id) || undefined} onClick={() => go(id)}><Icon name={icon} /><span className="grow">{name}</span></button>)}
+        {sorted.map(([title, pages]) => (
+          <section key={title}>
+            <h4>{title}</h4>
+            {pages.map(({ id, icon, name }) => <button key={id} aria-current={(!words && id === now.id) || undefined} onClick={() => go(id)}><Icon name={icon} /><span className="grow">{name}</span></button>)}
+          </section>
+        ))}
       </nav>
       {words ? (
         <div className="page found">
@@ -95,15 +106,15 @@ function Everything() {
     if (path) attempt(async () => (takeSettings(await call("settings_import", { path })), say(t("The settings of the file are used now."))));
   };
   const first = async () => {
-    if (!(await confirm(t("Reset all settings? Providers, team rules and your notes for the assistant stay."), t("Reset all"), t("Cancel")))) return;
-    const { providers, memory, rules, welcomed, recent, language, mcp, mcp_ask, local_only } = x;
-    await saveSettings({ ...s.standard!, providers, memory, rules, welcomed, recent, language, mcp, mcp_ask, local_only });
+    if (!(await confirm(t("Reset all settings? Team rules and your notes for Claude stay."), t("Reset all"), t("Cancel")))) return;
+    const { memory, rules, welcomed, recent, language, mcp, mcp_ask } = x;
+    await saveSettings({ ...s.standard!, memory, rules, welcomed, recent, language, mcp, mcp_ask });
   };
   return (
     <section>
       <h4>{t("All settings")}</h4>
       <div className="line"><button className="soft" onClick={save}>{t("Export settings")}</button><button className="soft" onClick={open}>{t("Import settings")}</button><button className="soft" onClick={first}>{t("Reset all settings")}</button></div>
-      <p className="small muted">{t("The file has no keys, no providers, no notes for the assistant and no list of projects.")}</p>
+      <p className="small muted">{t("The file has no keys, no notes for Claude and no list of projects.")}</p>
     </section>
   );
 }
@@ -138,9 +149,8 @@ function Privacy() {
       <h4>{t("What leaves this computer")}</h4>
       <ul className="small muted">
         <li>{t("FRCDesign sends no usage data and no error reports.")}</li>
-        <li>{t("The assistant sends your request and project data only to the provider that you switch on.")}</li>
+        <li>{t("Claude reads project data only after you connect it. The data then goes to its provider.")}</li>
         <li>{t("Onshape, Google Drive and the server of the team get data only after you connect them.")}</li>
-        <li>{t("Keys of providers are in the key store of the system and never in a file.")}</li>
       </ul>
     </>
   );
@@ -157,6 +167,7 @@ function Rules() {
   const change = (i: number, by: Partial<TeamRule>) => put({ rules: x.rules.map((r, n) => (n === i ? { ...r, ...by } : r)) }, x);
   return (
     <>
+      <h4>{t("Team rules")}</h4>
       <p className="small muted">{t("Own limits of the team, for example a weight reserve. “Checks” shows them for every project on this computer.")}</p>
       {x.rules.map((r, i) => {
         const unit = MEASURES.find((m) => m[0] === r.measure)?.[2] || undefined;
@@ -252,79 +263,15 @@ function Storage() {
   const size = (b: number) => (b > 1e9 ? `${number(b / 1e9, 1)} GB` : `${number(b / 1e6, 0)} MB`);
   return (
     <>
+      <h4>{t("Storage")}</h4>
       <dl>
         <dt>{t("Folder")}</dt><dd>{now.path}</dd>
         <dt>{t("Files of makers")}</dt><dd>{size(now.files)}</dd>
         <dt>{t("Prepared shapes")}</dt><dd>{size(now.ready)}</dd>
-        <dt>{t("Geometry processes")}</dt><dd>{now.processes}</dd>
-        <dt>{t("Version")}</dt><dd>{now.version}</dd>
       </dl>
       <p className="small muted">{t("Prepared shapes let a robot with files of makers open at once. Projects stay where you save them.")}</p>
-      <button className="soft" onClick={() => set({ dialog: "parts" })}><Icon name="folder" />{t("Parts of makers")}</button>
+      <button className="soft" onClick={() => set({ dialog: "parts" })}><Icon name="folder" />{t("Real shapes of parts")}</button>
     </>
   );
 }
 
-function Assistant() {
-  const x = useSettings();
-  const provider = (i: number, p: Partial<Provider>) => put({ providers: x.providers.map((old, k) => (k === i ? { ...old, ...p } : old)) }, x);
-  const move = (i: number) => {
-    const providers = [...x.providers];
-    [providers[i - 1], providers[i]] = [providers[i]!, providers[i - 1]!];
-    put({ providers }, x);
-  };
-  return (
-    <>
-      <Check value={x.local_only} onChange={(local_only) => put({ local_only }, x)}>{t("Use only models on this computer or in this network")}</Check>
-      {!x.local_only && <p className="warn small">{t("The request, the project data that the assistant reads and your notes go to the provider that you switch on. The provider may charge for it.")}</p>}
-      <p className="small muted">{t("The first provider that is on is used. If it fails, the next one is tried.")}</p>
-      {x.providers.map((p, i) => <ProviderCard key={p.id} p={p} blocked={x.local_only && !p.local} first={i === 0} put={(change) => provider(i, change)} up={() => move(i)} />)}
-      <Row name={t("Most steps for one request")}><Num value={x.task_steps} whole min={1} max={200} onChange={(v) => put({ task_steps: v! }, x)} /></Row>
-      <Row name={t("Most tokens for one request")}><Num value={x.task_tokens} whole min={1000} max={5000000} onChange={(v) => put({ task_tokens: v! }, x)} /></Row>
-      <h4>{t("What the assistant should always know")}</h4>
-      <Text area value={x.memory} onChange={(memory) => put({ memory }, x)} placeholder={t("For example: our team has a router for 6 mm aluminium and prints PETG")} />
-    </>
-  );
-}
-
-function ProviderCard({ p, blocked, first, put, up }: { p: Provider; blocked: boolean; first: boolean; put: (x: Partial<Provider>) => void; up: () => void }) {
-  const known = useStore((x) => x.keys[p.id]);
-  const [models, setModels] = useState<string[]>([]);
-  const [status, setStatus] = useState("");
-  const [key, setKey] = useState("");
-  const test = async () => {
-    setStatus(t("Connecting…"));
-    try {
-      const list = await call<string[]>("provider_models", { provider: p });
-      setModels(list);
-      setStatus(t("Connected, {0} models", list.length));
-    } catch (e) {
-      setStatus(error(String(e)));
-    }
-  };
-  return (
-    <div className={`provider${blocked ? " faint" : ""}`}>
-      <div className="line">
-        <Check value={p.enabled} onChange={(enabled) => (put({ enabled }), enabled && test())}><b>{p.name}</b></Check>
-        <span className="grow small muted">{p.local ? t("on this computer or network") : t("on the internet")}</span>
-        {!first && <button className="soft" onClick={up}>{t("Move up")}</button>}
-        <button className="soft" onClick={test}>{t("Test")}</button>
-      </div>
-      {p.enabled && (
-        <>
-          {(p.id === "ollama" || p.id === "custom") && <Row name={t("Address")}><Text value={p.base_url} onChange={(base_url) => put({ base_url })} /></Row>}
-          <Row name={t("Model")}>
-            {models.length ? <Pick value={p.model} onChange={(model) => put({ model })} options={[...(models.includes(p.model) ? [] : [[p.model, p.model || t("choose")] as const]), ...models.map((m) => [m, m] as const)]} /> : <Text value={p.model} onChange={(model) => put({ model })} />}
-          </Row>
-          {!p.local && (
-            <Row name={t("API key")}>
-              <input type="password" autoComplete="off" value={key} placeholder={known ? t("saved in the key store of the system") : ""} onChange={(e) => setKey(e.target.value)} />
-              <button className="soft" onClick={() => attempt(async () => (await call("set_key", { provider: p.id, key }), setKey(""), await loadSettings()))}>{key || !known ? t("Save") : t("Delete")}</button>
-            </Row>
-          )}
-        </>
-      )}
-      {status && <p className="small muted">{status}</p>}
-    </div>
-  );
-}

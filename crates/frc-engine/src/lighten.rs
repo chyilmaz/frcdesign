@@ -17,6 +17,10 @@ pub enum Ribs {
     Even,
     /// From hole to hole and to the border
     Holes,
+    /// Equal hexagons
+    Honeycomb,
+    /// Round holes in the same places
+    Round,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -27,7 +31,8 @@ pub struct Pattern {
     pub margin: f64,
     /// Width between two pockets
     pub rib: f64,
-    /// Side of the triangles, from the middle of a rib to the middle of the next one
+    /// Side of the triangles, from the middle of a rib to the middle of the next one. Hexagons and round holes are 2/3 of
+    /// it apart, so all patterns have pockets of about the same area.
     pub side: f64,
     /// Radius of the corners, not less than the one of the tool
     pub radius: f64,
@@ -38,6 +43,7 @@ pub struct Pattern {
 
 type P2 = [f64; 2];
 type Triangle = [P2; 3];
+type Outline = Vec<P2>;
 
 /// Middle and radius
 type Hole = (P2, f64);
@@ -131,8 +137,8 @@ fn side(body: &Body, face: Option<usize>) -> Result<Side, String> {
 
 impl Side {
     /// `core` is the pocket without its round border of the width `away - margin`
-    fn free(&self, core: &Triangle, away: f64) -> bool {
-        let sides = [[core[0], core[1]], [core[1], core[2]], [core[2], core[0]]];
+    fn free(&self, core: &[P2], away: f64) -> bool {
+        let sides: Vec<[P2; 2]> = sides(core).collect();
         let within = |p: P2| sides.iter().all(|[a, b]| turn(minus(*b, *a), minus(p, *a)) >= 0.0);
         let far = |w: &Wall| !within(w.line[0]) && sides.iter().all(|s| between(*s, w.line) >= away + w.slack);
         // A line from the corner to the right crosses the outline an odd number of times
@@ -153,6 +159,28 @@ fn triangle(at: P2, side: f64, up: bool, turned: bool, inset: f64) -> Triangle {
         corners = corners.map(|[x, y]: P2| [-y, x]);
     }
     corners
+}
+
+/// A regular shape with `n` corners, `inner` from the middle to its sides
+fn regular(at: P2, inner: f64, n: usize, turned: bool) -> Outline {
+    let step = std::f64::consts::TAU / n as f64;
+    let out = inner / (step / 2.0).cos();
+    let corner = |i: usize| {
+        let (sin, cos) = (step * i as f64 + step / 2.0).sin_cos();
+        let [x, y] = [at[0] + out * cos, at[1] + out * sin];
+        if turned { [-y, x] } else { [x, y] }
+    };
+    (0..n).map(corner).collect()
+}
+
+fn circles(middles: &[P2], radius: f64) -> Sketch {
+    let mut s = Sketch::default();
+    for (i, [x, y]) in middles.iter().enumerate() {
+        let id = 2 * i as u32 + 1;
+        s.points.push(Point { id, x: *x, y: *y });
+        s.curves.push(Curve { id: id + 1, kind: CurveKind::Circle { center: id, radius }, construction: false });
+    }
+    s
 }
 
 /// Straight sides, with an arc around each corner
@@ -388,9 +416,13 @@ pub fn lighten(body: &Body, face: Option<usize>, p: &Pattern) -> Result<(Feature
         return Err("the sizes must be larger than zero".into());
     }
     let inset = p.rib / 2.0 + p.radius;
-    // The middle of a triangle is this far from its sides
-    if inset + 0.5 > p.side * 3f64.sqrt() / 6.0 {
-        return Err("the triangles are too small for the rib and the radius".into());
+    // Hexagons and round holes stand in rows as the triangles do, but closer
+    let cells = matches!(p.ribs, Ribs::Honeycomb | Ribs::Round);
+    let pitch = if cells { p.side / 1.5 } else { p.side };
+    // The middle of a pocket is this far from its sides
+    let inner = if cells { pitch / 2.0 } else { p.side * 3f64.sqrt() / 6.0 };
+    if inset + 0.5 > inner {
+        return Err("the pockets are too small for the rib and the radius".into());
     }
     let s = side(body, face)?;
     let (mut low, mut high) = ([f64::MAX; 2], [f64::MIN; 2]);
@@ -399,9 +431,9 @@ pub fn lighten(body: &Body, face: Option<usize>, p: &Pattern) -> Result<(Feature
             (low[i], high[i]) = (low[i].min(q[i]), high[i].max(q[i]));
         }
     }
-    let row = p.side * 3f64.sqrt() / 2.0;
-    if s.outline.is_empty() || (high[0] - low[0]) * (high[1] - low[1]) / (p.side * row / 2.0) > 4.0 * MOST as f64 {
-        return Err("the triangles are too small for this part".into());
+    let row = pitch * 3f64.sqrt() / 2.0;
+    if s.outline.is_empty() || (high[0] - low[0]) * (high[1] - low[1]) / (pitch * row / 2.0) > 4.0 * MOST as f64 {
+        return Err("the pockets are too small for this part".into());
     }
     // A little longer on both ends, so no thin skin stays
     let cut = |sketch| {
@@ -419,20 +451,26 @@ pub fn lighten(body: &Body, face: Option<usize>, p: &Pattern) -> Result<(Feature
             n => Ok((cut(draw(&found, p.radius)), n)),
         };
     }
-    let mut best: Vec<Triangle> = vec![];
+    let mut best: Vec<Outline> = vec![];
     for turned in [false, true] {
         // The pattern before it is turned: x = y, y = -x
         let (from, to) = if turned { ([low[1], -high[0]], [high[1], -low[0]]) } else { (low, high) };
-        let (columns, rows) = (((to[0] - from[0]) / p.side) as i32 + 2, ((to[1] - from[1]) / row) as i32 + 1);
+        let (columns, rows) = (((to[0] - from[0]) / pitch) as i32 + 2, ((to[1] - from[1]) / row) as i32 + 1);
         for t in 0..TRIES * TRIES {
-            let shift = [(t % TRIES) as f64 / TRIES as f64 * p.side, (t / TRIES) as f64 / TRIES as f64 * row];
+            let shift = [(t % TRIES) as f64 / TRIES as f64 * pitch, (t / TRIES) as f64 / TRIES as f64 * row];
             let mut found = vec![];
             for j in -1..=rows {
                 for i in -2..=columns {
                     let odd = j.rem_euclid(2) as f64 / 2.0;
-                    let at = [from[0] + shift[0] + (i as f64 + odd) * p.side, from[1] + shift[1] + j as f64 * row];
-                    let cores = [true, false].map(|up| triangle(at, p.side, up, turned, inset));
-                    found.extend(cores.into_iter().filter(|c| s.free(c, p.margin + p.radius)));
+                    let at = [from[0] + shift[0] + (i as f64 + odd) * pitch, from[1] + shift[1] + j as f64 * row];
+                    let cores = match p.ribs {
+                        Ribs::Honeycomb => vec![regular(at, inner - inset, 6, turned)],
+                        // Many corners on the circle stand for it
+                        Ribs::Round => vec![regular(at, inner - p.rib / 2.0, 16, turned)],
+                        _ => [true, false].map(|up| triangle(at, p.side, up, turned, inset).to_vec()).into(),
+                    };
+                    let away = if p.ribs == Ribs::Round { p.margin } else { p.margin + p.radius };
+                    found.extend(cores.into_iter().filter(|c| s.free(c, away)));
                 }
             }
             if found.len() > best.len() {
@@ -441,11 +479,13 @@ pub fn lighten(body: &Body, face: Option<usize>, p: &Pattern) -> Result<(Feature
         }
     }
     match best.len() {
-        0 => Err("no pocket has space; make the triangles or the margin smaller".into()),
-        n if n > MOST => Err("the triangles are too small for this part".into()),
-        n => {
-            Ok((cut(draw(&best, p.radius)), n))
+        0 => Err("no pocket has space; make the pockets or the margin smaller".into()),
+        n if n > MOST => Err("the pockets are too small for this part".into()),
+        n if p.ribs == Ribs::Round => {
+            let middles: Vec<P2> = best.iter().map(|c| std::array::from_fn(|i| c.iter().map(|q| q[i]).sum::<f64>() / c.len() as f64)).collect();
+            Ok((cut(circles(&middles, inner - p.rib / 2.0)), n))
         }
+        n => Ok((cut(draw(&best, p.radius)), n)),
     }
 }
 

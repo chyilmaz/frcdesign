@@ -1,14 +1,13 @@
-//! The calls of MCP clients: all tools of the assistant, and more that need the application.
+//! The calls of MCP clients: the tools on a draft of the project, and more that need the application.
 //!
 //! A change goes into the project at once as one step, or into a proposal that the person accepts, as the settings say.
 
 use crate::assistant::Proposal;
 use crate::{App, lock, now};
-use frc_ai::provider::Tool;
-use frc_ai::tools::{self, Bench};
+use frc_ai::tools::{self, Bench, Tool};
 use frc_engine::library::Shape;
 use frc_engine::mechanism::Motor;
-use frc_model::Document;
+use frc_model::{Command, Document};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::time::Instant;
@@ -29,7 +28,37 @@ fn own() -> Vec<Tool> {
     let names = |list: &[(&'static str, _)]| list.iter().map(|x| x.0).collect::<Vec<_>>();
     let steps = json!({ "type": "object", "properties": { "steps": { "type": "integer", "minimum": 1, "maximum": 50, "description": "default 1" } } });
     let views: Vec<&str> = VIEWS.iter().map(|v| v.0).collect();
+    let size = |text: &str| json!({ "type": "number", "description": text });
     vec![
+        Tool {
+            name: "guide",
+            description: "The map of FRCDesign for you: coordinates, the fast way to work, which tool for what, the commands with their fields, everything that make can build with its fields, the most used library keys, and the notes of the team. Read it one time before the first call; it saves many calls.",
+            schema: json!({ "type": "object", "properties": {} }),
+        },
+        Tool {
+            name: "batch",
+            description: "Does many calls in one: much faster, one undo step, and nothing changes if one of them fails. Use it for every work with more than one change. A text that is exactly \"$1.instance\" becomes the field instance of the answer of call 1.",
+            schema: json!({ "type": "object", "required": ["calls"], "properties": {
+                "label": { "type": "string", "description": "what this makes, in a few words, for the person" },
+                "calls": { "type": "array", "minItems": 1, "maxItems": MOST, "items": { "type": "object", "required": ["tool"], "properties": {
+                    "tool": { "type": "string", "description": "name of a tool that reads or changes the project" }, "arguments": { "type": "object" }
+                } } }
+            } }),
+        },
+        Tool {
+            name: "lighten",
+            description: "Cuts pockets into the largest flat face of a plate or a tube, so it is lighter. The holes keep material around them. Call it again to change the numbers of the same pockets.",
+            schema: json!({ "type": "object", "required": ["part"], "properties": {
+                "part": { "type": "string", "description": "ID or name of the part" },
+                "shape": { "type": "string", "enum": ["holes", "even", "honeycomb", "round"], "description": "holes: ribs between the holes (default); even: triangles; honeycomb: hexagons; round: round holes" },
+                "side_mm": size("size of the pockets, default 60"), "rib_mm": size("width of the ribs, default 6"), "margin_mm": size("material at the edge, default 8"), "radius_mm": size("radius of the corners, default 3.2")
+            } }),
+        },
+        Tool {
+            name: "wire_robot",
+            description: "Makes all wires of the robot: power, CAN, signal and motor phases, with colours, gauges, breakers and channels by the rules of the season. It says what is missing. Wires that a person made stay.",
+            schema: json!({ "type": "object", "properties": {} }),
+        },
         Tool {
             name: "picture",
             description: "Gives a picture (PNG) of the 3D view, without a change of what the person sees. Look at it after a change of the shape. It shows your proposal, if one waits for the person.",
@@ -74,13 +103,19 @@ fn own() -> Vec<Tool> {
     ]
 }
 
-/// Every tool. A new tool of the assistant is here without more work.
+/// Most calls of one batch
+const MOST: usize = 100;
+
+/// A client that loads tools only when it needs them has these from the start, so the first change needs no search
+pub(super) const FIRST: &[&str] = &["guide", "overview", "batch", "make", "picture"];
+
+/// Every tool. A new tool of `frc-ai` is here without more work.
 pub(super) fn all() -> Vec<Tool> {
     tools::all().into_iter().chain(own()).collect()
 }
 
 pub(super) fn only_reads(name: &str) -> bool {
-    tools::READ.contains(&name) || ["picture", "selection", "analysis", "list_templates"].contains(&name)
+    tools::READ.contains(&name) || ["guide", "picture", "selection", "analysis", "list_templates"].contains(&name)
 }
 
 /// `claude-code` becomes `Claude Code`. The name comes from the client, so it is only for people.
@@ -146,18 +181,21 @@ impl App {
             (None, Some(k)) if k != before => Some("(The project changed after your last call. Call overview if it matters.)".into()),
             _ => None,
         };
+        let subject = ["label", "name", "id", "part", "item", "template", "key", "path", "query"].iter().find_map(|k| args[*k].as_str()).unwrap_or_default();
+        let subject = if subject.starts_with(|c: char| c.is_ascii_digit()) && subject.len() > 24 { String::new() } else { short(subject, 60) };
+        self.mcp.tell(|m| m.active = json!({ "who": client, "tool": tool, "subject": subject }));
         let result = self.mcp_tool(client, tool, args);
         let after = self.at();
         let failed = result.is_err();
         let mut content = result.unwrap_or_else(|e| vec![text(e)]);
         content.extend(news.map(text));
 
-        let subject = ["name", "id", "part", "item", "template", "key", "path", "query"].iter().find_map(|k| args[*k].as_str()).unwrap_or_default();
         let reason = if failed { format!(": {}", content[0]["text"].as_str().unwrap_or_default()) } else { String::new() };
-        let line = format!("{client}: {tool} {} ({} ms){reason}", short(subject, 80), started.elapsed().as_millis());
+        let line = format!("{client}: {tool} {subject} ({} ms){reason}", started.elapsed().as_millis());
         self.note(if failed { "warning" } else { "info" }, short(&line, 400));
         self.mcp.tell(|m| {
-            m.last = json!({ "at": now(), "who": client, "tool": tool, "failed": failed });
+            m.last = json!({ "at": now(), "who": client, "tool": tool, "subject": subject, "failed": failed });
+            m.active = Value::Null;
             m.known.insert(client.into(), after);
         });
         (content, failed)
@@ -170,6 +208,7 @@ impl App {
             "selection" => plain(self.ask_window(json!({ "kind": "selection" }))?),
             "analysis" => plain(self.short_analysis()?),
             "list_templates" => plain(self.templates()),
+            "guide" => Ok(vec![text(self.guide())]),
             "undo" | "redo" => plain(self.step(client, tool == "undo", args["steps"].as_u64().unwrap_or(1).clamp(1, 50))?),
             "save" => {
                 let own = self.project().path.clone();
@@ -213,13 +252,13 @@ impl App {
         let p = self.project();
         let at = (p.number, p.history.revision());
         match &a.proposal {
-            Some(q) if q.by.is_some() && q.base != at.1 => {
+            Some(q) if q.base != at.1 => {
                 let n = q.changes.len();
                 a.proposal = None;
                 Err(format!("The person changed the project, so your proposal with {n} changes is gone. Call overview and make the changes again."))
             }
-            Some(q) if q.by.is_some() => Ok((q.draft.clone(), at, true)),
-            _ => Ok((p.history.doc().clone(), at, false)),
+            Some(q) => Ok((q.draft.clone(), at, true)),
+            None => Ok((p.history.doc().clone(), at, false)),
         }
     }
 
@@ -230,28 +269,23 @@ impl App {
         for _ in 0..5 {
             let (document, at, waiting) = self.mcp_draft()?;
             let propose = waiting || lock(&self.settings).mcp_ask;
-            if propose && !only_reads(tool) {
-                let a = lock(&self.assistant);
-                if a.busy || a.proposal.as_ref().is_some_and(|p| p.by.is_none()) {
-                    return Err("the assistant in the window works or has a proposal; the person must decide about it first".into());
-                }
-            }
             let mut bench = self.bench(client, &library, document.clone());
-            let (answer, failed) = bench.call(tool, args);
+            let (answer, failed) = self.work(&mut bench, tool, args);
             if failed {
                 return Err(answer);
             }
             if bench.draft == document {
                 return Ok(vec![text(answer)]);
             }
-            let what = short(&bench.changes.join(", "), 160);
+            let label = args["label"].as_str().filter(|l| tool == "batch" && !l.trim().is_empty()).map(str::to_owned);
+            let what = short(&label.unwrap_or_else(|| bench.changes.join(", ")), 160);
             if propose {
                 let mut a = lock(&self.assistant);
                 let p = self.project();
-                if a.busy || (p.number, p.history.revision()) != at {
+                if (p.number, p.history.revision()) != at {
                     continue;
                 }
-                let proposal = a.proposal.get_or_insert_with(|| Proposal { draft: document.clone(), base: at.1, changes: vec![], problems: vec![], by: Some(client.into()), before: vec![] });
+                let proposal = a.proposal.get_or_insert_with(|| Proposal { draft: document.clone(), base: at.1, changes: vec![], by: client.into(), before: vec![] });
                 proposal.before.push(document);
                 proposal.draft = bench.draft;
                 proposal.changes.push(what.clone());
@@ -273,6 +307,61 @@ impl App {
             return Ok(vec![text(answer)]);
         }
         Err("the person is changing the project; try again".into())
+    }
+
+    /// One call on the draft. The tools here need more than the crate of the others has.
+    fn work(&self, bench: &mut Bench, tool: &str, args: &Value) -> (String, bool) {
+        let answer = match tool {
+            "batch" => self.several(bench, args),
+            "lighten" => self.make_lighter(bench, args),
+            "wire_robot" => self.wire_robot(bench),
+            _ => return bench.call(tool, args),
+        };
+        answer.map_or_else(|e| (e, true), |v| (v.to_string(), false))
+    }
+
+    fn several(&self, bench: &mut Bench, args: &Value) -> Result<Value> {
+        let calls = args["calls"].as_array().filter(|c| !c.is_empty() && c.len() <= MOST).ok_or_else(|| format!("calls must be a list with 1 to {MOST} calls"))?;
+        let mut done: Vec<Value> = vec![];
+        for (i, call) in calls.iter().enumerate() {
+            let tool = call["tool"].as_str().unwrap_or_default();
+            let wrong = |e: String| format!("call {} ({tool}): {e}. Nothing was changed.", i + 1);
+            if !["lighten", "wire_robot"].contains(&tool) && !tools::all().iter().any(|t| t.name == tool) {
+                return Err(wrong("this tool cannot be in a batch".into()));
+            }
+            let arguments = filled(&call["arguments"], &done).map_err(wrong)?;
+            let (answer, failed) = self.work(bench, tool, &arguments);
+            if failed {
+                return Err(wrong(answer));
+            }
+            done.push(serde_json::from_str(&answer).unwrap_or(Value::String(answer)));
+        }
+        Ok(json!(done))
+    }
+
+    fn make_lighter(&self, bench: &mut Bench, args: &Value) -> Result<Value> {
+        let id = bench.part_id(args["part"].as_str().ok_or("the field part is missing")?)?;
+        let part = bench.draft.part(id).ok_or("this is not a part")?.clone();
+        let number = |key: &str, first: f64| args[key].as_f64().unwrap_or(first);
+        let rib = number("rib_mm", 6.0);
+        let pattern = json!({ "ribs": args["shape"].as_str().unwrap_or("holes"), "side": number("side_mm", 60.0), "rib": rib, "margin": number("margin_mm", 8.0), "pad": rib, "radius": number("radius_mm", 3.2) });
+        let l = crate::lighter::lighter(&self.engine, &part, &json!({ "feature": crate::lighter::newest(&part), "pattern": pattern }))?;
+        bench.run(Command::PutPart { part: l.part, place: None })?;
+        Ok(json!({ "pockets": l.count, "lighter_percent": round((1.0 - l.volume[1] / l.volume[0]) * 100.0), "step": l.feature }))
+    }
+
+    fn wire_robot(&self, bench: &mut Bench) -> Result<Value> {
+        let (p, _) = self.proposal(&bench.draft);
+        let answer = json!({ "devices": p.devices, "wires": p.wires.len(), "new": p.new, "missing": p.missing, "notes": p.notes });
+        if let Some(command) = p.command {
+            bench.run(command)?;
+        }
+        Ok(answer)
+    }
+
+    /// The map with what this version can make and with the notes of the team
+    pub(super) fn guide(&self) -> String {
+        guide(&self.library(), &lock(&self.settings).memory)
     }
 
     /// Undo and redo, but only of steps that this client made
@@ -376,6 +465,7 @@ impl App {
     /// Texts that a client can read without a tool
     pub(super) fn mcp_resource(&self, uri: &str) -> Result<Value> {
         match uri {
+            "frcdesign://guide" => Ok(json!(self.guide())),
             "frcdesign://project/overview" => {
                 let library = self.library();
                 let (text, failed) = self.bench("", &library, self.mcp_draft()?.0).call("overview", &Value::Null);
@@ -385,6 +475,54 @@ impl App {
             _ => Err("there is no such resource".into()),
         }
     }
+}
+
+/// Puts the results of earlier calls in the place of texts such as `$1.instance`
+fn filled(v: &Value, done: &[Value]) -> Result<Value> {
+    Ok(match v {
+        Value::String(s) if s.strip_prefix('$').is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit())) => {
+            let mut path = s[1..].split('.');
+            let n: usize = path.next().and_then(|n| n.parse().ok()).ok_or_else(|| format!("{s:?} is not a result of a call"))?;
+            let first = n.checked_sub(1).and_then(|n| done.get(n)).ok_or_else(|| format!("{s:?}: this call has no result yet"))?;
+            let found = path.try_fold(first, |v, key| key.parse::<usize>().ok().and_then(|i| v.get(i)).or_else(|| v.get(key)));
+            found.filter(|v| !v.is_null()).ok_or_else(|| format!("{s:?}: the answer has no such field; it is {first}"))?.clone()
+        }
+        Value::Array(a) => Value::Array(a.iter().map(|x| filled(x, done)).collect::<Result<_>>()?),
+        Value::Object(o) => Value::Object(o.iter().map(|(k, x)| Ok((k.clone(), filled(x, done)?))).collect::<Result<_>>()?),
+        _ => v.clone(),
+    })
+}
+
+/// What a client reads before it starts. The lists come from the program, so they are never old.
+pub(super) fn guide(library: &frc_engine::Library, team: &str) -> String {
+    use frc_engine::make::{self, Input};
+    let mut out = include_str!("guide.md").to_owned();
+    if !team.trim().is_empty() {
+        out += &format!("\n## Notes of the team\n\n{}\n", team.trim());
+    }
+    out += "\n## Everything that make can build\n\n`id`: name. Fields with their first value; give only the ones that you change. `list_makers` with the ID explains them.\n";
+    let mut group = "";
+    for d in make::defs(library).iter().filter(|d| d.class != "calc") {
+        if d.group != group {
+            out += &format!("\n**{}**\n\n", d.group);
+            group = d.group;
+        }
+        let fields: Vec<String> = d.fields.iter().map(|f| match &f.input {
+            Input::Number { start, .. } => format!("{}={start}", f.key),
+            Input::Flag { start } => format!("{}={start}", f.key),
+            Input::Text { start, .. } => format!("{}=\"{start}\"", f.key),
+            // The names of products are in the lists below
+            Input::Choice { options, start } if options.len() > 6 => format!("{}={start}", f.key),
+            Input::Choice { options, start } => format!("{}={start} ({})", f.key, options.iter().filter(|o| o.key != *start).map(|o| &*o.key).collect::<Vec<_>>().join("/")),
+        }).collect();
+        out += &format!("- `{}`: {}. {}\n", d.id, d.name, fields.join(", "));
+    }
+    out += "\n## Library keys\n\nFor `place_component`. Fasteners, structure and parts of makers: `search_library`.\n\n";
+    for category in ["motor", "motor_controller", "swerve_module", "gearbox", "wheel", "bearing", "shaft", "electronics", "power", "sensor"] {
+        let keys: Vec<&str> = library.all().filter(|c| c.category == category && (c.shape.is_some() || c.envelope_mm.is_some())).map(|c| &*c.id).take(40).collect();
+        out += &format!("- {category}: {}\n", keys.join(", "));
+    }
+    out
 }
 
 fn examples() -> Value {

@@ -10,12 +10,12 @@ const tab = (tab: Tab) => () => set({ tab });
 const joints = () => s.state!.document.assemblies.flatMap((a) => a.joints);
 
 const steps = (): Step[] => [
-  { name: t("Add a chassis"), text: t("Open “Template”, keep “Swerve drive” and add it to the robot. Every size can be changed later."), done: () => s.state!.document.mechanisms.some((m) => m.type === "drivetrain"), show: () => set({ dialog: "template" }) },
+  { name: t("Add a chassis"), text: t("Press “Part”, then “Template”. Keep “Swerve drive” and add it to the robot. Every size can be changed later."), done: () => s.state!.document.mechanisms.some((m) => m.type === "drivetrain"), show: () => set({ dialog: "template" }) },
   { name: t("Add an arm or an elevator"), text: t("Open “Template” again and choose an arm or an elevator."), done: () => joints().some((j) => j.kind !== "fixed"), show: () => set({ dialog: "template" }) },
-  { name: t("Move the joint"), text: t("Choose the joint at the lower left and pull its slider on the right side."), done: () => Object.values(s.values).some((v) => v !== 0) },
-  { name: t("Read the checks"), text: t("The rules of the season are below the robot. Look at the lines that need attention, then find items in the same place."), done: () => !!s.overlaps && s.overlaps !== "busy", show: tab("checks") },
+  { name: t("Move the joint"), text: t("Press “More”, then “Move joints”, and pull a slider."), done: () => Object.values(s.values).some((v) => v !== 0) },
+  { name: t("Read the checks"), text: t("Press “Check”. Look at the lines that need attention, then find items in the same place."), done: () => !!s.overlaps && s.overlaps !== "busy", show: tab("checks") },
   { name: t("Drive"), text: t("Open “Simulation” at the top and press “Start”. The keys are in “Controls”."), done: () => s.driving, show: tab("simulate") },
-  { name: t("Make an own part"), text: t("Press “Part”, draw or change the sketch, and leave it. Then click a face and add a hole on it."), done: () => s.state!.document.parts.some((p) => p.features.some((f) => f.type === "hole" && f.enabled !== false)) },
+  { name: t("Make an own part"), text: t("Press “Part”, then “Draw a new part”. Change the sketch and leave it. Then click a face and add a hole on it."), done: () => s.state!.document.parts.some((p) => p.features.some((f) => f.type === "hole" && f.enabled !== false)) },
   { name: t("Save"), text: t("Save the project. An unsaved change shows a dot behind the name."), done: () => !!s.state!.path && !s.state!.dirty },
 ];
 

@@ -2,13 +2,15 @@ import { useSyncExternalStore } from "react";
 import { call, raw } from "./api";
 import { error, setLanguage } from "./i18n";
 import type {
-  Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Imported, Instance, Look, McpState, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
+  Analysis, Assembly, Body, Component, Doc, Edge, Face, Imported, Instance, Look, McpState, Offer, Overlaps, Pick, SceneData, Section, Settings, State, Transform,
 } from "./types";
 import type { TeamState } from "./Team";
 import type { View } from "./view";
 import { effective } from "./power";
+import type { OpenMenu } from "./Menu";
 import { showWires } from "./Wiring";
 
+export type Side = "lighten" | "plate" | "wire" | "check";
 export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
 export type Tab = "checks" | "fits" | "motion" | "strength" | "bom" | "simulate" | "wiring" | "history" | "log";
 /** The sketch of a feature that is open */
@@ -36,8 +38,8 @@ export type Store = {
   settings: Settings | null;
   /** The ones of a new installation, for the reset */
   standard: Settings | null;
-  keys: Record<string, boolean>;
-  assistant: Assistant | null;
+  /** A change that a client proposes and the person has not decided about */
+  offer: Offer | null;
   mcp: McpState | null;
   /** What the core knows about the server of the team */
   team: TeamState | null;
@@ -46,6 +48,15 @@ export type Store = {
   tab: Tab;
   /** The lower side is open */
   panel: boolean;
+  /** The columns are open */
+  left: boolean;
+  right: boolean;
+  /** Tool in the right column; without one it shows the selection */
+  side: Side | null;
+  /** Page of the left column */
+  list: "tree" | "library";
+  /** Menu of the right button */
+  menu: OpenMenu | null;
   /** Page of the start menu, or null while the person works on the robot */
   home: "projects" | "new" | "learn" | "profile" | null;
   sketch: SketchEdit | null;
@@ -70,14 +81,14 @@ export type Store = {
 
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, wire: null, also: [], feature: null, joint: null, tool: "select", picks: [],
-  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, standard: null, keys: {}, assistant: null, mcp: null, team: null, preview: null, tab: "checks", panel: false, home: null, sketch: null,
+  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, standard: null, offer: null, mcp: null, team: null, preview: null, tab: "checks", panel: false, left: true, right: true, side: null, list: "library", menu: null, home: null, sketch: null,
   driving: false, values: {}, message: null, busy: 0, making: null, dialog: null, page: "general", section: null, imported: [], snap: true, magnet: true, lesson: false,
 };
 const listeners = new Set<() => void>();
 
 export function set(change: Partial<Store>) {
   // Who asks for a page of the lower side wants to see it
-  s = { ...s, ...(change.tab && { panel: true }), ...change };
+  s = { ...s, ...(change.tab && { panel: true }), ...(change.side && { right: true }), ...(change.list && { left: true }), ...change };
   for (const l of listeners) l();
 }
 
@@ -309,6 +320,12 @@ export function select(path: string[] | null, more = false) {
   mark();
 }
 
+/** The person clicks an item to see it, so a tool that does not work with it makes room */
+export function choose(path: string[] | null, more = false) {
+  if (path && s.side && s.side !== "lighten") set({ side: null });
+  select(path, more);
+}
+
 export const bodyOf = (leaf: number): Body | undefined => s.bodies.get(s.scene.shapes[s.scene.leaves[leaf]?.shape ?? -1]?.key ?? "");
 export const faceOf = (p: Pick): Face | undefined => bodyOf(p.leaf)?.solid?.faces[p.face];
 export const edgeOf = (leaf: number, edge: number): Edge | undefined => bodyOf(leaf)?.solid?.edges[edge];
@@ -350,11 +367,11 @@ export function measured(): { text: string; line: [[number, number, number], [nu
 
 export const moveSelection = (by: Transform) => change("move", { paths: selection(), by, values: s.values });
 
-// ---- assistant and settings ------------------------------------------------------------------------------------------
+// ---- settings and proposals ------------------------------------------------------------------------------------------
 
 export async function loadSettings() {
-  const r = await call<{ settings: Settings; standard: Settings; keys: Record<string, boolean> }>("settings");
-  set({ keys: r.keys, standard: r.standard });
+  const r = await call<{ settings: Settings; standard: Settings }>("settings");
+  set({ standard: r.standard });
   takeSettings(r.settings);
 }
 
@@ -394,22 +411,8 @@ export async function loadLibrary() {
   set({ library: new Map(all.map((c) => [c.id, c])) });
 }
 
-let polling = false;
-/** Follows the assistant until it is ready */
-export async function follow() {
-  if (polling) return;
-  polling = true;
-  try {
-    for (;;) {
-      const assistant = await call<Assistant>("assistant");
-      set({ assistant });
-      if (!assistant.busy) break;
-      await new Promise((r) => setTimeout(r, 400));
-    }
-  } finally {
-    polling = false;
-  }
-}
+/** Reads the change that Claude proposes, if the person wants to be asked */
+export const readOffer = async () => set({ offer: (await call<{ proposal: Offer | null }>("assistant")).proposal });
 
 export async function showProposal(on: boolean) {
   await attempt(async () => {
@@ -424,6 +427,6 @@ export async function decide(name: "accept" | "reject") {
     set({ preview: null });
     if (name === "accept") await take(r);
     else await redraw();
-    await follow();
+    await readOffer();
   });
 }

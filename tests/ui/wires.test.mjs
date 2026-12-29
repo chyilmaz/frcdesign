@@ -109,11 +109,11 @@ test("a click on a wire chooses its line, and a click on a line shows the wire",
 test("the wires are one layer with few draw calls that can be hidden", async () => {
   const calls = () => b.js("(view.draw(), view.draw(), view.renderer.info.render.calls)");
   const on = await calls();
-  await b.press("Show wires", ".tools");
+  await b.more("Show wires");
   assert.equal(await b.js("view.wires.group.visible"), false);
   const off = await calls();
   assert.ok(on - off >= 1 && on - off <= 3, `${on} and ${off} draw calls`);
-  await b.press("Show wires", ".tools");
+  await b.more("Show wires");
   assert.equal(await b.js("view.wires.group.visible"), true);
 });
 
@@ -172,7 +172,7 @@ test("the wires follow a joint", async () => {
 test("the wire list is a file", async () => {
   const path = join(mkdtempSync(join(tmpdir(), "frc-list-")), "wires.csv");
   b.answer(path);
-  await b.press("Export", ".top");
+  await b.menu("Export");
   await b.press("css:.choices button:last-child", "dialog");
   await b.press("Export", "dialog footer");
   await b.until(`!document.querySelector("dialog")`);

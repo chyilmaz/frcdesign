@@ -1,9 +1,9 @@
-/** The connection for Claude and other MCP programs: what they did, their proposal, their questions to the window, and the settings */
+/** The connection for Claude and other MCP programs: what they do now, their proposal, their questions to the window, and the settings */
 import { useEffect, useState } from "react";
 import { call } from "./api";
-import { t } from "./i18n";
-import { Check, Pick, Row } from "./parts";
-import { attempt, decide, edgeOf, faceOf, follow, instanceAt, leavesUnder, mark, s, saveSettings, say, selection, set, shapes, showProposal, take, useStore, viewport } from "./store";
+import { error, t } from "./i18n";
+import { Check, Icon, Pick, Row, Text } from "./parts";
+import { attempt, decide, edgeOf, faceOf, instanceAt, leavesUnder, mark, readOffer, s, saveSettings, selection, set, shapes, showProposal, take, useStore, viewport } from "./store";
 import type { McpJob, McpState, SceneData, State } from "./types";
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -21,13 +21,10 @@ async function arrive(m: McpState, fresh: McpState["changes"]) {
     if (state.project !== now.project || state.revision !== now.revision) await take(state, true);
     else if (state.dirty !== now.dirty || state.path !== now.path) set({ state });
   }
-  const last = fresh.at(-1);
-  if (!last) return;
   if (fresh.some((c) => c.kind === "proposal")) {
-    await follow();
-    if (s.preview) s.assistant?.proposal ? await showProposal(true) : await showProposal(false);
+    await readOffer();
+    if (s.preview) await showProposal(!!s.offer);
   }
-  say(`${last.who}: ${last.text}${fresh.length > 1 ? ` (+${fresh.length - 1})` : ""}`);
 }
 
 /** A picture of the project or of the proposal. The view of the person is the same after it, and nothing is drawn between. */
@@ -93,18 +90,38 @@ async function listen() {
   listening = false;
 }
 
-/** Over the viewport: who is connected, and the proposal that waits */
+/** Tools that only read, so the line does not say that something changes */
+const READS = /^(guide|overview|get_|list_|find_|search|check|picture|analysis|measure|selection|read|show)/;
+const whoIs = (name: string) => (/claude/i.test(name) ? "Claude" : name);
+
+/** One quiet line in the bar while a client works. It stays a moment after a call, so it does not blink between two of them. */
+export function Working() {
+  const mcp = useStore((x) => x.mcp);
+  const [shown, setShown] = useState<{ who: string; tool: string; subject: string | null } | null>(null);
+  const call_ = mcp?.active ?? null;
+  const last = mcp?.last;
+  useEffect(() => {
+    const now = call_ ?? (last && Date.now() / 1000 - last.at < 4 ? last : null);
+    if (now) setShown(now);
+    if (call_) return;
+    const end = setTimeout(() => setShown(null), 4000);
+    return () => clearTimeout(end);
+  }, [call_?.tool, call_?.subject, last?.at, last?.tool, last?.subject]);
+  if (!shown) return null;
+  const who = whoIs(shown.who);
+  return <span className="works-now cut" role="status"><i /><b>{READS.test(shown.tool) ? t("{0} is looking", who) : t("{0} is editing", who)}</b>{shown.subject && <span className="cut">{shown.subject}</span>}</span>;
+}
+
+/** Over the viewport: the proposal that waits */
 export function McpBar() {
   const on = useStore((x) => !!x.settings?.mcp && !!x.state);
-  const mcp = useStore((x) => x.mcp);
-  const proposal = useStore((x) => x.assistant?.proposal);
+  const proposal = useStore((x) => x.offer);
   const preview = useStore((x) => !!x.preview);
   useEffect(() => void (on && listen()), [on]);
-  if (!on) return null;
-  if (proposal?.by)
-    return (
+  if (!on || !proposal) return null;
+  return (
       <div className="offer" role="status">
-        <b>{t("{0} proposes", proposal.by)}</b>
+        <b>{t("{0} proposes", whoIs(proposal.by))}</b>
         <ul>{proposal.changes.slice(-4).map((c, i) => <li key={i} className="cut" title={c}>{c}</li>)}</ul>
         {proposal.changes.length > 4 && <small className="muted">{t("{0} changes", proposal.changes.length)}</small>}
         <div className="line">
@@ -113,18 +130,17 @@ export function McpBar() {
           <button className="main" onClick={() => decide("accept")}>{t("Accept")}</button>
         </div>
       </div>
-    );
-  if (!mcp?.clients.length) return null;
-  return <p className="guest small" title={t("Connected through MCP")}><i className="status verified" />{mcp.clients.join(", ")}{mcp.last && <span className="muted"> {mcp.last.tool}</span>}</p>;
+  );
 }
 
-function Copy({ name, text }: { name: string; text: string }) {
+function Copy({ name, text, big }: { name: string; text: string; big?: boolean }) {
   const [done, setDone] = useState(false);
   const copy = () => attempt(async () => {
     await navigator.clipboard.writeText(text);
     setDone(true);
     setTimeout(() => setDone(false), 2000);
   });
+  if (big) return <button className="main" onClick={copy}><Icon name={done ? "check" : "copy"} />{done ? t("Copied") : name}</button>;
   return (
     <div className="copy">
       <div className="line"><span className="grow">{name}</span><button className="soft" onClick={copy}>{done ? t("Copied") : t("Copy")}</button></div>
@@ -133,29 +149,49 @@ function Copy({ name, text }: { name: string; text: string }) {
   );
 }
 
+/** The person gives this to Claude Code, and Claude Code does the rest */
+const prompt = (command: string, guide: string) => [
+  t("Connect yourself to FRCDesign, the robot CAD program that is open on this computer. Do these steps in this order:"),
+  `1. ${t("Run: {0}", command)}`,
+  `   ${t("If the name exists already, run “claude mcp remove --scope user frcdesign” first and then the same command again.")}`,
+  `2. ${t("Run “claude mcp list”. “frcdesign” must be connected. If it is not, tell me to open FRCDesign and to switch on Settings > Claude.")}`,
+  `3. ${t("Ask me if you may add “mcp__frcdesign” to “permissions.allow” in ~/.claude/settings.json, so you do not ask for each step. Change it only after my yes.")}`,
+  `4. ${t("Read the map of the tools: {0}. It shows the fast way: “guide”, “overview”, then many changes in one “batch”.", guide)}`,
+  `5. ${t("Tell me to start a new session with /exit and “claude -c”, because the new tools are there only after that. Then I tell you what to build.")}`,
+].join("\n");
+
 export function McpSettings() {
   const settings = useStore((x) => x.settings!);
   const mcp = useStore((x) => x.mcp);
-  const [setup, setSetup] = useState<{ command: string; desktop: string; moves: boolean } | null>(null);
+  const [setup, setSetup] = useState<{ command: string; desktop: string; guide: string; moves: boolean } | null>(null);
   useEffect(() => void (settings.mcp && call("mcp_setup").then(setSetup)), [settings.mcp]);
-  const last = mcp?.last;
+  const names = [...new Set(mcp?.clients.map(whoIs))];
   return (
     <>
-      <h4>{t("Connection for Claude (MCP)")}</h4>
-      <Check value={settings.mcp} onChange={(on) => saveSettings({ ...s.settings!, mcp: on })}>{t("Claude and other programs on this computer may work in the open project")}</Check>
-      <p className="small muted">{t("You use your own Claude account in Claude Code or Claude Desktop; no API key is necessary here. The project data that Claude reads goes to its provider.")}</p>
+      <header><h3 className="grow">Claude</h3></header>
+      <p className="muted">{t("Claude works in the open project with your own Claude account. The project data that it reads goes to its provider.")}</p>
+      <Check value={settings.mcp} onChange={(on) => saveSettings({ ...s.settings!, mcp: on })}>{t("Claude may work in the open project")}</Check>
       {settings.mcp && (
         <>
+          <div className="connect">
+            <span className={`state ${names.length ? "good" : mcp?.error ? "" : "wait"}`} />
+            <span className={`grow ${mcp?.error ? "err" : ""}`}>{mcp?.error ? error(mcp.error) : names.length ? t("connected: {0}", names.join(", ")) : t("ready, nobody is connected")}</span>
+            {setup && <Copy big name={t("Copy the prompt")} text={prompt(setup.command, setup.guide)} />}
+          </div>
+          <p className="small muted">{t("Paste the prompt into Claude Code. It connects itself and tells you what to do then.")}</p>
+          {setup?.moves && <p className="warn small">{t("Move FRCDesign to the folder Applications first. The path in these texts does not stay the same.")}</p>}
           <Row name={t("Changes")}>
             <Pick value={settings.mcp_ask ? "ask" : "direct"} onChange={(v) => saveSettings({ ...s.settings!, mcp_ask: v === "ask" })} options={[["direct", t("go into the project directly")], ["ask", t("ask me first")]]} />
           </Row>
-          <Row name={t("State")}>
-            <span className={mcp?.error ? "err" : ""}>{mcp?.error ?? (mcp?.clients.length ? t("connected: {0}", mcp.clients.join(", ")) : mcp?.on ? t("ready, nobody is connected") : "…")}</span>
-          </Row>
-          {last && <Row name={t("Last call")}><span className={last.failed ? "warn" : ""}>{last.who}: {last.tool}, {new Date(last.at * 1000).toLocaleTimeString()}</span></Row>}
-          {setup?.moves && <p className="warn small">{t("Move FRCDesign to the folder Applications first. The path in these texts does not stay the same.")}</p>}
-          {setup && <Copy name={t("For Claude Code: run this once in a terminal")} text={setup.command} />}
-          {setup && <Copy name={t("For Claude Desktop: Settings > Developer > Edit Config, then start Claude again")} text={setup.desktop} />}
+          <h4>{t("What Claude should always know")}</h4>
+          <Text area label={t("What Claude should always know")} value={settings.memory} onChange={(memory) => saveSettings({ ...s.settings!, memory })} placeholder={t("For example: our team has a router for 6 mm aluminium and prints PETG")} />
+          {setup && (
+            <details>
+              <summary>{t("Other ways to connect")}</summary>
+              <Copy name={t("For Claude Code: run this once in a terminal")} text={setup.command} />
+              <Copy name={t("For Claude Desktop: Settings > Developer > Edit Config, then start Claude again")} text={setup.desktop} />
+            </details>
+          )}
         </>
       )}
     </>

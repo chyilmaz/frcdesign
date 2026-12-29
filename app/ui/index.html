@@ -3,9 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <title>FRCDesign</title>
+    <style>
+      /* The opening: the frame of a robot draws itself while the program reads the project. It never makes the program wait. */
+      #opening { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 18px; background: #f7f7f8; color: #26181c; font: 650 21px/1 -apple-system, "Segoe UI", sans-serif; transition: opacity .22s ease-out; pointer-events: none; }
+      #opening svg { width: 84px; height: 84px; } #opening rect { fill: #e00034; transform-origin: center; transform-box: fill-box; animation: opening-corner .32s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+      #opening path { fill: none; stroke: #e00034; stroke-width: 3.2; stroke-dasharray: 1; animation: opening-line .42s .16s ease-out backwards; } #opening span { animation: opening-name .3s .34s ease-out backwards; }
+      #opening rect:nth-of-type(2) { animation-delay: .05s; } #opening rect:nth-of-type(3) { animation-delay: .1s; } #opening rect:nth-of-type(4) { animation-delay: .15s; }
+      #opening.done { opacity: 0; }
+      @keyframes opening-corner { from { transform: scale(0); } } @keyframes opening-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } @keyframes opening-name { from { opacity: 0; transform: translateY(4px); } }
+      @media (prefers-color-scheme: dark) { #opening { background: #1b1b1e; color: #f1eef0; } }
+      @media (prefers-reduced-motion: reduce) { #opening * { animation: none !important; } }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="opening" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><path pathLength="1" d="M15 15H49V49H15Z" /><rect x="8" y="8" width="14" height="14" rx="3" /><rect x="42" y="8" width="14" height="14" rx="3" /><rect x="42" y="42" width="14" height="14" rx="3" /><rect x="8" y="42" width="14" height="14" rx="3" /></svg>
+      <span>FRCDesign</span>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

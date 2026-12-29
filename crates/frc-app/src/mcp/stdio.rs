@@ -26,7 +26,9 @@ const OFF: &str = "The connection is off in FRCDesign. Ask the person to open FR
 
 const HELP: &str = "FRCDesign is a CAD program for FRC robot teams. You work in the project that is open in its window, together with the person.
 - Coordinates are millimetres: X forward, Y left, Z up, floor at Z = 0.
-- Call overview first. Use the tools for every number about this robot or a component. Never invent a specification or a rule; say it when a value is unknown.
+- Call guide one time before anything else. It is the map: the fast way to work, all commands, all things that make can build, and the library keys. Then call overview.
+- Put all changes of one work into one batch. It is one step and much faster than single calls.
+- Use the tools for every number about this robot or a component. Never invent a specification or a rule; say it when a value is unknown.
 - Make only the changes that the person asked for. For a question, change nothing.
 - Each change is one step that you can take back with undo. In the mode \"ask me\" your changes are a proposal that the person accepts in the window.
 - After a change of the shape look at it with picture. Use find_overlaps and check_robot before you say that something is ready.
@@ -35,6 +37,7 @@ const HELP: &str = "FRCDesign is a CAD program for FRC robot teams. You work in 
 
 fn resources() -> Value {
     json!([
+        { "uri": "frcdesign://guide", "name": "guide", "title": "Map of FRCDesign", "description": "How to work here: tools, commands, things that can be made, library keys", "mimeType": "text/markdown" },
         { "uri": "frcdesign://project/overview", "name": "overview", "title": "Open project", "description": "Parts, instances, joints, mechanisms and notes", "mimeType": "application/json" },
         { "uri": "frcdesign://project/analysis", "name": "analysis", "title": "Analysis of the open project", "description": "Mass, size, checks, parts list and wires", "mimeType": "application/json" }
     ])
@@ -51,7 +54,7 @@ fn prompt(name: &str, v: &Value) -> Result<String, String> {
     match name {
         "design" => {
             let what = v["what"].as_str().filter(|w| !w.trim().is_empty()).ok_or("the argument what is missing")?;
-            Ok(format!("Design this in the project that is open in FRCDesign: {what}\n\nCall overview and search_library first. Tell me the sizes that you assume. Then build it, look at pictures from two sides, use find_overlaps and check_robot, and repair what is wrong."))
+            Ok(format!("Design this in the project that is open in FRCDesign: {what}\n\nCall guide and overview first. Tell me the sizes that you assume. Then build it with one batch, look at a picture, use find_overlaps and check_robot, and repair what is wrong."))
         }
         "review" => Ok("Look at the robot that is open in FRCDesign, but change nothing. Use overview, analysis, find_overlaps, simulate_mechanism for each mechanism, and pictures from three sides. Give me a short list of problems, the most important one first, with numbers and a proposal for each one. Say what you could not check.".into()),
         _ => Err(format!("Unknown prompt: {name}")),
@@ -61,8 +64,12 @@ fn prompt(name: &str, v: &Value) -> Result<String, String> {
 fn tool_list() -> Value {
     let list = tools::all().into_iter().map(|t| {
         let reads = tools::only_reads(t.name);
-        let hints = json!({ "readOnlyHint": reads, "destructiveHint": !reads && ["delete", "run_command", "save", "export"].contains(&t.name), "openWorldHint": false });
-        json!({ "name": t.name, "description": t.description, "inputSchema": t.schema, "annotations": hints })
+        let hints = json!({ "readOnlyHint": reads, "destructiveHint": !reads && ["delete", "run_command", "batch", "save", "export"].contains(&t.name), "openWorldHint": false });
+        let mut out = json!({ "name": t.name, "description": t.description, "inputSchema": t.schema, "annotations": hints });
+        if tools::FIRST.contains(&t.name) {
+            out["_meta"] = json!({ "anthropic/alwaysLoad": true });
+        }
+        out
     });
     json!(list.collect::<Vec<_>>())
 }
@@ -182,7 +189,7 @@ impl Server {
                     return Err(Fault { data: Some(json!({ "uri": uri })), ..fault(if modern { -32602 } else { -32002 }, "Resource not found") });
                 }
                 let r = self.ask("/resource", json!({ "uri": uri })).map_err(|e| fault(-32603, e))?;
-                json!({ "contents": [{ "uri": uri, "mimeType": "application/json", "text": r["text"] }] })
+                json!({ "contents": [{ "uri": uri, "mimeType": if uri == "frcdesign://guide" { "text/markdown" } else { "application/json" }, "text": r["text"] }] })
             }
             "tools/call" => {
                 let tool = name("name")?;

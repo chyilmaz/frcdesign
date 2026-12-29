@@ -1,14 +1,15 @@
 /** The picture of the simulation. Units are metres, Z is up and the origin is the blue corner at the scoring table. */
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Fog, Group,
-  HemisphereLight, InstancedMesh, Line, LineBasicMaterial, LineDashedMaterial, type Material, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, type Object3D, PCFSoftShadowMap,
+  HemisphereLight, InstancedMesh, Line, LineBasicMaterial, type Material, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, type Object3D, PCFSoftShadowMap,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Raycaster, RepeatWrapping, Scene, Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { tag } from "./tags";
 import { coarse } from "./coarse";
-import type { Alliance, Body, SceneData, SimField, SimPoint, SimRobot, SimRole, SimSolid, SimStart, SimState } from "./types";
+import { poseOf, Shots } from "./shots";
+import type { Alliance, Body, SceneData, SimField, SimPoint, SimRole, SimSolid, SimStart, SimState } from "./types";
 
 export type CameraMode = "free" | "follow" | "station" | "top";
 export const TEAM: Record<Alliance, number> = { blue: 0x1c63d5, red: 0xd9262f };
@@ -152,10 +153,13 @@ export class SimView {
   private bots: Bot[] = [];
   private balls: InstancedMesh | null = null;
   private batches: { mesh: InstancedMesh; leaves: number[] }[] = [];
+  /** The right button was pressed and released at one place */
+  onMenu: (x: number, y: number) => void = () => {};
   private rims: { mesh: Mesh; alliance: Alliance }[] = [];
-  private arc = new Line(new BufferGeometry(), new LineDashedMaterial({ color: 0xffd84a, dashSize: 0.12, gapSize: 0.08 }));
+  /** The parts of the drawing that a mechanism moves */
+  private movers: Group[] = [];
+  readonly shots = new Shots();
   private field: SimField | null = null;
-  private robot: SimRobot | null = null;
   private alliance: Alliance = "blue";
   private look = new Vector3();
   private eye = new Vector3();
@@ -195,11 +199,11 @@ export class SimView {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
     Object.assign(this.sun.shadow.camera, { left: -9.5, right: 9.5, top: 6.5, bottom: -6.5, near: 1, far: 30 });
-    this.arc.frustumCulled = false;
-    this.scene.add(new HemisphereLight(0xffffff, 0x8d8f96, 1.1), this.sun, this.sun.target, this.stage, this.path, this.arc);
+    this.scene.add(new HemisphereLight(0xffffff, 0x8d8f96, 1.1), this.sun, this.sun.target, this.stage, this.path, this.shots.group);
     this.watch = new ResizeObserver(() => this.resize());
     this.watch.observe(parent);
     canvas.addEventListener("pointerdown", (e) => this.down.set(e.clientX, e.clientY));
+    canvas.addEventListener("pointerup", (e) => (e.button === 2 || (e.button === 0 && e.ctrlKey)) && this.down.distanceTo(new Vector2(e.clientX, e.clientY)) < 4 && this.onMenu(e.clientX, e.clientY));
     canvas.addEventListener("click", (e) => {
       if (!this.onFloor || this.down.distanceTo(new Vector2(e.clientX, e.clientY)) > 5) return;
       const p = this.floor(e.clientX, e.clientY);
@@ -246,7 +250,9 @@ export class SimView {
   /** Builds everything for a new start */
   show(start: SimStart, alliance: Alliance, data: SceneData, bodies: Map<string, Body>) {
     this.clear(this.stage);
-    [this.field, this.robot, this.alliance, this.bots, this.batches, this.rims, this.balls] = [start.field, start.robot, alliance, [], [], [], null];
+    [this.field, this.alliance, this.bots, this.batches, this.rims, this.balls] = [start.field, alliance, [], [], [], null];
+    this.shots.clear();
+    this.movers = [];
     this.climber = start.robot.mechanisms.findIndex((m) => m.role === "climber");
     this.walls = [];
     this.hall(start.field);
@@ -348,6 +354,17 @@ export class SimView {
     this.sun.target.position.set(l / 2, w / 2, 0);
   }
 
+  private shapeOf(body: Body): [BufferGeometry, number] {
+    const g = new BufferGeometry();
+    const { low, high } = body.solid!;
+    const radius = Math.hypot(...low.map((v, k) => high[k]! - v)) / 2;
+    const { positions, normals, indices } = coarse(body, radius);
+    g.setAttribute("position", new BufferAttribute(positions, 3));
+    g.setAttribute("normal", new BufferAttribute(normals, 3));
+    g.setIndex(new BufferAttribute(indices, 1));
+    return [g, radius];
+  }
+
   private build(start: SimStart, drawn: boolean, side: Alliance, data: SceneData, bodies: Map<string, Body>): Bot {
     const r = start.robot;
     const group = new Group();
@@ -366,26 +383,43 @@ export class SimView {
       inner.scale.setScalar(0.001);
       inner.position.set(-start.origin_mm[0] / 1000, -start.origin_mm[1] / 1000, -start.origin_mm[2] / 1000);
       group.add(inner);
-      data.shapes.forEach((shape, i) => {
-        const leaves = data.leaves.flatMap((l, k) => (l.shape === i && !l.hidden ? [k] : []));
-        const body = bodies.get(shape.key ?? "");
-        if (!body?.solid || !leaves.length) return;
-        const g = new BufferGeometry();
-        const { low, high } = body.solid;
-        const radius = Math.hypot(...low.map((v, k) => high[k]! - v)) / 2;
-        const { positions, normals, indices } = coarse(body, radius);
-        g.setAttribute("position", new BufferAttribute(positions, 3));
-        g.setAttribute("normal", new BufferAttribute(normals, 3));
-        g.setIndex(new BufferAttribute(indices, 1));
+      // One mesh for each shape and each group that moves, so a moving arm is only one matrix
+      const places = new Map<number, Group>([[-1, inner]]);
+      for (const g of [...new Set(start.groups)].filter((g) => g >= 0).sort((a, b) => a - b)) {
+        places.set(g, (this.movers[g] = new Group()));
+        inner.add(this.movers[g]!);
+      }
+      const sets = new Map<string, number[]>();
+      data.leaves.forEach((l, k) => {
+        if (l.hidden) return;
+        const key = `${l.shape} ${start.groups[k] ?? -1}`;
+        sets.get(key)?.push(k) ?? sets.set(key, [k]);
+      });
+      const shapes = new Map<number, [BufferGeometry, number]>();
+      for (const [key, leaves] of sets) {
+        const [i, g_] = key.split(" ").map(Number) as [number, number];
+        const body = bodies.get(data.shapes[i]!.key ?? "");
+        if (!body?.solid) continue;
+        const known = shapes.get(i);
+        const [g, radius] = known ?? this.shapeOf(body);
+        if (!known) shapes.set(i, [g, radius]);
         const mesh = new InstancedMesh(g, surface(0xffffff, 0.45, 0.25), leaves.length);
         // The shadows of screws and other small items cannot be seen on the field, and each one is drawn a second time
         mesh.castShadow = radius > 40;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         leaves.forEach((k, n) => (mesh.setMatrixAt(n, new Matrix4().fromArray(data.leaves[k]!.matrix)), mesh.setColorAt(n, new Color(data.leaves[k]!.bumper ? TEAM[side] : data.leaves[k]!.color))));
-        inner.add(mesh);
+        places.get(g_)!.add(mesh);
         this.batches.push({ mesh, leaves });
-      });
+      }
+      if (start.robot.capacity > 0) {
+        // The pieces need their space to be seen
+        const [low, high] = start.space;
+        const size = low.map((v, i) => high[i]! - v);
+        const box = new Mesh(new BoxGeometry(...(size as [number, number, number])), glass(0xcfe0f2, 0.1));
+        box.position.set(...(low.map((v, i) => v + size[i]! / 2) as [number, number, number]));
+        group.add(box);
+      }
     } else {
       // A plain robot: frame of tubes, plate, wheels, and what the roles need
       const tube = surface(STEEL, 0.4, 0.6);
@@ -417,7 +451,7 @@ export class SimView {
       for (const s of [-1, 1]) add(new BoxGeometry(0.03, 0.03, r.height - r.clearance), tube, -0.1, s * (fy - 0.06), (r.height + r.clearance) / 2);
       add(new BoxGeometry(0.03, r.frame[1] - 0.09, 0.03), tube, -0.1, 0, r.height - 0.015);
       const [hx, hy, hz] = [r.frame[0] * 0.8, r.frame[1] * 0.84, Math.max(0.12, r.height - 0.26)];
-      if (r.capacity) add(new BoxGeometry(hx, hy, hz), glass(0xcfe0f2, 0.2), 0, 0, 0.17 + hz / 2).castShadow = false;
+      if (r.capacity && !drawn) add(new BoxGeometry(hx, hy, hz), glass(0xcfe0f2, 0.2), 0, 0, 0.17 + hz / 2).castShadow = false;
     }
     if (r.shooter && lent("shooter")) add(new BoxGeometry(0.2, 0.36, 0.14), surface(DARK, 0.4), r.shooter.exit[0], r.shooter.exit[1], r.shooter.exit[2] - 0.08);
     if (r.intake && lent("intake")) {
@@ -514,42 +548,19 @@ export class SimView {
       this.balls.count = n;
       this.balls.instanceMatrix.needsUpdate = true;
     }
+    s.moved.forEach((p, i) => this.movers[i] && place(this.movers[i]!, ...poseOf(p)));
+    if (s.shots) this.shots.update(s.shots, s.way_ahead);
     for (const r of this.rims) (r.mesh.material as MeshStandardMaterial).emissiveIntensity = s.active[r.alliance === "blue" ? 0 : 1] ? 2.5 : 0;
   }
 
-  /** Places of the leaves of the drawing, when a joint moved */
-  /** Heights of the drawn items above the origin of the robot in mm, for the tests */
+  /** Heights of the drawn items above the origin of the drawing in mm, for the tests */
   heights() {
-    return this.batches.flatMap(({ mesh, leaves }) => leaves.map((_, i) => mesh.instanceMatrix.array[i * 16 + 14]!));
-  }
-
-  pose(matrices: Float32Array) {
-    for (const { mesh, leaves } of this.batches) {
-      leaves.forEach((leaf, n) => (mesh.instanceMatrix.array as Float32Array).set(matrices.subarray(leaf * 16, leaf * 16 + 16), n * 16));
-      mesh.instanceMatrix.needsUpdate = true;
-    }
-  }
-
-  /** The calculated way of a piece to the goal, or nothing */
-  aim(s: SimState | null) {
-    const [f, r] = [this.field, this.robot];
-    this.arc.visible = !!(s?.aim.possible && f?.piece && r?.shooter);
-    if (!this.arc.visible || !s || !f?.piece || !r?.shooter) return;
-    const goal = f.goals.find((g) => g.alliance === this.alliance)!;
-    const from = new Vector3(...r.shooter.exit).applyQuaternion(new Quaternion(...s.robots[0]!.rotation)).add(new Vector3(...s.robots[0]!.at));
-    const way = Math.atan2(goal.at[1] - from.y, goal.at[0] - from.x);
-    const k = (0.5 * 1.204 * f.piece.drag * Math.PI * f.piece.radius ** 2) / f.piece.mass_kg;
-    const v = new Vector3(Math.cos(way) * Math.cos(s.aim.angle), Math.sin(way) * Math.cos(s.aim.angle), Math.sin(s.aim.angle)).multiplyScalar(s.aim.speed);
-    const points = [from.clone()];
-    for (let t = 0; t < s.aim.time && points.length < 200; t += 0.02) {
-      const speed = v.length();
-      v.addScaledVector(v.clone(), -k * speed * 0.02);
-      v.z -= 9.80665 * 0.02;
-      points.push(points.at(-1)!.clone().addScaledVector(v, 0.02));
-    }
-    this.arc.geometry.dispose();
-    this.arc.geometry = new BufferGeometry().setFromPoints(points);
-    this.arc.computeLineDistances();
+    return this.batches.flatMap(({ mesh, leaves }) => {
+      const up = mesh.parent!;
+      const at = new Matrix4();
+      up.updateMatrix();
+      return leaves.map((_, i) => (mesh.getMatrixAt(i, at), at.premultiply(up.matrix.clone().makeRotationFromQuaternion(up.quaternion).setPosition(this.movers.includes(up as Group) ? up.position : new Vector3())).elements[14]!));
+    });
   }
 
   /** The points of the autonomous drive */

@@ -1121,7 +1121,6 @@ dependencies = [
  "frc-model",
  "serde",
  "serde_json",
- "ureq",
 ]
 
 [[package]]

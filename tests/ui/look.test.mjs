@@ -53,7 +53,7 @@ test("a cut hides one half, and the hidden half cannot be clicked", async () => 
   const middle = await b.js("(() => { const r = view.renderer.domElement.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()");
   const depth = () => b.js(`(() => { for (let i = 0; i < 40; i++) { const p = view.pick(${middle[0]} - 200 + i * 10, ${middle[1]}); if (p) return p.point[1]; } return null; })()`);
   assert.ok((await depth()) < -100, "the near side is hit first");
-  await b.press("Cut", ".looks");
+  await b.more("Cut");
   await b.press("Y", ".section");
   await b.press("Other side", ".section");
   await wait(200);
@@ -68,7 +68,7 @@ test("a cut hides one half, and the hidden half cannot be clicked", async () => 
 test("the ways to draw the items, and the parallel view", async () => {
   await b.press("css:.leaf .name", ".left");
   for (const [name, mode] of [["See through", "clear"], ["Edges only", "wires"], ["Faces only", "plain"], ["Faces with edges", "edges"]]) {
-    await b.press(name, ".looks");
+    await b.more(name);
     await becomes(async () => (await settings()).look.mode === mode, mode);
     await shot(`52-${mode}`);
   }
@@ -76,11 +76,11 @@ test("the ways to draw the items, and the parallel view", async () => {
   // On a busy computer the last movement of the camera can still go on
   let before = 0;
   for (let now = await size(); now !== before; now = await size()) (before = now, await wait(200));
-  await b.press("Parallel view", ".looks");
+  await b.more("Parallel view");
   await b.until("view.camera.fov < 2");
   await becomes(async () => Math.abs((await size()) / before - 1) < 0.15, "the robot keeps its size");
   await shot("53-parallel");
-  await b.press("Parallel view", ".looks");
+  await b.more("Parallel view");
   await b.until("view.camera.fov > 30");
 });
 
@@ -126,7 +126,7 @@ test("the settings change the window at once and stay", async () => {
   await becomes(async () => (await settings()).look.accent === "blue", "blue");
   await b.until(`getComputedStyle(document.documentElement).getPropertyValue("--accent-fill").trim() === "#0a6cd6"`);
   await b.press("Dark", "dialog");
-  await b.until(`document.documentElement.dataset.theme === "dark" && getComputedStyle(document.querySelector(".tools [aria-pressed=true]")).color === "rgb(90, 169, 255)"`);
+  await b.until(`document.documentElement.dataset.theme === "dark" && getComputedStyle(document.querySelector(".settings nav [aria-current]")).color === "rgb(90, 169, 255)"`);
   await shot("55-settings-dark");
   await b.press("System", "dialog [aria-label=Appearance]");
   await b.press("Red", "dialog");
@@ -138,15 +138,15 @@ test("the settings change the window at once and stay", async () => {
   await b.press("Fast", "dialog");
   await b.until("!view.stage.sun.castShadow");
   await b.press("Automatic", "dialog");
-  await b.press("Work", "dialog nav");
+  await b.press("Work and checks", "dialog nav");
   await b.fill("css:[aria-label='Step of moves']", "2.5", "dialog");
   await becomes(async () => (await settings()).step_mm === 2.5, "steps of 2.5 mm");
   await b.until("view.gizmo.translationSnap === 2.5");
   await shot("57-settings-work");
-  await b.press("Storage", "dialog nav");
+  await b.press("Information", "dialog nav");
   await b.until(`document.querySelector(".page dl")`);
-  await b.press("Assistant", "dialog nav");
-  await shot("58-settings-assistant");
+  await b.press("Claude", "dialog nav");
+  await shot("58-settings-claude");
 });
 
 test("a key can be changed, and the other command loses it", async () => {
@@ -163,7 +163,7 @@ test("a key can be changed, and the other command loses it", async () => {
   await b.press("Close", "dialog");
   await b.js("document.activeElement.blur()");
   await b.key("m", { code: "KeyM" });
-  await b.until(`document.querySelector(".tools [aria-label=Measure]").getAttribute("aria-pressed") === "true"`);
+  await b.until(`!!document.querySelector(".center .float")`);
   await b.key("?", { code: "Slash", modifiers: 8 });
   await b.press("Standard keys", "dialog");
   await becomes(async () => !Object.keys((await settings()).keys).length, "the standard keys");

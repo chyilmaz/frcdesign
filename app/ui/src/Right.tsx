@@ -4,11 +4,11 @@ import { call } from "./api";
 import { commands } from "./commands";
 import { BASE, KINDS, type FieldSpec, make, onFace, read, write } from "./features";
 import { error, number, t } from "./i18n";
-import { Lighten } from "./Lighten";
 import { ComponentCard } from "./Left";
+import { type Entry, itemEntries, openMenu } from "./Menu";
 import { changeNumbers } from "./Make";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
-import { openSimulation } from "./Sim";
+import { SidePanel } from "./Tools";
 import { Who } from "./Team";
 import { bodyOf, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, set, useStore,  } from "./store";
 import { PlateStrength } from "./PlateStrength";
@@ -16,18 +16,19 @@ import type { Assembly, Feature, Frame, Instance, Joint, Part, Season, Transform
 
 export const MATERIALS: { key: string; name: string; density: number; color: string }[] = [];
 
-export function Right() {
+export function Right({ hidden }: { hidden: boolean }) {
+  const side = useStore((x) => x.side);
   const state = useStore((x) => x.state);
   const selected = useStore((x) => x.selected);
   const also = useStore((x) => x.also);
   const joint = useStore((x) => x.joint);
-  if (!state) return <aside className="right" />;
+  if (!state) return <aside className="right" hidden={hidden} />;
   const at = selected && instanceAt(selected);
   const found = joint && state.document.assemblies.flatMap((a) => a.joints.map((j) => ({ a, j }))).find((x) => x.j.id === joint);
   return (
-    <aside className="right">
+    <aside className="right" hidden={hidden}>
       <div className="scroll">
-        {at ? <InstancePanel key={at.instance.id} assembly={at.assembly} instance={at.instance} path={selected} count={also.length + 1} />
+        {side ? <SidePanel side={side} /> : at ? <InstancePanel key={at.instance.id} assembly={at.assembly} instance={at.instance} path={selected} count={also.length + 1} />
           : found ? <JointPanel key={joint} assembly={found.a} joint={found.j} /> : <ProjectPanel />}
       </div>
     </aside>
@@ -40,15 +41,12 @@ function ProjectPanel() {
   const [title, setTitle] = useState("");
   const [seasons, setSeasons] = useState<Season[]>([]);
   useEffect(() => void call("seasons").then(setSeasons), []);
-  const bad = a?.findings.filter((f) => f.level === "error").length ?? 0;
   return (
     <>
       <section className="robot">
         <h3><Icon name="cube" />{d.name}</h3>
         {a && a.parts > 0 && (
           <>
-            <button className={`verdict ${bad ? "err" : "ok"}`} onClick={() => set({ tab: "checks" })}><Icon name={bad ? "x" : "check"} />{bad ? t("{0} errors. Open the list", bad) : t("No errors")}</button>
-            <button className="main" onClick={() => openSimulation(true)}><Icon name="play" />{t("Start the simulation")}</button>
             <div className="weight"><b>{number(a.mass.mass_kg, 2)} kg</b>{a.mass.unknown.length > 0 && <small className="warn">{t("{0} parts without a known mass", a.mass.unknown.length)}</small>}</div>
           </>
         )}
@@ -65,7 +63,7 @@ function ProjectPanel() {
         </details>
       </section>
       <section>
-        <h3>{t("Notes")}</h3>
+        <details open={d.notes.length > 0}><summary>{t("Notes")}</summary>
         {d.notes.map((n) => (
           <div key={n.id} className="note">
             <div className="line"><b className="grow">{n.name}</b><button className="icon" aria-label={t("Delete")} onClick={() => run({ do: "delete", ids: [n.id] })}><Icon name="trash" /></button></div>
@@ -77,7 +75,9 @@ function ProjectPanel() {
           <input value={title} placeholder={t("Title of a new note")} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
           <button className="soft" disabled={!title.trim()} onClick={() => (run({ do: "put_note", note: { name: title, text: "", source: "" } }), setTitle(""))}>{t("Add")}</button>
         </div>
+        </details>
       </section>
+      <section><p className="muted small">{t("Click a part to see its values. The right button opens a menu everywhere.")}</p></section>
     </>
   );
 }
@@ -97,6 +97,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
   const move = (by: Transform) => run({ do: "move", assembly: assembly.id, instances: [instance.id], by, values: s.values });
   return (
     <>
+      <Acts />
       <section>
         {count > 1 && <p className="muted">{t("{0} items selected", count)}</p>}
         <Row name={t("Name")}><Text value={instance.name} onChange={(name) => run({ do: "rename", id: instance.id, name })} /></Row>
@@ -131,8 +132,6 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
         <NewJoint assembly={assembly} instance={instance} has={!!fixed} />
         <div className="line">
           {made && <button className="soft" title={made.name} onClick={() => changeNumbers(made.name, made.id, made.make!)}><Icon name="gear" />{t("Change the numbers")}</button>}
-          <button className="soft" onClick={() => set({ tab: "fits" })}>{t("What fits here")}</button>
-          {instance.source.type !== "component" && <button className="soft" onClick={commands().find((c) => c.id === "screws")!.run}>{t("Put screws in holes")}</button>}
         </div>
       </section>
       <Who ids={[instance.id, ...(part ? [part.id] : []), ...(fixed ? [fixed.id] : [])]} />
@@ -148,6 +147,26 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
       )}
       {source.type === "component" && !component && <p className="err pad">{t("This component is not in the library of this computer: {0}", source.key)}</p>}
     </>
+  );
+}
+
+/** What a person does most with an item; the rest is in the menu of the last button, which is the one of the right mouse button */
+function Acts() {
+  const tool = useStore((x) => x.tool);
+  const all = commands();
+  const button = (id: string, icon: string, name: string) => {
+    const c = all.find((x) => x.id === id)!;
+    return <button key={id} className={id === "delete" ? "danger" : ""} title={`${c.name}${c.key ? ` (${c.key})` : ""}`} aria-label={name} aria-pressed={tool === id} disabled={c.off} onClick={c.run}><Icon name={icon} size={17} /><small>{name}</small></button>;
+  };
+  const more = (e: React.MouseEvent) => openMenu(e, [...itemEntries(), null, ...["screws", "linked", "detach", "turn", "tilt"].flatMap((id): Entry[] => {
+    const c = commands().find((x) => x.id === id)!;
+    return [{ name: c.name, icon: "", key: c.key, off: c.off, run: c.run }];
+  })]);
+  return (
+    <div className="acts-row">
+      {button("move", "move", t("Move"))}{button("rotate", "rotate", t("Turn"))}{button("mate", "mate", t("Join"))}{button("duplicate", "copy", t("Copy"))}{button("delete", "trash", t("Delete"))}
+      <button aria-label={t("More")} title={t("More")} onClick={more}><Icon name="more" size={17} /><small>{t("More")}</small></button>
+    </div>
   );
 }
 
@@ -292,6 +311,7 @@ function Strength({ part }: { part: Part }) {
 }
 
 function PartPanel({ part, path }: { part: Part; path: string[] }) {
+  const full = useStore((x) => !!x.settings?.full);
   const feature = useStore((x) => x.feature);
   const bodies = useStore((x) => x.bodies);
   const scene = useStore((x) => x.scene);
@@ -326,12 +346,12 @@ function PartPanel({ part, path }: { part: Part; path: string[] }) {
       {body?.solid && body.solid.bodies > 1 && <p className="warn small">{t("The part has {0} separate bodies.", body.solid.bodies)}</p>}
       {["tube", "box", "cylinder", "hex_shaft"].includes(part.features.find((f) => f.enabled !== false)?.type ?? "") && <Strength part={part} />}
       {body?.solid && <PlateStrength part={part} />}
-      {body?.solid && <Lighten part={part} leaf={leaf} />}
-      <h4>{t("Steps")}</h4>
+      {body?.solid && <button className="soft wide" onClick={() => set({ side: "lighten" })}><Icon name="lighten" />{t("Make lighter")}</button>}
+      <details open={part.features.length < 8 || !!open || broken !== undefined}><summary>{t("Steps")} ({part.features.length})</summary>
       <ol className="features">
         {part.features.map((f) => (
           <li key={f.id} className={`${f.enabled === false ? "faint" : ""}${broken === f.id ? " broken" : ""}`} aria-current={feature === f.id || undefined}>
-            <button className="name" onClick={() => set({ feature: feature === f.id ? null : f.id })} title={broken === f.id ? body!.error : undefined}>
+            <button className="name" onClick={() => set({ feature: feature === f.id ? null : f.id })} onContextMenu={(e) => openMenu(e, [{ name: t("Change"), icon: "gear", run: () => set({ feature: f.id }) }, { name: f.enabled === false ? t("Switch on") : t("Switch off"), icon: "eye", run: () => run({ do: "put_feature", part: part.id, feature: { ...f, enabled: f.enabled === false } }) }, null, { name: t("Delete"), icon: "trash", danger: true, run: () => run({ do: "delete_feature", part: part.id, feature: f.id }) }], f.name)} title={broken === f.id ? body!.error : undefined}>
               <span className="cut">{f.name}</span><small>{t(KINDS[f.type]?.name ?? f.type)}</small>
             </button>
             <button className="icon" title={f.enabled === false ? t("Switch on") : t("Switch off")} onClick={() => run({ do: "put_feature", part: part.id, feature: { ...f, enabled: f.enabled === false } })}><Icon name={f.enabled === false ? "off" : "eye"} size={14} /></button>
@@ -339,11 +359,13 @@ function PartPanel({ part, path }: { part: Part; path: string[] }) {
           </li>
         ))}
       </ol>
+      </details>
       {broken !== undefined && <p className="err small">{error(body!.error!)}</p>}
       {open && <FeatureForm key={open.id} part={part} feature={open} leaf={leaf} />}
-      <h4>{t("Add a step")}</h4>
+      <details open={full}><summary>{t("Add a step")}</summary>
       <p className="small muted">{t("Click a face first to put the step on it.")}</p>
       <div className="grid">{NEW.map((type) => <button key={type} className="soft step" onClick={() => add(type)}><Icon name={type} size={15} />{t(KINDS[type]!.name)}</button>)}</div>
+      </details>
     </section>
   );
 }

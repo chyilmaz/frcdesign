@@ -1,17 +1,24 @@
-//! What the assistant can do. Every tool works on the draft; a change goes through the commands of `frc-model`, so it is
+//! What an AI client can do. Every tool works on the draft; a change goes through the commands of `frc-model`, so it is
 //! validated like a change of a person.
 
-use crate::provider::Tool;
 use frc_engine::library::Component;
 use frc_engine::mechanism::Motor;
 use frc_engine::templates::Template;
 use frc_engine::{Library, Scene, beam, checks, make, mass, mechanism, overlap, season, templates};
 use frc_geometry::Engine;
 use frc_model::*;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Tool {
+    pub name: &'static str,
+    pub description: &'static str,
+    /// JSON schema of the input
+    pub schema: Value,
+}
 
 /// The draft and what is needed to calculate with it
 pub struct Bench<'a> {
@@ -25,7 +32,9 @@ pub struct Bench<'a> {
 }
 
 /// Longest answer of a tool, so one large project does not fill the memory of the model
-const LONGEST: usize = 12_000;
+const LONGEST: usize = 24_000;
+/// From this number of instances the overview has one line for all items of one name
+const MANY: usize = 80;
 
 fn object(properties: Value, required: &[&str]) -> Value {
     json!({ "type": "object", "properties": properties, "required": required })
@@ -39,10 +48,8 @@ fn text(text: &str) -> Value {
     json!({ "type": "string", "description": text })
 }
 
-/// The groups of tools: reading, changing CAD, calculating
+/// The tools that change nothing
 pub const READ: &[&str] = &["overview", "inspect", "search_library", "list_makers", "check_robot", "find_overlaps", "simulate_mechanism", "beam_strength"];
-pub const CHANGE: &[&str] = &["create_plate", "create_tube", "place_component", "move_instance", "set_dimension", "build_template", "make", "delete", "run_command"];
-pub const ENGINEER: &[&str] = &["set_mechanism", "set_electrical", "remember"];
 
 pub fn all() -> Vec<Tool> {
     let place = |mut v: Value| {
@@ -53,7 +60,7 @@ pub fn all() -> Vec<Tool> {
     };
     let axis = json!({ "type": "string", "enum": ["x", "y", "z"], "description": "direction of the length; default z" });
     vec![
-        Tool { name: "overview", description: "Lists the project: season, parts, instances with positions, joints, mechanisms, notes. Call it first.", schema: object(json!({}), &[]) },
+        Tool { name: "overview", description: "Lists the project: season, parts, instances with positions, joints, mechanisms, notes. Call it before the first change. In a large robot, items with one name are one line with their count; filter gives all of them with their positions.", schema: object(json!({ "filter": text("optional: only parts and instances with this text in their name") }), &[]) },
         Tool { name: "inspect", description: "Complete data of one part, instance, mechanism or library component.", schema: object(json!({ "id": text("ID, name or library key") }), &["id"]) },
         Tool {
             name: "search_library",
@@ -185,7 +192,7 @@ fn brief(c: &Component) -> Value {
 }
 
 impl Bench<'_> {
-    fn run(&mut self, command: Command) -> std::result::Result<Vec<Id>, String> {
+    pub fn run(&mut self, command: Command) -> std::result::Result<Vec<Id>, String> {
         let (next, touched) = command.apply(&self.draft).map_err(|e| e.to_string())?;
         // A part whose solid fails is no use to the person, so the model gets the reason at once
         for id in &touched {
@@ -258,7 +265,7 @@ impl Bench<'_> {
         let root = self.draft.root;
         let place = |v: &Value| Some(Placement { assembly: root, transform: placement(v) });
         match name {
-            "overview" => Ok(self.overview()),
+            "overview" => Ok(self.overview(v["filter"].as_str().unwrap_or_default())),
             "inspect" => self.inspect(field(v, "id")?),
             "search_library" => {
                 let category = v["category"].as_str().filter(|c| !c.is_empty());
@@ -417,7 +424,7 @@ impl Bench<'_> {
                 Ok(json!("set"))
             }
             "remember" => {
-                let note = Note { id: Id::new(), name: field(v, "title")?.into(), text: field(v, "text")?.into(), source: format!("Assistant ({})", self.author), extra: Default::default() };
+                let note = Note { id: Id::new(), name: field(v, "title")?.into(), text: field(v, "text")?.into(), source: self.author.clone(), extra: Default::default() };
                 self.run(Command::PutNote { note })?;
                 Ok(json!("noted"))
             }
@@ -425,26 +432,52 @@ impl Bench<'_> {
         }
     }
 
-    fn overview(&self) -> Value {
+    fn overview(&self, filter: &str) -> Value {
         let d = &self.draft;
-        let assemblies: Vec<Value> = d.assemblies.iter().map(|a| {
+        let filter = filter.trim().to_lowercase();
+        let has = |name: &str| filter.is_empty() || name.to_lowercase().contains(&filter);
+        let large = filter.is_empty() && d.assemblies.iter().map(|a| a.instances.len()).sum::<usize>() > MANY;
+        let assemblies = d.assemblies.iter().map(|a| {
             let poses = a.poses(&HashMap::new());
-            let instances: Vec<Value> = a.instances.iter().take(120).map(|i| {
-                let source = match &i.source {
-                    Source::Part { id } => json!({ "part": id }),
-                    Source::Assembly { id } => json!({ "assembly": id }),
-                    Source::Component { key, .. } => json!({ "component": key }),
-                };
-                json!({ "id": i.id, "name": i.name, "source": source, "position_mm": poses[&i.id].at.map(round) })
-            }).collect();
-            json!({ "id": a.id, "name": a.name, "is_robot": a.id == d.root, "instance_count": a.instances.len(), "instances": instances,
-                "joints": a.joints.iter().filter(|j| j.kind != JointKind::Fixed).collect::<Vec<_>>() })
-        }).collect();
-        let parts: Vec<Value> = d.parts.iter().take(120).map(|p| json!({ "id": p.id, "name": p.name, "material": p.material, "steps": p.features.iter().map(|f| &f.name).collect::<Vec<_>>() })).collect();
-        json!({
-            "project": d.name, "season": d.season, "units": "mm; X forward, Y left, Z up", "assemblies": assemblies, "parts": parts,
-            "mechanisms": d.mechanisms, "notes": d.notes.iter().map(|n| json!({ "title": n.name, "text": n.text, "source": n.source })).collect::<Vec<_>>(),
-        })
+            let source = |i: &Instance| match &i.source {
+                Source::Part { id } => json!({ "part": id }),
+                Source::Assembly { id } => json!({ "assembly": id }),
+                Source::Component { key, .. } => json!({ "component": key }),
+            };
+            let mut instances: Vec<Value> = vec![];
+            if large {
+                let mut lines: Vec<(&str, Vec<&Instance>)> = vec![];
+                for i in &a.instances {
+                    match lines.iter_mut().find(|(n, _)| *n == i.name) {
+                        Some((_, list)) => list.push(i),
+                        None => lines.push((&i.name, vec![i])),
+                    }
+                }
+                instances.extend(lines.iter().map(|(name, list)| match list[..] {
+                    [one] => json!({ "id": one.id, "name": name, "position_mm": poses[&one.id].at.map(f64::round) }),
+                    _ => json!({ "name": name, "count": list.len(), "first_id": list[0].id }),
+                }));
+            } else {
+                instances.extend(a.instances.iter().filter(|i| has(&i.name)).take(120).map(|i| json!({ "id": i.id, "name": i.name, "source": source(i), "position_mm": poses[&i.id].at.map(round) })));
+            }
+            let mut out = json!({ "id": a.id, "name": a.name, "is_robot": a.id == d.root, "instance_count": a.instances.len(), "instances": instances });
+            if filter.is_empty() {
+                out["joints"] = json!(a.joints.iter().filter(|j| j.kind != JointKind::Fixed).map(|j| json!({ "id": j.id, "name": j.name, "kind": j.kind, "parent": j.parent, "child": j.child, "limits": j.limits })).collect::<Vec<_>>());
+            }
+            out
+        });
+        let part = |p: &Part| if large { json!({ "id": p.id, "name": p.name }) } else { json!({ "id": p.id, "name": p.name, "material": p.material, "steps": p.features.iter().map(|f| &f.name).collect::<Vec<_>>() }) };
+        let mut out = json!({
+            "project": d.name, "season": d.season, "units": "mm; X forward, Y left, Z up",
+            "mechanisms": d.mechanisms.iter().map(|m| json!({ "id": m.id, "name": m.name, "motor": m.motor, "motors": m.motors, "ratio": m.ratio })).collect::<Vec<_>>(),
+            "notes": d.notes.iter().map(|n| json!({ "title": n.name, "text": n.text, "source": n.source })).collect::<Vec<_>>(),
+            "assemblies": assemblies.collect::<Vec<_>>(), "parts": d.parts.iter().filter(|p| has(&p.name)).take(120).map(|p| part(p)).collect::<Vec<_>>(),
+        });
+        if !filter.is_empty() {
+            out["mechanisms"].take();
+            out["notes"].take();
+        }
+        out
     }
 
     fn inspect(&self, text: &str) -> Answer {

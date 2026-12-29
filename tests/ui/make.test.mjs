@@ -53,7 +53,7 @@ after(async () => {
 });
 
 test("a gear is made, a wrong number is explained, and the numbers can be changed later", async () => {
-  await b.press("Make", ".top");
+  await b.add("Ready-made part");
   await b.fill("css:dialog .search input", "sprocket");
   await b.until(`document.querySelectorAll("dialog .kinds button").length === 2`);
   await b.fill("css:dialog .search input", "");
@@ -91,7 +91,7 @@ test("a gear is made, a wrong number is explained, and the numbers can be change
 });
 
 test("the next part stands beside the robot", async () => {
-  await b.press("Make", ".top");
+  await b.add("Ready-made part");
   await b.press("Plate with a hole circle", "dialog .kinds");
   await ready();
   await b.press("Add to robot", "dialog");
@@ -101,7 +101,7 @@ test("the next part stands beside the robot", async () => {
 });
 
 test("a template has a preview with joints, and comes with its mechanism", async () => {
-  await b.press("Template", ".top");
+  await b.add("Template");
   await b.press("Elevator, cascade", "dialog .kinds");
   await ready();
   const high = () => b.js("makeView.bounds().max.z");
@@ -175,8 +175,7 @@ test("an FTC robot is chosen from its example", async () => {
 });
 
 test("a calculator gives numbers at once", async () => {
-  await b.press("Menu", ".top");
-  await b.press("Calculators", ".popup");
+  await b.more("Calculate");
   await b.press("Distance for two gears", "dialog .kinds");
   await b.fill(field("Teeth of the second gear"), "60");
   await b.fill(field("Extra distance of the shafts"), "0");
@@ -204,7 +203,7 @@ function png(w, h) {
 }
 
 test("a picture becomes an STL file", async () => {
-  await b.press("Make", ".top");
+  await b.add("Ready-made part");
   await b.press("Relief from a picture", "dialog .kinds");
   const picture = join(out, "half.png"), file = join(out, "half.stl");
   writeFileSync(picture, png(40, 20));
@@ -224,8 +223,8 @@ test("a picture becomes an STL file", async () => {
 test("everything is also there in Turkish", async () => {
   await settings({ language: "tr" });
   await reload();
-  for (const [kind, id] of [["Yap", null], ["Şablon", null]]) {
-    await b.press(kind, ".top");
+  for (const [kind, id] of [["Hazır parça", null], ["Şablon", null]]) {
+    await b.add(kind);
     const names = await b.until(`document.querySelectorAll("dialog .kinds .scroll button").length > 5 && [...document.querySelectorAll("dialog .kinds .scroll button")].map((x) => x.textContent)`);
     for (let i = 0; i < names.length; i++) {
       await b.js(`document.querySelectorAll("dialog .kinds .scroll button")[${i}].click()`);

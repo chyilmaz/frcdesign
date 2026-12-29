@@ -8,7 +8,7 @@ let s, b;
 const items = async () => (await s.call("state")).document.assemblies[0].instances;
 before(async () => {
   s = await server(undefined, {}, true);
-  b = await browser(s.url);
+  b = await browser(s.url, { table: false });
   await b.until("document.documentElement.dataset.ready !== undefined");
 });
 after(async () => {
@@ -25,15 +25,15 @@ test("a new person answers three questions and sees the start menu", async () =>
   // The keys of the drawing do nothing behind the menu
   await b.key("m", { code: "KeyM" });
   await b.press("Back to the robot", ".home");
-  assert.equal(await b.js(`document.querySelector(".tools [aria-pressed=true]").ariaLabel`), "Select");
+  await b.until(`!document.querySelector("#opening")`);
 });
 
 test("the Basic window has the library, no table, and few numbers", async () => {
   assert.equal(await b.js(`!!document.querySelector(".left .tiles") && !document.querySelector(".bottom .tabs")`), true);
   await b.press("Check", ".ribbon");
-  await b.until(`document.querySelectorAll(".bottom .tabs button").length < 6`);
+  await b.until(`!!document.querySelector(".right .checks")`);
   await b.press("Check", ".ribbon");
-  await b.until(`!document.querySelector(".bottom .tabs")`);
+  await b.until(`!document.querySelector(".right .checks")`);
 });
 
 test("one click adds a part next to the robot, without a movement of the camera", async () => {

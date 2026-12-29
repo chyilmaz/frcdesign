@@ -16,7 +16,7 @@ let s2, b2, team;
 const names = async (of = s) => (await of.call("state")).document.assemblies[0].instances.map((i) => i.name).sort();
 const shot = async (name, on = b) => shots && (await wait(400), await on.shot(join(shots, `t-${name}.png`)));
 const closed = (on = b) => on.until(`!document.querySelector("dialog")`);
-const menu = async (name, on = b) => (await on.press("Menu", ".top"), await on.press(name, ".popup"));
+const menu = async (name, on = b) => on.menu(name);
 const text = (what, on = b) => on.js(`document.querySelector(${JSON.stringify(what)})?.textContent ?? ""`);
 const ready = (on) => on.until("document.documentElement.dataset.ready !== undefined");
 const rows = (what, on = b) => on.js(`document.querySelectorAll(${JSON.stringify(what)}).length`);

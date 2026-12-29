@@ -17,8 +17,13 @@ export function specName(key: string): [string, string] {
 
 const word = (v: unknown): string => (typeof v === "number" ? number(v, 4) : typeof v === "boolean" ? (v ? t("yes") : t("no")) : t(String(v).replaceAll("_", " ")));
 
+type Circle = { circleMm: number; anglesDeg: number[]; thread?: string; threadDiameterMm: number; depthMm?: number };
+/** Holes on a circle as a drawing says it: 4 × M4x0.7 ↧ 8 mm, Ø 22.627 mm */
+const circle = (c: Circle) => `${c.anglesDeg.length} × ${c.thread ?? `Ø ${number(c.threadDiameterMm)}`}${c.depthMm ? ` ↧ ${number(c.depthMm)} mm` : ""}, Ø ${number(c.circleMm, 3)} mm`;
+
 export function specValue(v: unknown, unit: string): string {
   const all = Array.isArray(v) ? v.map((x) => (x && typeof x === "object" ? `${x.name}: ${word(x.ratio)}` : word(x))).join(", ")
+    : v && typeof v === "object" && "circleMm" in v ? circle(v as Circle)
     : v && typeof v === "object" ? Object.entries(v).map(([k, x]) => `${k} ${word(x)}`).join(", ") : word(v);
   return unit ? `${all}${unit === "°" || unit === "%" ? "" : " "}${unit}` : all;
 }

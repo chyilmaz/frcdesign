@@ -67,7 +67,12 @@ impl Index {
         for c in self.components.values() {
             library.put(c.clone());
         }
-        for (id, cad) in &self.files {
+        // The files of an older folder have other names for some of our components, or came before the component
+        let ours: Vec<(String, Cad)> = library.all().filter(|c| c.status != Status::Local && c.cad.is_none() && !c.has_length()).filter_map(|c| {
+            let same = |t: &&Component| SAME.iter().any(|(ours, theirs)| c.id == *ours && t.id == *theirs) || c.part_number.as_ref().zip(t.part_number.as_ref()).is_some_and(|(a, b)| plain(a) == plain(b));
+            Some((c.id.clone(), self.components.values().find(same)?.cad.clone()?))
+        }).collect();
+        for (id, cad) in ours.iter().map(|(id, cad)| (id, cad)).chain(&self.files) {
             if let Some(c) = library.get(id) {
                 library.put(Component { cad: Some(cad.clone()), ..c.clone() });
             }
@@ -96,6 +101,8 @@ impl Import {
 /// One file and the components that get it
 struct Job {
     path: PathBuf,
+    /// Its place in the internet when it is not on this computer
+    link: Option<String>,
     up: Vec3,
     /// Known components
     known: Vec<String>,
@@ -139,7 +146,8 @@ struct OldEntry {
 pub(crate) const SAME: &[(&str, &str)] = &[
     ("ni-roborio-2", "NI-roboRIO-2"), ("sds-mk4i", "SDS-MK4I-NEO"), ("sds-mk4n", "SDS-MK4N-A"), ("sds-mk5i", "SDS-MK5I"), ("sds-mk5n", "SDS-MK5N-A"),
     ("ttb-thrifty-swerve", "TTB-1706-KRAKEN"), ("ttb-thrifty-swerve-narrow", "TTB-1706N-A"), ("ctre-minion", "WCP-1691"), ("ctre-talon-fxs", "WCP-1692"),
-    ("mk-es17-12", "WCP-1492"), ("wcp-planetaryx", "PlanetaryX"), ("rev-maxplanetary", "MAXPlanetary_203-Stage"),
+    ("ctre-cancoder", "WCP-1484"), ("ctre-pigeon-2", "WCP-1521"), ("ctre-canivore", "WCP-1522"), ("ctre-candle", "WCP-1523"), ("ctre-pdp-2", "WCP-1690"), ("limelight-systemcore", "SYSTEMCORE"),
+    ("ttb-l-gusset", "TTB-GUS-L"), ("gobilda-servo-2000-torque", "GB-2000-TQ"), ("mk-es17-12", "WCP-1492"), ("wcp-planetaryx", "PlanetaryX"), ("rev-maxplanetary", "MAXPlanetary_203-Stage"),
 ];
 
 fn category(kind: &str, name: &str) -> &'static str {
@@ -169,7 +177,7 @@ impl OldEntry {
             id: self.id.clone(), name: self.ad.clone(), manufacturer: self.marka.clone(), part_number: self.code.clone(),
             category: category(&self.kategori, &self.ad).into(), mass_kg: self.grams.map(|g| g / 1000.0), envelope_mm: None, shape: None, specs: Map::new(), ports: vec![],
             sources: link.map(|u| frc_engine::library::SourceLink { url: u.clone(), what: String::new(), retrieved: self.checked.clone() }).collect(),
-            verified: None, status: Status::Local, data_licence: String::new(), cad_url: None, cad: None,
+            verified: None, status: Status::Local, data_licence: String::new(), cad_url: None, cad_file: None, cad: None,
             description_en: "From the parts folder of the team.".into(), description_tr: note,
         }
     }
@@ -206,7 +214,7 @@ fn plan(folder: &Path, library: &Library) -> Result<Vec<Job>, String> {
             };
             let known: Vec<String> = library.all().filter(|c| c.status != Status::Local).filter(fits).filter(same).map(|c| c.id.clone()).collect();
             Job {
-                path: old.join(&e.dosya), up: if e.yukari.as_deref() == Some("y") { [0.0, 1.0, 0.0] } else { UP },
+                path: old.join(&e.dosya), link: None, up: if e.yukari.as_deref() == Some("y") { [0.0, 1.0, 0.0] } else { UP },
                 new: known.is_empty().then(|| e.component()), known,
             }
         });
@@ -222,11 +230,43 @@ fn plan(folder: &Path, library: &Library) -> Result<Vec<Job>, String> {
         let new = known.is_empty().then(|| Component {
             id: format!("team-{}", plain(&stem)), name: stem.clone(), manufacturer: String::new(), part_number: None, category: category("", &stem).into(), mass_kg: None,
             envelope_mm: None, shape: None, specs: Map::new(), ports: vec![], sources: vec![], verified: None, status: Status::Local, data_licence: String::new(),
-            cad_url: None, cad: None, description_en: "From the parts folder of the team.".into(), description_tr: "Takımın parça klasöründen.".into(),
+            cad_url: None, cad_file: None, cad: None, description_en: "From the parts folder of the team.".into(), description_tr: "Takımın parça klasöründen.".into(),
         });
-        Job { path, up: UP, known, new }
+        Job { path, link: None, up: UP, known, new }
     });
     Ok(jobs.collect())
+}
+
+/// Runs a program of the system, which is on all computers that we support
+fn system(program: &str, args: &[&std::ffi::OsStr]) -> Result<(), String> {
+    let mut command = std::process::Command::new(program);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // no console window
+    let out = command.args(args).stdin(std::process::Stdio::null()).output().map_err(|e| format!("{program}: {e}"))?;
+    if out.status.success() { Ok(()) } else { Err(format!("{program}: {}", String::from_utf8_lossy(&out.stderr).trim())) }
+}
+
+/// The STEP file behind a link, in a directory of its own
+fn download(link: &str, folder: &Path) -> Result<PathBuf, String> {
+    std::fs::create_dir_all(folder).map_err(text)?;
+    let last = link.split('?').next().unwrap_or(link).rsplit('/').next().unwrap_or_default().replace("%20", " ");
+    let name: String = last.chars().filter(|c| c.is_ascii_alphanumeric() || " ._-".contains(*c)).collect();
+    let file = folder.join(name.trim_start_matches('.'));
+    let options = ["--proto", "=https", "--proto-redir", "=https", "-fsSL", "--retry", "2", "--max-time", "600", "--max-filesize", "300000000", "-A", "FRCDesign", "-o"];
+    let mut args: Vec<&std::ffi::OsStr> = options.iter().map(std::ffi::OsStr::new).collect();
+    args.extend([file.as_os_str(), "--".as_ref(), link.as_ref()]);
+    system("curl", &args)?;
+    if !file.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
+        return Ok(file);
+    }
+    let inside = folder.join("inside");
+    std::fs::create_dir_all(&inside).map_err(text)?;
+    // The tar of macOS and Windows reads ZIP files too
+    let unpacked = system("tar", &["-xf".as_ref(), file.as_os_str(), "-C".as_ref(), inside.as_os_str()]);
+    unpacked.or_else(|_| system("unzip", &["-qo".as_ref(), file.as_os_str(), "-d".as_ref(), inside.as_os_str()]))?;
+    let mut files = vec![];
+    step_files(&inside, 4, &mut files);
+    files.into_iter().max_by_key(|f| std::fs::metadata(f).map_or(0, |m| m.len())).ok_or_else(|| "there is no STEP file in this folder".into())
 }
 
 impl App {
@@ -304,6 +344,25 @@ impl App {
         if jobs.is_empty() {
             return Err("there is no STEP file in this folder".into());
         }
+        self.start_parts(jobs)
+    }
+
+    /// Gets the files that the makers offer for the components that have none. Each one comes from its maker to this computer.
+    pub(crate) fn fetch_parts(self: &Arc<Self>) -> Answer {
+        let mut links: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for c in self.library().all().filter(|c| c.cad.is_none() && !c.has_length()) {
+            links.entry(c.cad_file.clone().unwrap_or_default()).or_default().push(c.id.clone());
+        }
+        links.remove("");
+        if links.is_empty() {
+            return Err("all components with a link have a file already".into());
+        }
+        let folder = self.places.data.join("downloads");
+        let jobs = links.into_iter().map(|(link, known)| Job { path: folder.join(&known[0]), link: Some(link), up: UP, known, new: None });
+        self.start_parts(jobs.collect())
+    }
+
+    fn start_parts(self: &Arc<Self>, jobs: Vec<Job>) -> Answer {
         let p = &self.parts;
         if p.running.swap(true, Ordering::AcqRel) {
             return Err("another folder is being read".into());
@@ -327,7 +386,16 @@ impl App {
                         lock(&p.now).push(job.name());
                         let library = self.library();
                         let category = job.new.as_ref().map(|c| &*c.category).or_else(|| Some(&*library.get(job.known.first()?)?.category)).unwrap_or("structure");
-                        let result = self.take(&job.path, category, job.up).and_then(|(cad, size)| {
+                        let taken = match &job.link {
+                            Some(link) => {
+                                let taken = download(link, &job.path).and_then(|file| self.take_file(&file, category, job.up));
+                                // The data directory has its own copy now
+                                _ = std::fs::remove_dir_all(&job.path);
+                                taken.map(|(cad, s)| (cad, std::array::from_fn(|i| s.high[i] - s.low[i])))
+                            }
+                            None => self.take(&job.path, category, job.up),
+                        };
+                        let result = taken.and_then(|(cad, size)| {
                             // The library changes in groups, because the window reads all of it again
                             self.put_file(&job.known, job.new.clone(), cad, size);
                             if p.done.load(Ordering::Relaxed) % 20 == 0 { self.publish() } else { Ok(()) }

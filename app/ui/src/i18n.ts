@@ -41,7 +41,6 @@ const ERRORS: [RegExp, string][] = [
   [/^part (.+) has no active step$/, "$1 parçasında açık adım yok"],
   [/^part (.+): the first step must make a solid$/, "$1 parçası: ilk adım bir katı üretmeli"],
   [/^the motor (.+) has no complete data in the library$/, "$1 motorunun verisi kütüphanede eksik"],
-  [/^(.+): the provider cannot be reached: .*$/, "$1: sağlayıcıya ulaşılamıyor"],
   [/^(.+) sent version (\d+) before you; get the changes first$/, "$1 senden önce $2. sürümü gönderdi; önce değişiklikleri al"],
   [/^"(.+)" is not joined to anything that leads to a held part$/, "$1, sabit bir parçaya giden hiçbir şeye bağlı değil"],
   [/^this project is on another server: (.+)$/, "bu proje başka bir sunucuda: $1"],
@@ -51,7 +50,6 @@ const ERRORS: [RegExp, string][] = [
   [/^Onshape refused \((\d+)\): (.*)$/, "Onshape reddetti ($1): $2"],
   [/^the API key is for (.+), and the link is for (.+)$/, "API anahtarı $1 için, bağlantı ise $2 için"],
   [/^(.*) \(the new document stays empty: (.+)\)$/, "$1 (yeni belge boş kaldı: $2)"],
-  [/^the provider cannot be reached: .*$/, "sağlayıcıya ulaşılamıyor"],
   [/^this is not a project of FRC Tasarım: (.*)$/, "bu bir FRC Tasarım projesi değil: $1"],
   [/^this project of FRC Tasarım has the format (.+); only format 1 is known$/, "bu FRC Tasarım projesi $1 biçiminde; yalnız biçim 1 biliniyor"],
 ];

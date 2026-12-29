@@ -1,5 +1,6 @@
 /** Parts, templates and whole robots from a few numbers, and the calculators. The forms come from the core, see `make` there. */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { call, chooseFile } from "./api";
 import { error, label, number, t } from "./i18n";
 import { Check, Dialog, Icon, Num, Pick, Row, Text } from "./parts";
@@ -100,7 +101,7 @@ function Picture({ scene, fresh, onBox }: { scene: SceneData; /** Another item, 
   return <div className="picture" ref={place} />;
 }
 
-function Inputs({ d, fields, values, put, bad }: { d: Def; fields: Field[]; values: Values; put: (v: Values) => void; bad: string | null }) {
+function Inputs({ d, fields, values, put, bad, brief }: { d: Def; fields: Field[]; values: Values; put: (v: Values) => void; bad: string | null; /** Help only where the pointer is */ brief?: boolean }) {
   const wrong = bad ? blamed(d, bad) : undefined;
   return (
     <>
@@ -109,10 +110,10 @@ function Inputs({ d, fields, values, put, bad }: { d: Def; fields: Field[]; valu
         const name = t(f.name);
         const set1 = (x: Value) => put({ ...values, [f.key]: x });
         const range = f.kind === "number" && Math.abs(f.low) < 1e6 ? ` ${t("{0} to {1}", number(f.low, 2), number(f.high, 2))}${f.unit ? ` ${f.unit}` : ""}.` : "";
-        const help = <p id={`help-${f.key}`} className={`help ${wrong === f.key ? "err" : "muted"}`}>{wrong === f.key ? error(bad!) : `${t(f.help)}${range}`}</p>;
+        const help = !(brief && wrong !== f.key) && <p id={`help-${f.key}`} className={`help ${wrong === f.key ? "err" : "muted"}`}>{wrong === f.key ? error(bad!) : `${t(f.help)}${range}`}</p>;
         if (f.kind === "flag") return <div key={f.key} className="input"><Check value={v as boolean} onChange={set1}>{name}</Check>{help}</div>;
         return (
-          <div key={f.key} className={`input${wrong === f.key ? " wrong" : ""}`} data-field={f.key}>
+          <div key={f.key} className={`input${wrong === f.key ? " wrong" : ""}`} data-field={f.key} title={brief ? `${t(f.help)}${range}` : undefined}>
             <Row name={name}>
               {f.kind === "number" ? <Num label={name} value={v as number} unit={f.unit || undefined} onChange={(x) => x !== null && set1(x)} />
                 : f.kind === "choice" ? <Pick label={name} value={v as string} onChange={set1} options={f.options.map((o) => [o.key, PRODUCTS.includes(f.key) ? o.name : label(o.name)] as const)} />
@@ -154,22 +155,30 @@ const STEPS: [string, string[]][] = [
 
 const TITLES = { part: "Make a part", template: "Add from a template", robot: "Robot wizard", calc: "Calculators" };
 
+let makers: Def[] = [];
+const loadMakers = async () => (makers = makers.length ? makers : await call<Def[]>("makers"));
+
 export function MakeDialog({ kind }: { kind: Def["class"] }) {
   const making = useStore((x) => x.making);
-  const [defs, setDefs] = useState<Def[]>([]);
+  const [defs, setDefs] = useState<Def[]>(makers);
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
   const [id, setId] = useState(making?.id ?? "");
   const [all, setAll] = useState<Record<string, Values>>(making ? { [making.id]: making.values } : {});
   useEffect(() => void attempt(async () => {
-    const found = await call<Def[]>("makers");
+    const found = await loadMakers();
     setDefs(found);
     if (!making) setId(found.find((d) => d.class === kind)!.id);
   }), []);
   const def = defs.find((d) => d.id === id);
   const title = making ? t("Change {0}", making.name) : t(TITLES[kind]);
   const list = !making && kind !== "robot" && <List defs={defs.filter((d) => d.class === kind)} id={id} onPick={setId} relief={kind === "part"} />;
-  if (id === RELIEF) return <Relief list={list} />;
-  if (!def) return <Dialog title={title} onClose={close} wide="make">{null}</Dialog>;
-  return <Form key={kind === "robot" ? "robot" : id} title={title} def={def} defs={defs} onDef={setId} list={list} old={making?.old} values={all[id] ?? {}} put={(v, of = id) => setAll({ ...all, [of]: v })} />;
+  // The window stays the same for every choice, so nothing behind it comes and goes
+  return (
+    <Dialog title={title} onClose={close} wide="make" actions={<div className="feet" ref={setFoot} />}>
+      {id === RELIEF ? <Relief list={list} foot={foot} />
+        : def && <Form foot={foot} def={def} defs={defs} onDef={setId} list={list} old={making?.old} values={all[id] ?? {}} put={(v, of = id) => setAll({ ...all, [of]: v })} />}
+    </Dialog>
+  );
 }
 
 function List({ defs, id, onPick, relief }: { defs: Def[]; id: string; onPick: (id: string) => void; relief: boolean }) {
@@ -191,14 +200,15 @@ function List({ defs, id, onPick, relief }: { defs: Def[]; id: string; onPick: (
   );
 }
 
-function Form({ title, def, defs, onDef, list, old, values, put }: {
-  title: string; def: Def; defs: Def[]; onDef: (id: string) => void; list: ReactNode; old?: string; values: Values; put: (v: Values, of?: string) => void;
+function Form({ foot, def, defs, onDef, list, old, values, put }: {
+  foot: HTMLElement | null; def: Def; defs: Def[]; onDef: (id: string) => void; list: ReactNode; old?: string; values: Values; put: (v: Values, of?: string) => void;
 }) {
   const calc = def.class === "calc";
   const wizard = def.class === "robot";
   const [open, setOpen] = useState<number | null>(null);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
+  useEffect(() => setOpen(null), [def.id]);
   const box = useRef<[number[], number[]]>([[0, 0, 0], [0, 0, 0]]);
   // Values of fields that are not used can be of another choice, so they stay out
   const fields = useMemo(() => Object.fromEntries(def.fields.filter((f) => used(def, values, f) && values[f.key] !== undefined).map((f) => [f.key, values[f.key]])), [def, values]);
@@ -238,15 +248,14 @@ function Form({ title, def, defs, onDef, list, old, values, put }: {
 
   const button = old ? t("Change") : wizard ? t("Build the robot") : t("Add to robot");
   return (
-    <Dialog title={title} onClose={close} wide="make" actions={calc ? undefined : (
-      <>
+    <>
+      {foot && !calc && createPortal(<>
         {!!Object.keys(values).length && <button className="soft" onClick={() => put({})}>{t("Default values")}</button>}
         <span className="grow" />
-        {wizard && <button className="soft" disabled={!at} onClick={() => setStep(at - 1)}>{t("Back")}</button>}
+        {wizard && <button className="soft" disabled={!at} onClick={() => setStep(at - 1)}>{t("Previous")}</button>}
         {wizard && at < steps.length - 1 && <button className={old ? "soft" : "main"} onClick={() => setStep(at + 1)}>{t("Next")}</button>}
         {(!wizard || old || at === steps.length - 1) && <button className="main" disabled={!!now.bad || now.busy || busy} onClick={add}>{button}</button>}
-      </>
-    )}>
+      </>, foot)}
       <div className={`maker${calc ? " calc" : ""}`}>
         {wizard ? (
           <nav className="kinds"><ol className="scroll">{steps.map(([n], i) => <li key={n}><button aria-current={i === at ? "step" : undefined} onClick={() => setStep(i)}>{t(n)}</button></li>)}</ol></nav>
@@ -267,7 +276,7 @@ function Form({ title, def, defs, onDef, list, old, values, put }: {
             </>
           )}
         </div>
-        <div className="inputs scroll">
+        <div className="inputs scroll" key={`${def.id} ${at}`}>
           {elsewhere && <p className="err wrong" role="alert">{error(now.bad!)}</p>}
           {wizard ? <h3>{t(name)}</h3> : <><h3>{t(def.name)}</h3><p className="muted">{t(def.about)}</p></>}
           {name === "Example" && defs.filter((d) => d.class === "robot").map((d) => (
@@ -283,14 +292,14 @@ function Form({ title, def, defs, onDef, list, old, values, put }: {
           {!calc && !wizard && facts.data && !facts.busy && facts.data.bom.length > 1 && <details><summary>{t("Parts list")}</summary><Bom bom={facts.data.bom} /></details>}
         </div>
       </div>
-    </Dialog>
+    </>
   );
 }
 
 /** The longest side of the picture in points. More is finer than a nozzle of 0.4 mm on a sign of 100 mm. */
 const POINTS = 256;
 
-function Relief({ list }: { list: ReactNode }) {
+function Relief({ list, foot }: { list: ReactNode; foot: HTMLElement | null }) {
   const [size, setSize] = useState({ width_mm: 80, base_mm: 1.2, height_mm: 2 });
   const [dark, setDark] = useState(true);
   const [picture, setPicture] = useState<{ columns: number; grey: number[]; name: string } | null>(null);
@@ -321,7 +330,8 @@ function Relief({ list }: { list: ReactNode }) {
   });
   const row = (key: keyof typeof size, name: string, max: number) => <Row name={name}><Num label={name} value={size[key]} unit="mm" min={0.2} max={max} onChange={(v) => v && setSize({ ...size, [key]: v })} /></Row>;
   return (
-    <Dialog title={t(TITLES.part)} onClose={close} wide="make" actions={<button className="main" disabled={!picture} onClick={save}>{t("Write an STL file")}</button>}>
+    <>
+      {foot && createPortal(<button className="main" disabled={!picture} onClick={save}>{t("Write an STL file")}</button>, foot)}
       <div className="maker">
         {list}
         <div className="middle"><div className="stage relief"><canvas ref={canvas} hidden={!picture} width={2} height={2} />{!picture && <p className="muted">{t("Choose a picture on the right side.")}</p>}</div></div>
@@ -334,9 +344,59 @@ function Relief({ list }: { list: ReactNode }) {
           <p className="small muted">{t("The result is an STL file and not a part of the robot, because a picture has no exact surfaces. The picture stays on this computer.")}</p>
         </div>
       </div>
-    </Dialog>
+    </>
   );
 }
 
 /** Opens the numbers from which something was made */
 export const changeNumbers = (name: string, old: string, made: Made) => set({ dialog: "make", making: { id: made.id, values: made.values as Values, old, name } });
+
+// ---- in the right column ----------------------------------------------------------------------------------------------
+
+/** Plates of the maker, with only the values that everybody needs */
+const PLATES: [string, string, string[]][] = [
+  ["plate", "Plate", ["w", "d", "t", "pattern", "middle", "mw", "mh"]], ["gusset", "Gusset", []], ["hub_plate", "Round", []], ["gearbox_plate", "Gearbox plate", []],
+];
+
+export function PlatePanel() {
+  const [defs, setDefs] = useState<Def[]>(makers);
+  const [id, setId] = useState("plate");
+  const [all, setAll] = useState<Record<string, Values>>({});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => void attempt(async () => setDefs(await loadMakers())), []);
+  const def = defs.find((d) => d.id === id);
+  const values = all[id] ?? {};
+  const fields = def ? Object.fromEntries(def.fields.filter((f) => used(def, values, f) && values[f.key] !== undefined).map((f) => [f.key, values[f.key]])) : {};
+  const now = useNewest<Preview>(def ? "make_preview" : null, { id, fields, open: null }, 60);
+  const facts = useNewest<Facts>(def && !now.bad ? "make_facts" : null, { id, fields }, 400);
+  const last = useRef<Preview | null>(null);
+  if (now.data) last.current = now.data;
+  const low = useRef<number[][]>([[0, 0, 0], [0, 0, 0]]);
+  if (!def) return null;
+  const main = PLATES.find(([k]) => k === id)![2];
+  const first = main.length ? def.fields.filter((f) => main.includes(f.key)) : def.fields.slice(0, 4);
+  const more = def.fields.filter((f) => !first.includes(f));
+  const put = (v: Values) => setAll({ ...all, [id]: v });
+  const add = async () => {
+    setBusy(true);
+    const beside = s.analysis?.parts ? s.analysis.extent.low[1] - 60 - low.current[1]![1]! : 0;
+    const r = await change("make", { id, fields, at: { at: [0, beside, 0], rotation: [0, 0, 0, 1] } });
+    setBusy(false);
+    const placed = r && s.state!.document.assemblies.find((a) => a.id === s.state!.document.root)!.instances.filter((i) => r.touched.includes(i.id)).at(-1);
+    if (!placed) return;
+    select([placed.id]);
+    set({ side: null });
+    viewport.view?.fit();
+  };
+  return (
+    <section className="plates">
+      <div className="segments">{PLATES.map(([k, name]) => <button key={k} aria-pressed={k === id} onClick={() => setId(k)}>{t(name)}</button>)}</div>
+      <div className="stage">{last.current?.scene && <Picture scene={last.current.scene} fresh={id} onBox={(a, b) => (low.current = [a, b])} />}</div>
+      <Inputs d={def} fields={first} values={values} put={put} bad={now.bad} brief />
+      {more.length > 0 && <details className="inner"><summary>{t("Fine settings")}</summary><Inputs d={def} fields={more} values={values} put={put} bad={now.bad} brief /></details>}
+      {now.bad && <p className="err small" role="alert">{error(now.bad)}</p>}
+      <div className="result"><span className="muted">{t("Mass")}</span><b className="num">{facts.data && !facts.busy ? `${number(facts.data.mass_kg, 3)} kg` : "…"}</b></div>
+      <div className="foot"><button className="main grow" disabled={!!now.bad || now.busy || busy} onClick={add}>{t("Add to robot")}</button></div>
+    </section>
+  );
+}

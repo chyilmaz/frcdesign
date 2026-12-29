@@ -1,4 +1,4 @@
-//! Keys of providers, in the key store of the system: Keychain on macOS, Credential Manager on Windows. A key is never
+//! Keys of services such as Google Drive and Onshape, in the key store of the system: Keychain on macOS, Credential Manager on Windows. A key is never
 //! written into a file, a project or the log. The window can set a key but cannot read it. The token of the team is here too.
 
 use std::collections::HashMap;

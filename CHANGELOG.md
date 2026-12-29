@@ -7,6 +7,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Simple design screen: six buttons (part, plate, make lighter, wires, check, more), two columns that close one by one, and one
+  tool at a time in the right column with a live result. All other tools are in "More" and in the menu of the right mouse button.
+- "Make lighter" and "Plate" show pictures of the patterns, two sliders and the mass before and after.
+- Simulation: balls pile up in the hopper with real contacts, and its capacity comes from its shape. Shots have spin (Magnus
+  effect). The way of flight, arrows for speed and forces, a card of the shot and a map of the hits can be shown.
+- The official STEP files of about 80 parts come from the sites of their makers with one button. They stay on the computer.
+- Claude reads one map of all tools and keys first, makes many changes in one call, and connects with one prompt to paste. The red
+  bar says when Claude works.
+- Short opening animation, and a disk image that shows where to drag the application.
 - Start menu with pictures of the projects, new robot, exercises, simulation, profile and settings.
 - Window in the order of FRC Tasarım: red bar, one row of large tools, library with pictures, robot card and one status line.
   "Basic" shows only what is needed to draw a robot, "Full" shows all tools and numbers.
@@ -48,7 +57,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
   504 game pieces, intake, shooter, climber, another robot, match clock and score. Keyboard, gamepad and screen controls with
   own bindings, four cameras, slow motion, points for an autonomous way, graphs, a recording, and files as CSV and WPILOG.
 - A WPILib program can drive the simulated robot through the WebSockets extension of its simulation.
-- Assistant with local or cloud models, specialists, a preview and undo.
 - Connection for Claude and other MCP programs, with changes at once or as a proposal ([guide](docs/guide/claude.md)).
 - Transfer of parts and robots from and to Onshape with the API key of the person ([docs/onshape.md](docs/onshape.md)); not yet
   tested with a real account. A STEP assembly keeps its tree, names, colours and places.
@@ -72,6 +80,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Provenance checklist and Windows feasibility report.
 - Document core with parametric plates, commands, undo and a project folder that survives an interrupted save.
 - Plates as OCCT solids, rebuilt from the document. The last good geometry stays after a failure.
+
+### Changed
+
+- Settings are in five groups, and values that nobody needs are gone.
+- Edges of small parts fade with the distance, so a robot is clear from far away.
+- The intake of the sample robot and of the templates runs with a ratio that takes balls in at once.
+
+### Removed
+
+- The assistant in the window with local and cloud models. Claude works over MCP instead.
+
+### Fixed
+
+- Keys of the simulation stayed pressed after a change of the window or a new start.
+- The background moved while a person made a choice in the wizards.
+- The Turkish button to go back in the wizards had the word for "behind".
 
 ### Security
 

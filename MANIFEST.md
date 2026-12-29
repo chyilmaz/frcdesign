@@ -130,7 +130,7 @@ manufacturing simulation and certified structural analysis are out of scope.
 | Simulation | Mechanism physics, field driving, robot code connection, AdvantageScope export | Game-specific scoring |
 | Teams | Local versions, branches, compare, merge, reviews, shared project | Live co-editing |
 | Education | Beginner mode, lessons, example robots, checked exercises | Team-made lessons |
-| AI | Optional assistant with preview, approval and undo | Local models |
+| AI | Claude and other MCP programs work in the open window; changes at once or after approval, with undo | No model in the application |
 
 ### 2.4 Product principles
 
@@ -147,7 +147,7 @@ manufacturing simulation and certified structural analysis are out of scope.
 centre, inspector on the right, problems and jobs at the bottom. Workspaces (CAD, Assembly, Electrical, Simulation,
 Learn, Review) change the visible tools, not the project.
 
-- All commands are in one registry. Menus, shortcuts, the command palette and the assistant use the same registry.
+- All commands are in one registry. Menus, shortcuts, the command palette and MCP use the same registry.
 - All settings are in one searchable window with *Application*, *Project* and *Team* levels. Each setting shows its
   level and can be reset. Printing tools such as Bambu Studio are the model for basic and advanced modes.
 - Themes: light, dark, system. Units: millimetre and inch, mixed input such as `1/4in + 3mm`.
@@ -302,7 +302,7 @@ decision D-09. Roles can only be enforced by a server, so with a Git host only r
 
 - Off by default. Every design function works without it.
 - One small adapter interface; first an API key provider, later OpenAI-compatible and local providers.
-- The assistant uses the same commands as the user: propose, preview, approve, undo. It cannot write files directly.
+- MCP programs use the same commands as the user, with undo and, if the person wants it, a proposal. The application has no model of its own.
 - **Verified fact:** Anthropic does not permit third-party applications to offer Claude.ai login or to use subscription
   credentials for their users. OpenAI offers ChatGPT plan usage to open-source applications. A subscription must
   therefore not be presented as API access. The OpenAI option depends on decision D-03.
@@ -510,7 +510,7 @@ The owner did not accept a phase yet, and nothing was used for a real robot.
 | 4 Rules and electrical | Seasons, checks, automatic wires in 3D, drawing | 2027 manual; tolerances and sections in the drawing |
 | 5 Simulation | Physics, field of 2026, game pieces, WPILib program, recording | Motors of CTR Electronics and REV from the program; comparison with a real robot |
 | 6 Teams and backup | Accounts, roles, versions, merge, server, backup folder | Server not installed; Google not tested with a real account; signed updates |
-| 7 Learning and assistant | Simple window, guide, robot item by item, exercises, assistant, MCP | Test with students |
+| 7 Learning and MCP | Simple window, guide, robot item by item, exercises, MCP | Test with students |
 | 8 Stabilisation | Not started | All |
 
 ### Phase 0: Discovery (complete)
@@ -592,7 +592,7 @@ The owner did not accept a phase yet, and nothing was used for a real robot.
 | Risks | Running cost and care of a server; privacy of young users |
 | Complexity | L, or XL with an own service |
 
-### Phase 7: Learning and assistant, `0.7.0`
+### Phase 7: Learning and MCP, `0.7.0`
 
 | | |
 |---|---|

@@ -14,7 +14,11 @@ const state = () => s.call("state");
 const names = async () => (await state()).document.parts.map((p) => p.name);
 const shot = async (name) => shots && (await wait(400), await b.shot(join(shots, `${name}.png`)));
 const keep = (name, png) => shots && writeFileSync(join(shots, `${name}.png`), png);
-const shown = (text) => b.until(`document.querySelector(".toast")?.textContent.includes(${JSON.stringify(text)})`);
+/** The line in the bar that says what the client does. No message comes over the picture. */
+const shown = async (...texts) => {
+  await b.until(`${JSON.stringify(texts)}.every((x) => document.querySelector(".works-now")?.textContent.includes(x))`);
+  assert.equal(await b.js(`!!document.querySelector(".toast")`), false);
+};
 /** Width, height and how many colours the page finds in a picture */
 const look = (png) => b.js(`(async () => { const i = new Image(); i.src = "data:image/png;base64,${png.toString("base64")}"; await i.decode();
   const c = document.createElement("canvas"); [c.width, c.height] = [i.width, i.height]; const x = c.getContext("2d"); x.drawImage(i, 0, 0);
@@ -23,7 +27,7 @@ const look = (png) => b.js(`(async () => { const i = new Image(); i.src = "data:
 const mode = (value) => b.js(`(() => { const e = [...document.querySelectorAll("dialog select")].find((x) => [...x.options].some((o) => o.value === "ask")); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
 const settings = async (work) => {
   await b.press("Settings", ".top");
-  await b.press("Claude connection", "dialog nav");
+  await b.press("Claude", "dialog nav");
   await b.find("css:dialog[open]");
   await work();
   await b.key("Escape");
@@ -56,17 +60,22 @@ after(async () => {
 
 test("the person switches the connection on and gets the texts for Claude", async () => {
   await settings(async () => {
-    const label = "Claude and other programs on this computer may work in the open project";
+    const label = "Claude may work in the open project";
     assert.ok(!existsSync(join(s.data, "mcp.json")), "it is off at first");
     await b.press(label, "dialog");
+    await b.until(`!!document.querySelector("dialog .connect .main")`);
+    await b.js(`navigator.clipboard.writeText = async (t) => { window.copied = t; }`);
+    await b.press("Copy the prompt", "dialog");
+    const prompt = await b.until("window.copied");
+    await b.js(`document.querySelectorAll("dialog details").forEach((d) => (d.open = true))`);
     await b.until(`document.querySelectorAll("dialog .copy pre").length === 2`);
     const [command, desktop] = await b.js(`[...document.querySelectorAll("dialog .copy pre")].map((x) => x.textContent)`);
     program = JSON.parse(desktop).mcpServers.frcdesign;
     assert.ok(existsSync(program.command) && command.startsWith("claude mcp add --scope user frcdesign -- ") && command.includes(program.command), command);
-    await b.until(`document.querySelector("dialog").textContent.includes("ready, nobody is connected")`);
-    await b.js(`navigator.clipboard.writeText = async (t) => { window.copied = t; }`);
+    assert.ok(prompt.includes(command) && prompt.includes("claude mcp list"), prompt);
+    assert.ok(existsSync(prompt.match(/map of the tools: (.+?\.md)/)[1]), "the map is a file on this computer");
     await b.press("Copy", "dialog .copy");
-    assert.equal(await b.until("window.copied"), command);
+    await b.until(`window.copied === ${JSON.stringify(command)}`);
     await b.js(`document.querySelector("dialog .copy:last-child").scrollIntoView()`);
     await shot("30-mcp-settings");
   });
@@ -76,11 +85,10 @@ test("a client makes a plate, places a component, takes a picture and undoes it"
   c = await client(program);
   const found = await c.ask("server/discover");
   assert.equal(found.result.supportedVersions[0], "2026-07-28");
-  await b.until(`document.querySelector(".guest")?.textContent.includes("Claude Code")`);
   assert.ok((await c.ask("tools/list")).result.tools.length > 20);
 
   await c.good("create_plate", { name: "Shooter plate", width_mm: 240, height_mm: 120, thickness_mm: 6, z_mm: 100, holes: [{ x_mm: 20, y_mm: 20, diameter_mm: 5 }, { x_mm: 220, y_mm: 20, diameter_mm: 5 }] });
-  await shown("Claude Code: Add Shooter plate");
+  await shown("Claude", "is editing", "Shooter plate");
   await b.until(`view.data.leaves.length === 1 && [...document.querySelectorAll(".leaf")].some((x) => x.textContent.includes("Shooter plate"))`);
   const motor = await c.good("place_component", { key: "wcp-kraken-x60", name: "Shooter motor", x_mm: 120, y_mm: 60, z_mm: 106 });
   await b.until("view.data.leaves.length === 2");
@@ -191,7 +199,6 @@ test("a client with the earlier protocol builds a robot with calls only", async 
   await b.until(`document.querySelector(".log").textContent.includes("Claude AI: export")`);
   await shot("39-mcp-robot-window");
   await old.close();
-  await b.until(`!document.querySelector(".guest")?.textContent.includes("Claude AI")`);
 });
 
 test("many calls at once are answered in order, and a cancelled one gets no answer", async () => {
@@ -213,9 +220,8 @@ test("the texts are there in Turkish", async () => {
   await c.good("create_plate", { name: "Yan duvar", width_mm: 30, height_mm: 18, thickness_mm: 3 });
   await b.until(`document.querySelector(".offer")?.textContent.includes("öneriyor")`);
   await b.press("Ayarlar", ".top");
-  await b.press("Claude bağlantısı", "dialog nav");
-  await b.until(`document.querySelectorAll("dialog .copy pre").length === 2`);
-  await b.js(`document.querySelector("dialog .copy:last-child").scrollIntoView()`);
+  await b.press("Claude", "dialog nav");
+  await b.until(`!!document.querySelector("dialog .connect .main")`);
   await shot("40-mcp-settings-turkish");
   assert.deepEqual(await b.js("[...missing]"), []);
   await b.key("Escape");

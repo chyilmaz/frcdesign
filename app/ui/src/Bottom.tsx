@@ -13,7 +13,7 @@ import type { Component, Finding, Mechanism } from "./types";
 import { showWires, WIRE_FINDINGS, Wiring } from "./Wiring";
 import { Works } from "./Works";
 
-const TABS: [Tab, string][] = [["checks", "Checks"], ["fits", "What fits"], ["motion", "Motion"], ["strength", "Strength"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
+const TABS: [Tab, string][] = [["checks", "Checks"], ["fits", "What fits"], ["motion", "Move joints"], ["strength", "Strength"], ["bom", "Parts list"], ["simulate", "Mechanisms"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
 
 /** What a person who starts needs */
 const SIMPLE: Tab[] = ["checks", "motion", "bom", "wiring"];
@@ -30,7 +30,7 @@ export function Bottom() {
     <section className="bottom">
       <nav className="tabs">
         {TABS.filter(([id]) => full || SIMPLE.includes(id) || id === tab).map(([id, name]) => (
-          <button key={id} aria-current={tab === id || undefined} onClick={() => set({ tab: id })}>{t(name)}{id === "checks" && bad > 0 && <b className="count">{bad}</b>}</button>
+          <button key={id} aria-label={t(name)} aria-current={tab === id || undefined} onClick={() => set({ tab: id })}>{t(name)}{id === "checks" && bad > 0 && <b className="count">{bad}</b>}</button>
         ))}
         <span className="grow" />
         {analysing && <span className="small muted">{t("Calculating…")}</span>}
@@ -99,7 +99,43 @@ function Checks() {
   );
 }
 
-function Overlapping() {
+const TONE = { error: "err", warning: "warn", unknown: "info", pass: "ok" } as const;
+
+/** The checks for the right column: what needs work first, the rest closed */
+export function CheckPanel() {
+  const a = useStore((x) => x.analysis);
+  const analysing = useStore((x) => x.analysing);
+  const inches = useStore((x) => x.settings?.inches);
+  useEffect(() => void (a || analyse(true)), [a]);
+  if (!a) return <section><p className="muted">{t("Calculating…")}</p></section>;
+  const amount = (f: Finding, v: number | null) =>
+    v === null ? "" : f.unit === "mm" ? (inches ? `${number(v / 25.4, 2)} in` : `${number(v, 0)} mm`) : f.unit === "kg" ? (inches ? `${number(v / 0.45359237, 2)} lb` : `${number(v, 2)} kg`) : `${number(v)} ${f.unit}`;
+  const of = (...levels: Finding["level"][]) => a.findings.filter((f) => levels.includes(f.level));
+  const card = (f: Finding, i: number) => {
+    const path = f.items[0] ? pathOf(f.items[0]) : null;
+    const value = amount(f, f.value);
+    return (
+      <button key={i} className={`finding ${TONE[f.level]}`} disabled={!path} onClick={() => path && (select(path), viewport.view?.see(leavesUnder(path)))}>
+        <b>{t(FINDINGS[f.code] ?? f.code, f.items.length)}</b>
+        {(value || f.detail) && <span className="muted">{[value && (f.limit !== null ? t("{0}, limit {1}", value, amount(f, f.limit)) : value), f.detail].filter(Boolean).join(" · ")}</span>}
+      </button>
+    );
+  };
+  const [bad, attention, rest, good] = [of("error"), of("warning"), of("unknown"), of("pass")];
+  return (
+    <section className="checks">
+      <div className={`result ${bad.length ? "err" : "ok"}`}><Icon name={bad.length ? "x" : "check"} size={18} /><b className="grow">{bad.length ? t("{0} errors", bad.length) : t("No errors")}</b>{analysing && <i className="busy" />}</div>
+      {bad.map(card)}{attention.map(card)}
+      {rest.length > 0 && <details><summary>{t("Cannot be decided")} ({rest.length})</summary>{rest.map(card)}</details>}
+      {good.length > 0 && <details><summary>{t("Passes")} ({good.length})</summary>{good.map(card)}</details>}
+      <h4>{t("Same place")}</h4>
+      <Overlapping short />
+      <div className="foot"><button className="soft grow" onClick={() => set({ tab: "checks" })}>{t("All values as a table")}</button></div>
+    </section>
+  );
+}
+
+function Overlapping({ short }: { short?: boolean }) {
   const found = useStore((x) => x.overlaps);
   const done = found !== null && found !== "busy";
   return (
@@ -110,7 +146,10 @@ function Overlapping() {
         {done && found.undecided > 0 && <span className="muted">{t("{0} pairs without a result", found.undecided)}</span>}
         {done && found.no_shape > 0 && <span className="muted">{t("{0} items without a shape", found.no_shape)}</span>}
       </div>
-      {done && found.pairs.length > 0 && (
+      {done && short && found.pairs.slice(0, 12).map((p) => (
+        <button key={p.paths.join()} className="finding warn" onClick={() => (select(p.paths[0]!), viewport.view?.select(p.paths.flatMap(leavesUnder)), viewport.view?.see(p.paths.flatMap(leavesUnder)))}><b>{p.names.join(" · ")}</b><span className="muted">{number(p.volume_mm3 / 1000, 2)} cm³</span></button>
+      ))}
+      {done && !short && found.pairs.length > 0 && (
         <table>
           <thead><tr><th>{t("First")}</th><th>{t("Second")}</th><th>{t("Shared volume")}</th><th /></tr></thead>
           <tbody>

@@ -20,7 +20,7 @@ export function temporary(name) {
   return dir;
 }
 
-export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, motion = false, flags = [], scale = 2 } = {}) {
+export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, motion = false, flags = [], scale = 2, table = true } = {}) {
   const profile = temporary("frc-chrome-");
   const chrome = spawn(CHROME, [
     "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
@@ -62,6 +62,8 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
   await send("Emulation.setLocaleOverride", { locale: language }).catch(() => {});
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: motion ? "no-preference" : "reduce" }] });
+  // The tests look at the tables below the picture
+  if (table) await send("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.getItem("columns") ?? localStorage.setItem("columns", JSON.stringify({ panel: true })); } catch {}` });
   await send("Page.navigate", { url });
 
   const js = async (expression) => {
@@ -78,7 +80,7 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
       await wait(40);
     }
   };
-  const mouse = (type, x, y, more = {}) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1, ...more });
+  const mouse = (type, x, y, more = {}) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : more.button === "right" ? 2 : 1, clickCount: 1, ...more });
   const click = async (x, y, more) => {
     await mouse("mouseMoved", x, y, { buttons: 0, button: "none" });
     await mouse("mousePressed", x, y, more);
@@ -104,9 +106,15 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
       last = now;
     }
   };
+  const press = async (what, within) => click(...(await find(what, within)));
+  /** A command in one of the menus of the bar: the first adds a part, the last has everything else */
+  const inBar = (which) => async (what) => (await press(`css:.ribbon > button:${which}-of-type`, "body"), await press(what, ".popup"));
   return {
+    add: inBar("first"), more: inBar("last"),
+    /** A command in the menu of the project */
+    menu: async (what) => (await press("css:button.title", ".top"), await until(`!!document.querySelector(".top .popup details")`), await js(`(document.querySelector(".top .popup details").open = true, 0)`), await press(what, ".popup")),
     js, until, send, problems, mouse, click, find,
-    press: async (what, within) => click(...(await find(what, within))),
+    press,
     drag: async (from, to, steps = 12) => {
       await mouse("mouseMoved", ...from, { buttons: 0, button: "none" });
       await mouse("mousePressed", ...from);

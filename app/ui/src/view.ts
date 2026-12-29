@@ -29,6 +29,9 @@ function slow(): boolean {
   return SLOW.test(name);
 }
 
+/** A click with Ctrl is a right click there */
+const MAC = navigator.platform.startsWith("Mac");
+
 /** The viewport. Units are millimetres, Z is up. It draws only when something changed. */
 export class View {
   private readonly weak = slow();
@@ -37,6 +40,8 @@ export class View {
   readonly controls: OrbitControls;
   readonly gizmo: TransformControls;
   onClick: (pick: Pick | null, event: MouseEvent) => void = () => {};
+  /** The right button was pressed and released at one place */
+  onMenu: (x: number, y: number) => void = () => {};
   /** The person moved the selection with the gizmo */
   onMove: (by: Transform) => void = () => {};
   /** The handle was taken with these leaves, or it was released */
@@ -116,6 +121,11 @@ export class View {
     canvas.addEventListener("click", (e) => {
       if (this.down.distanceTo(new Vector2(e.clientX, e.clientY)) < 4 && !this.moved) this.onClick(this.pick(e.clientX, e.clientY), e);
       this.moved = false;
+    });
+    // Not the event of the browser: macOS sends it when the button goes down, and a drag with this button moves the view
+    canvas.addEventListener("pointerup", (e) => {
+      const right = e.button === 2 || (e.button === 0 && e.ctrlKey && MAC);
+      if (right && this.down.distanceTo(new Vector2(e.clientX, e.clientY)) < 4) this.onMenu(e.clientX, e.clientY);
     });
     this.theme();
     this.resize();
@@ -366,6 +376,8 @@ export class View {
     const eye = this.camera.position.clone().applyMatrix4(back);
     const seen = new Frustum().setFromProjectionMatrix(this.camera.projectionMatrix.clone().multiply(this.camera.matrixWorldInverse).multiply(this.robot.matrixWorld));
     const scale = this.renderer.domElement.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    // In points of the page: a sharper display does not show more lines
+    this.edges.uniforms.scale!.value = this.fine.uniforms.scale!.value = scale / this.renderer.getPixelRatio();
     for (const b of this.batches) b.arrange(eye, seen, scale, limit === COARSE ? limit : limit * (DETAIL[this.look?.detail ?? ""] ?? 1));
     this.renderer.render(this.scene, this.camera);
     this.onTurn?.(this.camera);

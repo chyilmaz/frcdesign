@@ -6,17 +6,15 @@ your own Claude account in Claude. FRCDesign needs no API key for this.
 ## Connect
 
 1. Open FRCDesign. On macOS it must be in the folder *Applications*.
-2. Open *Menu → Settings*. Go to **Connection for Claude (MCP)** and switch it on.
-3. Copy the text for your program. It has the correct path of FRCDesign.
+2. Open *Settings → Claude* and switch on **Claude may work in the open project**.
+3. Press **Copy the prompt** and paste it into Claude Code. Claude Code runs the command, checks the connection, asks if it may
+   work without a question for each step, and reads the map of the tools.
+4. Start a new session as Claude Code says, and ask, for example: *Look at the robot in FRCDesign and tell me what is wrong.*
 
-| Program | What to do |
-|---|---|
-| Claude Code | Run the copied command once in a terminal |
-| Claude Desktop | *Settings → Developer → Edit Config*. Put the copied text into the file. If the file has `mcpServers` already, add only the `frcdesign` entry to it. Start Claude again |
+*Other ways to connect* on the same page has the plain command and the text for Claude Desktop (*Settings → Developer → Edit
+Config*; if the file has `mcpServers` already, add only the `frcdesign` entry).
 
-4. Ask, for example: *Look at the robot in FRCDesign and tell me what is wrong.*
-
-FRCDesign must be open while Claude works. Its name is then in the lower right corner of the 3D view.
+FRCDesign must be open while Claude works. The red bar then shows **Claude is editing** and what it does.
 
 ![A robot that a client made with calls only](../images/24-robot-by-mcp.png)
 
@@ -26,7 +24,7 @@ Choose it in the settings:
 
 | Mode | Effect |
 |---|---|
-| Go into the project directly (normal) | Each call is one step. The window says what changed and who did it, and new items are green for 5 seconds. *Undo* takes a step back |
+| Go into the project directly (normal) | Each call or batch is one step. New items are green for 5 seconds. *Undo* takes a step back |
 | Ask me first | The changes wait as one proposal. You preview, accept or discard it |
 
 You can work at the same time. Your edits are not lost: a call that comes during your edit runs again on the newer project. If
@@ -38,13 +36,20 @@ Claude can undo only its own steps.
 
 ## What Claude can do
 
-- Everything that the assistant in the window can do: read the project, search the library, make plates and tubes, place and
-  move components, build templates, change dimensions, set mechanisms and wiring, check and simulate
+- Read the project, search the library, make plates and tubes, place and move components, build templates, change dimensions,
+  make plates lighter, set mechanisms and wiring, check and simulate
+- Many changes in one call (`batch`). They are one step, and nothing changes if one of them fails
 - Pictures of the 3D view from any side; your view does not move
 - Read what you have selected
 - Undo, redo, save, and export to a path
 
 It cannot run other programs, read your files, or open another project. It replaces a file only with the option `overwrite`.
+
+### The map
+
+Claude reads one file before it starts: `claude-guide.md` in the data directory, or the tool `guide`. It has the axes, the fast way
+to work, which tool fits which wish, the commands with examples and all keys of the library. So Claude does not have to look for
+them with many calls. FRCDesign writes the file again at each start.
 
 ## Security
 
@@ -69,5 +74,5 @@ If two windows of FRCDesign are open, Claude works in the one that started last 
 
 Claude starts `<program> mcp <data directory>`. This process speaks MCP over standard input and output and sends the calls to the
 window over HTTP on 127.0.0.1. It supports the revision 2026-07-28 and, with `initialize`, 2025-11-25, 2025-06-18 and 2024-11-05.
-Code: `crates/frc-app/src/mcp`. A new tool in `crates/frc-ai/src/tools.rs` is available without more work; add its name to `READ`
+Code: `crates/frc-app/src/mcp`. A new tool in `crates/frc-ai/src/tools.rs` is available without more work and stands in the map; add its name to `READ`
 if it changes nothing.

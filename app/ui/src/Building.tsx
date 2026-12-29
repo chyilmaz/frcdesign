@@ -79,9 +79,9 @@ export function Building() {
   return (
     <section className="lesson" aria-label={t("Build a robot")}>
       <div className="line"><small className="grow muted">{t("Build a robot")} · {Math.min(state.step + 1, state.of)}/{state.of}</small>{close}</div>
-      <div className="steps"><i style={{ width: `${(state.step / state.of) * 100}%` }} /></div>
+      <div className="way"><i style={{ width: `${(state.step / state.of) * 100}%` }} /></div>
       {text ? (
-        <div key={`${state.code} ${state.ready}`} className="step">
+        <div key={`${state.code} ${state.ready}`} className="task">
           <h4>{t(text.name)}{!!state.ready && ` (${state.ready + 1})`}</h4>
           <p className="small">{t(text.text)}</p>
           {text.more && <p className="small muted">{t(text.more)}</p>}
@@ -93,10 +93,10 @@ export function Building() {
           </div>
         </div>
       ) : (
-        <div className="step">
+        <div className="task">
           <h4>{t("Your robot can drive")}</h4>
           <p className="small">{t("The frame is closed, the weight is low and the perimeter is in the rules. Known mass: {0} kg.", number(state.mass ?? 0, 1))}</p>
-          <p className="small muted">{t("Next: add an elevator or an arm from “Template”, and connect the wires in “Wiring”.")}</p>
+          <p className="small muted">{t("Next: add an elevator or an arm with “Part”, “Template”, and connect the wires with “Wires”.")}</p>
           <button className="main" onClick={test}>{t("Drive it")}</button>
         </div>
       )}

@@ -3,14 +3,16 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { call, chooseFile, raw } from "./api";
 import { Chart } from "./Chart";
 import { number, t } from "./i18n";
+import { type Entry, openMenu } from "./Menu";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
 import "./sim.css";
 import { ACTIONS, type Action, type Controls, Hands, isSony, keyName, loadControls, padName, positions, saveControls, standard } from "./simInput";
+import { FORCES } from "./shots";
 import { type CameraMode, SimView } from "./simView";
 import { attempt, run, s, say, set, useStore } from "./store";
-import type { Alliance, Mechanism, SimAbout, SimField, SimLink, SimMechanism, SimPoint, SimRole, SimStart, SimState } from "./types";
+import type { Alliance, Mechanism, SimAbout, SimField, SimLink, SimMechanism, SimPoint, SimRole, SimShot, SimStart, SimState } from "./types";
 
-type Options = { field: string | null; alliance: Alliance; start: number; timed: boolean; opponent: "none" | "still" | "push"; borrow: boolean; follow: boolean; touch: boolean; arrows: boolean; camera: CameraMode };
+type Options = { field: string | null; alliance: Alliance; start: number; timed: boolean; opponent: "none" | "still" | "push"; borrow: boolean; follow: boolean; touch: boolean; arrows: boolean; path: boolean; forces: boolean; card: boolean; map: boolean; camera: CameraMode };
 type FieldInfo = Pick_<SimField, "id" | "name" | "season" | "starts" | "size"> & { timed: boolean };
 type Pick_<T, K extends keyof T> = { [P in K]: T[P] };
 type ChangePoints = (change: (points: SimPoint[]) => SimPoint[]) => Promise<unknown>;
@@ -18,7 +20,7 @@ type Mode = "load" | "ready" | "run" | "pause";
 type Tab = "match" | "robot" | "controls" | "auto" | "program" | "graphs";
 
 const NAME = "simulation";
-const FIRST: Options = { field: null, alliance: "blue", start: 0, timed: false, opponent: "none", borrow: true, follow: false, touch: false, arrows: false, camera: "follow" };
+const FIRST: Options = { field: null, alliance: "blue", start: 0, timed: false, opponent: "none", borrow: true, follow: false, touch: false, arrows: false, path: true, forces: false, card: true, map: false, camera: "follow" };
 function loadOptions(): Options {
   try {
     return { ...FIRST, touch: matchMedia("(pointer: coarse)").matches, ...JSON.parse(localStorage.getItem(NAME) ?? "{}") };
@@ -74,14 +76,15 @@ export function Simulation() {
   const [local, setLocal] = useState<SimPoint[]>([]);
   const [error_, setError] = useState<string | null>(null);
   const [fps, setFps] = useState(0);
+  const [shot, setShot] = useState<SimShot | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<SimView | null>(null);
   const hands = useRef<Hands | null>(null);
   const drive = mechanisms.find((m) => m.id === about?.drive);
   const auto: SimPoint[] = drive ? (drive.sim?.auto ?? []) : local;
   // The loop reads the newest values from here
-  const now = useRef({ mode, rate, start, replay, turn: 0 });
-  Object.assign(now.current, { mode, rate, start, replay });
+  const now = useRef({ mode, rate, start, replay, options, turn: 0 });
+  Object.assign(now.current, { mode, rate, start, replay, options });
 
   const change = (o: Partial<Options>) => {
     const next = { ...options, ...o };
@@ -111,16 +114,18 @@ export function Simulation() {
       const points = list.find((m) => m.type === "drivetrain") ? (list.find((m) => m.type === "drivetrain")!.sim?.auto ?? []) : local;
       const ask = { field: options.field, borrow: options.borrow };
       const robot = await call<SimAbout>("sim_robot", ask);
-      const made = await call<SimStart>("sim_start", { ...ask, alliance: options.alliance, start: options.start, timed: options.timed, opponent: options.opponent, auto: points, drive_path: options.follow });
+      const made = await call<SimStart>("sim_start", { ...ask, alliance: options.alliance, start: options.start, timed: options.timed, opponent: options.opponent, auto: points, drive_path: options.follow, values: s.values });
       if (mine !== now.current.turn || !view.current) return;
       setAbout(robot);
       setStart(made);
       setState(made.state);
       setError(null);
+      setShot(null);
       view.current.show(made, options.alliance, s.scene, s.bodies);
       const [first, pieces] = open(await raw("sim_step", { input: {}, seconds: 0 }));
       if (mine !== now.current.turn || !view.current) return;
       view.current.update(first, pieces);
+      if (now.current.options.map) void colour.current();
       view.current.points(made.state.robots[0]!.at.slice(0, 2) as [number, number], points, 0);
       setMode(first.linked ? "run" : "ready");
     } catch (e) {
@@ -129,6 +134,12 @@ export function Simulation() {
       done();
     }
   };
+  /** The floor shows from where a shot goes in */
+  const colour = useRef(async () => {
+    const { start, options } = now.current;
+    const rows = await call<number[][]>("sim_map").catch(() => []);
+    if (now.current.start === start && start) view.current?.shots.map(rows, start.field, options.alliance);
+  });
   const restart = useRef(again);
   restart.current = again;
 
@@ -138,15 +149,16 @@ export function Simulation() {
     const h = (hands.current = new Hands(controls));
     // For the tests
     Object.assign(window, { simulation: { view: v, hands: h, state: () => shown } });
-    let [live, busy, posing, left, last, frames, since] = [true, false, false, 0, performance.now(), 0, performance.now()];
+    let [live, busy, left, last, frames, since] = [true, false, 0, performance.now(), 0, performance.now()];
     let shown: SimState | null = null;
-    let before = "";
+    let newest: SimShot | null = null;
     const frame = (time: number) => {
       if (!live) return;
       requestAnimationFrame(frame);
       const seconds = Math.min(0.1, Math.max(0, (time - last) / 1000));
       last = time;
       const { mode, rate, start, replay, turn } = now.current;
+      if (mode === "load") newest = null;
       if (start) {
         const { input, pad } = h.read(start.robot, chosen());
         if (mode === "run" && replay === null) {
@@ -155,17 +167,16 @@ export function Simulation() {
             busy = true;
             const step = left;
             left = 0;
-            raw("sim_step", { input, seconds: step, pad }).then((data) => {
+            raw("sim_step", { input, seconds: step, pad, way: now.current.options.path && (input.aim || input.shoot) ? "aim" : null }).then((data) => {
               if (!live || turn !== now.current.turn) return;
               const [state, pieces] = open(data);
               v.update(state, pieces);
-              v.aim(input.aim ? state : null);
               const old = shown;
               shown = state;
               if (!old || state.way !== old.way) restartPoints(state);
-              if (++frames % 4 === 0 || state.over) setState(state);
+              newest = state.shots?.at(-1) ?? newest;
+              if (++frames % 4 === 0 || state.over) (setState(state), setShot(newest && { ...newest, way: [] }));
               if (state.over && !old?.over) setMode("pause");
-              move(state);
             }, (e) => live && turn === now.current.turn && (setMode("pause"), setError(String(e)))).finally(() => (busy = false));
           }
         }
@@ -176,24 +187,6 @@ export function Simulation() {
         [frames, since] = [0, time];
       }
       v.draw(seconds);
-    };
-    /** Joints of the drawing go with the mechanisms */
-    const move = async (state: SimState) => {
-      if (posing) return;
-      const joints = now.current.start?.joints ?? {};
-      const values: Record<string, number> = {};
-      for (const m of state.mechanisms) {
-        const own = joints[m.id];
-        if (own) values[own[0]] = own[1] ? ((m.at * 180) / Math.PI) % 360 : Math.round(m.shown * 100) / 100;
-      }
-      const key = JSON.stringify(values);
-      if (key === before || key === "{}") return;
-      [before, posing] = [key, true];
-      try {
-        v.pose(new Float32Array(await raw("poses", { values: { ...s.values, ...values } })));
-      } finally {
-        posing = false;
-      }
     };
     const restartPoints = (state: SimState) => {
       const d = s.state!.document.mechanisms.find((m) => m.type === "drivetrain");
@@ -216,9 +209,11 @@ export function Simulation() {
     if (!view.current) return;
     view.current.watchFrom(options.camera);
     view.current.arrows = options.arrows;
+    view.current.shots.show(options.path, options.forces, options.map);
+    if (options.map && now.current.start && mode !== "load") void colour.current();
     view.current.turns = !controls.relative;
     view.current.inset = tab && innerWidth > 900 ? (box.current!.parentElement!.querySelector<HTMLElement>(".panel")?.offsetWidth ?? 0) : 0;
-  }, [options.camera, options.arrows, controls.relative, tab]);
+  }, [options.camera, options.arrows, options.path, options.forces, options.map, controls.relative, tab]);
   useEffect(() => {
     if (!hands.current) return;
     hands.current.controls = controls;
@@ -249,13 +244,21 @@ export function Simulation() {
     view.current!.onFloor = tab === "auto" && mode !== "run" ? (x, y) => void setAuto((all) => [...all, { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, act: "none" }]) : null;
   }, [tab, mode, drive]);
 
+  const shows: [keyof Options, string][] = [["path", t("Way of the pieces")], ["forces", t("Forces on the piece")], ["card", t("Numbers of the shot")], ["map", t("From where a shot goes in")], ["arrows", t("Speed of the wheels")]];
+  const showing = (): Entry[] => shows.map(([k, name]) => ({ name, icon: "", on: !!options[k], run: () => change({ [k]: !options[k] }) }));
+  const menu = useRef<(x: number, y: number) => void>(() => {});
+  menu.current = (x, y) => openMenu({ clientX: x, clientY: y }, [
+    { name: mode === "run" ? t("Pause") : t("Start"), icon: mode === "run" ? "stop" : "play", run: toggle }, { name: t("Start again"), icon: "undo", run: () => void restart.current() }, null,
+    ...CAMERAS.map(([c, name]) => ({ name, icon: "", on: options.camera === c, run: () => change({ camera: c }) })), null, ...showing(),
+  ]);
+  useEffect(() => void (view.current!.onMenu = (x, y) => menu.current(x, y)), []);
+
   const seek = (time: number) =>
     attempt(async () => {
       setMode("pause");
       setReplay(time);
       const [old, pieces] = open(await raw("sim_replay", { t: time }));
       view.current?.update(old, pieces);
-      view.current?.aim(null);
       setState(old);
     });
 
@@ -280,7 +283,10 @@ export function Simulation() {
       {state && start && (
         <>
           <Score state={state} field={start.field} />
-          <Hud state={state} start={start} fps={mode === "run" ? fps : null} alliance={options.alliance} />
+          <div className="right-side">
+            {options.card && shot && <ShotCard shot={shot} forces={options.forces} />}
+            <Hud state={state} start={start} fps={mode === "run" ? fps : null} alliance={options.alliance} />
+          </div>
         </>
       )}
       {error_ && <p role="alert" className="note err">{t(error_)}</p>}
@@ -292,6 +298,7 @@ export function Simulation() {
         <span className="group" role="group" aria-label={t("Camera")}>
           {CAMERAS.map(([c, name]) => <button key={c} className="soft" aria-pressed={options.camera === c} onClick={() => change({ camera: c })}>{name}</button>)}
         </span>
+        <button className="soft" aria-haspopup="menu" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu({ clientX: r.left, clientY: r.top - 6 }, showing()); }}><Icon name="eye" />{t("Show")}</button>
         {mode !== "run" && state && state.t > 0 && <Timeline at={replay ?? state.t} onSeek={seek} rate={rate} />}
       </div>
     </main>
@@ -348,6 +355,23 @@ function Hud({ state, start, fps, alliance }: { state: SimState; start: SimStart
   );
 }
 
+/** The newest shot in numbers, and what the arrows on it mean */
+function ShotCard({ shot: x, forces }: { shot: SimShot; forces: boolean }) {
+  const size = (i: 1 | 2) => Math.hypot(...x.now[i]);
+  const rows: [string, string][] = [
+    [t("Speed at the exit"), `${number(x.speed, 1)} m/s`], [t("Angle"), `${number(x.angle, 0)}°`], [t("Wheel"), `${number(x.rpm, 0)} rpm`], [t("Spin of the piece"), `${number(x.spin * 60, 0)} rpm`],
+    [t("Distance"), `${number(x.distance, 1)} m`], [t("Time in the air"), `${number(x.time, 2)} s`], [t("Highest point"), `${number(x.peak, 1)} m`], ...(x.miss !== null ? [[t("From the middle"), `${number(x.miss * 100, 0)} cm`] as [string, string]] : []),
+  ];
+  const colour = (i: number) => `#${FORCES[i]!.toString(16).padStart(6, "0")}`;
+  return (
+    <div className="hud shot" aria-label={t("Numbers of the shot")}>
+      <b className={x.hit === null ? "" : x.hit ? "ok" : "err"}>{x.hit === null ? t("In the air") : x.hit ? t("Hit") : t("Missed")}</b>
+      <dl>{rows.map(([name, v]) => <div key={name}><dt>{name}</dt><dd className="num">{v}</dd></div>)}</dl>
+      {forces && x.hit === null && <dl className="forces">{([[t("Speed"), `${number(Math.hypot(...x.now[0]), 1)} m/s`], [t("Air drag"), `${number(size(1), 1)} m/s²`], [t("Lift of the spin"), `${number(size(2), 1)} m/s²`], [t("Weight"), "9.8 m/s²"]] as const).map(([name, v], i) => <div key={name}><dt><i style={{ background: colour(i) }} />{name}</dt><dd className="num">{v}</dd></div>)}</dl>}
+    </div>
+  );
+}
+
 function Timeline({ at, onSeek, rate }: { at: number; onSeek: (t: number) => void; rate: number }) {
   const [span, setSpan] = useState<[number, number]>([0, at]);
   const [playing, setPlaying] = useState(false);
@@ -393,14 +417,15 @@ function Touch({ hands }: { hands: React.RefObject<Hands | null> }) {
       put(x / long, y / long);
     };
     return (
-      <div className="stick" role="application" aria-label={label} onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), move(e))} onPointerMove={(e) => e.buttons && move(e)} onPointerUp={() => put(0, 0)} onPointerCancel={() => put(0, 0)}>
+      <div className="stick" role="application" aria-label={label} onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), move(e))} onPointerMove={(e) => e.buttons && move(e)} onPointerUp={() => put(0, 0)} onLostPointerCapture={() => put(0, 0)} onPointerCancel={() => put(0, 0)}>
         <i style={{ transform: `translate(${at[0] * 34}px, ${at[1] * 34}px)` }} />
       </div>
     );
   };
   const button = (a: Action, name: string) => {
     const off = () => hands.current!.touch.actions.delete(a);
-    return <button key={a} className="soft" onPointerDown={() => hands.current!.touch.actions.add(a)} onPointerUp={off} onPointerLeave={off} onPointerCancel={off}>{name}</button>;
+    // With the capture the release comes here, also when the pointer is over something else
+    return <button key={a} className="soft" onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), hands.current!.touch.actions.add(a))} onPointerUp={off} onLostPointerCapture={off} onPointerCancel={off}>{name}</button>;
   };
   return (
     <div className="touch">
@@ -423,7 +448,6 @@ function Match({ options: o, change, fields, field, state }: { options: Options;
       <Row name={t("Start place")}><Pick label={t("Start place")} value={String(o.start)} onChange={(v) => change({ start: +v })} options={(info?.starts ?? []).map((p, i) => [String(i), t(p.name)] as const)} /></Row>
       {info?.timed && <Row name={t("Time")}><Pick label={t("Time")} value={o.timed ? "match" : "free"} onChange={(v) => change({ timed: v === "match" })} options={[["free", t("Free practice")], ["match", t("Match with clock")]]} /></Row>}
       <Row name={t("Other robot")}><Pick label={t("Other robot")} value={o.opponent} onChange={(opponent) => change({ opponent })} options={[["none", t("none")], ["still", t("Stands in the way")], ["push", t("Pushes")]]} /></Row>
-      <Check value={o.arrows} onChange={(arrows) => change({ arrows })}>{t("Show the speed of the wheels")}</Check>
       {field && (
         <>
           {field.phases.length > 0 && <><h4>{t("Phases")}</h4><ul className="phases">{field.phases.map((p) => <li key={p.name} aria-current={state?.phase?.name === p.name || undefined}><span>{t(p.name)}</span><span className="num">{p.seconds} s</span></li>)}</ul></>}
@@ -437,7 +461,7 @@ function Match({ options: o, change, fields, field, state }: { options: Options;
           </details>
         </>
       )}
-      <p className="small muted">{t("Not in the model: bending, heat, spin and squeezing of the pieces, the weight of the pieces in the robot, and forces of moving mechanisms on the robot.")}</p>
+      <p className="small muted">{t("Not in the model: bending, heat, squeezing of the pieces, the weight of the pieces in the robot, and forces of moving mechanisms on the robot.")}</p>
     </>
   );
 }

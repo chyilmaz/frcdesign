@@ -86,9 +86,8 @@ impl App {
     }
 }
 
-/// These belong to the person or to this computer. A file of another person must also not open a connection or send the
-/// key of a provider to another address.
-const PRIVATE: &[&str] = &["recent", "welcomed", "memory", "mcp", "mcp_ask", "providers", "local_only"];
+/// These belong to the person or to this computer. A file of another person must also not open a connection.
+const PRIVATE: &[&str] = &["recent", "welcomed", "memory", "mcp", "mcp_ask"];
 
 /// Names of settings with another value than the standard one. Texts of the person are only named.
 fn differences(before: &str, standard: &Value, own: &Value, out: &mut Vec<String>) {

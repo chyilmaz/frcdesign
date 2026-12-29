@@ -15,7 +15,7 @@ type Kind =
   | { kind: "text" }
   | { kind: "colours"; options: [string, string, string][] };
 export type Option = { id: string; name: string; help?: string; /** Name for the reader of the screen, if it is not the name */ label?: string } & Kind;
-export type Group = { title?: string; options: Option[] };
+export type Group = { title?: string; options: Option[]; /** Closed at first; most teams never need these */ rare?: boolean };
 
 const percent = (v: number) => `${Math.round(v * 100)} %`;
 
@@ -30,27 +30,27 @@ export function options(): Record<string, Group[]> {
         { id: "theme", name: t("Appearance"), kind: "choice", options: [["", t("System")], ["light", t("Light")], ["dark", t("Dark")]] },
         { id: "look.accent", name: t("Colour"), kind: "colours", options: [["", t("Red"), "#de0136"], ["blue", t("Blue"), "#0a6cd6"], ["teal", t("Teal"), "#00807a"], ["purple", t("Purple"), "#7a3fd0"], ["orange", t("Orange"), "#c2500a"], ["grey", t("Grey"), "#5b6068"]] },
         { id: "look.size", name: t("Size of texts"), kind: "slide", min: 0.85, max: 1.4, step: 0.05, text: percent },
-        { id: "look.density", name: t("Space between lines"), kind: "choice", options: [["compact", t("Compact")], ["", t("Normal")], ["roomy", t("Roomy")]] },
         { id: "look.motion", name: t("Movement"), kind: "choice", options: [["", t("System")], ["full", t("On")], ["off", t("Off")]] },
-        check("full", t("All tools and numbers")),
       ] },
       { title: t("Start"), options: [
         { id: "start", name: t("At the start"), kind: "pick", options: [["", t("Start menu")], ["last", t("Open the last project")], ["new", t("Empty project")]] },
       ] },
       { title: t("Units"), options: [
         check("inches", t("Show inches too")),
-        { id: "decimals", name: t("Digits after the point when you measure"), kind: "num", whole: true, min: 0, max: 4 },
       ] },
       { title: t("Weak computer"), options: [
-        check("low_power", t("Low power mode"), t("Simple pictures without shadows and movement, one geometry process and less memory. The other settings stay for later.")),
+        check("low_power", t("Low power mode"), t("Simple pictures without shadows and movement. The other settings stay for later.")),
+      ] },
+      { rare: true, options: [
+        check("full", t("All tools and numbers")),
+        { id: "look.density", name: t("Space between lines"), kind: "choice", options: [["compact", t("Compact")], ["", t("Normal")], ["roomy", t("Roomy")]] },
+        { id: "decimals", name: t("Digits after the point when you measure"), kind: "num", whole: true, min: 0, max: 4 },
       ] },
     ],
     view: [
       { options: [
         { id: "look.quality", name: t("Quality"), help: t("Automatic draws fewer pixels while something moves on a slow computer. The picture at rest is always complete."), kind: "choice", options: [["", t("Automatic")], ["best", t("Best")], ["fast", t("Fast")]] },
-        { id: "look.resolution", name: t("Resolution"), kind: "slide", min: 0.5, max: 1, step: 0.05, text: percent },
         { id: "look.detail", name: t("Round shapes far away"), kind: "choice", options: [["coarse", t("Simple")], ["", t("Normal")], ["fine", t("Fine")]] },
-        { id: "look.pictures_s", name: t("Most pictures in a second"), kind: "pick", options: [["0", t("No limit")], ["60", "60"], ["30", "30"], ["15", "15"]] },
       ] },
       { title: t("Items"), options: [
         { id: "look.mode", name: t("Items"), kind: "pick", options: [["edges", t("Faces with edges")], ["plain", t("Faces only")], ["wires", t("Edges only")], ["clear", t("See through")]] },
@@ -61,11 +61,13 @@ export function options(): Record<string, Group[]> {
       { title: t("Surroundings"), options: [
         { id: "look.background", name: t("Background"), kind: "choice", options: [["", t("Sky")], ["plain", t("Plain")], ["white", t("White")], ["black", t("Black")]] },
         check("look.grid", t("Grid on the floor")),
-        { id: "look.grid_mm", name: t("Lines of the grid every"), kind: "num", unit: "mm", min: 25, max: 1000 },
         check("look.axes", t("Axes in the middle of the robot")),
       ] },
-      { title: t("Camera"), options: [
-        check("look.flat", t("Parallel view")),
+      { title: t("Camera"), options: [check("look.flat", t("Parallel view"))] },
+      { rare: true, options: [
+        { id: "look.resolution", name: t("Resolution"), kind: "slide", min: 0.5, max: 1, step: 0.05, text: percent },
+        { id: "look.pictures_s", name: t("Most pictures in a second"), kind: "pick", options: [["0", t("No limit")], ["60", "60"], ["30", "30"], ["15", "15"]] },
+        { id: "look.grid_mm", name: t("Lines of the grid every"), kind: "num", unit: "mm", min: 25, max: 1000 },
         { id: "look.angle", name: t("Angle of the picture"), kind: "slide", min: 15, max: 75, step: 5, text: (v) => `${v}°` },
         { id: "look.travel_ms", name: t("Time of a move to another side"), kind: "slide", min: 0, max: 1000, step: 40, text: (v) => `${v} ms` },
       ] },
@@ -90,30 +92,19 @@ export function options(): Record<string, Group[]> {
       ] },
       { title: t("Snapping"), options: [
         check("magnet", t("A moved item snaps to holes, shafts and faces")),
-        { id: "magnet_px", name: t("From this distance on the screen"), kind: "num", unit: "px", whole: true, min: 4, max: 40 },
+        check("ask_delete", t("Ask before joined items are deleted")),
       ] },
-      { title: t("Safety"), options: [check("ask_delete", t("Ask before joined items are deleted"))] },
-      { title: t("Geometry"), options: [
-        { id: "processes", name: t("Geometry processes"), help: t("Empty follows the computer. More processes read part files faster and need more memory."), kind: "num", whole: true, min: 1, max: 12, empty: true },
-        { id: "memory_mb", name: t("Memory for finished shapes"), kind: "num", unit: "MB", whole: true, min: 20, max: 4000 },
+      { title: t("Checks"), options: [
+        check("check_auto", t("Check after each change"), t("When it is off, “Checks” has a button.")),
+        check("overlaps_auto", t("Look for items in the same place too"), t("This can take some seconds for a large robot.")),
       ] },
     ],
     saving: [
       { title: t("Project file"), options: [
         check("save_project", t("Save changes into the project file by themselves"), t("For projects that were saved once. Every 10 minutes such a save also makes a version.")),
-        { id: "save_after_s", name: t("After the last change"), kind: "num", unit: "s", whole: true, min: 5, max: 3600 },
         { id: "versions", name: t("Versions that stay"), help: t("Of older versions one for each day stays, for 60 days. Versions with a note always stay."), kind: "num", whole: true, min: 5, max: 500 },
       ] },
-      { title: t("After a crash"), options: [{ id: "autosave_s", name: t("Recovery copy every"), kind: "num", unit: "s", whole: true, min: 1, max: 600 }] },
-    ],
-    checks: [
-      { options: [
-        check("check_auto", t("Check after each change"), t("When it is off, “Checks” has a button.")),
-        check("overlaps_auto", t("Look for items in the same place too"), t("This can take some seconds for a large robot.")),
-      ] },
-    ],
-    exports: [
-      { options: [
+      { title: t("Exports"), options: [
         { id: "exports.format", name: t("First choice"), kind: "pick", options: [["step", "STEP"], ["3mf", "3MF"], ["stl", "STL"], ["obj", "OBJ"], ["dxf", "DXF"], ["guide", t("Building guide")], ["csv", t("Parts list")]] },
         { id: "exports.name", name: t("Name of the file"), help: t("{project}, {item} and {date} take their values."), kind: "text" },
         check("exports.fine", t("Fine triangles in STL, OBJ and 3MF"), t("Off makes smaller files, and round faces have flat pieces that you can see.")),
@@ -122,7 +113,6 @@ export function options(): Record<string, Group[]> {
     privacy: [
       { options: [
         check("remember", t("Keep the list of projects that I opened")),
-        check("local_only", t("Use only models on this computer or in this network")),
       ] },
     ],
   };
@@ -188,4 +178,7 @@ export function OptionRow({ option: o }: { option: Option }) {
   );
 }
 
-export const Groups = ({ groups }: { groups: Group[] }) => <>{groups.map((g, i) => <section key={i}>{g.title && <h4>{g.title}</h4>}{g.options.map((o) => <OptionRow key={o.id} option={o} />)}</section>)}</>;
+export const Groups = ({ groups }: { groups: Group[] }) => <>{groups.map((g, i) => {
+  const rows = g.options.map((o) => <OptionRow key={o.id} option={o} />);
+  return g.rare ? <details key={i}><summary>{t("Advanced")}</summary>{rows}</details> : <section key={i}>{g.title && <h4>{g.title}</h4>}{rows}</section>;
+})}</>;

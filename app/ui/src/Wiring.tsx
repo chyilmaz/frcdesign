@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { call } from "./api";
 import { number, t } from "./i18n";
-import { Dialog, Icon, Num, Pick, Text } from "./parts";
+import { openMenu } from "./Menu";
+import { Check, Dialog, Icon, Num, Pick, Text } from "./parts";
 import { attempt, mark, pathOf, run, s, select, set, useStore, viewport } from "./store";
 import type { Device, Proposal, Wire, WireKind, WirePlaces } from "./types";
 import { COLORS } from "./wires";
@@ -46,21 +47,55 @@ export async function showWires() {
   }
 }
 
-export function WireSwitch() {
-  const [on, setOn] = useState(shown);
-  const any = useStore((x) => !!x.state?.document.wires.length);
-  if (!any) return null;
-  return (
-    <button title={t("Show wires")} aria-label={t("Show wires")} aria-pressed={on} onClick={() => (setOn((shown = !shown)), viewport.view!.wires.show(shown), viewport.view!.changed())}>
-      <Icon name="cable" size={18} />
-    </button>
-  );
+/** The wires in the picture; with a value it switches them on or off */
+export function wiresShown(on?: boolean): boolean {
+  if (on !== undefined) (shown = on, viewport.view?.wires.show(on), viewport.view?.changed());
+  return shown;
 }
 
 export function selectWire(id: string | null) {
   select(null);
-  set({ wire: id, tab: "wiring" });
+  // The open list stays the place for it; otherwise the short one in the right column
+  set({ wire: id, ...(s.panel && s.tab === "wiring" ? {} : { side: "wire" }) });
   mark();
+}
+
+/** The wires for the right column: one button that makes them, and what is there */
+export function WirePanel() {
+  const d = useStore((x) => x.state!.document);
+  const chosen = useStore((x) => x.wire);
+  const lengths = useStore((x) => x.analysis?.wires);
+  const findings = useStore((x) => x.analysis?.findings);
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [on, setOn] = useState(shown);
+  const [wait, setWait] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
+  useEffect(() => void row.current?.scrollIntoView({ block: "nearest" }), [chosen]);
+  const propose = async () => {
+    setWait(true);
+    await attempt(async () => setProposal((await call<{ proposal: Proposal }>("wires_propose")).proposal));
+    setWait(false);
+  };
+  const bad = findings?.filter((f) => f.level === "error" && f.code in WIRE_FINDINGS) ?? [];
+  return (
+    <section className="cables">
+      <button className="main wide" disabled={wait} onClick={propose}>{wait ? <i className="busy" /> : <Icon name="wand" />}{t("Wire automatically")}</button>
+      {!d.wires.length && <p className="muted small">{t("Place the battery, the power distribution, the robot controller and the motors. Then the program can propose all wires.")}</p>}
+      {bad.map((f, i) => <p key={i} className="finding err"><b>{t(WIRE_FINDINGS[f.code]!)}</b>{f.detail && <span className="muted">{f.detail}</span>}</p>)}
+      {d.wires.length > 0 && <Check value={on} onChange={(v) => setOn(wiresShown(v))}>{t("Show wires")}</Check>}
+      {(Object.keys(KINDS) as WireKind[]).map((k) => [k, d.wires.filter((w) => (w.kind ?? "power") === k)] as const).filter(([, l]) => l.length).map(([k, list]) => (
+        <details key={k} open={list.some((w) => w.id === chosen) || undefined}>
+          <summary><Swatch kind={k} /> {t(KINDS[k])} ({list.length})</summary>
+          {list.map((w) => {
+            const l = lengths?.find((x) => x.wire === w.id);
+            return <button key={w.id} ref={chosen === w.id ? row : undefined} data-wire={w.id} aria-selected={chosen === w.id} className="wire" onClick={() => selectWire(w.id)} onContextMenu={(e) => openMenu(e, [{ name: t("Delete"), icon: "trash", danger: true, run: () => void run({ do: "delete", ids: [w.id] }) }], w.name)}><span className="cut grow">{w.name}</span><small className="muted">{[w.awg && `AWG ${w.awg}`, l && `${number(l.length_mm / 1000, 2)} m`].filter(Boolean).join(" · ")}</small></button>;
+          })}
+        </details>
+      ))}
+      <div className="foot"><button className="soft grow" onClick={() => set({ tab: "wiring" })}>{t("All values as a table")}</button></div>
+      {proposal && <ProposalDialog p={proposal} onClose={() => setProposal(null)} />}
+    </section>
+  );
 }
 
 export function Wiring() {

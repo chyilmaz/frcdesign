@@ -64,7 +64,7 @@ export type Body = {
 export type Component = {
   id: string; name: string; manufacturer: string; partNumber?: string; category: string; massKg?: number; envelopeMm?: V3; shape?: any;
   specs: Record<string, any>; sources: { url: string; what: string; retrieved?: string }[]; verified?: string;
-  status: "verified" | "reference" | "partial" | "local"; cadUrl?: string; cad?: { sha256: string; fileName: string }; description_en: string; description_tr: string;
+  status: "verified" | "reference" | "partial" | "local"; cadUrl?: string; cadFile?: string; cad?: { sha256: string; fileName: string }; description_en: string; description_tr: string;
 };
 export type Finding = {
   code: string; level: "error" | "warning" | "unknown" | "pass"; rule: string | null; value: number | null; limit: number | null; unit: string;
@@ -93,7 +93,6 @@ export type Analysis = {
   extent: { low: V3; high: V3; frame_perimeter: number; outside: number }; findings: Finding[]; bom: BomLine[]; wires: WireLength[]; check_ms: number; parts: number;
 };
 export type Season = { year: number; game: string; source?: string; manual?: string; drawings?: string; notes: string[]; final: boolean };
-export type Provider = { id: string; name: string; kind: "anthropic" | "open_ai_compatible"; base_url: string; model: string; enabled: boolean; local: boolean };
 export type Look = {
   accent: string; size: number; motion: string; quality: string; shadows: boolean; corners: boolean; grid: boolean; flat: boolean;
   mode: "edges" | "plain" | "wires" | "clear"; density: string; resolution: number; pictures_s: number; detail: string; background: string; axes: boolean;
@@ -105,25 +104,19 @@ export type Mouse = { buttons: string; pan_speed: number; zoom_speed: number; re
 export type Section = { axis: 0 | 1 | 2; at: number | null; flip: boolean };
 export type TeamRule = { name: string; measure: string; least?: number | null; most?: number | null; must: boolean };
 export type Settings = {
-  language: string; theme: string; welcomed: boolean; inches: boolean; providers: Provider[]; local_only: boolean; task_steps: number;
-  task_tokens: number; memory: string; recent: string[]; mcp: boolean; mcp_ask: boolean;
+  language: string; theme: string; welcomed: boolean; inches: boolean; memory: string; recent: string[]; mcp: boolean; mcp_ask: boolean;
   look: Look; step_mm: number; step_degrees: number; zoom_to_pointer: boolean; turn_speed: number; ask_delete: boolean; keys: Record<string, string>;
   autosave_s: number; processes: number; rules: TeamRule[]; full: boolean; person: string; team_number: number; mouse: Mouse; decimals: number; low_power: boolean; start: string;
   save_project: boolean; save_after_s: number; versions: number; memory_mb: number; check_auto: boolean; overlaps_auto: boolean; magnet: boolean;
   magnet_px: number; exports: { format: string; name: string; fine: boolean }; remember: boolean;
 };
-export type AiEvent = {
-  event: "provider" | "fallback" | "text" | "tool"; name?: string; model?: string; reason?: string; who?: string; text?: string; input?: any;
-  failed?: boolean; answer?: string;
-};
-export type Turn = {
-  request: string; answer?: string; error?: string; tokens?: number; model?: string; changes?: string[]; events?: AiEvent[];
-  decision?: "accepted" | "rejected";
-};
-export type Assistant = { busy: boolean; talk: Turn[]; events: AiEvent[]; proposal: { changes: string[]; problems: string[]; by: string | null } | null };
+export type Offer = { changes: string[]; base: number; by: string };
 /** The connection for programs that speak MCP */
 export type McpState = {
-  on: boolean; error: string | null; clients: string[]; last: { at: number; who: string; tool: string; failed: boolean } | null; seq: number;
+  on: boolean; error: string | null; clients: string[]; seq: number;
+  last: { at: number; who: string; tool: string; subject: string | null; failed: boolean } | null;
+  /** A call that runs now */
+  active: { who: string; tool: string; subject: string | null } | null;
   project: number; revision: number; changes: { seq: number; at: number; who: string; text: string; kind: "change" | "proposal" | "file" }[];
 };
 /** Something that a client wants from the window */
@@ -164,12 +157,19 @@ export type SimState = {
   g: number; peak_g: number; mechanisms: { id: string; name: string; at: number; shown: number; speed: number; amps: number; supply: number }[]; held: number; chute: number[];
   score: V2; counts: { shots: number; scored: number; taken: number; wasted: number }; aim: { distance: number; possible: boolean; ready: boolean; speed: number; angle: number; time: number };
   level: number | null; hanging: boolean; phase: { name: string; left: number } | null; clock: number; enabled: boolean; auto: boolean; over: boolean; active: [boolean, boolean];
-  first: Alliance | null; way: number; warnings: string[]; events?: { t: number; name: string; value: number }[]; linked?: boolean;
+  first: Alliance | null; way: number; warnings: string[]; /** Place in mm and rotation of each group of items that moves, relative to the drawing */ moved: number[][];
+  shots?: SimShot[]; way_ahead?: [number, number, number, number][]; events?: { t: number; name: string; value: number }[]; linked?: boolean;
 };
 export type SimPoint = { x: number; y: number; yaw?: number | null; act: "none" | "stop" | "intake" | "shoot" };
 export type SimStart = { field: SimField; robot: SimRobot; state: SimState; origin_mm: V3; range: V2 | null; bumpers: boolean; drawn: boolean; lent: SimRole[];
-  /** The joint of the drawing that each mechanism moves, and if it only spins */
-  joints: Record<string, [string, boolean]> };
+  /** Group of each item of the drawing, -1 for one that stays, and the space for the pieces in the robot */
+  groups: number[]; space: [V3, V3] };
+/** One shot. The answers of a step bring the new points of its way. */
+export type SimShot = {
+  id: number; t: number; from: V2; speed: number; angle: number; rpm: number; spin: number; distance: number; time: number; peak: number; miss: number | null; hit: boolean | null;
+  /** Speed, drag and lift of the spin */
+  now: [V3, V3, V3]; way: [number, number, number, number][];
+};
 export type SimOut = { device: string; key: string; invert: boolean };
 export type SimIn = { device: string; key: string; per_turn: number; invert: boolean };
 export type SimPair = { motor: SimOut | null; sensor: SimIn | null };

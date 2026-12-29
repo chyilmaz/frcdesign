@@ -47,7 +47,7 @@ fn settings_go_to_another_computer_without_private_data() {
     let file = dir.join("mine.json");
     call(&app, "settings_export", json!({ "path": file }));
     let written = std::fs::read_to_string(&file).unwrap();
-    for private in ["Secret", "private words", "providers", "mcp"] {
+    for private in ["Secret", "private words", "mcp"] {
         assert!(!written.contains(private), "{private}");
     }
     let other = app_in(&dir.join("b"));
@@ -56,13 +56,13 @@ fn settings_go_to_another_computer_without_private_data() {
     // A number outside of its range came back into it
     assert_eq!((&new["turn_speed"], &new["decimals"], &new["theme"], &new["keys"]["measure"]), (&json!(2.0), &json!(1), &json!("dark"), &json!("q")));
     assert_eq!((&new["memory"], &new["welcomed"]), (&json!("own words"), &json!(true)));
-    // A file of another kind, or one that tries to change a provider
+    // A file of another kind, or one that tries to open the connection
     std::fs::write(&file, "{\"settings\":{}}").unwrap();
     assert_eq!(ask(&other, "settings_import", json!({ "path": file })).unwrap_err(), "this is not a file with settings");
-    let evil = json!({ "kind": "settings of FRCDesign", "settings": { "providers": [], "mcp": true, "decimals": 2 } });
+    let evil = json!({ "kind": "settings of FRCDesign", "settings": { "mcp": true, "decimals": 2 } });
     std::fs::write(&file, evil.to_string()).unwrap();
     let new = call(&other, "settings_import", json!({ "path": file }));
-    assert!(!new["providers"].as_array().unwrap().is_empty() && new["mcp"] == false && new["decimals"] == 2);
+    assert!(new["mcp"] == false && new["decimals"] == 2);
     // The next start has them too
     assert_eq!(call(&app_in(&dir.join("b")), "settings", json!({}))["settings"]["decimals"], 2);
 }

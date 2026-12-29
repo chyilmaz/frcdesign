@@ -50,16 +50,22 @@ export const surface = (glass = false) => {
 export const edgeMaterial = () =>
   new ShaderMaterial({
     // `closer` brings the lines before their faces
-    uniforms: { color: { value: new Color() }, strength: { value: 1 }, closer: { value: 0.9994 } }, transparent: true, clipping: true,
+    uniforms: { color: { value: new Color() }, strength: { value: 1 }, closer: { value: 0.9994 }, scale: { value: 0 } }, transparent: true, clipping: true,
     vertexShader: `#include <clipping_planes_pars_vertex>
-      attribute mat4 place; uniform float closer;
-      void main() { vec4 mvPosition = modelViewMatrix * place * vec4(position, 1.0); mvPosition.xyz *= closer; gl_Position = projectionMatrix * mvPosition; #include <clipping_planes_vertex>
+      attribute mat4 place; uniform float closer; uniform float scale; varying float vSeen;
+      void main() {
+        // The last row of the matrix is not used, so it brings the size of the item. Lines that would lie side by side fade:
+        // all of them with the distance, and those of a small item first.
+        mat4 m = place; float size = m[0][3]; m[0][3] = 0.0;
+        vec4 mvPosition = modelViewMatrix * m * vec4(position, 1.0);
+        float pixels = scale / max(1.0, -mvPosition.z);
+        vSeen = scale > 0.0 && size > 0.0 ? mix(0.18, 1.0, smoothstep(0.35, 1.7, pixels)) * smoothstep(5.0, 45.0, size * pixels) : 1.0; mvPosition.xyz *= closer; gl_Position = projectionMatrix * mvPosition; #include <clipping_planes_vertex>
       }`.replace("; #include", ";\n#include"),
     fragmentShader: `#include <clipping_planes_pars_fragment>
-      uniform vec3 color; uniform float strength;
+      uniform vec3 color; uniform float strength; varying float vSeen;
       void main() {
         #include <clipping_planes_fragment>
-        gl_FragColor = vec4(color, strength);
+        gl_FragColor = vec4(color, strength * vSeen);
       }`,
   });
 
@@ -118,6 +124,8 @@ export class Batch {
   private readonly colors: { base: Color; tint: Color; mix: number }[];
   /** Mesh of each use now; -1 is outside of the picture */
   private now: Int8Array;
+  /** Size of 1 mm at each use when the meshes were chosen */
+  private pixels: Float32Array;
 
   constructor(readonly body: Body, readonly shape: Geometry, public leaves: number[], readonly material: MeshStandardMaterial, edges: ShaderMaterial, private readonly style: Style) {
     const n = leaves.length;
@@ -147,6 +155,7 @@ export class Batch {
     this.spheres = leaves.map(() => new Sphere());
     this.colors = leaves.map(() => ({ base: new Color(), tint: new Color(), mix: 0 }));
     this.now = new Int8Array(n).fill(-2);
+    this.pixels = new Float32Array(n);
   }
 
   objects(): Object3D[] {
@@ -177,6 +186,9 @@ export class Batch {
       if (seen.intersectsSphere(s) && !(limit === COARSE && s.radius * 2 * pixels < COARSE)) {
         for (level = this.levels.length - 1; level > 0 && this.levels[level]!.error * pixels > limit; level--);
       }
+      // Crossing the size at which the lines go away counts as a change
+      if (s.radius * pixels > 5 !== s.radius * this.pixels[k]! > 5) changed = true;
+      this.pixels[k] = pixels;
       if (level !== this.now[k]) [this.now[k], changed] = [level, true];
     }
     if (changed) this.fill();
@@ -193,8 +205,10 @@ export class Batch {
       l.mesh.setMatrixAt(n, this.matrices[k]!);
       l.base.setXYZ(n, c.base.r, c.base.g, c.base.b);
       l.tint.setXYZW(n, c.tint.r, c.tint.g, c.tint.b, c.mix);
-      // Fine lines of a bought part would be a dark spot from far away
-      if (this.style.lines && (level < 2 || !this.style.faces)) this.matrices[k]!.toArray(this.place.array, near++ * 16);
+      if (!this.style.lines || (this.style.faces && this.spheres[k]!.radius * this.pixels[k]! <= 5)) continue;
+      this.matrices[k]!.toArray(this.place.array, near * 16);
+      // With lines alone nothing fades
+      this.place.array[near++ * 16 + 3] = this.style.faces ? this.spheres[k]!.radius : 0;
     }
     this.levels.forEach((l, i) => {
       l.mesh.count = counts[i]!;

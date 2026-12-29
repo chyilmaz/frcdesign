@@ -29,7 +29,7 @@ No code was copied from the existing application.
 | Build guide | Pages to print in the order of the joints, with a picture of each assembly | Yes | Both |
 | Parts list | CSV | CSV and documents | Both |
 | Export | STEP, STL, OBJ, 3MF, DXF, SVG, PNG | STEP, STL, PNG | Both, new has more |
-| Assistant | Yes | No | Only new |
+| Work with Claude over MCP | Yes | No | Only new |
 | Undo, autosave, recovery | Yes | Yes | Both |
 | Lessons and tour | A guide, a robot built item by item, exercises with broken robots, a simple window | Yes, more | Both, old has more |
 | English and Turkish | Yes | Yes | Both |

@@ -1,35 +1,31 @@
-/** Left side: the tree of the project, the library and the assistant */
+/** Left side: the tree of the project and the library */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { call } from "./api";
-import { error, isTurkish, number, t } from "./i18n";
+import { isTurkish, number, t } from "./i18n";
 import { MakerFile } from "./Files";
+import { itemMenu, openMenu } from "./Menu";
 import { Icon, Num, Pick } from "./parts";
 import { specName, specValue } from "./specs";
 import {
-  s, assemblyOf, attempt, decide, doc, follow, instanceAt, leavesUnder, redraw, run, select, set, showProposal, useStore, viewport,
+  s, assemblyOf, choose, doc, leavesUnder, run, select, set, useStore, viewport,
 } from "./store";
 import { ask, known, pause, sample } from "./thumbs";
-import type { AiEvent, Assembly, Component, Turn } from "./types";
+import type { Assembly, Component } from "./types";
 
-export function Left() {
-  const full = useStore((x) => !!x.settings?.full);
+export function Left({ hidden }: { hidden: boolean }) {
   const parts = useStore((x) => x.scene.leaves.length);
-  // An empty robot needs parts first
-  const [tab, setTab] = useState<"tree" | "library" | "ai">(() => (s.settings?.full ? "tree" : "library"));
-  const proposal = useStore((x) => !!x.assistant?.proposal);
-  const tabs = [["library", t("Library")], ["tree", t("Parts")], ...(full ? [["ai", t("Assistant")] as const] : [])] as const;
+  const tab = useStore((x) => x.list);
+  const tabs = [["library", t("Library")], ["tree", t("Parts")]] as const;
   return (
-    <aside className="left">
+    <aside className="left" hidden={hidden}>
       <nav className="tabs">
         {tabs.map(([id, name]) => (
-          <button key={id} aria-current={tab === id || undefined} onClick={() => setTab(id)}>
-            {name}{id === "tree" && parts > 0 && ` (${parts})`}{id === "ai" && proposal && <b className="dot" />}
+          <button key={id} aria-current={tab === id || undefined} onClick={() => set({ list: id })}>
+            {name}{id === "tree" && parts > 0 && ` (${parts})`}
           </button>
         ))}
       </nav>
       {tab === "tree" && <Tree />}
       {tab === "library" && <Library />}
-      {tab === "ai" && <Assistant />}
     </aside>
   );
 }
@@ -66,7 +62,7 @@ function Tree() {
       ))}
       {joints.length > 0 && <h4>{t("Joints")}</h4>}
       {joints.map(({ a, j }) => (
-        <button key={j.id} className="leaf" aria-current={joint === j.id || undefined} onClick={() => (select(null), set({ joint: j.id }))} title={a.name}>
+        <button key={j.id} className="leaf" onContextMenu={(e) => openMenu(e, [{ name: t("Move it"), icon: "arm", run: () => (select(null), set({ joint: j.id, side: null, right: true })) }, { name: t("Delete joint"), icon: "trash", danger: true, run: () => run({ do: "delete_joint", assembly: a.id, joint: j.id }) }], j.name)} aria-current={joint === j.id || undefined} onClick={() => (select(null), set({ joint: j.id, side: null }))} title={a.name}>
           <Icon name={j.kind === "slider" ? "measure" : "rotate"} /><span className="cut">{j.name}</span>
         </button>
       ))}
@@ -92,11 +88,11 @@ function Branch({ assembly, path, open, setOpen, filter }: {
         if (filter && !hit && !child) return null;
         return (
           <div key={i.id}>
-            <div className={`leaf${i.hidden ? " faint" : ""}`} aria-current={on.has(key) || undefined}>
+            <div className={`leaf${i.hidden ? " faint" : ""}`} aria-current={on.has(key) || undefined} onContextMenu={(e) => itemMenu(e, mine)}>
               {child ? (
                 <button className="icon fold" aria-label={t("Open or close")} onClick={() => setOpen({ ...open, [key]: !shown })}><Icon name={shown ? "down" : "right"} size={12} /></button>
               ) : <span className="fold" />}
-              <button className="name" onClick={(e) => select(mine, e.metaKey || e.ctrlKey || e.shiftKey)}>
+              <button className="name" onClick={(e) => choose(mine, e.metaKey || e.ctrlKey || e.shiftKey)}>
                 <Icon name={child ? "group" : i.source.type === "component" ? "bolt" : "cube"} /><span className="cut">{i.name}</span>
               </button>
               <button className="icon hide" title={i.hidden ? t("Show") : t("Hide")} onClick={() => run({ do: "put_instance", assembly: assembly.id, instance: { ...i, hidden: !i.hidden } })}>
@@ -180,7 +176,7 @@ function Tile({ c, chosen, onAbout }: { c: Component; chosen: boolean; onAbout: 
     return () => (watch.disconnect(), back());
   }, [name, picture]);
   return (
-    <div ref={box} className="component" aria-current={chosen || undefined}>
+    <div ref={box} className="component" aria-current={chosen || undefined} onContextMenu={(e) => openMenu(e, [{ name: t("Add to robot"), icon: "plus", off: !can, run: () => void place(c) }, { name: t("About this part"), icon: "info", run: onAbout }], c.name)}>
       <button className="add" disabled={!can} title={t("Put {0} in the robot", c.name)} aria-label={c.name} onClick={() => place(c)}>
         <i>{picture ? <img src={picture} alt="" draggable={false} /> : <Icon name="cube" size={26} />}</i>
         <span>{c.name}</span>
@@ -241,100 +237,3 @@ export function ComponentCard({ c, placed }: { c: Component; placed?: boolean })
   );
 }
 
-// ---- assistant -------------------------------------------------------------------------------------------------------
-
-const SPECIALISTS = [
-  ["", "Decides itself"], ["mechanical", "Mechanical"], ["drivetrain", "Drivetrain"], ["electrical", "Electrical"], ["manufacturing", "Manufacturing"],
-  ["simulation", "Simulation"], ["rules", "Rules"],
-] as const;
-
-function Assistant() {
-  const a = useStore((x) => x.assistant);
-  const settings = useStore((x) => x.settings);
-  const preview = useStore((x) => !!x.preview);
-  const selected = useStore((x) => x.selected);
-  const [text, setText] = useState("");
-  const [who, setWho] = useState("");
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => void follow(), []);
-  useEffect(() => void end.current?.scrollIntoView({ block: "end" }), [a?.talk.length, a?.events.length, a?.busy]);
-  const ready = settings?.providers.some((p) => p.enabled && p.model && (p.local || !settings.local_only));
-  const send = () =>
-    attempt(async () => {
-      const at = selected && instanceAt(selected);
-      set({ assistant: await call("ask", { text, specialist: who, selection: at ? [`${at.instance.name} (${at.instance.id})`] : [] }), preview: null });
-      setText("");
-      await redraw();
-      await follow();
-    });
-  return (
-    <>
-      <div className="scroll talk">
-        {!a?.talk.length && (
-          <div className="hint">
-            <p>{t("Ask a question or describe a change. The assistant works on a copy; you decide if it goes into the project.")}</p>
-            {!ready && <button className="soft" onClick={() => set({ dialog: "settings" })}>{t("Choose a model")}</button>}
-          </div>
-        )}
-        {a?.talk.map((x, i) => <TurnView key={i} turn={x} />)}
-        {a?.busy && <><Steps events={a.events} /><p className="working">{t("Working…")}</p></>}
-        {a?.proposal && (
-          <div className="proposal">
-            <h3>{t("Proposal")}</h3>
-            <ul>{a.proposal.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
-            {a.proposal.problems.map((p, i) => <p key={i} className="err small">{p}</p>)}
-            <div className="line">
-              <button className="soft" aria-pressed={preview} onClick={() => showProposal(!preview)}>{preview ? t("Show project") : t("Preview")}</button>
-              <button className="soft" onClick={() => decide("reject")}>{t("Discard")}</button>
-              <button className="main" onClick={() => decide("accept")}>{t("Accept")}</button>
-            </div>
-          </div>
-        )}
-        <div ref={end} />
-      </div>
-      <div className="ask">
-        <textarea
-          value={text} rows={3} placeholder={t("For example: add a 700 × 650 mm swerve chassis")} aria-label={t("Request")} onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === "Enter" && !e.shiftKey && text.trim() && !a?.busy) (e.preventDefault(), send());
-          }}
-        />
-        <div className="line">
-          <Pick label={t("Specialist")} value={who} onChange={setWho} options={SPECIALISTS.map(([k, n]) => [k, t(n)] as const)} />
-          {a?.busy ? <button className="main" onClick={() => call("stop")}><Icon name="stop" />{t("Stop")}</button>
-            : <button className="main" disabled={!text.trim() || !ready} onClick={send}><Icon name="send" />{t("Send")}</button>}
-        </div>
-      </div>
-    </>
-  );
-}
-
-function TurnView({ turn }: { turn: Turn }) {
-  return (
-    <div className="turn">
-      <p className="request">{turn.request}</p>
-      {turn.events && <Steps events={turn.events} closed />}
-      {turn.answer && <p className="answer">{turn.answer}</p>}
-      {turn.error && <p className="err">{error(turn.error)}</p>}
-      {turn.model && <p className="small muted">{turn.model} · {number(turn.tokens ?? 0, 0)} {t("tokens")}{turn.decision && ` · ${turn.decision === "accepted" ? t("accepted") : t("discarded")}`}</p>}
-    </div>
-  );
-}
-
-function Steps({ events, closed }: { events: AiEvent[]; closed?: boolean }) {
-  const tools = events.filter((e) => e.event === "tool" || e.event === "fallback");
-  if (!tools.length) return null;
-  return (
-    <details open={!closed} className="steps">
-      <summary>{t("Steps: {0}", tools.length)}</summary>
-      {tools.map((e, i) => e.event === "tool" ? (
-        <details key={i}>
-          <summary className={e.failed ? "err" : ""}>{e.who !== "lead" && `${e.who}: `}{e.name}</summary>
-          <pre>{JSON.stringify(e.input, null, 1)}</pre>
-          <pre>{e.answer}</pre>
-        </details>
-      ) : <p key={i} className="warn small">{e.name}: {e.reason}</p>)}
-    </details>
-  );
-}

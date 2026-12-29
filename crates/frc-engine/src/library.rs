@@ -118,6 +118,9 @@ pub struct Component {
     pub data_licence: String,
     #[serde(default, rename = "cadUrl")]
     pub cad_url: Option<String>,
+    /// Where the maker offers the STEP file, alone or in a ZIP file
+    #[serde(default, rename = "cadFile", skip_serializing_if = "Option::is_none")]
+    pub cad_file: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cad: Option<Cad>,
     #[serde(default)]

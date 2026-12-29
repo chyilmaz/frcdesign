@@ -4,11 +4,13 @@ use crate::link::{self, Link};
 use crate::{Answer, App, Reply, arg, lock, packed, text, write_whole};
 use frc_engine::mechanism::Motor;
 use frc_engine::sim::field::{self, Alliance, Field, Shape};
+use frc_engine::sim::hopper::Hopper;
 use frc_engine::sim::motors::{Group, MechanismSpec, Role};
 use frc_engine::sim::{Hook, Input, Intake, Opponent, Point, Robot, Setup, Shooter, Side, Sim, tip_limit};
 use frc_engine::{Library, Scene, checks, mass, season};
 use frc_geometry::Body;
-use frc_model::{Document, Mechanism, MechanismKind};
+use frc_model::math::Transform;
+use frc_model::{Document, Id, Mechanism, MechanismKind};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -19,11 +21,76 @@ const INCH: f64 = 0.0254;
 /// A usual bumper: 2.25 in of soft material (R402 of 2026) and 3/4 in of wood
 const BUMPER: f64 = 3.0 * INCH;
 
+/// Moves the drawing with the mechanisms. Items that always move together are one group, so a picture needs only one place for
+/// each group.
+pub struct Moves {
+    document: Document,
+    values: HashMap<Id, f64>,
+    /// Joint of each mechanism in the order of the simulation, and whether it turns without an end
+    joints: Vec<Option<(Id, bool)>>,
+    /// First item of each group, and where it is in the drawing
+    groups: Vec<(usize, Transform)>,
+}
+
+impl Moves {
+    /// With the group of each item; -1 for one that does not move
+    fn new(document: Document, values: HashMap<Id, f64>, mechanisms: &[MechanismSpec]) -> (Moves, Vec<i32>) {
+        let joints: Vec<Option<(Id, bool)>> = mechanisms
+            .iter()
+            .map(|s| {
+                let m = document.mechanisms.iter().find(|m| m.id.to_string() == s.id)?;
+                Some((m.joint?, matches!(m.kind, MechanismKind::Flywheel { .. })))
+            })
+            .collect();
+        let base = Scene::places(&document, &values);
+        let mut other = values.clone();
+        for (i, (joint, _)) in joints.iter().flatten().enumerate() {
+            other.insert(*joint, values.get(joint).copied().unwrap_or(0.0) + 7.3 + 3.1 * i as f64);
+        }
+        let (mut groups, mut seen): (Vec<(usize, Transform)>, Vec<Transform>) = (vec![], vec![]);
+        let same = |a: &Transform, b: &Transform| a.at.iter().zip(&b.at).all(|(a, b)| (a - b).abs() < 1e-3) && a.rotation.iter().zip(&b.rotation).map(|(a, b)| a * b).sum::<f64>().abs() > 1.0 - 1e-9;
+        let of = base.iter().zip(Scene::places(&document, &other)).enumerate().map(|(i, (from, to))| {
+            let moved = to.then_local(&from.inverse());
+            if same(&moved, &Transform::default()) {
+                return -1;
+            }
+            seen.iter().position(|s| same(s, &moved)).unwrap_or_else(|| {
+                groups.push((i, *from));
+                seen.push(moved);
+                groups.len() - 1
+            }) as i32
+        });
+        let of = of.collect();
+        (Moves { document, values, joints, groups }, of)
+    }
+
+    /// Place and rotation of each group for a state, relative to the drawing
+    fn at(&self, state: &Value) -> Value {
+        if self.groups.is_empty() {
+            return json!([]);
+        }
+        let mut values = self.values.clone();
+        for (joint, m) in self.joints.iter().zip(state["mechanisms"].as_array().into_iter().flatten()) {
+            if let Some((joint, turns)) = joint {
+                values.insert(*joint, if *turns { m["at"].as_f64().unwrap_or(0.0).to_degrees() % 360.0 } else { m["shown"].as_f64().unwrap_or(0.0) });
+            }
+        }
+        let now = Scene::places(&self.document, &values);
+        let round = |v: f64, by: f64| (v * by).round() / by;
+        json!(self.groups.iter().map(|(i, from)| {
+            let t = now[*i].then_local(&from.inverse());
+            let ([x, y, z], [a, b, c, d]) = (t.at.map(|v| round(v, 1e3)), t.rotation.map(|v| round(v, 1e6)));
+            [x, y, z, a, b, c, d]
+        }).collect::<Vec<_>>())
+    }
+}
+
 pub struct Running {
     pub sim: Mutex<Sim>,
     /// Last input of the person, for the thread that runs with a robot program
     pub input: Mutex<Input>,
     pub link: Link,
+    moves: Moves,
 }
 
 /// Choices of the person, in `extra.sim` of the drivetrain. What is not given comes from the drawing or is a usual value.
@@ -44,6 +111,8 @@ struct Options {
     shooter_wheel_mm: Option<f64>,
     transfer: Option<f64>,
     shot_rate: Option<f64>,
+    /// Lower and upper corner of the box for the pieces
+    hopper_mm: Option<[[f64; 3]; 2]>,
     hook_mm: Option<[f64; 2]>,
     hook_width_mm: Option<f64>,
 }
@@ -257,13 +326,20 @@ impl App {
             let [x, z] = o.hook_mm.map_or([fx + bumper + 0.045, size[2]], |v| v.map(|v| v / 1000.0));
             Hook { at: [x, z], width: o.hook_width_mm.map_or(0.4, |v| v / 1000.0) }
         });
-        // Half of the space above the drivetrain, filled with loose balls of 2026
-        let room = 0.5 * size[0] * size[1] * (size[2] - 0.15).max(0.0) * 0.6 / 0.00177;
-        let capacity = if have(Role::Intake) || have(Role::Shooter) { o.capacity.unwrap_or((room as usize).clamp(1, 80)) } else { 0 };
-        let robot = Robot {
+        // A drawn hopper, when it is large enough for a piece in each direction
+        let hopper = o.hopper_mm.map(|b| b.map(|p| p.map(|v| v / 1000.0))).or_else(|| {
+            let b = around(&scene, &bodies, &["hopper", "magazine", "ball box", "hazne"])?.map(local);
+            (0..3).all(|i| b[1][i] - b[0][i] > 0.16).then_some(b)
+        });
+        let carries = have(Role::Intake) || have(Role::Shooter);
+        let mut robot = Robot {
             mass_kg, center, inertia, frame: [size[0], size[1]], height: size[2], clearance, bumper, bumper_z: zone.map(|v| v * INCH), wheel_base: base / 1000.0,
-            track_width: track / 1000.0, wheel_radius: wheel / 2000.0, friction, drive: group, steer, mechanisms, intake, shooter, hook, capacity,
+            track_width: track / 1000.0, wheel_radius: wheel / 2000.0, friction, drive: group, steer, mechanisms, intake, shooter, hook, capacity: 0, hopper,
         };
+        if carries {
+            // Balls of 2026
+            robot.capacity = o.capacity.unwrap_or_else(|| Hopper::room(robot.space(), 0.075)).clamp(1, 150);
+        }
         Ok(Made { robot, origin_mm, drive: drive.map(|m| m.id.to_string()), bumpers, lent, mass: [mass_kg, drawn.mass_kg] })
     }
 
@@ -279,7 +355,7 @@ impl App {
         let reach = r.hook.as_ref().zip(role(Role::Climber)).map(|(h, m)| h.at[1] + m.to);
         let rungs: Vec<&str> = field.climbs.first().into_iter().flat_map(|c| &c.rungs).filter(|g| reach.is_some_and(|z| z > g.z + 0.02)).map(|g| g.name.as_str()).collect();
         Ok(Reply::Json(json!({
-            "robot": r, "drive": made.drive, "bumpers": made.bumpers, "lent": made.lent, "drawn_mass_kg": made.mass[1], "range": sim.range(), "tip_limit_g": tip_limit(r),
+            "robot": r, "space": r.space(), "drive": made.drive, "bumpers": made.bumpers, "lent": made.lent, "drawn_mass_kg": made.mass[1], "range": sim.range(), "tip_limit_g": tip_limit(r),
             "top_speed": r.drive.free() * r.wheel_radius, "passage": (passage < f64::MAX).then_some(passage), "rungs": rungs, "has_goal": !field.goals.is_empty(), "has_climb": !field.climbs.is_empty(),
         })))
     }
@@ -295,13 +371,13 @@ impl App {
             auto: Vec::<Point>::deserialize(or("auto", json!([]))).map_err(text)?, drive_path: args["drive_path"].as_bool().unwrap_or(false), robot: made.robot,
         };
         let sim = Sim::new(field, setup)?;
-        let answer = json!({ "field": sim.field, "robot": sim.setup.robot, "state": sim.state(), "origin_mm": made.origin_mm, "range": sim.range(), "bumpers": made.bumpers, "drawn": made.drive.is_some(), "lent": made.lent,
-            "joints": document.mechanisms.iter().filter_map(|m| Some((m.id.to_string(), json!([m.joint?, matches!(m.kind, MechanismKind::Flywheel { .. })])))).collect::<serde_json::Map<_, _>>() });
+        let (moves, groups) = Moves::new(document, Self::values(args)?, &sim.setup.robot.mechanisms);
+        let answer = json!({ "field": sim.field, "robot": sim.setup.robot, "state": sim.state(), "origin_mm": made.origin_mm, "range": sim.range(), "bumpers": made.bumpers, "drawn": made.drive.is_some(), "lent": made.lent, "space": sim.setup.robot.space(), "groups": groups });
         // The connection to a robot program stays when the person starts again
         let old = lock(&self.sim).take();
         let address = old.as_ref().and_then(|r| r.link.address());
         let map = old.and_then(|r| lock(&r.link.map).clone());
-        let running = Arc::new(Running { sim: Mutex::new(sim), input: Default::default(), link: Link::new(map) });
+        let running = Arc::new(Running { sim: Mutex::new(sim), input: Default::default(), link: Link::new(map), moves });
         if let Some(a) = address {
             link::start(&running, &a);
         }
@@ -337,6 +413,11 @@ impl App {
                 }
                 let mut sim = lock(&r.sim);
                 let mut state = sim.state();
+                state["moved"] = r.moves.at(&state);
+                state["shots"] = json!(sim.shots());
+                if !args["way"].is_null() {
+                    state["way_ahead"] = json!(sim.preview(args["way"] == "aim"));
+                }
                 state["events"] = json!(sim.events());
                 state["linked"] = json!(r.link.connected());
                 let pieces = sim.places();
@@ -352,9 +433,12 @@ impl App {
             "sim_replay" => {
                 let r = self.running()?;
                 let sim = lock(&r.sim);
-                let (state, pieces) = sim.record.at(args["t"].as_f64().unwrap_or(0.0)).ok_or("nothing is recorded")?;
+                let (mut state, pieces) = sim.record.at(args["t"].as_f64().unwrap_or(0.0)).ok_or("nothing is recorded")?;
+                state["moved"] = r.moves.at(&state);
                 Self::picture(state, &pieces)
             }
+            // For each distance with a shot: metres, m/s, degrees, seconds, and % that the speed can be wrong
+            "sim_map" => ok(json!(lock(&self.running()?.sim).map())),
             "sim_series" => {
                 let r = self.running()?;
                 let sim = lock(&r.sim);

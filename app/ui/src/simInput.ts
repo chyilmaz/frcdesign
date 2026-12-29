@@ -81,24 +81,34 @@ export class Hands {
     addEventListener("keydown", this.key);
     addEventListener("keyup", this.key);
     addEventListener("blur", this.lost);
+    document.addEventListener("visibilitychange", this.lost);
   }
 
   close() {
     removeEventListener("keydown", this.key);
     removeEventListener("keyup", this.key);
     removeEventListener("blur", this.lost);
+    document.removeEventListener("visibilitychange", this.lost);
   }
 
-  private lost = () => this.keys.clear();
+  /** Everything that was held is free: the window that lost the focus does not get the release of a key */
+  private lost = () => {
+    this.keys.clear();
+    this.tapped.clear();
+    this.touch.actions.clear();
+    this.touch.axes = [0, 0, 0];
+  };
   private key = (e: KeyboardEvent) => {
+    // A release always counts, wherever the focus is. macOS sends none for the keys that were held together with ⌘.
+    if (e.type === "keyup") return void (e.key === "Meta" ? this.lost() : this.keys.delete(e.code));
     if ((e.target as HTMLElement).closest?.("input:not([type=checkbox], [type=range]), textarea, select, dialog") || e.metaKey || e.ctrlKey) return;
-    if (this.listen && e.type === "keydown") return (e.preventDefault(), e.stopImmediatePropagation(), this.listen(e.code === "Escape" ? {} : { key: e.code }));
+    if (this.listen) return (e.preventDefault(), e.stopImmediatePropagation(), this.listen(e.code === "Escape" ? {} : { key: e.code }));
     // The arrows always drive, and Enter never presses a button that has the focus while driving
     const known = /^Arrow/.test(e.code) || Object.values(this.controls.bindings).some((b) => b.key === e.code);
     if (!known) return;
     e.preventDefault();
-    if (e.type === "keyup") this.keys.delete(e.code);
-    else (this.keys.add(e.code), e.repeat || this.tapped.add(e.code));
+    this.keys.add(e.code);
+    if (!e.repeat) this.tapped.add(e.code);
   };
 
   private pad(): Gamepad | null {
@@ -106,8 +116,10 @@ export class Hands {
     return all.find((g) => g?.connected && g.mapping === "standard") ?? all.find((g) => g?.connected) ?? null;
   }
 
-  /** Forgets positions, for a new start */
+  /** Forgets positions and all that is held, for a new start */
   reset() {
+    this.lost();
+    this.was.clear();
     this.orders = {};
   }
 

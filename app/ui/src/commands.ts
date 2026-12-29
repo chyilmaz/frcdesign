@@ -119,6 +119,13 @@ export function commands(): Command[] {
     { id: "template", name: t("Add from a template"), run: () => set({ dialog: "template" }) },
     { id: "make", name: t("Make a part"), run: () => set({ dialog: "make" }) },
     { id: "robot", name: t("Robot wizard"), run: () => set({ dialog: "robot" }) },
+    { id: "from_library", name: t("Add a part from the library"), run: () => set({ list: "library", left: true }) },
+    { id: "lighten", name: t("Make lighter"), run: () => set({ side: "lighten" }) },
+    { id: "plate", name: t("Plate"), run: () => set({ side: "plate" }) },
+    { id: "wire", name: t("Wires"), run: () => set({ side: "wire" }) },
+    { id: "check", name: t("Check"), run: () => set({ side: "check" }) },
+    { id: "fits", name: t("What fits here"), run: () => set({ tab: "fits" }) },
+    ...([["motion", "Move joints"], ["strength", "Strength"], ["bom", "Parts list"], ["simulate", "Mechanisms"], ["wiring", "All wires"], ["checks", "All checks"], ["history", "History"], ["log", "Log"]] as const).map(([tab, name]) => ({ id: `page_${tab}`, name: t(name), run: () => set({ tab }) })),
     { id: "calculate", name: t("Calculators"), run: () => set({ dialog: "calculate" }) },
     { id: "part", name: t("New part"), run: async () => {
       const f = { ...make("extrude"), frame: BASE };
@@ -166,7 +173,7 @@ export function commands(): Command[] {
     { id: "section", name: t("Cut"), run: () => cutWith(s.section ? null : { axis: 1, at: null, flip: false }) },
     { id: "flat", name: t("Parallel view"), run: () => look({ flat: !s.settings!.look.flat }) },
     ...(["View from the right", "View from behind", "View from above", "View from a corner"] as const).map((name, i) => ({ id: `view${i}`, name: t(name), run: () => viewport.view?.fit(X[i]) })),
-    { id: "parts", name: t("Parts of makers"), run: () => set({ dialog: "parts" }) },
+    { id: "parts", name: t("Real shapes of parts"), run: () => set({ dialog: "parts" }) },
     { id: "recovery", name: t("Recover unsaved work"), run: () => set({ dialog: "recovery" }) },
     { id: "exercises", name: t("Exercises"), run: () => set({ home: "learn" }) },
     { id: "versions", name: t("Versions"), run: () => set({ dialog: "versions" }) },

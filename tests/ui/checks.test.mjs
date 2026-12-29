@@ -90,7 +90,7 @@ test("a dragged bearing snaps into its hole, and not with the switch off", async
   await b.js("view.fit([0.1, -0.7, 1])");
   await wait(300);
   await choose("Loose");
-  await b.press("Move", ".tools");
+  await b.press("Move", ".right");
   /** Drags the X arrow by this way */
   const drag = async (by, hold) => {
     const from = at(await named("Loose"));
@@ -116,11 +116,11 @@ test("a dragged bearing snaps into its hole, and not with the switch off", async
   near(at(await named("Loose"))[2], 56);
   await b.press("Undo", ".top");
   await wait(300);
-  await b.press("Snap to holes, shafts and faces; Alt turns it off for the moment", ".tools");
+  await b.more("Snap to parts");
   await drag(-77.3);
   const x = at(await named("Loose"))[0];
   assert.ok(Math.abs(x - 120) > 0.9 && Math.abs(x - 122.7) < 4, `${x}`);
-  await b.press("Snap to holes, shafts and faces; Alt turns it off for the moment", ".tools");
+  await b.more("Snap to parts");
 });
 
 test("snapping stays fast on a robot with more than 550 parts", async () => {
@@ -132,7 +132,7 @@ test("snapping stays fast on a robot with more than 550 parts", async () => {
   await b.js("view.fit([-1, -1.3, 0.9])");
   const target = await b.js(`(() => { const i = view.data.leaves.findIndex((l) => l.path.length === 2 && l.path[1] === ${JSON.stringify(group.instances[0].id)}); return view.data.leaves[i].matrix.slice(12, 15); })()`);
   await b.js(`(() => { const e = [...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent.trim() === "Group 8"); e.scrollIntoView({ block: "nearest" }); e.click(); })()`);
-  await b.press("Move", ".tools");
+  await b.press("Move", ".right");
   const a = await screen(target);
   const one = await screen([target[0], target[1], target[2] + 1]);
   const tip = [a[0], a[1] + Math.sign(one[1] - a[1]) * 60];
@@ -207,7 +207,7 @@ test("collisions in motion show the place, the range and what holds a part", asy
   await put("Wall", [10, 40, 60], [300, 0, 10]);
   const joint = (await s.call("run", { command: { do: "put_joint", assembly: root, joint: { name: "Slide", kind: "slider", parent: base, child: carriage, axis: [1, 0, 0], limits: [0, 360] } } })).touched[0];
   await reload();
-  await b.press("Motion", ".tabs");
+  await b.press("Move joints", ".bottom .tabs");
   await b.press("Find collisions in motion", ".motion");
   await b.until(`document.querySelectorAll(".hits tr").length === 1`);
   await b.click(...(await b.find("css:.hits tr td")));
@@ -238,7 +238,7 @@ test("shafts in bearings get their joints with one click", async () => {
     for (const z of [10, 80]) await add("ttb-bearing-1-2-hex", x, z);
   }
   await reload();
-  await b.press("Motion", ".tabs");
+  await b.press("Move joints", ".bottom .tabs");
   await b.press("Suggest joints", ".motion");
   await b.until(`document.querySelectorAll(".reasons li").length === 3`);
   await shot("c09-suggest");
@@ -268,7 +268,7 @@ test("targets of the field and own ones say which position reaches them", async 
   const { small } = await import("./robots.mjs");
   await small(s.call, "Reach");
   await reload();
-  await b.press("Motion", ".tabs");
+  await b.press("Move joints", ".bottom .tabs");
   await b.press("Which places can it reach?", ".targets");
   await b.until(`document.querySelectorAll(".targets tr").length === 7`);
   const row = (text) => `[...document.querySelectorAll(".targets tr")].find((r) => r.textContent.includes(${JSON.stringify(text)}))`;

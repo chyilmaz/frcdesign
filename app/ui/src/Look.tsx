@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { commands } from "./commands";
 import { t } from "./i18n";
 import { Icon } from "./parts";
-import { look, set, useStore, viewport } from "./store";
-import type { Look, Section, V3 } from "./types";
+import { set, useStore, viewport } from "./store";
+import type { Section, V3 } from "./types";
 
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** The robot drives along X, and Y is its left side */
@@ -49,22 +49,14 @@ function Cube() {
   );
 }
 
-const MODES: [Look["mode"], string, string][] = [["edges", "cube", "Faces with edges"], ["plain", "solid", "Faces only"], ["wires", "wires", "Edges only"], ["clear", "clear", "See through"]];
-
 export function LookTools() {
   const now = useStore((x) => x.settings?.look);
-  const section = useStore((x) => x.section);
   if (!now) return null;
   const key = (id: string) => commands().find((c) => c.id === id)?.key;
   return (
     <div className="looks">
       <Cube />
-      <div className="tools">
-        <button title={`${now.flat ? t("Parallel lines stay parallel") : t("Things far away are smaller")} (${key("flat")})`} aria-label={t("Parallel view")} aria-pressed={now.flat} onClick={() => look({ flat: !now.flat })}><Icon name="flat" size={18} /></button>
-        <button title={`${t("Cut")} (${key("section")})`} aria-label={t("Cut")} aria-pressed={!!section} onClick={() => cutWith(section ? null : { axis: 1, at: null, flip: false })}><Icon name="cut" size={18} /></button>
-        <hr />
-        {MODES.map(([mode, icon, name]) => <button key={mode} title={t(name)} aria-label={t(name)} aria-pressed={now.mode === mode} onClick={() => look({ mode })}><Icon name={icon} size={18} /></button>)}
-      </div>
+      <button className="fit" title={`${t("Show everything")} (${key("fit_all")})`} aria-label={t("Show everything")} onClick={() => viewport.view!.fit()}><Icon name="fit" size={17} /></button>
     </div>
   );
 }

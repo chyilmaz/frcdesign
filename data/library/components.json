@@ -70,6 +70,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-1650/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-1650.STEP",
   "description_en": "60 mm brushless motor with 8 mm keyed shaft; length excludes the 35 mm shaft.",
   "description_tr": "8 mm kamalı milli 60 mm fırçasız motor; boya 35 mm mil dahil değil."
  },
@@ -126,6 +127,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-1653/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-1653.STEP",
   "description_en": "Slim NEO with 15T spline shaft and a 2 in narrow side.",
   "description_tr": "15 dişli spline milli, dar kenarı 2 inç olan ince NEO."
  },
@@ -195,6 +197,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-1651/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-1651.STEP",
   "description_en": "Small 550-size brushless motor for light mechanisms.",
   "description_tr": "Hafif mekanizmalar için 550 boyutunda küçük fırçasız motor."
  },
@@ -336,6 +339,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/kraken-x60",
+  "cadFile": "https://ctre.download/wcp/cad/WCP-0940.step",
   "description_en": "Kraken X60 with integrated Talon FX, trapezoidal commutation.",
   "description_tr": "Tümleşik Talon FX sürücülü Kraken X60, trapez sürüş."
  },
@@ -412,6 +416,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/kraken-x60",
+  "cadFile": "https://ctre.download/wcp/cad/WCP-0940.step",
   "description_en": "Kraken X60 with integrated Talon FX, FOC commutation (Phoenix Pro).",
   "description_tr": "Tümleşik Talon FX sürücülü Kraken X60, FOC sürüş (Phoenix Pro)."
  },
@@ -488,6 +493,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/kraken-x44",
+  "cadFile": "https://ctre.download/wcp/cad/WCP-0941.step",
   "description_en": "Compact 44 mm Kraken with integrated Talon FX, trapezoidal commutation.",
   "description_tr": "Tümleşik Talon FX sürücülü 44 mm Kraken, trapez sürüş."
  },
@@ -564,6 +570,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/kraken-x44",
+  "cadFile": "https://ctre.download/wcp/cad/WCP-0941.step",
   "description_en": "Compact 44 mm Kraken with integrated Talon FX, FOC commutation (Phoenix Pro).",
   "description_tr": "Tümleşik Talon FX sürücülü 44 mm Kraken, FOC sürüş (Phoenix Pro)."
  },
@@ -639,6 +646,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/falcon-500-powered-by-talon-fx",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/FALCON_500_CAD/Falcon_500_CAD.zip",
   "description_en": "Falcon 500 with integrated Talon FX, trapezoidal commutation.",
   "description_tr": "Tümleşik Talon FX sürücülü Falcon 500, trapez sürüş."
  },
@@ -714,6 +722,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/falcon-500-powered-by-talon-fx",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/FALCON_500_CAD/Falcon_500_CAD.zip",
   "description_en": "Falcon 500 with integrated Talon FX, FOC commutation.",
   "description_tr": "Tümleşik Talon FX sürücülü Falcon 500, FOC sürüş."
  },
@@ -770,6 +779,7 @@
   "status": "partial",
   "dataLicence": "facts from maker page; ReCalc MIT for free speed and currents",
   "cadUrl": "https://store.ctr-electronics.com/products/minion-brushless-motor",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/MINION_CAD/Minion.STEP",
   "description_en": "Small spline-shaft motor for Talon FXS; speed and currents come from ReCalc.",
   "description_tr": "Talon FXS için spline milli küçük motor; hız ve akımlar ReCalc verisidir."
  },
@@ -831,15 +841,34 @@
   "partNumber": "217-2000",
   "category": "motor",
   "massKg": 1.2701,
-  "envelopeMm": null,
-  "shape": null,
+  "envelopeMm": [
+   64.01,
+   64.01,
+   114.6
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 64.01,
+   "length": 114.6
+  },
   "specs": {
    "nominalVoltageV": 12,
    "freeSpeedRpm": 5330,
    "stallTorqueNm": 2.41,
    "stallCurrentA": 131,
    "freeCurrentA": 2.7,
-   "peakPowerW": null
+   "peakPowerW": null,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     180
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "depthMm": 9.65,
+    "pilotMm": 19.05
+   }
   },
   "ports": [
    {
@@ -857,6 +886,11 @@
    {
     "url": "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
     "what": "part number, legal motor list (Table 8-1)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://web.mae.ufl.edu/designlab/motors/5330%20RPM%20CIM%20Motor%20Specs.pdf",
+    "what": "drawing: diameter 2.520 in, 5.914 in with the shaft of 1.402 in, holes on a circle of 2.000 in",
     "retrieved": "2026-12-29"
    }
   ],
@@ -874,15 +908,34 @@
   "partNumber": "217-3371",
   "category": "motor",
   "massKg": 0.9798,
-  "envelopeMm": null,
-  "shape": null,
+  "envelopeMm": [
+   64.01,
+   64.01,
+   90.22
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 64.01,
+   "length": 90.22
+  },
   "specs": {
    "nominalVoltageV": 12,
    "freeSpeedRpm": 5840,
    "stallTorqueNm": 1.41,
    "stallCurrentA": 89,
    "freeCurrentA": 3.0,
-   "peakPowerW": null
+   "peakPowerW": null,
+   "mount": {
+    "circleMm": 50.8,
+    "anglesDeg": [
+     0,
+     180
+    ],
+    "thread": "#10-32",
+    "threadDiameterMm": 4.826,
+    "depthMm": 9.65,
+    "pilotMm": 19.05
+   }
   },
   "ports": [
    {
@@ -900,6 +953,11 @@
    {
     "url": "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
     "what": "part number, legal motor list (Table 8-1)",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://web.mae.ufl.edu/designlab/motors/5840%20RPM%20Mini%20CIM%20Motor%20Specs.pdf",
+    "what": "drawing: diameter 2.520 in, 4.954 in with the shaft of 1.402 in, holes on a circle of 2.000 in",
     "retrieved": "2026-12-29"
    }
   ],
@@ -1024,6 +1082,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-11-2158/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-11-2158.STEP",
   "description_en": "Brushed and brushless controller with CAN, PWM and USB-C.",
   "description_tr": "CAN, PWM ve USB-C'li fırçalı ve fırçasız motor sürücüsü."
  },
@@ -1090,6 +1149,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-11-2159/",
+  "cadFile": "https://revrobotics.com/content/cad/NEO-Vortex-Moter-and-SPARK-Flex-Motor-Controller-with-8mm-Shaft.STEP",
   "description_en": "Docking controller for NEO Vortex; undocked length.",
   "description_tr": "NEO Vortex için takılabilir sürücü; boy, motora takılı değilken."
  },
@@ -1164,6 +1224,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/talon-fxs",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/Talon_FXS_CAD/Talon%20FXS%20CAD.zip",
   "description_en": "CAN FD controller for brushed and sensored brushless motors; size without mounting plate.",
   "description_tr": "Fırçalı ve sensörlü fırçasız motorlar için CAN FD sürücü; ölçü montaj plakasız."
  },
@@ -1229,6 +1290,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": null,
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/TALON_SRX_CAD/Talon_SRX_14-838288.zip",
   "description_en": "Brushed motor controller with CAN and a sensor data port; mass excludes wiring.",
   "description_tr": "CAN ve sensör portlu fırçalı motor sürücüsü; ağırlığa kablo dahil değil."
  },
@@ -1288,6 +1350,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/victor-spx",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/VICTOR_SPX_CAD/VICTOR_SPX.STEP",
   "description_en": "Low-cost brushed motor controller with CAN and PWM; mass without wires.",
   "description_tr": "CAN ve PWM'li ekonomik fırçalı motor sürücüsü; ağırlığa kablo dahil değil."
  },
@@ -1427,6 +1490,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-11-1850/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-11-1850.STEP",
   "description_en": "Main power distribution with 24 channels and CAN telemetry.",
   "description_tr": "24 kanallı, CAN telemetrili ana güç dağıtımı."
  },
@@ -1479,6 +1543,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/pdp-2",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/PDP2.0_CAD/PDP%202.0%20CAD.zip",
   "description_en": "24-channel power panel without CAN current monitoring.",
   "description_tr": "24 kanallı güç paneli; CAN akım ölçümü yok."
  },
@@ -1544,6 +1609,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/power-distribution-panel",
+  "cadFile": "https://ctre.download/cad/PDP_CAD.zip",
   "description_en": "Original 16-channel power panel with CAN current telemetry.",
   "description_tr": "CAN akım telemetrili, 16 kanallı eski güç paneli."
  },
@@ -1616,8 +1682,19 @@
   "partNumber": "REV-11-1956",
   "category": "power",
   "massKg": 0.018,
-  "envelopeMm": null,
-  "shape": null,
+  "envelopeMm": [
+   85.73,
+   47.63,
+   29.97
+  ],
+  "shape": {
+   "kind": "box",
+   "size": [
+    85.73,
+    47.63,
+    29.97
+   ]
+  },
   "specs": {
    "nominalVoltageV": 12,
    "voltageMinV": 3,
@@ -1656,6 +1733,7 @@
   "status": "partial",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-11-1956/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-11-1956.STEP",
   "description_en": "Secondary 6-channel distribution for low-current devices; height was not captured.",
   "description_tr": "Düşük akımlı aygıtlar için 6 kanallı ikincil dağıtım; yüksekliği alınamadı."
  },
@@ -1708,6 +1786,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-11-1856/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-11-1856.STEP",
   "description_en": "Passive PoE injector for a robot radio.",
   "description_tr": "Robot telsizi için pasif PoE besleyici."
  },
@@ -2132,6 +2211,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/canivore",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/CANIVORE_CAD/CANivore.STEP",
   "description_en": "USB to CAN FD bus adapter.",
   "description_tr": "USB - CAN FD veri yolu adaptörü."
  },
@@ -2244,6 +2324,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/candle",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/CANDLE_CAD/CANdle.STEP",
   "description_en": "CAN LED controller with on-board LEDs.",
   "description_tr": "Üzerinde LED bulunan CAN'li LED kontrolcüsü."
  },
@@ -2386,6 +2467,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-11-1852/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-11-1852.STEP",
   "description_en": "CAN solenoid and compressor controller, 12 V or 24 V.",
   "description_tr": "12 V veya 24 V çıkışlı, CAN'li selenoid ve kompresör kontrolcüsü."
  },
@@ -2460,6 +2542,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/pneumatic-control-module",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/PCM_CAD/3D/PCM.STEP",
   "description_en": "CAN solenoid and compressor controller; minimum voltage is for 24 V solenoid mode.",
   "description_tr": "CAN'li selenoid ve kompresör kontrolcüsü; en düşük gerilim 24 V selenoid modu içindir."
  },
@@ -2512,8 +2595,16 @@
   "partNumber": "AVT-PP-35",
   "category": "pneumatics",
   "massKg": null,
-  "envelopeMm": null,
-  "shape": null,
+  "envelopeMm": [
+   63.5,
+   63.5,
+   311.15
+  ],
+  "shape": {
+   "kind": "cylinder",
+   "diameter": 63.5,
+   "length": 311.15
+  },
   "specs": {
    "maxPressurePsi": 125
   },
@@ -2521,6 +2612,11 @@
    {
     "url": "https://www.clippard.com/part/AVT-PP-35",
     "what": "maximum pressure",
+    "retrieved": "2026-12-29"
+   },
+   {
+    "url": "https://andymark.com/product-p/am-2649.htm",
+    "what": "diameter 2.5 in and length 12.25 in",
     "retrieved": "2026-12-29"
    }
   ],
@@ -2564,6 +2660,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-11-1107/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-11-1107.STEP",
   "description_en": "0-200 psi analog pressure sensor.",
   "description_tr": "0-200 psi analog basınç sensörü."
  },
@@ -2612,6 +2709,7 @@
   "status": "partial",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/cancoder",
+  "cadFile": "https://ctre.download/cad/Cancoder_CAD.zip",
   "description_en": "CAN magnetic absolute encoder; size is not in the user guide table.",
   "description_tr": "CAN'li manyetik mutlak enkoder; ölçüsü kılavuz tablosunda yok."
  },
@@ -2671,6 +2769,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/canrange",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/CANRANGE_CAD/CANrange%20CAD.zip",
   "description_en": "Time-of-flight distance sensor on CAN.",
   "description_tr": "CAN'li uçuş süresi mesafe sensörü."
  },
@@ -2727,6 +2826,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/pigeon-2",
+  "cadFile": "https://github.com/CrossTheRoadElec/Device-CADs/raw/master/PIGEON_2_CAD/Pigeon%202.STEP",
   "description_en": "CAN IMU for robot heading and tilt.",
   "description_tr": "Robot yönü ve eğimi için CAN'li IMU."
  },
@@ -2808,6 +2908,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-11-1271/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-11-1271.STEP",
   "description_en": "Absolute and quadrature encoder for a 1/2 in hex shaft.",
   "description_tr": "1/2 inç altıgen mil için mutlak ve artımlı enkoder."
  },
@@ -2902,6 +3003,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-31-1557/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-31-1557.STEP",
   "description_en": "I2C color and proximity sensor.",
   "description_tr": "I2C renk ve yakınlık sensörü."
  },
@@ -2939,6 +3041,7 @@
   "status": "partial",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-31-1462/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-31-1462.STEP",
   "description_en": "Hall-effect limit switch.",
   "description_tr": "Hall etkili sınır anahtarı."
  },
@@ -3432,6 +3535,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-3005/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-3005.STEP",
   "description_en": "Compact 3 in swerve module with NEO 550 steering.",
   "description_tr": "NEO 550 yönlendirmeli kompakt 3 inç swerve modülü.",
   "ports": [
@@ -4250,6 +4354,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Compliant-Wheels/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-2029.STEP",
   "description_en": "Soft intake wheel, 1/2 in wide.",
   "description_tr": "12,7 mm genişliğinde yumuşak toplayıcı tekeri."
  },
@@ -4282,6 +4387,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Compliant-Wheels/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-2452.STEP",
   "description_en": "Soft 3 in intake wheel with MAXSpline bore.",
   "description_tr": "MAXSpline göbekli yumuşak 3 inç teker."
  },
@@ -4314,6 +4420,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Compliant-Wheels/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-2453.STEP",
   "description_en": "Soft 4 in intake wheel with MAXSpline bore.",
   "description_tr": "MAXSpline göbekli yumuşak 4 inç teker."
  },
@@ -4346,6 +4453,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Omni-Wheels/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-2472.STEP",
   "description_en": "2 in omni-directional wheel.",
   "description_tr": "2 inç her yöne kayan (omni) teker."
  },
@@ -4378,6 +4486,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Omni-Wheels/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-2473.STEP",
   "description_en": "3 in omni-directional wheel.",
   "description_tr": "3 inç her yöne kayan (omni) teker."
  },
@@ -4410,6 +4519,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Omni-Wheels/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-2474.STEP",
   "description_en": "4 in omni-directional wheel.",
   "description_tr": "4 inç her yöne kayan (omni) teker."
  },
@@ -4442,6 +4552,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Omni-Wheels/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-2476.STEP",
   "description_en": "6 in omni-directional wheel.",
   "description_tr": "6 inç her yöne kayan (omni) teker."
  },
@@ -4474,6 +4585,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Traction-Wheels/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-3280.STEP",
   "description_en": "4 in molded traction wheel.",
   "description_tr": "4 inç kalıplanmış çekiş tekeri."
  },
@@ -4506,6 +4618,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Grip-Wheels/",
+  "cadFile": "https://www.revrobotics.com/content/cad/Grip-Wheel-4in-MAXSpline.STEP",
   "description_en": "4 in high-grip drive wheel.",
   "description_tr": "4 inç yüksek tutuşlu sürüş tekeri."
  },
@@ -4538,6 +4651,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-3002/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-3002.STEP",
   "description_en": "Aluminum wheel for the MAXSwerve module.",
   "description_tr": "MAXSwerve modülü için alüminyum teker."
  },
@@ -5014,6 +5128,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-2100/",
+  "cadFile": "https://revrobotics.com/content/cad/MAXPlanetary%203-Stage.STEP",
   "description_en": "Modular planetary gearbox with 1/2 in hex output; envelope and mass are for zero stages. The length is the one without a stage.",
   "description_tr": "1/2 inç altıgen çıkışlı modüler planet redüktör; ölçü ve ağırlık kademesiz gövdeye ait. Uzunluk, kademesiz uzunluktur."
  },
@@ -5076,6 +5191,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-2100/",
+  "cadFile": "https://revrobotics.com/content/cad/MAXPlanetary%201-Stage.STEP",
   "description_en": "Base kit with 1 cartridge of 5:1. The mass is the sum of the documented ones. Z = 0 is the output side, the motor is at the other end.",
   "description_tr": "Temel kit ve 1 adet 5:1 kartuş. Kütle, belgelenmiş kütlelerin toplamıdır. Z = 0 çıkış tarafıdır, motor öbür uçtadır."
  },
@@ -5138,6 +5254,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-2100/",
+  "cadFile": "https://revrobotics.com/content/cad/MAXPlanetary%202-Stage.STEP",
   "description_en": "Base kit with 2 cartridges of 5:1. The mass is the sum of the documented ones. Z = 0 is the output side, the motor is at the other end.",
   "description_tr": "Temel kit ve 2 adet 5:1 kartuş. Kütle, belgelenmiş kütlelerin toplamıdır. Z = 0 çıkış tarafıdır, motor öbür uçtadır."
  },
@@ -5200,6 +5317,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-2100/",
+  "cadFile": "https://revrobotics.com/content/cad/MAXPlanetary%203-Stage.STEP",
   "description_en": "Base kit with 3 cartridges of 5:1. The mass is the sum of the documented ones. Z = 0 is the output side, the motor is at the other end.",
   "description_tr": "Temel kit ve 3 adet 5:1 kartuş. Kütle, belgelenmiş kütlelerin toplamıdır. Z = 0 çıkış tarafıdır, motor öbür uçtadır."
  },
@@ -5226,6 +5344,7 @@
   "status": "partial",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-21-2120/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-2120.STEP",
   "description_en": "Right-angle gearbox for the MAXPlanetary system.",
   "description_tr": "MAXPlanetary sistemi için dik açılı redüktör."
  },
@@ -5273,6 +5392,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-41-1600/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-41-1600.STEP",
   "description_en": "Small cartridge planetary gearbox; mass with three cartridges, no motor.",
   "description_tr": "Kartuşlu küçük planet redüktör; ağırlık üç kartuşla, motorsuz."
  },
@@ -5789,6 +5909,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/1in-Brackets/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-1203.STEP",
   "description_en": "Corner bracket for 1 in extrusion and tube.",
   "description_tr": "1 inç profil için iç köşe bağlantısı."
  },
@@ -5967,6 +6088,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/MAXSpline-shafts-47in/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-2520.STEP",
   "description_en": "Large aluminum spline tube shaft.",
   "description_tr": "Büyük çaplı alüminyum spline boru mil."
  },
@@ -6153,6 +6275,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://store.ctr-electronics.com/products/wcp-flanged-ball-bearings",
+  "cadFile": "https://ctre.download/wcp/cad/WCP-0783.step",
   "description_en": "Flanged bearing for 1/2 in hex shaft.",
   "description_tr": "1/2 inç altıgen mil için flanşlı rulman."
  },
@@ -6215,6 +6338,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Bearings/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-1915.STEP",
   "description_en": "Flanged bearing for 1/2 in hex shaft; width was not captured.",
   "description_tr": "1/2 inç altıgen mil için flanşlı rulman; genişliği alınamadı."
  },
@@ -6250,6 +6374,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/ION-Bearings/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-21-3199.STEP",
   "description_en": "Flanged bearing that runs on a #10 screw.",
   "description_tr": "#10 vida üzerinde dönen flanşlı rulman."
  },
@@ -10388,6 +10513,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-26-9-1-ratio-24mm-length-8mm-rex-shaft-223-rpm-3-3-5v-encoder/",
+  "cadFile": "https://www.gobilda.com/content/step_files/5203-2402-0027.zip",
   "description_en": "FTC brushed DC gear motor. Speed and torque are at the gearbox output; length excludes the 23.5 mm shaft. Torque converted from 38.0 kg·cm.",
   "description_tr": "FTC için fırçalı DC redüktörlü motor. Hız ve tork redüktör çıkışındadır; boya 23,5 mm mil dahil değil. Tork 38,0 kg·cm değerinden çevrildi."
  },
@@ -10471,6 +10597,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-19-2-1-ratio-24mm-length-8mm-rex-shaft-312-rpm-3-3-5v-encoder/",
+  "cadFile": "https://www.gobilda.com/content/step_files/5203-2402-0019.zip",
   "description_en": "FTC brushed DC gear motor. Speed and torque are at the gearbox output; length excludes the 23.5 mm shaft. Torque converted from 24.3 kg·cm.",
   "description_tr": "FTC için fırçalı DC redüktörlü motor. Hız ve tork redüktör çıkışındadır; boya 23,5 mm mil dahil değil. Tork 24,3 kg·cm değerinden çevrildi."
  },
@@ -10554,6 +10681,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-13-7-1-ratio-24mm-length-8mm-rex-shaft-435-rpm-3-3-5v-encoder/",
+  "cadFile": "https://www.gobilda.com/content/step_files/5203-2402-0014.zip",
   "description_en": "FTC brushed DC gear motor. Speed and torque are at the gearbox output; length excludes the 23.5 mm shaft. Torque converted from 18.7 kg·cm.",
   "description_tr": "FTC için fırçalı DC redüktörlü motor. Hız ve tork redüktör çıkışındadır; boya 23,5 mm mil dahil değil. Tork 18,7 kg·cm değerinden çevrildi."
  },
@@ -10637,6 +10765,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-5-2-1-ratio-24mm-length-8mm-rex-shaft-1150-rpm-3-3-5v-encoder/",
+  "cadFile": "https://www.gobilda.com/content/step_files/5203-2402-0005.zip",
   "description_en": "FTC brushed DC gear motor. Speed and torque are at the gearbox output; length excludes the 23.5 mm shaft. Torque converted from 7.9 kg·cm.",
   "description_tr": "FTC için fırçalı DC redüktörlü motor. Hız ve tork redüktör çıkışındadır; boya 23,5 mm mil dahil değil. Tork 7,9 kg·cm değerinden çevrildi."
  },
@@ -10714,6 +10843,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/5000-series-12vdc-motor-with-8mm-rex-pinion-shaft/",
+  "cadFile": "https://www.gobilda.com/content/step_files/5000-0002-4008.zip",
   "description_en": "Direct-drive motor without gearbox; free speed is the tested value. Length includes the motor mount (about 81.8 mm), not the 32 mm shaft.",
   "description_tr": "Redüktörsüz motor; boştaki hız test değeridir. Boya motor bağlantı parçası dahildir (yaklaşık 81,8 mm), 32 mm mil dahil değildir."
  },
@@ -10780,6 +10910,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/2000-series-dual-mode-servo-25-2-torque/",
+  "cadFile": "https://www.gobilda.com/content/step_files/2000-0025-0002.zip",
   "description_en": "Standard-size servo; main values are at 6 V. The box includes the mounting ears and the 4 mm spline.",
   "description_tr": "Standart boy servo; ana değerler 6 V içindir. Kutuya bağlantı kulakları ve 4 mm dişli mil dahildir."
  },
@@ -10834,6 +10965,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/96mm-mecanum-wheel-set-70a-durometer-bearing-supported-rollers/",
+  "cadFile": "https://www.gobilda.com/content/step_files/3213-3606-0002.zip",
   "description_en": "Mecanum wheel with bearing supported rollers. Sold as a set; mass is for one wheel.",
   "description_tr": "Rulmanlı makaralı mecanum teker. Set olarak satılır; kütle tek teker içindir."
  },
@@ -10889,6 +11021,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/gripforce-mecanum-wheel-set-o104mm-40a-durometer-rollers/",
+  "cadFile": "https://www.gobilda.com/content/step_files/3625-0202-0104.zip",
   "description_en": "Mecanum wheel with silicone rollers. Sold as a set; mass is for one wheel.",
   "description_tr": "Silikon makaralı mecanum teker. Set olarak satılır; kütle tek teker içindir."
  },
@@ -10944,6 +11077,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/3614-series-rhino-wheel-14mm-bore-96mm-diameter-30a-durometer/",
+  "cadFile": "https://www.gobilda.com/content/step_files/3614-0014-0096.zip",
   "description_en": "Traction wheel with rubber tread.",
   "description_tr": "Kauçuk kaplı çekiş tekeri."
  },
@@ -10998,6 +11132,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/96mm-omni-wheel-14mm-bore-50a-durometer/",
+  "cadFile": "https://www.gobilda.com/content/step_files/3624-0014-0096.zip",
   "description_en": "Double-row omni wheel, the replacement of the 3604 series. Width is the sum of the drawing dimensions 12 + 4 + 8 mm.",
   "description_tr": "3604 serisinin yerini alan çift sıralı omni teker. Genişlik, çizimdeki 12 + 4 + 8 mm ölçülerinin toplamıdır."
  },
@@ -11054,6 +11189,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/3604-series-omni-wheel-14mm-bore-96mm-diameter/",
+  "cadFile": "https://www.gobilda.com/content/step_files/3604-0014-0096.zip",
   "description_en": "Discontinued single-row omni wheel. Width is the roller diameter; the hub is 10 mm.",
   "description_tr": "Üretimi biten tek sıralı omni teker. Genişlik makara çapıdır; göbek 10 mm."
  },
@@ -11110,6 +11246,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1120-series-u-channel-11-hole-288mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1120-0011-0288.zip",
   "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
   "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
  },
@@ -11166,6 +11303,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1120-series-u-channel-12-hole-312mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1120-0012-0312.zip",
   "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
   "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
  },
@@ -11222,6 +11360,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1120-series-u-channel-13-hole-336mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1120-0013-0336.zip",
   "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
   "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
  },
@@ -11278,6 +11417,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1120-series-u-channel-14-hole-360mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1120-0014-0360.zip",
   "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
   "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
  },
@@ -11334,6 +11474,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1120-series-u-channel-15-hole-384mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1120-0015-0384.zip",
   "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
   "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
  },
@@ -11390,6 +11531,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1120-series-u-channel-16-hole-408mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1120-0016-0408.zip",
   "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
   "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
  },
@@ -11446,6 +11588,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1120-series-u-channel-17-hole-432mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1120-0017-0432.zip",
   "description_en": "Aluminum U-channel, 48 x 48 mm, 2.5 mm wall, open on one side.",
   "description_tr": "Alüminyum U profil, 48 x 48 mm, 2,5 mm et, bir yüzü açık."
  },
@@ -11502,6 +11645,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1121-series-low-side-u-channel-11-hole-288mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1121-0011-0288.zip",
   "description_en": "Aluminum U-channel, 48 x 12 mm, 2.5 mm wall, open on one side.",
   "description_tr": "Alüminyum U profil, 48 x 12 mm, 2,5 mm et, bir yüzü açık."
  },
@@ -11558,6 +11702,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1121-series-low-side-u-channel-17-hole-432mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1121-0017-0432.zip",
   "description_en": "Aluminum U-channel, 48 x 12 mm, 2.5 mm wall, open on one side.",
   "description_tr": "Alüminyum U profil, 48 x 12 mm, 2,5 mm et, bir yüzü açık."
  },
@@ -11605,6 +11750,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1123-series-pattern-plate-3-x-7-hole-96-x-192mm/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1123-0096-0192.zip",
   "description_en": "Aluminum pattern plate with 14 mm holes on a 24 mm pitch.",
   "description_tr": "24 mm aralıklı 14 mm delikli alüminyum desen plakası."
  },
@@ -11650,6 +11796,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1116-series-grid-plate-11-x-29-hole-88-x-232mm/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1116-0088-0232.zip",
   "description_en": "Aluminum plate with 4 mm holes on an 8 mm grid.",
   "description_tr": "8 mm ızgarada 4 mm delikli alüminyum plaka."
  },
@@ -11719,6 +11866,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1310-series-hyper-hub-8mm-rex-bore/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1310-0016-4008.zip",
   "description_en": "Clamping hub with a 16 mm square M4 pattern. Length is 20 mm body + 2 mm pilot; diameter is the swept circle.",
   "description_tr": "16 mm kare M4 desenli sıkmalı göbek. Boy 20 mm gövde + 2 mm faturadır; çap dönüş dairesidir."
  },
@@ -11763,6 +11911,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/2106-series-stainless-steel-rex-shaft-8mm-diameter-120mm-length/",
+  "cadFile": "https://www.gobilda.com/content/step_files/2106-4008-1200.zip",
   "description_en": "7 mm hex shaft with corners ground to 8 mm; it also turns in a round 8 mm bearing.",
   "description_tr": "Köşeleri 8 mm çapa taşlanmış 7 mm altıgen mil; yuvarlak 8 mm rulmanda da döner."
  },
@@ -11806,6 +11955,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.gobilda.com/1611-series-flanged-ball-bearing-8mm-rex-id-x-14mm-od-5mm-thickness-2-pack/",
+  "cadFile": "https://www.gobilda.com/content/step_files/1611-0514-4008.zip",
   "description_en": "Flanged bearing for the 14 mm holes of the channel. Mass is for one bearing.",
   "description_tr": "Profildeki 14 mm delikler için flanşlı rulman. Kütle tek rulman içindir."
  },
@@ -12221,6 +12371,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://docs.revrobotics.com/duo-control/control-system-overview/control-hub-basics",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-31-1595.STEP",
   "description_en": "FTC robot controller with 4 motor and 6 servo ports.",
   "description_tr": "4 motor ve 6 servo portlu FTC robot denetleyicisi."
  },
@@ -12324,6 +12475,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-31-1153/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-31-1153.STEP",
   "description_en": "Adds 4 motor and 6 servo ports to a Control Hub.",
   "description_tr": "Control Hub'a 4 motor ve 6 servo portu ekler."
  },
@@ -12377,6 +12529,7 @@
   "status": "verified",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-31-1302/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-31-1302.STEP",
   "description_en": "FTC robot battery with XT30 connector and 20 A fuse; dimensions are the maximum.",
   "description_tr": "XT30 konnektörlü, 20 A sigortalı FTC robot aküsü; ölçüler azami değerdir."
  },
@@ -12427,6 +12580,7 @@
   "status": "partial",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/REV-41-1291/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-41-1291.STEP",
   "description_en": "37 mm brushed DC motor of REV DUO; the length is not stated.",
   "description_tr": "REV DUO'nun 37 mm fırçalı DC motoru; boyu yazmıyor."
  },
@@ -12477,6 +12631,7 @@
   "status": "partial",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-41-1301/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-41-1301.STEP",
   "description_en": "HD Hex motor with 40:1 spur gearbox. The currents are of the bare motor.",
   "description_tr": "40:1 düz dişli redüktörlü HD Hex motor. Akımlar redüktörsüz motorun değerleridir."
  },
@@ -12525,6 +12680,7 @@
   "status": "partial",
   "dataLicence": "facts from maker page",
   "cadUrl": "https://www.revrobotics.com/rev-41-1300/",
+  "cadFile": "https://www.revrobotics.com/content/cad/REV-41-1300.STEP",
   "description_en": "Right-angle gear motor with 5 mm female hex output; size and free current are not stated.",
   "description_tr": "5 mm dişi altıgen çıkışlı dik açılı redüktörlü motor; ölçüsü ve boştaki akımı yazmıyor."
  }

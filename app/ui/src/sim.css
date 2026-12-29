@@ -43,7 +43,8 @@
 .sim .score .blue { background: #1c63d5; } .sim .score .red { background: #d9262f; }
 .sim .score [data-active=false] { filter: saturate(.45) brightness(.72); }
 
-.sim .hud { position: absolute; right: 12px; bottom: 62px; display: grid; gap: 9px; width: 148px; padding: 11px 13px; border-radius: 12px; background: var(--card); backdrop-filter: blur(14px); box-shadow: 0 2px 14px rgba(0, 0, 0, .18); }
+.sim .right-side { position: absolute; right: 12px; top: 12px; bottom: 62px; display: flex; flex-direction: column; justify-content: flex-end; gap: 9px; pointer-events: none; }
+.sim .hud { flex: none; display: grid; gap: 9px; width: 158px; padding: 11px 13px; border-radius: 12px; background: var(--card); backdrop-filter: blur(14px); box-shadow: 0 2px 14px rgba(0, 0, 0, .18); }
 .sim .hud small { display: block; color: var(--muted); line-height: 1.2; }
 .sim .hud small.ok { color: var(--ok); } .sim .hud small.warn { color: var(--warn); }
 .sim .hud b { font-size: 20px; line-height: 1.2; font-weight: 650; }
@@ -81,3 +82,6 @@
 .sim .panel :has(> .num ~ .num) > .num input { padding-right: 6px; }
 body:has(.sim) .toast { bottom: auto; top: 128px; }
 .sim .point.head { padding: 0 6px; background: none; margin-bottom: -4px; }
+
+.sim .shot { flex: 0 1 auto; min-height: 0; overflow: hidden; gap: 5px; } .sim .shot > b { font-size: 15px; } .sim .shot dl { display: grid; grid-template-columns: 1fr; gap: 1px; font-size: 11.5px; } .sim .shot dl div { display: flex; justify-content: space-between; gap: 6px; } .sim .shot dt { min-width: 0; } .sim .shot dd { flex: none; font-weight: 600; }
+.sim .forces { padding-top: 5px; border-top: 1px solid var(--line); } .sim .forces i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }

@@ -129,7 +129,7 @@ fn undo_redo_and_wrong_requests() {
     for (name, args) in [
         ("nothing", json!({})), ("run", json!({})), ("run", json!({ "command": { "do": "delete", "ids": ["x"] } })), ("open", json!({ "path": "/does/not/exist" })),
         ("body", json!({ "key": "x" })), ("save", json!({})), ("template", json!({ "template": { "template": "swerve_chassis", "length_mm": 1, "width_mm": 1, "module": "x" } })),
-        ("export", json!({ "format": "exe", "path": "/tmp/x" })), ("recover", json!({ "id": "../../x" })), ("accept", Value::Null), ("ask", json!({ "text": "hello" })),
+        ("export", json!({ "format": "exe", "path": "/tmp/x" })), ("recover", json!({ "id": "../../x" })), ("accept", Value::Null), ("ask", json!({})),
     ] {
         error(&app, name, args);
     }
@@ -989,7 +989,8 @@ fn the_sample_robot_drives_turns_and_shoots() {
     assert_eq!(roles.iter().filter(|r| **r == "drivetrain").count(), 1, "{roles:?}");
     let start = call(&app, "sim_start", json!({}));
     assert_eq!((start["lent"].as_array().unwrap().len(), start["field"]["id"].as_str()), (0, Some("rebuilt-2026")));
-    assert_eq!(start["joints"].as_object().unwrap().len(), roles.len() - 1);
+    let groups = start["groups"].as_array().unwrap().iter().map(|g| g.as_i64().unwrap()).max().unwrap() + 1;
+    assert!(groups >= roles.len() as i64 - 1, "each mechanism moves something: {groups}");
     let mut state = Value::Null;
     for i in 0..420 {
         // It drives sideways during the shots

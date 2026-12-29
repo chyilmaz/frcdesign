@@ -36,10 +36,13 @@ export function coarse(body: Body, radius: number): Coarse {
   if (body.indices.length / 3 < FEW) return body;
   const old = known.get(body);
   if (old) return old;
-  const { positions: p, normals: n, indices } = body;
+  // The geometry process made better meshes than the cubes can; the one that nobody can tell from the fine one
+  const ready = body.coarse.filter((c) => c.error <= 0.8).at(-1);
+  const { positions: p, normals: n } = body;
+  const indices = ready?.indices ?? body.indices;
   const corners = p.length / 3;
-  // A point of the picture is about 3 mm at the usual distance; the small parts keep their form
-  const size = Math.min(3, Math.max(0.8, radius / 30));
+  // A point of the picture is about 2 mm at the usual distance; the small parts keep their form
+  const size = Math.min(1.6, Math.max(0.6, radius / 45));
   const [cells, places] = [new Numbers(corners), new Numbers(corners)];
   const [cell, place] = [new Int32Array(corners), new Int32Array(corners)];
   const [first, points, normals] = [new Int32Array(corners), new Float32Array(p.length), new Float32Array(p.length)];

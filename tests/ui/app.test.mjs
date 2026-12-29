@@ -70,7 +70,7 @@ test("the first start shows the welcome window and makes a project", async () =>
 });
 
 test("a part starts with a sketch that takes a dimension", async () => {
-  await b.press("Part", ".top");
+  await b.add("Draw a new part");
   await b.find("css:.sketch path.curve");
   const line = await b.js(`(() => { const e = [...document.querySelectorAll(".sketch path.curve")][0], p = e.getPointAtLength(e.getTotalLength() / 3), m = e.getScreenCTM(); return [p.x * m.a + m.e, p.y * m.d + m.f]; })()`);
   await b.click(...line);
@@ -193,12 +193,12 @@ test("the gizmo moves the selection", async () => {
 });
 
 test("a template makes a robot that is checked against the season", async () => {
-  await b.press("Template", ".top");
+  await b.add("Template");
   await shot("06-template");
   await b.press("Add to robot", "dialog");
   await becomes((d) => root(d).instances.some((i) => i.name === "Swerve drive"), "a chassis");
   await closed();
-  await b.press("Template", ".top");
+  await b.add("Template");
   await b.press("Arm", "dialog");
   await b.press("Add to robot", "dialog");
   await becomes((d) => d.assemblies.flatMap((a) => a.joints).some((j) => j.kind === "revolute"), "an arm with a joint");
@@ -255,10 +255,9 @@ test("a plate gets pockets", async () => {
     { name: "Holes", type: "hole", frame: { origin: [0, 0, 6], z: [0, 0, 1], x: [1, 0, 0] }, points: [[60, 100], [240, 100]], diameter: 28.6 }] } } });
   await reload();
   await b.js(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent === "Side plate").click()`);
-  await b.until(`[...document.querySelectorAll(".right summary")].find((x) => x.textContent === "Make lighter")?.click() ?? true`);
+  await b.press("Make lighter", ".ribbon");
   await b.press("Cut pockets", ".right");
-  await b.until(`document.body.textContent.includes("% lighter")`);
-  await b.js(`document.querySelector(".right details[open]").scrollIntoView({ block: "center" })`);
+  await b.until(`/\\d %/.test(document.querySelector(".lighten .saved")?.textContent ?? "")`);
   await wait(500);
   await shot("21-pockets");
   for (let i = 0; i < 2; i++) await s.call("undo");
@@ -298,7 +297,7 @@ test("two holes are put together with the mouse, the others meet, and screws go 
   await b.key("s", { code: "KeyS" });
   await s.call("state");
   await b.js(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent === "Upper").click()`);
-  await b.press("Put screws in holes", ".right");
+  await b.more("Screws");
   await b.until(`document.querySelector(".toast")?.textContent.includes("4 screws with nuts")`);
   await b.until(`view.data.leaves.length === ${leaves.length + 8}`);
   await look(lower, "60, -110, 100");
@@ -309,8 +308,7 @@ test("two holes are put together with the mouse, the others meet, and screws go 
 });
 
 test("the guide sees what the person did", async () => {
-  await b.press("Menu", ".top");
-  await b.press("First robot, step by step", ".top");
+  await b.menu("First robot, step by step");
   // The robot has a chassis and an arm already, so the guide goes to the slider alone
   await b.until(`document.querySelector(".lesson h4")?.textContent === "Move the joint"`);
   await shot("22-guide");
@@ -376,7 +374,7 @@ test("the buttons of an item, a joint, a note and the wiring work", async () => 
   await becomes((d) => !root(d).instances.find((i) => i.id === motor.id).hidden, "a motor that is shown");
 
   await b.press("Join to another item", ".right");
-  await b.press("Join", ".right");
+  await b.js(`[...document.querySelectorAll(".right details button")].find((x) => x.textContent === "Join").click()`);
   await becomes((d) => root(d).joints.some((j) => j.child === motor.id), "a joint");
   await b.press("Release", ".right");
   await becomes((d) => !root(d).joints.some((j) => j.child === motor.id), "no joint");
@@ -397,7 +395,7 @@ test("the buttons of an item, a joint, a note and the wiring work", async () => 
   await b.press("css:tbody [aria-label=Delete]", ".bottom");
   await becomes((d) => d.wires.length === 0, "no wire");
 
-  await b.press("Simulation", ".bottom");
+  await b.press("Mechanisms", ".bottom");
   const count = before.mechanisms.length;
   await choose(`document.querySelector('.bottom [aria-label="New mechanism"]')`, "flywheel");
   await becomes((d) => d.mechanisms.length === count + 1, "a flywheel");
@@ -413,12 +411,13 @@ test("the buttons of an item, a joint, a note and the wiring work", async () => 
   await b.until(`(() => { const a = ${JSON.stringify(arm)}; return view.matrices.some((v, i) => Math.abs(v - a[i]) > 0.1); })()`);
   await wait(1500);
 
-  await b.press("css:.leaf[title]", ".left");
+  await b.press("css:button.leaf", ".left");
   await b.press("Keep this position", ".right");
   await b.press("Reset", ".right");
   await b.press("Delete joint", ".right");
   await becomes((d) => !d.assemblies.some((a) => a.joints.some((j) => j.kind === "revolute")), "no arm joint");
 
+  await b.press("Notes", ".right");
   await b.fill('css:input[placeholder="Title of a new note"]', "Weight goal", ".right");
   await b.press("Add", ".right");
   await becomes((d) => d.notes.some((n) => n.name === "Weight goal"), "a note");
@@ -432,7 +431,7 @@ test("the buttons of an item, a joint, a note and the wiring work", async () => 
   await becomes((d) => JSON.stringify(d.assemblies) === JSON.stringify(before.assemblies), "the robot as before");
   await b.press("Log", ".bottom");
   await b.press("Checks", ".bottom");
-  for (const [name, title] of [["About FRCDesign", "Version"], ["Recover unsaved work", "did not close normally"], ["Settings", "Appearance"]]) {
+  for (const [name, title] of [["About FRCDesign", "Version"], ["Recover unsaved work", "did not close normally"]]) {
     await b.press("Menu", ".top");
     await tap(`[...document.querySelectorAll(".top .popup button")].find((x) => x.textContent.startsWith(${JSON.stringify(name)}))`);
     await b.until(`document.querySelector("dialog")?.textContent.includes(${JSON.stringify(title)})`);
@@ -444,7 +443,7 @@ test("the buttons of an item, a joint, a note and the wiring work", async () => 
 
 test("the arm moves on its joint", async () => {
   await b.press("css:.tabs button:nth-child(2)", ".left");
-  await b.press("css:.leaf[title]", ".left");
+  await b.press("css:button.leaf", ".left");
   const before = await b.js("Array.from(view.matrices)");
   await b.js(`(() => { const e = document.querySelector(".right input[type=range]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, 45); e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await b.until(`(() => { const a = ${JSON.stringify(before)}; return view.matrices.some((v, i) => Math.abs(v - a[i]) > 0.1); })()`);
@@ -471,7 +470,7 @@ test("a second joint follows the arm", async () => {
 });
 
 test("the mechanism simulation gives a result and drawings", async () => {
-  await b.press("Simulation", ".bottom");
+  await b.press("Mechanisms", ".bottom");
   await b.until(`document.querySelectorAll(".bottom .chart").length >= 2`);
   const facts = await b.js(`document.querySelector(".bottom .facts").textContent`);
   assert.match(facts, /\d/);
@@ -496,7 +495,7 @@ test("save, export and open", async () => {
     const file = join(out, `robot.${name}`);
     b.answer(file);
     await b.js("document.activeElement.blur()");
-    await b.press("Export", ".top");
+    await b.menu("Export");
     await b.js(`[...document.querySelectorAll("dialog .choices button")].find((x) => x.querySelector("b").textContent === "${format}").click()`);
     if (name === "step") await shot("11-export");
     await b.press("Export", "dialog footer");
@@ -604,45 +603,6 @@ test("a folder with files of makers gives the real shape of a component", async 
   b.answer(null);
 });
 
-test("the assistant works with a model and the person decides", async () => {
-  // A small model server with fixed answers in the format of OpenAI
-  const asked = [];
-  const model = createServer((q, r) => {
-    let text = "";
-    q.on("data", (d) => (text += d)).on("end", () => {
-      const send = (x) => (r.setHeader("content-type", "application/json"), r.end(JSON.stringify(x)));
-      if (q.url.endsWith("/models")) return send({ data: [{ id: "test-model" }] });
-      const body = JSON.parse(text);
-      asked.push(body);
-      const done = body.messages.some((m) => m.role === "tool");
-      send({
-        choices: [{ message: done ? { role: "assistant", content: "I added a plate of 200 × 100 mm." } : {
-          role: "assistant", content: "", tool_calls: [{ id: "1", type: "function", function: { name: "create_plate", arguments: JSON.stringify({ name: "Sensor plate", width_mm: 200, height_mm: 100, thickness_mm: 5, material: "aluminium_6061" }) } }],
-        } }], usage: { prompt_tokens: 100, completion_tokens: 20 },
-      });
-    });
-  });
-  await new Promise((r) => model.listen(0, "127.0.0.1", r));
-  const { settings } = await s.call("settings");
-  settings.providers = settings.providers.map((p) => (p.id === "ollama" ? { ...p, enabled: true, model: "test-model", base_url: `http://127.0.0.1:${model.address().port}/v1` } : p));
-  await s.call("set_settings", { settings });
-  await reload();
-  await b.press("Assistant", ".tabs");
-  await b.fill("css:.ask textarea", "add a plate for a sensor", ".left");
-  const before = (await state()).document;
-  await b.press("Send", ".ask");
-  await b.until(`document.querySelector(".proposal")`, 30000);
-  assert.deepEqual((await state()).document, before, "the project does not change before the decision");
-  assert.ok(asked[0].tools.length > 8);
-  await b.press("Preview", ".proposal");
-  await shot("12-assistant");
-  await b.press("Accept", ".proposal");
-  await becomes((d) => d.parts.some((p) => p.name === "Sensor plate"), "the plate of the proposal");
-  await b.press("Undo", ".top");
-  await becomes((d) => !d.parts.some((p) => p.name === "Sensor plate"), "no plate after undo");
-  model.close();
-});
-
 test("all texts have a Turkish translation", async () => {
   const { settings } = await s.call("settings");
   await s.call("set_settings", { settings: { ...settings, language: "tr", theme: "dark" } });
@@ -661,7 +621,7 @@ test("all texts have a Turkish translation", async () => {
     await b.key("Escape");
     await b.until(`!document.querySelector("dialog")`);
   }
-  for (const d of ["Şablon", "Dışa aktar"]) (await b.press(d, ".top"), await b.press("Kapat", "dialog header"));
+  for (const [where, d] of [["add", "Şablon"], ["menu", "Dışa aktar"]]) (await b[where](d), await b.press("Kapat", "dialog header"));
   assert.deepEqual(await b.js("[...missing]"), []);
 });
 

@@ -85,6 +85,61 @@ def window(guard):
         raise SystemExit("the program has an old window; run tools/release/build.sh first")
 
 
+# Middle of the two icons in the window of the disk image, in points; the arrow of the picture lies between them
+PLACES = {"app": (150, 215), "Applications": (510, 215)}
+LAYOUT = """
+on run {volume, x1, y1, x2, y2}
+  tell application "Finder"
+    tell disk volume
+      open
+      set w to container window
+      set current view of w to icon view
+      set toolbar visible of w to false
+      set statusbar visible of w to false
+      set the bounds of w to {200, 140, 860, 588}
+      set o to icon view options of w
+      set arrangement of o to not arranged
+      set icon size of o to 112
+      set text size of o to 13
+      set background picture of o to file ".background:picture.png"
+      set position of item "%s.app" to {x1 as integer, y1 as integer}
+      set position of item "Applications" to {x2 as integer, y2 as integer}
+      update without registering applications
+      delay 1
+      close
+    end tell
+  end tell
+end run
+""" % NAME
+
+
+def disk(stage, dmg):
+    """An image whose window shows where the application goes. Without a Finder that listens it is a plain image."""
+    draft = dmg.with_suffix(".draft.dmg")
+    folder = stage / ".background"
+    folder.mkdir()
+    shutil.copy2(REPO / "tools/release/disk-image.png", folder / "picture.png")
+    shutil.copy2(stage / f"{NAME}.app/Contents/Resources/icon.icns", stage / ".VolumeIcon.icns")
+    text("hdiutil", "create", "-ov", "-quiet", "-volname", NAME, "-srcfolder", stage, "-fs", "HFS+", "-format", "UDRW", draft)
+    mount = Path(re.search(r"(/Volumes/.*)", text("hdiutil", "attach", "-readwrite", "-noverify", "-noautoopen", draft))[1])
+    try:
+        subprocess.run(["SetFile", "-a", "C", str(mount)], stderr=subprocess.DEVNULL)
+        places = [str(v) for place in PLACES.values() for v in place]
+        done = subprocess.run(["osascript", "-e", LAYOUT, mount.name, *places], stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, universal_newlines=True, timeout=60)
+        if done.returncode:
+            print("the window of the image has no layout:", done.stdout.strip())
+        for _ in range(20):
+            if done.returncode or (mount / ".DS_Store").exists():
+                break
+            time.sleep(0.5)
+        subprocess.run(["sync"])
+    finally:
+        text("hdiutil", "detach", mount)
+    text("hdiutil", "convert", draft, "-ov", "-quiet", "-format", "ULFO", "-o", dmg)
+    draft.unlink()
+
+
 def build(guard):
     source = Path(os.environ["OCCT_SHARED"])
     out = guard.directory("release")
@@ -138,7 +193,7 @@ def build(guard):
     try:
         shutil.copytree(app, stage / app.name, symlinks=True)
         (stage / "Applications").symlink_to("/Applications")
-        text("hdiutil", "create", "-ov", "-quiet", "-volname", NAME, "-srcfolder", stage, "-format", "ULFO", dmg)
+        disk(stage, dmg)
     finally:
         (stage / "Applications").unlink()
         guard.remove(stage)
@@ -190,6 +245,7 @@ class Check:
         app = self.work / "Şase test" / f"{NAME}.app"
         try:
             self.report("the image has the application and the link", (mount / app.name).is_dir() and (mount / "Applications").is_symlink())
+            self.report("the window of the image has its picture and its places", (mount / ".DS_Store").is_file() and (mount / ".background/picture.png").is_file())
             shutil.copytree(mount / app.name, app, symlinks=True)
         finally:
             text("hdiutil", "detach", mount)

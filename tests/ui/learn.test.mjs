@@ -9,7 +9,7 @@ const shots = process.env.SHOTS;
 let s, b;
 const shot = async (name) => shots && (await wait(450), await b.shot(join(shots, `${name}.png`)));
 const settings = async () => (await s.call("settings")).settings;
-const menu = async (name) => (await b.press("Menu"), await b.press(name, ".popup"));
+const menu = async (name) => b.menu(name);
 
 before(async () => {
   s = await server();
@@ -50,14 +50,14 @@ test("a robot is built item by item", async () => {
   await s.call("new", { name: "Empty", season: 2026 });
   await b.js("readAgain()");
   await menu("Build a robot, item by item");
-  const step = () => b.js(`document.querySelector(".step h4")?.textContent ?? ""`);
-  const at = (name) => b.until(`document.querySelector(".step h4")?.textContent.startsWith(${JSON.stringify(name)})`);
+  const step = () => b.js(`document.querySelector(".task h4")?.textContent ?? ""`);
+  const at = (name) => b.until(`document.querySelector(".task h4")?.textContent.startsWith(${JSON.stringify(name)})`);
   await at("The first tube");
   await shot("75-building");
   await b.press("Take the item", ".lesson");
   await at("Move a tube");
   await b.press("Take the item", ".lesson");
-  await b.until(`document.querySelector(".step .num")?.textContent.startsWith("200")`);
+  await b.until(`document.querySelector(".task .num")?.textContent.startsWith("200")`);
   await shot("76-building-move");
   // The person moves it nearly there, and the program does the rest
   await b.js(`view.onMove({ at: [0, 188, 3], rotation: [0, 0, 0, 1] })`);
@@ -87,7 +87,7 @@ test("a rule of the team is added in the settings and checked", async () => {
   await s.call("template", { template: { template: "swerve_chassis", length_mm: 700, width_mm: 650, module: "sds-mk4i" } });
   await b.js("readAgain()");
   await b.press("Settings", ".top");
-  await b.press("Team rules", "dialog nav");
+  await b.press("Work and checks", "dialog nav");
   await b.press("Add a rule", "dialog");
   await b.until(`document.querySelectorAll(".rule").length === 1`);
   await b.fill("css:.rule [aria-label='At most']", "5", "dialog");
@@ -104,10 +104,10 @@ test("the simple window has fewer buttons with names", async () => {
   const all = await tabs();
   await b.press("Settings", ".top");
   await b.press("General", "dialog nav");
+  await b.js(`document.querySelectorAll(".page details").forEach((d) => (d.open = true))`);
   await b.press("All tools and numbers", "dialog");
-  await b.until(`!!document.querySelector(".tools.named")`);
   await b.press("Close", "dialog");
-  assert.ok((await tabs()) < all);
-  assert.equal(await b.js(`document.querySelector(".tools.named button").textContent`), "Select");
+  await b.until(`document.querySelectorAll(".bottom .tabs button").length < ${all}`);
+  assert.deepEqual(await b.js(`[...document.querySelectorAll(".ribbon > * > button, .ribbon > button")].map((x) => x.textContent.replace(/\\d+$/, ""))`), ["Part", "Plate", "Make lighter", "Wires", "Check", "More"]);
   await shot("74-simple");
 });

@@ -105,7 +105,7 @@ fn the_protocol_without_a_handshake() {
     assert!(tools.len() > 20 && r["result"]["ttlMs"].as_u64().is_some());
     assert_eq!(tools.iter().find(|t| t["name"] == "overview").unwrap()["annotations"]["readOnlyHint"], true);
     assert_eq!(tools.iter().find(|t| t["name"] == "delete").unwrap()["annotations"]["destructiveHint"], true);
-    assert_eq!(ask("resources/list", json!({}), meta(now))["result"]["resources"].as_array().unwrap().len(), 2);
+    assert_eq!(ask("resources/list", json!({}), meta(now))["result"]["resources"].as_array().unwrap().len(), 3);
     let r = ask("prompts/get", json!({ "name": "design", "arguments": { "what": "an intake" } }), meta(now));
     assert!(r["result"]["messages"][0]["content"]["text"].as_str().unwrap().contains("an intake"));
 
@@ -418,4 +418,35 @@ fn templates_and_analysis_are_short_and_right() {
     assert!(setup["command"].as_str().unwrap().starts_with("claude mcp add --scope user frcdesign -- "));
     let desktop: Value = serde_json::from_str(setup["desktop"].as_str().unwrap()).unwrap();
     assert_eq!(desktop["mcpServers"]["frcdesign"]["args"][1], json!(data));
+}
+
+#[test]
+fn many_calls_are_one_step() {
+    let data = folder();
+    let app = app_in(&data);
+    switch(&app, true, false);
+    let mut c = Client::new(&data, "claude-code");
+    let map = c.good("guide", json!({}));
+    assert!(["`robot_frc`", "wcp-kraken-x60", "$1.instance"].iter().all(|w| map.contains(w)), "{map}");
+    assert_eq!(std::fs::read_to_string(data.join("claude-guide.md")).unwrap(), map, "the file is the same map");
+    let calls = json!([
+        { "tool": "create_plate", "arguments": { "name": "Side", "width_mm": 300, "height_mm": 200, "thickness_mm": 6.35 } },
+        { "tool": "place_component", "arguments": { "key": "wcp-kraken-x60", "z_mm": 90 } },
+        { "tool": "run_command", "arguments": { "command": { "do": "rename", "id": "$2.instance", "name": "Roller motor" } } },
+        { "tool": "lighten", "arguments": { "part": "$1.part", "shape": "honeycomb" } }
+    ]);
+    let done: Value = serde_json::from_str(&c.good("batch", json!({ "label": "Intake side", "calls": calls }))).unwrap();
+    assert!(done[3]["lighter_percent"].as_f64().unwrap() > 20.0, "{done}");
+    let state = call(&app, "state", json!({}));
+    assert_eq!((state["undo"].as_array().unwrap().len(), &state["undo"][0]), (1, &json!("Claude Code: Intake side")));
+    assert!(state["document"].to_string().contains("Roller motor"));
+    // The second time the same pockets get another shape
+    let round: Value = serde_json::from_str(&c.good("lighten", json!({ "part": "Side", "shape": "round" }))).unwrap();
+    assert_eq!(round["step"], done[3]["step"]);
+    let before = call(&app, "state", json!({}))["revision"].clone();
+    let wrong = c.bad("batch", json!({ "calls": [{ "tool": "create_plate", "arguments": { "name": "X", "width_mm": 10, "height_mm": 10, "thickness_mm": 3 } }, { "tool": "delete", "arguments": { "ids": ["$3.part"] } }] }));
+    assert!(wrong.contains("call 2 (delete)") && wrong.contains("Nothing was changed"), "{wrong}");
+    assert!(c.bad("batch", json!({ "calls": [{ "tool": "save" }] })).contains("cannot be in a batch"));
+    assert_eq!(call(&app, "state", json!({}))["revision"], before);
+    assert!(c.good("wire_robot", json!({})).contains("missing"));
 }

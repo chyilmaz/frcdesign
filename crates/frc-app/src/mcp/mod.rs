@@ -25,6 +25,7 @@ const BODY: usize = 4 << 20;
 /// Most requests at the same time
 const MOST: usize = 16;
 const FILE: &str = "mcp.json";
+const GUIDE: &str = "claude-guide.md";
 
 struct Door {
     port: u16,
@@ -43,6 +44,8 @@ struct Inner {
     seq: u64,
     clients: Vec<String>,
     last: Value,
+    /// The call that runs now
+    active: Value,
     /// What the clients did, for the window
     changes: VecDeque<Value>,
     /// Work that only the window can do, and its results
@@ -177,6 +180,8 @@ impl App {
             return self.note("info", "connection for MCP: off");
         }
         let door = self.open_door();
+        // A client that is not connected yet can read the map as a file
+        let _ = crate::write_whole(&self.places.data.join(GUIDE), self.guide().as_bytes());
         match &door {
             Ok(d) => self.note("info", format!("connection for MCP: on, port {}", d.port)),
             Err(e) => self.note("error", format!("connection for MCP: {e}")),
@@ -264,7 +269,7 @@ impl App {
     pub(crate) fn mcp_state(&self) -> Value {
         let (project, revision) = self.at();
         let m = lock(&self.mcp.inner);
-        json!({ "on": m.door.is_some(), "error": m.error, "clients": m.clients, "last": m.last, "changes": m.changes, "seq": m.seq, "project": project, "revision": revision })
+        json!({ "on": m.door.is_some(), "error": m.error, "clients": m.clients, "last": m.last, "active": m.active, "changes": m.changes, "seq": m.seq, "project": project, "revision": revision })
     }
 
     /// For the window: waits for something new, at most 20 s, and gives the work for it. A page that is not visible gets
@@ -321,7 +326,7 @@ impl App {
         let desktop = json!({ "mcpServers": { "frcdesign": { "command": program, "args": ["mcp", data] } } });
         // macOS runs a program from a random place until the person moves it to another folder
         let moves = program.starts_with("/Volumes/") || program.contains("/AppTranslocation/");
-        Ok(Reply::Json(json!({ "command": words.join(" "), "desktop": serde_json::to_string_pretty(&desktop).map_err(crate::text)?, "moves": moves })))
+        Ok(Reply::Json(json!({ "command": words.join(" "), "guide": self.places.data.join(GUIDE), "desktop": serde_json::to_string_pretty(&desktop).map_err(crate::text)?, "moves": moves })))
     }
 
     fn mcp_note(&self, client: &str, text: &str, kind: &str) {

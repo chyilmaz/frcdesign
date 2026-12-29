@@ -1,7 +1,5 @@
-//! Settings of this computer. Keys of providers are not here; see `secrets`.
+//! Settings of this computer. Keys of services are not here; see `secrets`.
 
-use frc_ai::Provider;
-use frc_ai::provider::presets;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -101,13 +99,7 @@ pub struct Settings {
     pub welcomed: bool,
     /// Show inches next to millimetres
     pub inches: bool,
-    /// In the order in which they are tried
-    pub providers: Vec<Provider>,
-    /// Never use a provider outside this computer, also when a local one fails
-    pub local_only: bool,
-    pub task_steps: u32,
-    pub task_tokens: u64,
-    /// What the assistant knows in every project
+    /// What Claude should know in every project
     pub memory: String,
     pub recent: Vec<PathBuf>,
     /// Programs that speak MCP may connect
@@ -167,8 +159,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            language: String::new(), theme: String::new(), welcomed: false, inches: false, providers: presets(), local_only: true, task_steps: 40,
-            task_tokens: 400_000, memory: String::new(), recent: vec![], mcp: false, mcp_ask: false, look: Look::default(),
+            language: String::new(), theme: String::new(), welcomed: false, inches: false, memory: String::new(), recent: vec![], mcp: false, mcp_ask: false, look: Look::default(),
             step_mm: 1.0, step_degrees: 5.0, zoom_to_pointer: true, turn_speed: 1.0, ask_delete: true, keys: BTreeMap::new(), autosave_s: 3, processes: 0, rules: vec![], full: false, person: String::new(), team_number: 8042,
             mouse: Mouse::default(), decimals: 3, low_power: false, start: String::new(), save_project: false, save_after_s: 20, versions: 40, memory_mb: 300,
             check_auto: true, overlaps_auto: false, magnet: true, magnet_px: 12.0, exports: Exports::default(), remember: true,
@@ -232,8 +223,6 @@ impl Settings {
         self.versions = self.versions.clamp(5, 500);
         self.memory_mb = self.memory_mb.clamp(20, 4000);
         self.processes = self.processes.min(12);
-        self.task_steps = self.task_steps.clamp(1, 200);
-        self.task_tokens = self.task_tokens.clamp(1000, 5_000_000);
         self
     }
 

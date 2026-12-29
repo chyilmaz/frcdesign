@@ -62,12 +62,12 @@ A virtual Windows machine is sufficient for build and function. It is not suffic
 | `node --test tests/ui/together.test.mjs` | Versions, merge and team: two windows and a real server on this computer; needs the release program `frc-server` |
 | `node --test tests/ui/backup.test.mjs` | Backup, with a small server that answers like Google Drive |
 | `node --test --test-force-exit tests/ui/sim.test.mjs` | The simulation screen: keys, a faked gamepad, all panels, a small robot program that speaks the protocol |
+| `node --test tests/ui/{design,start,settings}.test.mjs` | The design screen with its columns, tools and right button; the first start; the effect of each setting |
 | `node --test --test-force-exit tests/ui/{look,wires,checks,lighten,learn}.test.mjs` | The view, wiring, checks and strength, pockets, lessons |
 | `node --test tests/ui/onshape.test.mjs` | Transfer with Onshape, with a small server that answers like it. Not proof for the real service |
 | `node tests/wpilib/swervebot.mjs <project>` | The real WPILib example "SwerveBot" drives the model; needs WPILib. Not a pass condition |
 | `node --test tests/ui/texts.test.mjs` | Turkish texts |
 | `node tests/ui/measure.mjs` | Times with the large robot |
-| `node tests/ui/live_model.mjs` | Tasks with a real local model; needs Ollama. Not a pass condition |
 | `tools/release/macos.py check` | The package, installed from the disk image |
 
 ## Validation records

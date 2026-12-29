@@ -36,17 +36,20 @@ test("pockets are cut, changed, made again and removed in the window", async () 
   await b.press("Make lighter", ".right");
   await shot("80-lighten");
   await b.press("Cut pockets", ".right");
-  await b.until(`document.querySelector(".lighten summary .num")?.textContent.includes("%")`);
-  const saved = () => b.js(`parseInt(document.querySelector(".lighten summary .num").textContent.replace(/[^0-9]/g, ""))`);
+  await b.until(`document.querySelector(".lighten .saved")?.textContent.includes("%")`);
+  const saved = () => b.js(`parseInt(document.querySelector(".lighten .saved").textContent.replace(/[^0-9]/g, ""))`);
   const first = await saved();
   assert.ok(first > 30, `${first}`);
   await shot("81-ribs");
-  await b.press("css:.lighten .segments button:last-child", ".right");
-  await b.until(`parseInt(document.querySelector(".lighten summary .num").textContent.replace(/[^0-9]/g, "")) > ${first}`);
+  await b.js(`(() => { const e = document.querySelector("[aria-label=Lightness]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "1"); e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await b.js(`document.querySelector("[aria-label=Lightness]").dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))`);
+  await b.until(`parseInt(document.querySelector(".lighten .saved").textContent.replace(/[^0-9]/g, "")) > ${first}`);
   await shot("82-lightest");
-  await b.press("css:.lighten .cards button:last-child", ".right");
-  await b.until(`document.querySelector(".lighten .cards button:last-child").ariaPressed === "true"`);
-  await shot("83-even");
+  for (const n of [2, 3, 4]) {
+    await b.press(`css:.lighten .cards button:nth-child(${n})`, ".right");
+    await b.until(`document.querySelector(".lighten .cards button:nth-child(${n})").ariaPressed === "true" && !document.querySelector(".lighten .busy") && !!document.querySelector(".lighten .saved")`);
+    await shot(`83-pattern-${n}`);
+  }
   await b.press("css:.lighten .cards button:first-child", ".right");
   await b.until(`document.querySelector(".lighten .cards button:first-child").ariaPressed === "true" && !document.querySelector(".lighten .busy")`);
   assert.equal((await part()).features.length, 4);
@@ -57,6 +60,6 @@ test("pockets are cut, changed, made again and removed in the window", async () 
   await b.until(`!document.querySelector(".lighten .note")`);
   assert.equal((await s.call("pockets", { part: id }))[0].old, false);
   await b.press("Remove pockets", ".right");
-  await b.until(`!document.querySelector(".lighten summary .num")`);
+  await b.until(`!document.querySelector(".lighten .saved")`);
   assert.equal((await part()).features.length, 4);
 });

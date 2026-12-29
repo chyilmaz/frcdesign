@@ -70,6 +70,9 @@ pub fn mechanisms(document: &Document, library: &Library) -> Vec<Mechanism> {
                     // The drawing shows an arm where it works
                     let near = (lead.value - low).abs() <= (lead.value - high).abs();
                     let [from, to] = if near { [high, low] } else { [low, high] };
+                    // The kit of the gearbox has cartridges of 3:1, 4:1 and 5:1. The file shows 5:1 in every place, but nobody
+                    // builds an arm that needs seconds for its way, so it has the fast ones here.
+                    let ratio = ratio * 0.6f64.powi(gears.log(5.0).round() as i32);
                     (ratio, MechanismKind::Arm { cg_distance_mm: 200.0, load_kg: 3.0, from_deg: from, to_deg: to })
                 }
                 _ => {

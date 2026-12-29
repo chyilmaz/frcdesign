@@ -1,5 +1,5 @@
 /** Small controls that all panels use */
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t } from "./i18n";
 import { useStore } from "./store";
 
@@ -134,7 +134,8 @@ export function Dialog({ title, onClose, children, actions, wide, big }: {
   title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean | "settings" | "make"; big?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
+  // Before the first picture, so the page never shows it in its place in the text
+  useLayoutEffect(() => ref.current?.showModal(), []);
   // A click counts as outside only if it also began there: the content can move under the pointer
   const outside = useRef(false);
   return (
@@ -154,6 +155,7 @@ export function Dialog({ title, onClose, children, actions, wide, big }: {
 }
 
 const PATHS: Record<string, string> = {
+  more: "M5 11a1 1 0 100 2 1 1 0 000-2zM12 11a1 1 0 100 2 1 1 0 000-2zM19 11a1 1 0 100 2 1 1 0 000-2z", lighten: "M3 5h18v14H3zM7 15l3.500-6 3.500 6zM14.500 9H18l-1.700 3z",
   bulb: "M9 18h6M10 21h4M12 3a6 6 0 00-3.500 10.900c.6.5 1 1.300 1 2.100h5c0-.8.4-1.600 1-2.100A6 6 0 0012 3z", person: "M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4 3.600-6 8-6s8 2 8 6", wand: "M4 20L15 9M17 3v4M15 5h4M20 11v3M18.500 12.500h3M9 4v3M7.500 5.500h3",
   plate: "M3 7l4-3h14v13l-4 3H3zM8 9h.01M16 9h.01M8 15h.01M16 15h.01", shield: "M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5", calc: "M5 3h14v18H5zM8 6h8v3H8zM8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01", pen: "M4 20l1-4L16 5l3 3L8 19z",
   arm: "M5 20h6M8 20v-6M8 12a2 2 0 100-4 2 2 0 000 4zM9.500 8.500L16 5M18 6.500a2 2 0 100-4 2 2 0 000 4zM19 6l1 4", plug: "M9 3v5M15 3v5M6 8h12v4a6 6 0 01-12 0zM12 18v3", side: "M3 4h18v16H3zM9 4v16", info: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01",
@@ -168,7 +170,7 @@ const PATHS: Record<string, string> = {
   cube: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500", group: "M3 7h7l2 2h9v10H3z", bolt: "M13 2L5 14h6l-1 8 9-13h-7z",
   gear: "M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2", save: "M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7",
   open: "M3 6h7l2 2h9v3M3 6v13h16l3-8H7l-4 8", send: "M4 12l16-8-6 16-3-7z", stop: "M7 7h10v10H7z", play: "M7 4l13 8-13 8z", car: "M4 14l2-6h12l2 6v4H4zM7 18v2M17 18v2",
-  up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", right: "M9 6l6 6-6 6", trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14", copy: "M8 8h12v12H8zM16 8V4H4v12h4",
+  up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", right: "M9 6l6 6-6 6", back: "M15 6l-6 6 6 6", trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14", copy: "M8 8h12v12H8zM16 8V4H4v12h4",
   magnet: "M6 3v9a6 6 0 0012 0V3h-4v9a2 2 0 01-4 0V3zM6 7h4M14 7h4",
   extrude: "M4 15l8 4 8-4-8-4zM12 14V3M9 6l3-3 3 3", hole: "M4 5h16v14H4zM12 8a4 4 0 100 8 4 4 0 000-8z", box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", cylinder: "M5 6a7 3 0 1014 0 7 3 0 10-14 0v12a7 3 0 0014 0V6",
   tube: "M5 5h14v14H5zM8.500 8.500h7v7h-7z", revolve: "M12 3v18M15 6h4v12h-4M9 5c-6 2-7 9-2 12M7 13.500V17H3.500", fillet: "M5 20V12a7 7 0 017-7h8M5 5h.01", chamfer: "M5 20v-7l8-8h7M5 5h.01",

@@ -198,7 +198,6 @@ test("a match has a clock with periods, another robot and the red side", async (
   await option("Alliance", "red");
   await option("Start place", "2");
   await option("Other robot", "push");
-  await b.press("Show the speed of the wheels", ".sim");
   await until(async () => (await mode()) === "ready", "a new start");
   await wait(500);
   await start();
@@ -220,7 +219,6 @@ test("a match has a clock with periods, another robot and the red side", async (
   await wait(400);
   await shot("35-practice-field");
   await option("Field", "rebuilt-2026");
-  await b.press("Show the speed of the wheels", ".sim");
   await b.until(`document.querySelector(".sim .phases")`);
 });
 

@@ -32,12 +32,14 @@ export function PartsFolder() {
     const path = await chooseFile("folder", t("Folder with STEP files"), []);
     if (path) setState(await call<State>("connect_parts", { path }));
   });
+  const fetch = () => attempt(async () => setState(await call<State>("fetch_parts")));
+  const wanted = useStore((x) => [...x.library.values()].filter((c) => c.cadFile && !c.cad && c.shape?.kind !== "tube" && c.shape?.kind !== "hex_shaft").length);
   return (
-    <Dialog title={t("Parts of makers")} onClose={() => set({ dialog: null })} actions={
-      running ? <button className="soft" onClick={() => attempt(() => call("stop_parts"))}>{t("Stop")}</button> : <button className="main" onClick={start}>{t("Choose folder")}</button>
+    <Dialog title={t("Real shapes of parts")} onClose={() => set({ dialog: null })} actions={
+      running ? <button className="soft" onClick={() => attempt(() => call("stop_parts"))}>{t("Stop")}</button> : <><button className="soft" onClick={start}>{t("Choose folder")}</button>{wanted > 0 && <button className="main" onClick={fetch}>{t("Download {0} parts", wanted)}</button>}</>
     }>
-      <p>{t("Choose a folder with STEP files that your team downloaded. The parts get the real shape and the real colours. The folder of the older program FRC Tasarım works too.")}</p>
-      <p className="small muted">{t("The files are copied to this computer only. They are never part of a project file. This can take some minutes; you can close this window and work on.")}</p>
+      <p>{t("The program downloads the files that the makers offer (REV, CTR Electronics, WCP, goBILDA). A folder with STEP files of your team works too.")}</p>
+      <p className="small muted">{t("The files stay on this computer and are never part of a project file. This can take some minutes; you can close this window and work on.")}</p>
       {state && (running || state.total > 0) && (
         <>
           <progress value={state.done} max={state.total || 1} />

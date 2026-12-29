@@ -44,7 +44,7 @@ use std::collections::{HashMap, VecDeque};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -108,7 +108,6 @@ pub struct App {
     routes: frc_engine::wiring::Cache,
     assistant: Mutex<assistant::Assistant>,
     together: together::Together,
-    cancel: AtomicBool,
     mcp: mcp::Mcp,
     onshape: onshape::Onshape,
     log: Mutex<VecDeque<LogLine>>,
@@ -217,7 +216,6 @@ impl App {
             routes: Default::default(),
             assistant: Default::default(),
             together: Default::default(),
-            cancel: AtomicBool::new(false),
             mcp: Default::default(),
             log: Default::default(),
             born: Instant::now(),
@@ -597,6 +595,7 @@ impl App {
             "onshape_stop" => ok(self.onshape_stop()),
             "import_library" => self.import_library(&arg::<PathBuf>(args, "path")?),
             "connect_parts" => self.connect_parts(args),
+            "fetch_parts" => self.fetch_parts(),
             "parts_state" => ok(self.parts_state()),
             "stop_parts" => ok(self.stop_parts()),
             "component_file" => self.component_file(args),
@@ -619,8 +618,7 @@ impl App {
             }
             "settings" => {
                 let s = lock(&self.settings).clone();
-                let keys: HashMap<&str, bool> = s.providers.iter().map(|p| (&*p.id, secrets::get(&p.id).is_some())).collect();
-                ok(json!({ "settings": s, "standard": Settings::default(), "keys": keys, "secure_store": secrets::available() }))
+                ok(json!({ "settings": s, "standard": Settings::default() }))
             }
             "set_settings" => {
                 self.use_settings(arg(args, "settings")?)?;
@@ -647,20 +645,7 @@ impl App {
                 }
                 ok(json!({ "path": self.places.data, "files": files, "ready": ready, "processes": lock(&self.settings).processes(), "version": env!("CARGO_PKG_VERSION") }))
             }
-            "set_key" => {
-                secrets::set(&arg::<String>(args, "provider")?, args["key"].as_str().unwrap_or_default())?;
-                ok(Value::Null)
-            }
-            "provider_models" => {
-                let p: frc_ai::Provider = arg(args, "provider")?;
-                ok(json!(p.models(secrets::get(&p.id).as_deref()).map_err(text)?))
-            }
             "assistant" => ok(self.assistant_state()),
-            "ask" => self.ask(args),
-            "stop" => {
-                self.cancel.store(true, Ordering::Relaxed);
-                ok(Value::Null)
-            }
             "proposal_scene" => {
                 let draft = lock(&self.assistant).draft().ok_or("there is no proposal")?;
                 ok(json!({ "scene": self.scene_of(&draft, &HashMap::new()), "document": draft }))

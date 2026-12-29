@@ -56,8 +56,7 @@ after(async () => {
 });
 
 test("the key is entered one time", async () => {
-  await b.press("Menu", ".top");
-  await b.press("Onshape", ".popup");
+  await b.menu("Onshape");
   await says("Onshape needs a key");
   await shot("90-onshape-key");
   await field("Access key", "access");
@@ -131,8 +130,7 @@ test("a failure, a limit and a stop change nothing", async () => {
 test("the robot goes to a new document", async () => {
   await s.call("template", robot);
   await b.js("readAgain()");
-  await b.press("Menu", ".top");
-  await b.press("Onshape", ".popup");
+  await b.menu("Onshape");
   await b.press("To Onshape", "dialog");
   await shot("93-onshape-send");
   await b.press("Send to Onshape", "dialog");

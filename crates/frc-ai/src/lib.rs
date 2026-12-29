@@ -1,9 +1,4 @@
-//! The assistant. It works on a draft copy of the project with the same commands as a person. The result is a proposal;
-//! the project changes only when the person accepts it, as one step that can be undone.
+//! The tools of an AI client. They work on a draft copy of the project with the same commands as a person. The client itself
+//! is another program that speaks MCP, see `frc-app/src/mcp`; FRCDesign talks to no model.
 
-pub mod agent;
-pub mod provider;
 pub mod tools;
-
-pub use agent::{Event, Outcome, Task, work};
-pub use provider::{ChatError, Kind, Message, Provider, Reply};

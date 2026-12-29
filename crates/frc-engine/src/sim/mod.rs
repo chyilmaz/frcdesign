@@ -2,11 +2,12 @@
 //! the rules of the clock and the score. Units are metres, kilograms, seconds and radians. The origin is the blue corner at
 //! the scoring table, as in WPILib.
 //!
-//! Not in the model: bending, heat, wear, delay of the electronics, spin and squeezing of the pieces, the mass of the pieces
-//! in the robot, and forces of moving mechanisms on the robot. A mechanism does not collide with the field; the height of
+//! Not in the model: bending, heat, wear, delay of the electronics, squeezing of the pieces, the mass of the pieces in the
+//! robot, and forces of moving mechanisms on the robot. A mechanism does not collide with the field; the height of
 //! the robot follows its lifts.
 
 pub mod field;
+pub mod hopper;
 pub mod motors;
 pub mod record;
 pub mod shot;
@@ -15,6 +16,7 @@ pub mod wpilog;
 
 use crate::mechanism::{BATTERY, Battery};
 use field::{Alliance, Field, Shape};
+use hopper::Hopper;
 use motors::{Group, Mechanism, MechanismSpec, Order, Role};
 use rapier3d_f64::prelude::*;
 use record::Recording;
@@ -30,6 +32,9 @@ const DT: f64 = 0.005;
 /// The controller of a roboRIO 2 and of a Systemcore switches the motors off below the first voltage and on again above the
 /// second one: https://docs.wpilib.org/en/stable/docs/software/systemcore-info/systemcore-brownouts.html
 const BROWNOUT: [f64; 2] = [6.75, 7.5];
+
+/// Rolling on a carpet stops slowly; the number is assumed
+const ROLLING: f64 = 1.2;
 
 const ROBOT: Group32 = Group32::GROUP_1;
 const PIECE: Group32 = Group32::GROUP_2;
@@ -115,6 +120,20 @@ pub struct Robot {
     pub hook: Option<Hook>,
     #[serde(default)]
     pub capacity: usize,
+    /// Lower and upper corner of the box for the pieces, from the middle of the frame on the floor
+    #[serde(default)]
+    pub hopper: Option<[[f64; 3]; 2]>,
+}
+
+impl Robot {
+    /// The space for the pieces: the drawn one, or the inside of the frame above the drivetrain
+    pub fn space(&self) -> [[f64; 3]; 2] {
+        self.hopper.unwrap_or_else(|| {
+            let [x, y] = self.frame.map(|v| (v / 2.0 - 0.05).max(0.05));
+            let low = self.clearance.max(0.1) + 0.12;
+            [[-x, -y, low], [x, y, self.height.max(low + 0.05)]]
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -246,6 +265,34 @@ pub struct Event {
     pub value: f64,
 }
 
+/// A shot, for the window
+#[derive(Clone, Debug, Serialize)]
+pub struct Flight {
+    pub id: u32,
+    #[serde(skip)]
+    piece: usize,
+    pub t: f64,
+    pub from: [f64; 2],
+    /// m/s and degrees when it leaves the robot, relative to the robot
+    pub speed: f64,
+    pub angle: f64,
+    pub rpm: f64,
+    /// Turns of the piece each second
+    pub spin: f64,
+    /// To the middle of the goal
+    pub distance: f64,
+    pub time: f64,
+    pub peak: f64,
+    /// From the middle of the goal at the height of its opening
+    pub miss: Option<f64>,
+    /// `None` while it flies
+    pub hit: Option<bool>,
+    /// Speed of the piece, and m/s² of the drag and of the Magnus force
+    pub now: [[f64; 3]; 3],
+    /// New places since the last answer, each with the speed there
+    pub way: Vec<[f64; 4]>,
+}
+
 pub struct Sim {
     pub field: Field,
     pub setup: Setup,
@@ -254,11 +301,13 @@ pub struct Sim {
     steps: Vec<Step>,
     bots: Vec<Bot>,
     pieces: Vec<(RigidBodyHandle, ColliderHandle, Place, f64)>,
-    held: Vec<usize>,
+    /// The pieces in the robot
+    hopper: Option<Hopper>,
+    /// Shots that fly, or whose end nobody asked for yet
+    shots: Vec<Flight>,
     chutes: Vec<VecDeque<usize>>,
     mechanisms: Vec<Mechanism>,
-    /// Flight of a piece
-    drag: f64,
+    air: shot::Air,
     pub t: f64,
     left_over: f64,
     ticks: u64,
@@ -268,6 +317,8 @@ pub struct Sim {
     energy: f64,
     brownout: bool,
     peak_g: f64,
+    /// Smooth acceleration of the robot in g
+    pushed: Vector,
     acceleration: f64,
     /// Points of blue and red
     pub score: [i64; 2],
@@ -367,8 +418,8 @@ impl Sim {
         let mechanisms = r.mechanisms.iter().cloned().map(Mechanism::new).collect();
         let steps = Step::all(&field);
         let mut sim = Sim {
-            train, steps, mechanisms, drag: 0.0, world, bots: vec![], pieces: vec![], held: vec![], chutes: field.feeders.iter().map(|_| VecDeque::new()).collect(),
-            t: 0.0, left_over: 0.0, ticks: 0, supply: 0.0, battery: BATTERY.voltage, lowest: BATTERY.voltage, energy: 0.0, brownout: false, peak_g: 0.0, acceleration: 0.0,
+            train, steps, mechanisms, air: Default::default(), world, bots: vec![], pieces: vec![], hopper: None, shots: vec![], chutes: field.feeders.iter().map(|_| VecDeque::new()).collect(),
+            t: 0.0, left_over: 0.0, ticks: 0, supply: 0.0, battery: BATTERY.voltage, lowest: BATTERY.voltage, energy: 0.0, brownout: false, peak_g: 0.0, pushed: Vector::new(0.0, 0.0, 0.0), acceleration: 0.0,
             score: [0; 2], in_auto: [0; 2], climbed: 0, first: None, counts: Counts::default(), aim: Aim::default(), target: None, flights: vec![], next_shot: 0.0, next_take: 0.0, next_feed: 0.0,
             hanging: None, hook_before: 0.0, stuck: 0.0, outside_zone: -10.0, way: 0, waited: 0.0, program: None, events: vec![], record: Recording::default(), field, setup,
         };
@@ -386,6 +437,9 @@ impl Sim {
             let still = [Wish::Speed(0.0, 0.0); 4];
             sim.move_robots(&[still, still], &BATTERY);
             sim.world.step();
+            if let Some(h) = &mut sim.hopper {
+                h.step(Vector::new(0.0, 0.0, -G), 0.0, false);
+            }
         }
         (sim.supply, sim.peak_g) = (0.0, 0.0);
         sim.target = sim.look_for_goal();
@@ -415,7 +469,17 @@ impl Sim {
 
     fn add_pieces(&mut self) {
         let Some(p) = self.field.piece.clone() else { return };
-        self.drag = shot::drag(p.drag, p.radius, p.mass_kg);
+        let r = &self.setup.robot;
+        self.air = shot::Air::new(p.drag, p.radius, p.mass_kg, r.shooter.as_ref().map_or(1.0, |s| s.transfer));
+        let [fx, fy] = r.frame;
+        let inlet = match r.intake.as_ref().map_or(Side::Front, |i| i.side) {
+            Side::Front => [fx, 0.0],
+            Side::Back => [-fx, 0.0],
+            Side::Left => [0.0, fy],
+            Side::Right => [0.0, -fy],
+        };
+        let outlet = r.shooter.as_ref().map_or([0.0; 2], |s| [s.exit[0], s.exit[1]]);
+        self.hopper = Some(Hopper::new(r.space(), [p.radius, p.mass_kg, p.bounce], inlet, outlet));
         let floor: Vec<[f64; 2]> = self.field.pieces.clone();
         let chutes: Vec<usize> = self.field.feeders.iter().map(|f| f.start).collect();
         let held = self.setup.preload.min(self.setup.robot.capacity).min(self.field.preload);
@@ -424,8 +488,7 @@ impl Sim {
             let at = floor.get(i).copied();
             let [x, y] = at.unwrap_or([-5.0, -5.0]);
             let near = at.is_some() && self.bots.iter().any(|b| (self.world.bodies[b.body].translation() - Vector::new(x, y, 0.0)).length() < 0.75);
-            // Rolling on a carpet stops slowly; the numbers are assumed
-            let mut body = RigidBodyBuilder::dynamic().translation(Vector::new(x, y, p.radius)).angular_damping(1.2).sleeping(!near).ccd_enabled(false).build();
+            let mut body = RigidBodyBuilder::dynamic().translation(Vector::new(x, y, p.radius)).angular_damping(ROLLING).sleeping(!near).ccd_enabled(false).build();
             body.activation_mut().time_until_sleep = 0.4;
             let shape = ColliderBuilder::ball(p.radius).mass(p.mass_kg).friction(0.6).restitution(p.bounce).collision_groups(groups(PIECE, ROBOT | PIECE | FIELD));
             let (body, shape) = self.world.insert(body, shape);
@@ -447,7 +510,15 @@ impl Sim {
         p.2 = place;
         self.world.bodies[p.0].set_enabled(false);
         match place {
-            Place::Robot => self.held.push(i),
+            Place::Robot => {
+                let at = self.world.bodies[p.0].translation();
+                let (own, rotation, _) = self.pose(0);
+                // Pieces at the start are in the robot already
+                let from = (self.t > 0.0).then(|| rotation.inverse() * (at - own));
+                if let Some(h) = &mut self.hopper {
+                    h.add(i, from, self.t);
+                }
+            }
             Place::Feeder(f) => self.chutes[f].push_back(i),
             _ => {}
         }
@@ -465,6 +536,12 @@ impl Sim {
         b.set_translation(at, true);
         b.set_linvel(speed, true);
         b.set_angvel(Vector::new(0.0, 0.0, 0.0), true);
+        b.set_angular_damping(ROLLING);
+    }
+
+    /// Pieces in the robot
+    pub fn held(&self) -> usize {
+        self.hopper.as_ref().map_or(0, Hopper::len)
     }
 
     fn event(&mut self, name: &'static str, value: f64) {
@@ -600,7 +677,7 @@ impl Sim {
             None => [s.angle; 2],
         };
         let most = self.fastest();
-        let flights = shot::Table::of(&mut self.flights, self.drag, goal.rim - from.z, angles, most, goal.across / 2.0, radius);
+        let flights = shot::Table::of(&mut self.flights, &self.air, goal.rim - from.z, angles, most, goal.across / 2.0, radius);
         // The piece keeps the speed of the robot, so it is aimed at the place where the goal seems to be after the flight
         let (mut time, mut found) = (0.0, None);
         for _ in 0..3 {
@@ -621,15 +698,79 @@ impl Sim {
 
     /// Smallest and largest distance from which the shooter reaches the goal
     pub fn range(&self) -> Option<[f64; 2]> {
+        let good = self.map();
+        Some([good.first()?[0], good.last()?[0]])
+    }
+
+    /// For each distance with a shot: metres, m/s, degrees, seconds, and % that the speed can be wrong
+    pub fn map(&self) -> Vec<[f64; 5]> {
+        self.shots_of().unwrap_or_default()
+    }
+
+    fn shots_of(&self) -> Option<Vec<[f64; 5]>> {
         let goal = self.field.goals.first()?;
         let (s, radius) = (self.setup.robot.shooter.as_ref()?, self.field.piece.as_ref()?.radius);
         let angles = match self.mechanism(Role::Hood) {
             Some(i) => [self.mechanisms[i].spec.from, self.mechanisms[i].spec.to],
             None => [s.angle; 2],
         };
-        let flights = shot::Table::new(self.drag, goal.rim - s.exit[2], angles, self.fastest(), goal.across / 2.0, radius);
-        let good: Vec<f64> = (5..=160).map(|i| i as f64 * 0.1).filter(|d| flights.best(*d).is_some()).collect();
-        Some([*good.first()?, *good.last()?])
+        let flights = shot::Table::new(&self.air, goal.rim - s.exit[2], angles, self.fastest(), goal.across / 2.0, radius);
+        let one = |d: f64| flights.best(d).map(|s| [d, s.speed, s.angle.to_degrees(), s.time, flights.spare(d, &s)]);
+        Some((5..=160).filter_map(|i| one(i as f64 * 0.1)).collect())
+    }
+
+    /// Place, velocity and spin of a piece that leaves the shooter now
+    fn leaves(&self, speed: f64) -> Option<(Vector, Vector, Vector)> {
+        let s = self.setup.robot.shooter.as_ref()?;
+        let (turn, angle) = self.barrel()?;
+        let (at, rotation, _) = self.pose(0);
+        let from = at + rotation * Vector::from(s.exit);
+        let way = rotation * Vector::new(angle.cos() * turn.cos(), angle.cos() * turn.sin(), angle.sin());
+        let v = self.world.bodies[self.bots[0].body].velocity_at_point(from) + way * speed;
+        Some((from, v, Vector::from(self.air.backspin([way.x, way.y, way.z], speed))))
+    }
+
+    /// The way of a shot from here with the speed that the shooter should have
+    pub fn preview(&self, aim: bool) -> Vec<[f64; 3]> {
+        let Some((s, m)) = self.setup.robot.shooter.as_ref().zip(self.mechanism(Role::Shooter)) else { return vec![] };
+        let wheel = self.mechanisms[m].spec.speed * s.wheel_radius * s.transfer;
+        let speed = self.target.filter(|_| aim).map_or(wheel, |(_, s)| s.speed);
+        let Some((at, v, spin)) = self.leaves(speed) else { return vec![] };
+        let floor = self.field.piece.as_ref().map_or(0.0, |p| p.radius);
+        let floor = if aim && self.target.is_some() { self.field.goals.first().map_or(floor, |g| g.rim) } else { floor };
+        self.air.way([at.x, at.y, at.z], [v.x, v.y, v.z], [spin.x, spin.y, spin.z], floor, 0.04)
+    }
+
+    /// The shots with what is new since the last call
+    pub fn shots(&mut self) -> Vec<Flight> {
+        let out = self.shots.clone();
+        self.shots.retain(|s| s.hit.is_none());
+        self.shots.iter_mut().for_each(|s| s.way.clear());
+        out
+    }
+
+    fn ends(&mut self, piece: usize, hit: bool) {
+        for s in self.shots.iter_mut().filter(|s| s.piece == piece && s.hit.is_none()) {
+            (s.hit, s.time) = (Some(hit), self.t - s.t);
+        }
+    }
+
+    /// Notes where a shot is
+    fn watch(&mut self, piece: usize, c: Vector, v: Vector, forces: [[f64; 3]; 2]) {
+        let Some(n) = self.shots.iter().position(|s| s.piece == piece && s.hit.is_none()) else { return };
+        let goal = self.field.goals.iter().find(|g| g.alliance == self.setup.alliance);
+        let (s, now) = (&mut self.shots[n], self.t);
+        (s.time, s.peak, s.now) = (now - s.t, s.peak.max(c.z), [[v.x, v.y, v.z], forces[0], forces[1]]);
+        if self.ticks.is_multiple_of(4) && s.way.len() < 2000 {
+            s.way.push([c.x, c.y, c.z, v.length()]);
+        }
+        if let Some(g) = goal && s.miss.is_none() && v.z < 0.0 && c.z < g.rim && c.z - v.z * DT >= g.rim {
+            s.miss = Some((c.x - g.at[0]).hypot(c.y - g.at[1]));
+        }
+        let radius = self.field.piece.as_ref().map_or(0.0, |p| p.radius);
+        if c.z < radius * 1.3 || s.time > 6.0 {
+            self.ends(piece, false);
+        }
     }
 
     fn move_robots(&mut self, wishes: &[[Wish; 4]; 2], bus: &Battery) {
@@ -716,7 +857,7 @@ impl Sim {
                     Role::Intake if input.intake != 0 => speed(s.speed * input.intake as f64),
                     Role::Deploy => goto(if input.intake != 0 { s.to } else { s.from }),
                     Role::Feeder if input.shoot => speed(s.speed),
-                    Role::Feeder if input.intake != 0 && self.held.len() < self.setup.robot.capacity => speed(0.3 * s.speed * input.intake as f64),
+                    Role::Feeder if input.intake != 0 && self.held() < self.setup.robot.capacity => speed(0.3 * s.speed * input.intake as f64),
                     Role::Shooter if input.aim || input.shoot => {
                         let w = &self.setup.robot.shooter;
                         speed(match (shot, w) {
@@ -804,7 +945,7 @@ impl Sim {
             // Shoots everything, or gives up after some seconds
             self.waited += DT;
             (out.aim, out.shoot) = (true, true);
-            if self.held.is_empty() || self.waited > 8.0 {
+            if self.held() == 0 || self.waited > 8.0 {
                 (self.way, self.waited) = (self.way + 1, 0.0);
             }
             return out;
@@ -901,7 +1042,7 @@ impl Sim {
                 self.world.colliders[shape].set_collision_groups(groups(PIECE, ROBOT | PIECE | FIELD));
             }
             // Taken from the floor
-            if let Some(k) = r.intake.as_ref().filter(|_| running > 0.0 && self.t >= self.next_take && self.held.len() < r.capacity && c.z < 0.35) {
+            if let Some(k) = r.intake.as_ref().filter(|_| running > 0.0 && self.t >= self.next_take && self.held() < r.capacity && c.z < 0.35) {
                 let d = back * (c - at);
                 let (out, across, half) = match k.side {
                     Side::Front => (d.x, d.y, r.frame[0] / 2.0),
@@ -914,13 +1055,15 @@ impl Sim {
                     self.put(i, Place::Robot);
                     self.next_take = self.t + 1.0 / k.rate;
                     self.counts.taken += 1;
-                    self.event("take", self.held.len() as f64);
+                    self.event("take", self.held() as f64);
                     continue;
                 }
             }
             // Through an opening from above
             let before = c.z - v.z * DT;
             if let Some(g) = self.field.goals.iter().position(|g| v.z < 0.0 && c.z < g.rim && before >= g.rim - 0.02 && inside(g, c)) {
+                self.watch(i, c, v, [[0.0; 3]; 2]);
+                self.ends(i, self.field.goals[g].alliance == self.setup.alliance);
                 let (goal, on) = (self.field.goals[g].clone(), self.active(self.field.goals[g].alliance));
                 self.put(i, Place::Goal(g, self.t + goal.delay_s));
                 let points = goal.points[if on { 0 } else { 1 }];
@@ -941,6 +1084,9 @@ impl Sim {
                 near && (c.y - f.at[1]).abs() < width / 2.0 - p.radius && c.z > low * 0.5 && c.z < high
             });
             let to = taker.or(if gone { self.field.feeders.iter().position(|f| (f.at[0] > l / 2.0) == (c.x > l / 2.0)) } else { None });
+            if to.is_some() || gone {
+                self.ends(i, false);
+            }
             match to {
                 Some(f) => self.put(i, Place::Feeder(f)),
                 None if gone => {
@@ -948,21 +1094,25 @@ impl Sim {
                     self.free(i, at, Vector::new(0.0, 0.0, 0.0), 0.0);
                 }
                 None => {
-                    let a = shot::acceleration(self.drag, [v.x, v.y, v.z]);
-                    if c.z > p.radius * 1.2 {
-                        let b = &mut self.world.bodies[body];
-                        b.reset_forces(false);
-                        b.add_force(Vector::new(a[0], a[1], a[2] + G) * p.mass_kg, false);
-                    } else {
-                        self.world.bodies[body].reset_forces(false);
+                    let spin = self.world.bodies[body].angvel();
+                    let [drag, lift] = self.air.forces([v.x, v.y, v.z], [spin.x, spin.y, spin.z]);
+                    let flies = c.z > p.radius * 1.2;
+                    let b = &mut self.world.bodies[body];
+                    b.reset_forces(false);
+                    b.set_angular_damping(if flies { 0.0 } else { ROLLING });
+                    if flies {
+                        b.add_force((Vector::from(drag) + Vector::from(lift)) * p.mass_kg, false);
+                    }
+                    if !self.shots.is_empty() {
+                        self.watch(i, c, v, [drag, lift]);
                     }
                 }
             }
         }
 
         // Given back at the intake
-        if running < 0.0 && self.t >= self.next_take && let (Some(k), false) = (&r.intake, self.held.is_empty()) {
-            let i = self.held.pop().unwrap_or_default();
+        if running < 0.0 && self.t >= self.next_take && let (Some(k), false) = (&r.intake, self.held() == 0) {
+            let i = self.hopper.as_mut().and_then(Hopper::back).unwrap_or_default();
             let (out, half) = match k.side {
                 Side::Front => (0.0, r.frame[0] / 2.0),
                 Side::Back => (PI, r.frame[0] / 2.0),
@@ -985,17 +1135,24 @@ impl Sim {
                 Some(_) => feeder.map_or(wheel > 0.9 * self.mechanisms[m].spec.speed, |f| f > 0.3),
                 None => input.shoot && feeder.is_none_or(|f| f > 0.3) && if input.aim { self.aim.ready } else { wheel > 0.93 * self.mechanisms[m].spec.speed },
             };
-            if on && ready && self.t >= self.next_shot && !self.held.is_empty() && let Some((turn, angle)) = self.barrel() {
-                let i = self.held.remove(0);
+            if on && ready && self.t >= self.next_shot && self.held() > 0 && let Some((_, angle)) = self.barrel() {
                 let speed = wheel * s.wheel_radius * s.transfer;
-                let from = at + rotation * Vector::from(s.exit);
-                let (h, z) = (speed * angle.cos(), speed * angle.sin());
-                let v = self.world.bodies[self.bots[0].body].velocity_at_point(from) + rotation * Vector::new(h * turn.cos(), h * turn.sin(), z);
+                let Some(((from, v, turns), i)) = self.leaves(speed).zip(self.hopper.as_mut().and_then(Hopper::shoot)) else { return };
                 self.free(i, from, v, self.t + 0.4);
+                self.world.bodies[self.pieces[i].0].set_angvel(turns, true);
+                self.ends(i, false);
                 self.next_shot = self.t + 1.0 / s.rate;
                 self.counts.shots += 1;
-                // Energy of the piece comes from the flywheel; a rolling ball also gets spin
-                let spin = if s.transfer < 0.75 { 1.4 } else { 1.0 };
+                let distance = self.field.goals.iter().find(|g| g.alliance == self.setup.alliance).map_or(0.0, |g| (g.at[0] - from.x).hypot(g.at[1] - from.y));
+                self.shots.push(Flight {
+                    id: self.counts.shots, piece: i, t: self.t, from: [from.x, from.y], speed, angle: angle.to_degrees(), rpm: rpm(wheel), spin: turns.length() / TAU, distance, time: 0.0,
+                    peak: from.z, miss: None, hit: None, now: [[v.x, v.y, v.z], [0.0; 3], [0.0; 3]], way: vec![[from.x, from.y, from.z, v.length()]],
+                });
+                if self.shots.len() > 200 {
+                    self.shots.remove(0);
+                }
+                // Energy of the piece comes from the flywheel, also the one of its spin
+                let spin = 1.0 + 0.4 * (self.air.spin * p.radius).powi(2);
                 let m = &mut self.mechanisms[m];
                 m.speed = (m.speed * m.speed - spin * p.mass_kg * speed * speed / m.spec.inertia).max(0.0).sqrt();
                 let outside = self.field.zone.is_some_and(|z| if self.setup.alliance == Alliance::Blue { at.x - self.half() > z } else { at.x + self.half() < l - z });
@@ -1083,6 +1240,15 @@ impl Sim {
 
         let v = self.world.bodies[self.bots[0].body].linvel();
         let change = (v - self.bots[0].before) / DT / G;
+        self.pushed += (change - self.pushed) * 0.3;
+        if self.ticks.is_multiple_of(2) && self.held() > 0 {
+            let b = &self.world.bodies[self.bots[0].body];
+            let felt = b.rotation().inverse() * ((Vector::new(0.0, 0.0, -1.0) - self.pushed.clamp_length_max(3.0)) * G);
+            let (spin, feeds) = (b.angvel().z.clamp(-12.0, 12.0), self.mechanism(Role::Feeder).map_or(input.shoot, |i| self.mechanisms[i].speed.abs() > 0.2 * self.mechanisms[i].spec.speed.max(1.0)));
+            if let Some(h) = &mut self.hopper {
+                h.step(felt, spin, feeds && input.intake >= 0);
+            }
+        }
         self.bots[0].before = v;
         let flat = change.x.hypot(change.y);
         self.acceleration += (flat - self.acceleration) * 0.1;
@@ -1120,15 +1286,13 @@ impl Sim {
         self.record.add(now, &pieces);
     }
 
-    /// Middle of each piece; the ones in the robot are in rows inside the frame, the others behind the walls or goals
+    /// Middle of each piece; the others are behind the walls or goals
     pub fn places(&self) -> Vec<[f32; 3]> {
         let radius = self.field.piece.as_ref().map_or(0.05, |p| p.radius);
         let (at, rotation, _) = self.pose(0);
-        let r = &self.setup.robot;
         let fit = |v: f64| ((v / (2.05 * radius)).floor() as usize).max(1);
-        let (nx, ny) = (fit(r.frame[0] - 0.08), fit(r.frame[1] - 0.08));
+        let inside: HashMap<usize, Vector> = self.hopper.iter().flat_map(|h| h.places(self.t)).collect();
         let mut slot = vec![0; self.pieces.len()];
-        self.held.iter().enumerate().for_each(|(n, i)| slot[*i] = n);
         for c in &self.chutes {
             c.iter().enumerate().for_each(|(n, i)| slot[*i] = n);
         }
@@ -1139,11 +1303,7 @@ impl Sim {
                 let n = slot[i];
                 let v = match p.2 {
                     Place::Field => self.world.bodies[p.0].translation(),
-                    Place::Robot => {
-                        let (x, y, z) = (n / ny % nx, n % ny, n / (nx * ny));
-                        let place = |k: usize, count: usize| (k as f64 - (count - 1) as f64 / 2.0) * 2.05 * radius;
-                        at + rotation * Vector::new(place(x, nx), place(y, ny), r.clearance.max(0.1) + 0.12 + radius + z as f64 * 1.9 * radius)
-                    }
+                    Place::Robot => at + rotation * inside.get(&i).copied().unwrap_or_default(),
                     Place::Feeder(f) => {
                         let f = &self.field.feeders[f];
                         let lanes = fit(f.width);
@@ -1199,7 +1359,7 @@ impl Sim {
             "battery_v": round(self.battery, 1e3), "supply_a": round(supply, 100.0), "drive_a": round(self.supply, 100.0), "lowest_v": round(self.lowest, 1e3), "energy_wh": round(self.energy / 3600.0, 1e3),
             "tilt": round(up.acos().to_degrees(), 100.0), "g": round(self.acceleration, 1e3), "peak_g": round(self.peak_g, 1e3),
             "mechanisms": self.mechanisms.iter().map(|m| json!({ "id": m.spec.id, "name": m.spec.name, "at": round(m.at, 1e5), "shown": round(m.shown(), 100.0), "speed": round(m.speed, 1e3), "amps": round(m.push.stator, 100.0), "supply": round(m.push.supply, 100.0) })).collect::<Vec<_>>(),
-            "held": self.held.len(), "chute": self.field.feeders.iter().zip(&self.chutes).map(|(_, c)| c.len()).collect::<Vec<_>>(),
+            "held": self.held(), "chute": self.field.feeders.iter().zip(&self.chutes).map(|(_, c)| c.len()).collect::<Vec<_>>(),
             "score": self.score, "counts": self.counts, "aim": self.aim, "level": self.level(), "hanging": self.hanging.is_some(),
             "phase": phase, "clock": round(self.clock(), 1e2), "enabled": self.enabled(), "auto": self.autonomous(), "over": self.over(),
             "active": [self.active(Alliance::Blue), self.active(Alliance::Red)], "first": self.first, "way": self.way, "warnings": self.warnings(),

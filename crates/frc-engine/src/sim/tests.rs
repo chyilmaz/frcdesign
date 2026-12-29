@@ -7,7 +7,7 @@ fn robot(height: f64, friction: f64) -> Robot {
     Robot {
         mass_kg: 50.0, center: [0.0, 0.0, height], inertia: [4.0, 4.0, 5.0], frame: [0.7, 0.7], height: 0.5, clearance: 0.06, bumper: 0.08, bumper_z: [0.0635, 0.146],
         wheel_base: 0.55, track_width: 0.55, wheel_radius: 0.05, friction, drive: Group { motor: MOTOR, count: 4.0, ratio: 6.75, efficiency: 0.9, limit_a: 60.0 },
-        steer: Some(12.0), mechanisms: vec![], intake: None, shooter: None, hook: None, capacity: 0,
+        steer: Some(12.0), mechanisms: vec![], intake: None, shooter: None, hook: None, capacity: 0, hopper: None,
     }
 }
 
@@ -224,7 +224,7 @@ fn walls_stop_the_robot_and_it_pushes_pieces_and_another_robot() {
 #[test]
 fn pieces_go_through_the_robot_into_the_hub_and_come_out() {
     let mut s = Sim::new(of_season(Some(2026)), Setup { preload: 8, start: 1, ..setup(complete()) }).unwrap();
-    assert_eq!(s.held.len(), 8);
+    assert_eq!(s.held(), 8);
     let [near, far] = s.range().unwrap();
     assert!(near < 2.0 && far > 3.5, "{near} {far}");
     // Away from the hub, until the distance is good
@@ -256,12 +256,12 @@ fn the_intake_takes_pieces_until_the_robot_is_full() {
     field.pieces = (0..12).map(|i| [from[0] + 1.0 + i as f64 * 0.17, from[1]]).collect();
     let mut s = on(field.clone(), Robot { capacity: 5, ..complete() });
     go(&mut s, ahead(0.3), 1.5);
-    assert_eq!(s.held.len(), 0, "the roller does not turn");
+    assert_eq!(s.held(), 0, "the roller does not turn");
     let mut s = on(field, Robot { capacity: 5, ..complete() });
     go(&mut s, Input { intake: 1, ..ahead(0.3) }, 2.5);
-    assert_eq!((s.held.len(), s.counts.taken), (5, 5));
+    assert_eq!((s.held(), s.counts.taken), (5, 5));
     go(&mut s, Input { intake: -1, ..Default::default() }, 1.0);
-    assert_eq!(s.held.len(), 0, "it gives them back");
+    assert_eq!(s.held(), 0, "it gives them back");
 }
 
 #[test]
@@ -281,7 +281,7 @@ fn an_unaimed_shot_flies_like_the_calculation() {
     // 420 rad/s, 50 mm, half of the speed of the rim
     assert!((v - 420.0 * 0.05 * 0.5).abs() < 0.08 * 10.5, "{v}");
     let angle = 50f64.to_radians();
-    let f = shot::fall(s.drag, v, angle, 0.075 - 0.5).unwrap();
+    let f = shot::fall(&s.air, v, angle, 0.075 - 0.5).unwrap();
     while s.t < at + f.time - 0.01 {
         s.step(&Input::default(), DT);
     }
@@ -427,4 +427,33 @@ fn a_full_field_is_faster_than_real_time() {
     println!("{each:.0} ms for each second, slowest picture {:.1} ms, {moving} bodies move", worst * 1000.0);
     // Builds for tests are not optimised everywhere
     assert!(each < if cfg!(debug_assertions) { 20_000.0 } else { 500.0 }, "{each} ms");
+}
+
+#[test]
+fn a_shot_tells_how_it_flew() {
+    let mut s = Sim::new(of_season(Some(2026)), Setup { preload: 3, start: 1, ..setup(complete()) }).unwrap();
+    go(&mut s, Input { forward: -0.4, ..Default::default() }, 0.8);
+    let mut all: HashMap<u32, (Flight, usize)> = HashMap::new();
+    for _ in 0..300 {
+        go(&mut s, Input { aim: true, shoot: true, ..Default::default() }, 1.0 / 60.0);
+        for f in s.shots() {
+            let points = all.get(&f.id).map_or(0, |a| a.1) + f.way.len();
+            all.insert(f.id, (f, points));
+        }
+    }
+    assert_eq!(all.len(), 3);
+    for (f, points) in all.values() {
+        assert!(f.hit == Some(true) && f.miss.unwrap() < 0.4 && f.peak > 1.8 && f.time > 0.4, "{f:?}");
+        assert!((*points as f64 - f.time / 0.02).abs() < 4.0, "{points} {f:?}");
+        // On a hood the piece rolls: ω r = v
+        assert!((f.spin * TAU * 0.075 - f.speed).abs() < 0.05 * f.speed, "{f:?}");
+        assert!((f.rpm / 60.0 * TAU * 0.05 * 0.5 - f.speed).abs() < 1e-6);
+    }
+    assert!(s.shots.is_empty());
+    let map = s.map();
+    assert!(map.len() > 15 && map.iter().all(|m| m[4] > 0.5 && m[4] < 30.0), "{map:?}");
+    let way = s.preview(true);
+    let goal = s.field.goals.iter().find(|g| g.alliance == Alliance::Blue).unwrap();
+    let end = way.last().unwrap();
+    assert!((end[0] - goal.at[0]).hypot(end[1] - goal.at[1]) < 0.35, "{end:?} {:?}", goal.at);
 }
