@@ -119,7 +119,7 @@ export class Batch {
   /** Mesh of each use now; -1 is outside of the picture */
   private now: Int8Array;
 
-  constructor(readonly body: Body, readonly shape: Geometry, readonly leaves: number[], material: MeshStandardMaterial, edges: ShaderMaterial, private readonly style: Style) {
+  constructor(readonly body: Body, readonly shape: Geometry, public leaves: number[], readonly material: MeshStandardMaterial, edges: ShaderMaterial, private readonly style: Style) {
     const n = leaves.length;
     this.levels = shape.levels.map(({ g, error }) => {
       const own = new BufferGeometry();

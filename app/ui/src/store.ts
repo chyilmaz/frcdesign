@@ -190,7 +190,7 @@ export async function take(state: State, outside = false) {
   if (s.sketch && !state.document.parts.find((p) => p.id === s.sketch!.part)?.features.some((f) => f.id === s.sketch!.feature)) set({ sketch: null });
   await redraw(outside);
   analyse();
-  if (other || empty) viewport.view?.fit();
+  if (other || empty) viewport.view?.fit(undefined, undefined, true);
 }
 
 export async function run(command: object): Promise<string[] | undefined> {

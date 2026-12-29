@@ -224,7 +224,7 @@ button, select, input { transition: background-color .12s ease, color .12s ease,
 @keyframes come { from { opacity: 0; transform: translateY(8px) scale(.98); } } @keyframes fade { from { opacity: 0; } } @keyframes drop { from { opacity: 0; transform: translateY(-5px); } }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 14px); } } @keyframes pulse { 50% { opacity: .45; } }
 dialog[open] { animation: come .2s cubic-bezier(.2, .8, .3, 1); } dialog[open]::backdrop { animation: fade .2s; } .popup { animation: drop .14s ease-out; } .page { animation: fade .16s; }
-.toast, .float, .offer { animation: rise .22s cubic-bezier(.2, .8, .3, 1); } .card, .turn, .branch, .lesson { animation: drop .16s ease-out; } .right section { animation: fade .18s; } .key.waits { animation: pulse 1.2s infinite; }
+.toast, .float, .offer { animation: rise .22s cubic-bezier(.2, .8, .3, 1); } .turn, .lesson { animation: drop .16s ease-out; } .key.waits { animation: pulse 1.2s infinite; }
 .count { animation: fade .3s; }
 [data-motion=off] *, [data-motion=off] *::before, [data-motion=off] *::after, [data-motion=off] ::backdrop { animation: none !important; transition: none !important; } [data-motion=off] .busy { animation: turn 3s linear infinite !important; }
 

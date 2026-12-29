@@ -365,15 +365,13 @@ export class View {
   load(data: SceneData, bodies: Map<string, Body>, tint = new Map<number, string>()) {
     this.gizmo.detach();
     this.moving = null;
-    for (const b of this.batches) {
-      this.robot.remove(...b.objects());
-      b.dispose();
-    }
     this.data = data;
     this.tint = tint;
     this.slot = data.leaves.map(() => null);
     const users = data.shapes.map((): number[] => []);
     data.leaves.forEach((l, i) => !l.hidden && users[l.shape]!.push(i));
+    // A batch with the same shape and number of uses stays, because a new one sends its whole mesh to the graphics card again
+    const before = this.batches;
     this.batches = [];
     data.shapes.forEach((s, i) => {
       const body = s.key ? bodies.get(s.key) : undefined;
@@ -381,11 +379,15 @@ export class View {
       if (!body?.solid || !leaves.length) return;
       let g = this.geometries.get(s.key!);
       if (!g) this.geometries.set(s.key!, (g = geometry(body)));
-      const batch = new Batch(body, g, leaves, s.glass ? this.glass : this.material, g.bought ? this.fine : this.edges, this.style);
+      const material = s.glass ? this.glass : this.material;
+      const at = before.findIndex((b) => b.body === body && b.leaves.length === leaves.length && b.material === material);
+      const batch = at < 0 ? new Batch(body, g, leaves, material, g.bought ? this.fine : this.edges, this.style) : before.splice(at, 1)[0]!;
+      batch.leaves = leaves;
       leaves.forEach((leaf, k) => (this.slot[leaf] = [batch, k]));
       this.batches.push(batch);
-      this.robot.add(...batch.objects());
+      if (at < 0) this.robot.add(...batch.objects());
     });
+    for (const b of before) (this.robot.remove(...b.objects()), b.dispose());
     for (const key of this.geometries.keys()) {
       if (bodies.has(key)) continue;
       dispose(this.geometries.get(key)!);
@@ -702,7 +704,7 @@ export class View {
   }
 
   /** `from` is the direction to the camera. With `leaves` only these are in the picture. */
-  fit(from?: V3, leaves?: number[]) {
+  fit(from?: V3, leaves?: number[], still = false) {
     const old = this.place3();
     const box = this.bounds(leaves && new Set(leaves));
     if (this.next && !leaves) box.union(new Box3().setFromObject(this.next));
@@ -721,7 +723,8 @@ export class View {
     }
     this.camera.position.copy(this.controls.target).add(way.multiplyScalar(Math.max(far, 20 / spread(this.camera.fov) * spread(NORMAL))));
     this.controls.update();
-    this.travel(old);
+    if (still) this.way = null;
+    else this.travel(old);
     this.invalidate();
   }
 
