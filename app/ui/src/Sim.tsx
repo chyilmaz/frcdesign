@@ -1,5 +1,5 @@
 /** The simulation screen: the drawn robot on the field of the season */
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { call, chooseFile, raw } from "./api";
 import { Chart } from "./Chart";
 import { number, t } from "./i18n";
@@ -13,6 +13,7 @@ import type { Alliance, Mechanism, SimAbout, SimField, SimLink, SimMechanism, Si
 type Options = { field: string | null; alliance: Alliance; start: number; timed: boolean; opponent: "none" | "still" | "push"; borrow: boolean; follow: boolean; touch: boolean; arrows: boolean; camera: CameraMode };
 type FieldInfo = Pick_<SimField, "id" | "name" | "season" | "starts" | "size"> & { timed: boolean };
 type Pick_<T, K extends keyof T> = { [P in K]: T[P] };
+type ChangePoints = (change: (points: SimPoint[]) => SimPoint[]) => Promise<unknown>;
 type Mode = "ready" | "run" | "pause";
 type Tab = "match" | "robot" | "controls" | "auto" | "program" | "graphs";
 
@@ -47,6 +48,14 @@ const ROLES: [SimRole, string][] = [
 ];
 const roleName = (r: SimRole) => t(ROLES.find(([x]) => x === r)![1]);
 const clock = (seconds: number) => `${Math.floor(Math.max(0, Math.ceil(seconds)) / 60)}:${String(Math.max(0, Math.ceil(seconds)) % 60).padStart(2, "0")}`;
+
+/** Changes of the settings of a mechanism, one after the other, so that no quick change is lost */
+let changes: Promise<unknown> = Promise.resolve();
+const putSim = (id: string, change: object | ((old: Record<string, any>) => object)) =>
+  (changes = changes.then(() => {
+    const m = s.state!.document.mechanisms.find((x) => x.id === id);
+    return m && run({ do: "put_mechanism", mechanism: { ...m, sim: { ...m.sim, ...(typeof change === "function" ? change(m.sim ?? {}) : change) } } });
+  }));
 
 export function Simulation() {
   const revision = useStore((x) => x.state!.revision);
@@ -83,13 +92,20 @@ export function Simulation() {
       // only a convenience
     }
   };
-  const setAuto = (points: SimPoint[]) => (drive ? run({ do: "put_mechanism", mechanism: { ...drive, sim: { ...drive.sim, auto: points } } }) : (setLocal(points), Promise.resolve(null)));
+  const setAuto: ChangePoints = (change) => (drive ? putSim(drive.id, (old) => ({ auto: change(old.auto ?? []) })) : (setLocal(change), Promise.resolve(null)));
 
+  const queue = useRef<Promise<void>>(Promise.resolve());
   const again = async () => {
     const mine = ++now.current.turn;
     setMode("ready");
     setReplay(null);
     hands.current?.reset();
+    // One start after the other: two at the same time can end in the wrong order
+    const before = queue.current;
+    let done = () => {};
+    queue.current = new Promise((r) => (done = r));
+    await before;
+    if (mine !== now.current.turn || !view.current) return done();
     try {
       const list = s.state!.document.mechanisms;
       const points = list.find((m) => m.type === "drivetrain") ? (list.find((m) => m.type === "drivetrain")!.sim?.auto ?? []) : local;
@@ -109,6 +125,8 @@ export function Simulation() {
       if (first.linked) setMode("run");
     } catch (e) {
       if (mine === now.current.turn) setError(String(e));
+    } finally {
+      done();
     }
   };
   const restart = useRef(again);
@@ -152,7 +170,8 @@ export function Simulation() {
           }
         }
       }
-      if (time - since > 1000) {
+      if (mode !== "run") [frames, since] = [0, time];
+      else if (time - since > 1000) {
         setFps(Math.round((frames * 1000) / (time - since)));
         [frames, since] = [0, time];
       }
@@ -189,14 +208,17 @@ export function Simulation() {
     };
   }, []);
 
+  // Each change reads the scene again; only another look needs another start
+  const look = useMemo(() => JSON.stringify([scene.shapes.map((x) => x.key), scene.leaves.map((l) => [l.shape, l.hidden, l.color, l.matrix])]), [scene]);
   const about_ = [options.field, options.alliance, options.start, options.timed, options.opponent, options.borrow, options.follow].join();
-  useEffect(() => void restart.current(), [revision, about_, scene, local]);
+  useEffect(() => void restart.current(), [revision, about_, look, local]);
   useEffect(() => {
     if (!view.current) return;
     view.current.watchFrom(options.camera);
     view.current.arrows = options.arrows;
     view.current.turns = !controls.relative;
-  }, [options.camera, options.arrows, controls.relative]);
+    view.current.inset = tab && innerWidth > 900 ? (box.current!.parentElement!.querySelector<HTMLElement>(".panel")?.offsetWidth ?? 0) : 0;
+  }, [options.camera, options.arrows, controls.relative, tab]);
   useEffect(() => {
     if (!hands.current) return;
     hands.current.controls = controls;
@@ -223,8 +245,8 @@ export function Simulation() {
     return () => removeEventListener("keydown", leave);
   }, []);
   useEffect(() => {
-    view.current!.onFloor = tab === "auto" && mode !== "run" ? (x, y) => void setAuto([...auto, { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, act: "none" }]) : null;
-  }, [tab, mode, auto, drive]);
+    view.current!.onFloor = tab === "auto" && mode !== "run" ? (x, y) => void setAuto((all) => [...all, { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, act: "none" }]) : null;
+  }, [tab, mode, drive]);
 
   const seek = (time: number) =>
     attempt(async () => {
@@ -239,7 +261,7 @@ export function Simulation() {
   const field = start?.field;
   const TABS: [Tab, string][] = [["match", t("Match")], ["robot", t("Robot")], ["controls", t("Controls")], ["auto", t("Autonomous")], ["program", t("Program")], ["graphs", t("Graphs")]];
   return (
-    <main className="sim" data-mode={mode}>
+    <main className="sim" data-mode={mode} onChange={(e) => e.target instanceof HTMLSelectElement && e.target.blur()}>
       <div className="stage" ref={box} />
       <nav className="tabs" role="tablist" aria-label={t("Simulation")}>
         {TABS.map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(tab === id ? null : id)}>{name}</button>)}
@@ -423,7 +445,7 @@ function Robot({ about, options, change, drive, mechanisms, field }: {
   about: SimAbout; options: Options; change: (o: Partial<Options>) => void; drive?: Mechanism; mechanisms: Mechanism[]; field?: SimField;
 }) {
   const r = about.robot;
-  const put = (m: Mechanism, sim: object) => run({ do: "put_mechanism", mechanism: { ...m, sim: { ...m.sim, ...sim } } });
+  const put = (m: Mechanism, sim: object) => putSim(m.id, sim);
   const own = (k: string) => drive?.sim?.[k];
   const mm = (v: number) => Math.round(v * 10000) / 10;
   const deg = (v: number) => Math.round((v * 18000) / Math.PI) / 100;
@@ -488,7 +510,7 @@ function Robot({ about, options, change, drive, mechanisms, field }: {
           {r.shooter && (
             <>
               <h3>{t("Shooter")}</h3>
-              <Row name={t("Exit X, Y, Z")}>{r.shooter.exit.map((v, i) => <Num key={i} label={`${t("Exit")} ${"XYZ"[i]}`} value={mm(v)} unit="mm" onChange={(x) => x !== null && put(drive, { exit_mm: r.shooter!.exit.map((o, k) => (k === i ? x : mm(o))) })} />)}</Row>
+              <Row name={`${t("Exit X, Y, Z")} (mm)`}>{r.shooter.exit.map((v, i) => <Num key={i} label={`${t("Exit")} ${"XYZ"[i]}`} value={mm(v)} unit="mm" onChange={(x) => x !== null && put(drive, { exit_mm: r.shooter!.exit.map((o, k) => (k === i ? x : mm(o))) })} />)}</Row>
               {!has("hood") && field_("shot_angle_deg", t("Angle above the floor"), deg(r.shooter.angle), "°", 0, 90)}
               {field_("shot_yaw_deg", t("Direction on the robot"), deg(r.shooter.yaw), "°", -180, 180)}
               {field_("shooter_wheel_mm", t("Wheel diameter"), mm(r.shooter.wheel_radius * 2), "mm", 10, 500)}
@@ -499,7 +521,7 @@ function Robot({ about, options, change, drive, mechanisms, field }: {
           {r.hook && (
             <>
               <h3>{t("Climber")}</h3>
-              <Row name={t("Hook X, Z, lowered")}>{r.hook.at.map((v, i) => <Num key={i} label={`${t("Hook")} ${"XZ"[i]}`} value={mm(v)} unit="mm" onChange={(x) => x !== null && put(drive, { hook_mm: r.hook!.at.map((o, k) => (k === i ? x : mm(o))) })} />)}</Row>
+              <Row name={`${t("Hook X, Z")} (mm)`}>{r.hook.at.map((v, i) => <Num key={i} label={`${t("Hook")} ${"XZ"[i]}`} value={mm(v)} unit="mm" onChange={(x) => x !== null && put(drive, { hook_mm: r.hook!.at.map((o, k) => (k === i ? x : mm(o))) })} />)}</Row>
             </>
           )}
         </>
@@ -550,14 +572,15 @@ function Keys({ controls, onChange, hands, options, change }: { controls: Contro
   );
 }
 
-function Auto({ auto, setAuto, options, change, way, tank }: { auto: SimPoint[]; setAuto: (p: SimPoint[]) => Promise<unknown>; options: Options; change: (o: Partial<Options>) => void; way: number; tank: boolean }) {
-  const edit = (i: number, p: Partial<SimPoint>) => setAuto(auto.map((x, k) => (k === i ? { ...x, ...p } : x)));
+function Auto({ auto, setAuto, options, change, way, tank }: { auto: SimPoint[]; setAuto: ChangePoints; options: Options; change: (o: Partial<Options>) => void; way: number; tank: boolean }) {
+  const edit = (i: number, p: Partial<SimPoint>) => setAuto((all) => all.map((x, k) => (k === i ? { ...x, ...p } : x)));
   return (
     <>
       <h3>{t("Autonomous")}</h3>
       <p className="small muted">{t("Click on the field to add a point. The view from above is best for this. In a match the robot drives through the points in the first period.")}</p>
       {options.camera !== "top" && <button className="soft" onClick={() => change({ camera: "top" })}>{t("From above")}</button>}
       <Check value={options.follow} onChange={(follow) => change({ follow })}>{t("Also in free practice")}</Check>
+      {auto.length > 0 && <div className="point head small muted"><span /><span>X (m)</span><span>Y (m)</span>{!tank && <span>{t("Direction")} (°)</span>}</div>}
       {auto.map((p, i) => (
         <div key={i} className="point" aria-current={way === i || undefined}>
           <b>{i + 1}</b>
@@ -565,10 +588,10 @@ function Auto({ auto, setAuto, options, change, way, tank }: { auto: SimPoint[];
           <Num label={`Y ${i + 1}`} value={p.y} unit="m" onChange={(y) => y !== null && edit(i, { y })} />
           {!tank && <Num label={`${t("Direction")} ${i + 1}`} value={p.yaw} unit="°" empty onChange={(yaw) => edit(i, { yaw })} />}
           <Pick label={`${t("Action")} ${i + 1}`} value={p.act} onChange={(act) => edit(i, { act })} options={[["none", t("drive through")], ["stop", t("stop")], ["intake", t("take pieces on the way")], ["shoot", t("stop and shoot all")]]} />
-          <button className="icon" aria-label={`${t("Delete")} ${i + 1}`} onClick={() => setAuto(auto.filter((_, k) => k !== i))}><Icon name="x" /></button>
+          <button className="icon" aria-label={`${t("Delete")} ${i + 1}`} onClick={() => setAuto((all) => all.filter((_, k) => k !== i))}><Icon name="x" /></button>
         </div>
       ))}
-      {auto.length > 0 && <button className="soft danger" onClick={() => setAuto([])}>{t("Delete all points")}</button>}
+      {auto.length > 0 && <button className="soft danger" onClick={() => setAuto(() => [])}>{t("Delete all points")}</button>}
     </>
   );
 }

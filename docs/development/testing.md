@@ -57,6 +57,8 @@ A virtual Windows machine is sufficient for build and function. It is not suffic
 |---|---|
 | `tools/test.sh` through the [guard](../../tools/build/README.md) | Core, with the real geometry process |
 | `node --test tests/ui/app.test.mjs` | The window in Chrome: mouse, keys and results in the project |
+| `node --test --test-force-exit tests/ui/sim.test.mjs` | The simulation screen: keys, a faked gamepad, all panels, a small robot program that speaks the protocol |
+| `node tests/wpilib/swervebot.mjs <project>` | The real WPILib example "SwerveBot" drives the model; needs WPILib. Not a pass condition |
 | `node --test tests/ui/texts.test.mjs` | Turkish texts |
 | `node tests/ui/measure.mjs` | Times with the large robot |
 | `node tests/ui/live_model.mjs` | Tasks with a real local model; needs Ollama. Not a pass condition |

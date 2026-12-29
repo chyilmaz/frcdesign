@@ -19,7 +19,7 @@ No code was copied from the existing application.
 | Reach | Height and extension over all joint positions | Yes, with targets on the field | Both, old has more |
 | "Will it work" check | No | Yes | Only old |
 | Mechanism simulation in time with ratios | Yes | Calculators | Both, different |
-| Driving with physics | Yes, without field objects | Movement by hand-written rules, field and points | Both, different |
+| Driving with physics | Yes, with the field of 2026, game pieces, score and match clock | Movement by hand-written rules, field and points | Both, new has more |
 | Wiring | List, breaker, wire size, CAN, estimated lengths and voltage loss | Also 3D routes, clips | New: partial |
 | Strength | Bending of one tube, bar or shaft with one force | Yes | Both, old has more |
 | Lightening | Triangular pockets with ribs, away from every edge | Yes | Both |
@@ -33,7 +33,8 @@ No code was copied from the existing application.
 | English and Turkish | Yes | Yes | Both |
 | Windows | Not built | Package exists, never tested | Not testable here |
 | 2D drawing | Three views, hidden lines, distances of straight edges and holes | No | Only new |
-| Team work, WPILib connection | No | No | Not implemented |
+| WPILib connection | A WPILib program drives the robot | No | Only new |
+| Team work | No | No | Not implemented |
 
 ## 2. What was taken over
 

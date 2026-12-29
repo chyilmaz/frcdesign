@@ -17,7 +17,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Strength of tubes and shafts, and estimated lengths of the wires with their voltage loss.
 - Library of 202 components with sources, and seasons from 2010 to 2027.
 - Checks for weight, size, motors, wiring and CAN, the reach of all joints, and a search for items in the same place.
-- Simulation of mechanisms with ratios, and a driving simulation with physics.
+- Simulation of mechanisms with ratios.
+- Simulation screen: the drawn robot on the field of 2026 or a practice field, with motors, current limits, battery, tipping,
+  504 game pieces, intake, shooter, climber, another robot, match clock and score. Keyboard, gamepad and screen controls with
+  own bindings, four cameras, slow motion, points for an autonomous way, graphs, a recording, and files as CSV and WPILOG.
+- A WPILib program can drive the simulated robot through the WebSockets extension of its simulation.
 - Assistant with local or cloud models, specialists, a preview and undo.
 - Export to STEP, STL, OBJ, 3MF, DXF, SVG and CSV.
 - Autosave and recovery after a crash. Project format 3; format 2 is converted after a backup.

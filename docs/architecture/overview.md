@@ -9,7 +9,7 @@ Status: built for macOS up to version 0.1.0, except the parts marked *planned*. 
 |---|---|---|---|
 | Application core and window | Rust, TypeScript | Whole session | Recovery from the journal at next start |
 | Geometry | Rust with OCCT | Started when needed, restarted when it stops | The running job fails; the project is not affected |
-| Robot program (*planned*) | Java, C++ or Python by the user | Only during robot code simulation | Simulation pauses with a message |
+| Robot program | Java, C++ or Python by the user | Started by the user; connected on port 3300 | The motors stop, and the page shows a message |
 
 Physics runs in a thread of the core, with a fixed time step.
 
@@ -37,15 +37,16 @@ crates/
   frc-model/            document, features, sketches, assemblies, commands, history, project files
   frc-geometry/         owner of the geometry processes, cache, messages, 3MF, STL, OBJ, DXF and SVG files
   frc-geometry-worker/  geometry process and the bridge to OCCT
-  frc-engine/           library, mass, checks, overlaps, mechanism and driving simulation, templates
+  frc-engine/           library, mass, checks, overlaps, mechanism and match simulation, templates
   frc-ai/               model providers, tools, specialists, proposals
   frc-app/              all requests of the window, autosave, recovery, settings, secrets
   frc-devserver/        the same requests over HTTP on this computer, for the browser tests
 app/
   src-tauri/            window; passes requests to frc-app
   ui/                   React, viewport
-data/                   component library and seasons
+data/                   component library, seasons and fields
 tests/ui/               browser tests and measurements
+tests/wpilib/           the simulation with a real WPILib program
 tests/fixtures/         small models and projects made by us
 ```
 

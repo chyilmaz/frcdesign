@@ -13,6 +13,8 @@ export type CameraMode = "free" | "follow" | "station" | "top";
 export const TEAM: Record<Alliance, number> = { blue: 0x1c63d5, red: 0xd9262f };
 /** Large parts of the field are darker than the bumpers, so the robots stand out */
 const FIELD: Record<Alliance, number> = { blue: 0x1d4a94, red: 0xa3262c };
+/** Width of the numbers at the right side, in pixels */
+const HUD = 170;
 const [CARPET, DARK, STEEL, HDPE] = [0x6d7178, 0x24272c, 0xaab0b8, 0x3a3e45];
 
 const surface = (color: number | string, roughness = 0.75, metalness = 0, more: object = {}) => new MeshStandardMaterial({ color, roughness, metalness, ...more });
@@ -160,6 +162,9 @@ export class SimView {
   private jump = true;
   /** Place of the driver along the wall: the outer station that is nearer to the start */
   private stand = 0;
+  /** Width of the panel over the left side; the robot stays in the middle of the free part */
+  inset = 0;
+  private shift = 0;
   private climber = -1;
   /** Glass and posts over the alliance walls; they are hidden while the camera is behind them */
   private walls: { x: number; upper: Mesh[] }[] = [];
@@ -500,6 +505,11 @@ export class SimView {
   }
 
   /** Places of the leaves of the drawing, when a joint moved */
+  /** Heights of the drawn items above the origin of the robot in mm, for the tests */
+  heights() {
+    return this.batches.flatMap(({ mesh, leaves }) => leaves.map((_, i) => mesh.instanceMatrix.array[i * 16 + 14]!));
+  }
+
   pose(matrices: Float32Array) {
     for (const { mesh, leaves } of this.batches) {
       leaves.forEach((leaf, n) => (mesh.instanceMatrix.array as Float32Array).set(matrices.subarray(leaf * 16, leaf * 16 + 16), n * 16));
@@ -583,7 +593,9 @@ export class SimView {
         this.eye.set(flip > 0 ? -0.4 : f.size[0] + 0.4, this.stand, 1.62);
         this.look.lerp(new Vector3(MathUtils.lerp(f.size[0] / 2, at.x, 0.35), MathUtils.lerp(f.size[1] / 2, at.y, 0.45), 0.2), soft);
       } else if (this.mode === "top") {
-        const high = Math.max(f.size[1] / 2, f.size[0] / 2 / this.camera.aspect) / Math.tan(MathUtils.degToRad(20)) * 1.12;
+        // The panel and the numbers at the right cover a part of the picture
+        const part = 1 - (this.inset + HUD) / this.parent.clientWidth;
+        const high = Math.max(f.size[1] / 2, f.size[0] / 2 / this.camera.aspect / Math.max(0.4, part)) / Math.tan(MathUtils.degToRad(20)) * 1.12;
         this.eye.set(f.size[0] / 2, f.size[1] / 2 - 0.02 * flip, high);
         this.look.set(f.size[0] / 2, f.size[1] / 2, 0);
       } else if (this.jump) {
@@ -595,7 +607,10 @@ export class SimView {
         this.camera.position.copy(this.eye);
         this.camera.lookAt(this.look);
       }
-      this.camera.updateProjectionMatrix();
+      const { clientWidth: w, clientHeight: h } = this.parent;
+      const to = (this.inset - (this.mode === "top" ? HUD : 0)) / 2;
+      this.shift += (to - this.shift) * soft;
+      this.camera.setViewOffset(w, h, -this.shift, 0, w, h);
       this.jump = false;
     }
     for (const { x, upper } of this.walls) for (const m of upper) m.visible = x < 1 ? this.camera.position.x > x + 0.1 : this.camera.position.x < x - 0.1;

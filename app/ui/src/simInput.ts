@@ -64,6 +64,8 @@ export const positions = (m: SimMechanism, chosen?: number[]): number[] => (chos
 
 export class Hands {
   keys = new Set<string>();
+  /** Keys that were pressed since the last picture; a short press can end before it */
+  private tapped = new Set<string>();
   /** From the buttons on the screen */
   touch: { axes: number[]; actions: Set<Action> } = { axes: [0, 0, 0], actions: new Set() };
   /** Something that the person pressed just now */
@@ -89,14 +91,14 @@ export class Hands {
 
   private lost = () => this.keys.clear();
   private key = (e: KeyboardEvent) => {
-    if ((e.target as HTMLElement).closest?.("input, textarea, select, dialog") || e.metaKey || e.ctrlKey) return;
-    if (this.listen && e.type === "keydown") return (e.preventDefault(), this.listen(e.code === "Escape" ? {} : { key: e.code }));
+    if ((e.target as HTMLElement).closest?.("input:not([type=checkbox], [type=range]), textarea, select, dialog") || e.metaKey || e.ctrlKey) return;
+    if (this.listen && e.type === "keydown") return (e.preventDefault(), e.stopImmediatePropagation(), this.listen(e.code === "Escape" ? {} : { key: e.code }));
     // The arrows always drive, and Enter never presses a button that has the focus while driving
     const known = /^Arrow/.test(e.code) || Object.values(this.controls.bindings).some((b) => b.key === e.code);
     if (!known) return;
     e.preventDefault();
     if (e.type === "keyup") this.keys.delete(e.code);
-    else this.keys.add(e.code);
+    else (this.keys.add(e.code), e.repeat || this.tapped.add(e.code));
   };
 
   private pad(): Gamepad | null {
@@ -122,7 +124,8 @@ export class Hands {
     }
     this.held = down;
     const now = new Set<Action>();
-    for (const [a, b] of Object.entries(bindings) as [Action, Binding][]) if (this.keys.has(b.key) || (b.pad !== null && down.has(b.pad)) || this.touch.actions.has(a)) now.add(a);
+    for (const [a, b] of Object.entries(bindings) as [Action, Binding][]) if (this.keys.has(b.key) || this.tapped.has(b.key) || (b.pad !== null && down.has(b.pad)) || this.touch.actions.has(a)) now.add(a);
+    this.tapped.clear();
     if (!this.listen) for (const a of now) if (!this.was.has(a)) this.onPress(a);
     const fresh = (a: Action) => now.has(a) && !this.was.has(a);
     const on = (a: Action, ...codes: string[]) => +(now.has(a) || codes.some((c) => this.keys.has(c)));

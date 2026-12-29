@@ -306,7 +306,7 @@
     "auto": true
    },
    {
-    "name": "Pause",
+    "name": "Break",
     "seconds": 3,
     "disabled": true
    },

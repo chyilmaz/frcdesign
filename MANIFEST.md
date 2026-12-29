@@ -422,14 +422,14 @@ Two different things are kept separate:
 | Question | Does the mechanism move, collide, tip, or lack power? | Does our program do the right thing? |
 | Input | CAD model, joints, motors, masses | The team's WPILib program |
 | Runs | Inside FRCDesign | In WPILib simulation on the user's computer |
-| Connection | None | HAL WebSocket on port 3300 and NetworkTables 4 |
+| Connection | None | HAL WebSocket on port 3300 |
 
 **CAD to simulation:** exact masses from the solids → joints become physics joints → collision shapes from the asset
 pack or convex parts → motors with gear ratio, current limit and battery voltage drop → check of missing data → run →
 record → playback.
 
-- Field: FIRST publishes the official field as STEP files. No licence text was found on that page, so the field is
-  downloaded from FIRST by the user and is not in our packs until this is clear.
+- Field: own simple shapes from the numbers of the manual and the field drawings, in `data/fields`. FIRST publishes the
+  official field as STEP files without a licence text, so these are not used.
 - **Verified fact:** in WPILib 2027 the field origin is in the centre of the field and +X points to the blue alliance.
   The season pack stores the coordinate convention.
 - Export to AdvantageScope (`model.glb` and `config.json`) comes early, because it is small and useful to teams.

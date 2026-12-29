@@ -458,7 +458,7 @@ fn exchange(r: &Arc<Running>, socket: &mut Socket, last: &mut Instant, turn: u32
             let (Some(kind), Some(data)) = (m["type"].as_str(), m["data"].as_object()) else { continue };
             let id = m["device"].as_str().unwrap_or_default();
             let name = if id.is_empty() { kind.to_string() } else { format!("{kind}/{id}") };
-            if s.devices.len() < 500 || s.devices.contains_key(&name) {
+            if s.devices.len() < 5000 || s.devices.contains_key(&name) {
                 s.devices.entry(name).or_default().extend(data.clone());
             }
             s.received += 1;
