@@ -4,7 +4,7 @@ export type Transform = { at: V3; rotation: [number, number, number, number] };
 export type Frame = { origin: V3; z: V3; x: V3 };
 
 export type Feature = { id: string; name: string; enabled?: boolean; type: string; [field: string]: any };
-export type Part = { id: string; name: string; material: string; color?: string; mass_kg?: number; features: Feature[] };
+export type Part = { id: string; name: string; material: string; color?: string; mass_kg?: number; features: Feature[]; /** Steps that “Make lighter” made */ pockets?: Record<string, object> };
 export type Source = { type: "part"; id: string } | { type: "assembly"; id: string } | { type: "component"; key: string; length?: number };
 export type Electrical = { can_id?: number; can_bus?: string; channel?: number; breaker_a?: number; wire_awg?: number };
 export type Instance = {

@@ -4,12 +4,11 @@ import { call } from "./api";
 import { commands } from "./commands";
 import { BASE, KINDS, type FieldSpec, make, onFace, read, write } from "./features";
 import { error, number, t } from "./i18n";
+import { Lighten } from "./Lighten";
 import { ComponentCard } from "./Left";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
 import { Who } from "./Team";
-import {
-  bodyOf, change, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, say, set, useStore,
-} from "./store";
+import { bodyOf, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, set, useStore,  } from "./store";
 import type { Assembly, Feature, Frame, Instance, Joint, Part, Transform, V3 } from "./types";
 
 export const MATERIALS: { key: string; name: string; density: number; color: string }[] = [];
@@ -269,25 +268,6 @@ function Strength({ part }: { part: Part }) {
         </table>
       )}
       <p className="small muted">{t("Without the weight of the part, holes and walls that are pushed in.")}</p>
-    </details>
-  );
-}
-
-/** Triangular pockets in a plate or a tube */
-function Lighten({ part, leaf }: { part: Part; leaf: number }) {
-  const [p, setP] = useState({ side: 50, rib: 5, margin: 8, radius: 3.2 });
-  const make = async () => {
-    const pick = s.picks.find((x) => x.leaf === leaf);
-    const r = await change("lighten", { part: part.id, face: pick?.face ?? null, pattern: p, name: t("Pockets") });
-    if (r) say(t("{0} pockets, {1} % lighter", r.count, number((1 - r.volume[1] / r.volume[0]) * 100, 0)));
-  };
-  const row = (key: keyof typeof p, name: string) => <Row name={name}><Num label={name} value={p[key]} unit="mm" min={0.1} onChange={(v) => v && setP({ ...p, [key]: v })} /></Row>;
-  return (
-    <details>
-      <summary>{t("Make lighter")}</summary>
-      {row("side", t("Triangles"))}{row("rib", t("Rib"))}{row("margin", t("Margin"))}{row("radius", t("Corner radius"))}
-      <button className="soft" onClick={make}>{t("Cut pockets")}</button>
-      <p className="small muted">{t("On the chosen face or the largest one, through the part. A lighter part is weaker; the strength above does not count the pockets.")}</p>
     </details>
   );
 }

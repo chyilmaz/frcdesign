@@ -708,6 +708,65 @@ fn a_plate_gets_pockets_that_keep_away_from_its_edges() {
 }
 
 #[test]
+fn ribs_go_from_hole_to_hole_and_follow_the_part() {
+    let app = app_in(&folder());
+    let hole = |name: &str, x: f64, y: f64, d: f64| json!({ "name": name, "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[x, y]], "diameter": d });
+    let holes = [(40.0, 50.0, 28.58), (150.0, 60.0, 28.58), (150.0, 150.0, 5.1), (250.0, 40.0, 5.1), (30.0, 170.0, 5.1)];
+    let mut features = vec![json!({ "name": "Plate", "type": "box", "size": [300, 200, 6] })];
+    features.extend(holes.iter().map(|(x, y, d)| hole("Hole", *x, *y, *d)));
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": { "name": "Side plate", "material": "aluminium_6061", "features": features } } }));
+    let part = || call(&app, "state", json!({}))["document"]["parts"][0].clone();
+    let id = part()["id"].clone();
+    let pattern = json!({ "ribs": "holes", "side": 60, "rib": 6, "margin": 8, "pad": 5, "radius": 3.2 });
+    let r = call(&app, "lighten", json!({ "part": id, "pattern": pattern }));
+    let saved = |r: &Value| 1.0 - r["volume"][1].as_f64().unwrap() / r["volume"][0].as_f64().unwrap();
+    assert!((0.3..0.8).contains(&saved(&r)), "{r}");
+    // Each corner has an arc; its middle is at least the wall and the radius away from holes and sides
+    let clear = |holes: &[(f64, f64, f64)]| {
+        let p = part();
+        let step = p["features"].as_array().unwrap().iter().find(|f| f["type"] == "extrude").unwrap().clone();
+        let v = |a: &Value| -> [f64; 3] { std::array::from_fn(|i| a[i].as_f64().unwrap()) };
+        let (o, z, x) = (v(&step["frame"]["origin"]), v(&step["frame"]["z"]), v(&step["frame"]["x"]));
+        let y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2]];
+        let points: std::collections::HashMap<u64, [f64; 2]> = step["sketch"]["points"].as_array().unwrap().iter()
+            .map(|p| (p["id"].as_u64().unwrap(), std::array::from_fn(|i| o[i] + x[i] * p["x"].as_f64().unwrap() + y[i] * p["y"].as_f64().unwrap()))).collect();
+        for c in step["sketch"]["curves"].as_array().unwrap().iter().filter(|c| c["type"] == "line") {
+            let [a, b] = ["a", "b"].map(|k| points[&c[k].as_u64().unwrap()]);
+            for i in 0..=20 {
+                let p: [f64; 2] = std::array::from_fn(|k| a[k] + (b[k] - a[k]) * i as f64 / 20.0);
+                assert!(p[0].min(300.0 - p[0]).min(p[1]).min(200.0 - p[1]) > 8.0 - 1e-6, "{p:?}");
+                assert!(holes.iter().all(|(hx, hy, d)| (p[0] - hx).hypot(p[1] - hy) - d / 2.0 > 5.0 - 1e-6), "{p:?}");
+            }
+        }
+    };
+    clear(&holes);
+    let list = || call(&app, "pockets", json!({ "part": id }));
+    assert_eq!((list().as_array().unwrap().len(), &list()[0]["old"]), (1, &json!(false)));
+    assert!((list()[0]["saved"].as_f64().unwrap() - saved(&r)).abs() < 1e-9);
+
+    // A new hole in the middle of a pocket: the pockets are old, and then they go around it
+    call(&app, "run", json!({ "command": { "do": "put_feature", "part": id, "feature": hole("New", 200.0, 100.0, 10.0) } }));
+    assert_eq!(list()[0]["old"], true);
+    let steps = part()["features"].as_array().unwrap().len();
+    call(&app, "lighten", json!({ "part": id, "feature": r["feature"], "pattern": null }));
+    clear(&[&holes[..], &[(200.0, 100.0, 10.0)]].concat());
+    assert_eq!((part()["features"].as_array().unwrap().len(), &list()[0]["old"]), (steps, &json!(false)));
+    let strong = json!({ "ribs": "holes", "side": 45, "rib": 9, "margin": 10, "radius": 3.2 });
+    let r2 = call(&app, "lighten", json!({ "part": id, "feature": r["feature"], "pattern": strong }));
+    assert!(saved(&r2) < saved(&r));
+    // They stay in the file, and without the step nothing is left of them
+    call(&app, "run", json!({ "command": { "do": "delete_feature", "part": id, "feature": r["feature"] } }));
+    assert!(list().as_array().unwrap().is_empty());
+
+    // Two sides of a tube
+    let tube = json!({ "name": "Tube", "material": "aluminium_6061", "features": [{ "name": "Tube", "type": "tube", "width": 25.4, "height": 50.8, "wall": 3.175, "length": 500 }] });
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": tube } }));
+    let id = call(&app, "state", json!({}))["document"]["parts"][1]["id"].clone();
+    let r = call(&app, "lighten", json!({ "part": id, "pattern": { "ribs": "holes", "side": 45, "rib": 5, "margin": 6, "radius": 3.2 } }));
+    assert!(r["count"].as_u64().unwrap() > 8 && saved(&r) > 0.1, "{r}");
+}
+
+#[test]
 fn a_drawing_has_every_distance() {
     let dir = folder();
     let app = app_in(&dir);

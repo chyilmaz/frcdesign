@@ -7,6 +7,7 @@ mod building;
 mod exercises;
 mod files;
 mod legacy;
+mod lighter;
 pub mod mcp;
 mod places;
 mod recovery;
@@ -21,7 +22,7 @@ pub use together::use_drive_at;
 use frc_engine::drive::{self, Drive};
 use frc_engine::mechanism::{self, Motor};
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, beam, bom, checks, holes, lighten, mass, materials, overlap, rules, season, templates, wires};
+use frc_engine::{Library, Scene, beam, bom, checks, holes, mass, materials, overlap, rules, season, templates, wires};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
 use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, MechanismKind, Transform};
@@ -516,22 +517,8 @@ impl App {
             "mate" => self.mate_faces(args),
             "add_screws" => self.add_screws(args),
             "mate_holes" => self.mate_holes(args),
-            "lighten" => {
-                let id: Id = arg(args, "part")?;
-                let document = self.document();
-                let part = document.part(id).ok_or("the part does not exist")?;
-                let (steps, _) = frc_geometry::canonical(&part.features);
-                let body = self.engine.body(&steps).map_err(text)?;
-                let (kind, count) = lighten::lighten(&body, arg(args, "face")?, &arg(args, "pattern")?)?;
-                let feature = frc_model::Feature::new(args["name"].as_str().unwrap_or("Pockets"), kind);
-                let (steps, _) = frc_geometry::canonical(&[part.features.clone(), vec![feature.clone()]].concat());
-                let lighter = self.engine.body(&steps).map_err(text)?;
-                if lighter.solid.bodies != body.solid.bodies {
-                    return Err("the pockets would cut the part in pieces".into());
-                }
-                let touched = self.project().history.run(&Command::PutFeature { part: id, feature, at: None }).map_err(text)?;
-                ok(json!({ "touched": touched, "state": self.state(), "count": count, "volume": [body.solid.volume, lighter.solid.volume] }))
-            }
+            "lighten" => self.lighten(args),
+            "pockets" => self.pockets(args),
             "undo" => {
                 self.project().history.undo();
                 ok(self.state())
