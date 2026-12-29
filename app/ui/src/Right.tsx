@@ -7,7 +7,7 @@ import { error, number, t } from "./i18n";
 import { ComponentCard } from "./Left";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
 import {
-  bodyOf, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, set, useStore,
+  bodyOf, change, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, say, set, useStore,
 } from "./store";
 import type { Assembly, Feature, Frame, Instance, Joint, Part, Transform, V3 } from "./types";
 
@@ -268,6 +268,25 @@ function Strength({ part }: { part: Part }) {
   );
 }
 
+/** Triangular pockets in a plate or a tube */
+function Lighten({ part, leaf }: { part: Part; leaf: number }) {
+  const [p, setP] = useState({ side: 50, rib: 5, margin: 8, radius: 3.2 });
+  const make = async () => {
+    const pick = s.picks.find((x) => x.leaf === leaf);
+    const r = await change("lighten", { part: part.id, face: pick?.face ?? null, pattern: p, name: t("Pockets") });
+    if (r) say(t("{0} pockets, {1} % lighter", r.count, number((1 - r.volume[1] / r.volume[0]) * 100, 0)));
+  };
+  const row = (key: keyof typeof p, name: string) => <Row name={name}><Num label={name} value={p[key]} unit="mm" min={0.1} onChange={(v) => v && setP({ ...p, [key]: v })} /></Row>;
+  return (
+    <details>
+      <summary>{t("Make lighter")}</summary>
+      {row("side", t("Triangles"))}{row("rib", t("Rib"))}{row("margin", t("Margin"))}{row("radius", t("Corner radius"))}
+      <button className="soft" onClick={make}>{t("Cut pockets")}</button>
+      <p className="small muted">{t("On the chosen face or the largest one, through the part. A lighter part is weaker; the strength above does not count the pockets.")}</p>
+    </details>
+  );
+}
+
 function PartPanel({ part, path }: { part: Part; path: string[] }) {
   const feature = useStore((x) => x.feature);
   const bodies = useStore((x) => x.bodies);
@@ -302,6 +321,7 @@ function PartPanel({ part, path }: { part: Part; path: string[] }) {
       <Row name={t("Colour")}><input type="color" key={`${part.id}${part.color}${part.material}`} defaultValue={part.color ?? material?.color ?? "#a7adb5"} aria-label={t("Colour")} onBlur={(e) => e.target.value !== (part.color ?? material?.color) && put({ color: e.target.value })} /></Row>
       {body?.solid && body.solid.bodies > 1 && <p className="warn small">{t("The part has {0} separate bodies.", body.solid.bodies)}</p>}
       {["tube", "box", "cylinder", "hex_shaft"].includes(part.features.find((f) => f.enabled !== false)?.type ?? "") && <Strength part={part} />}
+      {body?.solid && <Lighten part={part} leaf={leaf} />}
       <h4>{t("Steps")}</h4>
       <ol className="features">
         {part.features.map((f) => (

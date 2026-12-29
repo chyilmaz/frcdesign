@@ -20,10 +20,11 @@ No code was copied from the existing application.
 | "Will it work" check | No | Yes | Only old |
 | Mechanism simulation in time with ratios | Yes | Calculators | Both, different |
 | Driving with physics | Yes, without field objects | Movement by hand-written rules, field and points | Both, different |
-| Wiring | List, breaker, wire size, CAN | Also 3D routes, lengths, clips | New: partial |
-| Strength, lightening | No | Yes | Only old |
+| Wiring | List, breaker, wire size, CAN, estimated lengths and voltage loss | Also 3D routes, clips | New: partial |
+| Strength | Bending of one tube, bar or shaft with one force | Yes | Both, old has more |
+| Lightening | Triangular pockets with ribs, away from every edge | Yes | Both |
 | Drill sheet | Yes, with outline, hole table and scale check | Yes | Both |
-| Build guide | No | Yes | Only old |
+| Build guide | Pages to print, in the order of the joints, without pictures | Yes | Both, old has more |
 | Parts list | CSV | CSV and documents | Both |
 | Export | STEP, STL, OBJ, 3MF, DXF, SVG | STEP, STL, PNG | Both, new has more |
 | Assistant | Yes | No | Only new |
@@ -44,6 +45,8 @@ Ideas only, with an own implementation.
 | Drill sheet | A team needs it in the workshop | `sheet.rs`. It warns when a hole is not in the list |
 | Cascade and gear motion | Two-stage elevators | `follows` of a joint in `assembly.rs` |
 | Reach | R105 and R107 also apply while a mechanism moves | `reach` in `checks.rs` |
+| Assembly guide | The workshop needs an order of work | `guide.rs` |
+| Lengths of wires, strength, pockets | A team buys wire and makes parts lighter | `wires.rs`, `beam.rs`, `lighten.rs`. Own formulas, tested against tables and calculations by hand |
 | Templates | A beginner starts with a robot and not with an empty window | `crates/frc-engine/src/templates.rs`, four templates |
 | Source for each mass | A team can check the number | Each component has its source and state |
 
@@ -69,5 +72,5 @@ with simple shapes and 258,152 triangles. So these numbers show what a user gets
 
 1. More components and more exact own shapes. This is now the largest gap.
 2. 2D drawing with dimensions.
-3. Wire routes and lengths, strength, lightening.
+3. Wire routes in 3D; strength of joints and of complete frames.
 4. Field targets for the reach, lessons, wizard.

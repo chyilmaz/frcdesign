@@ -245,6 +245,23 @@ test("the strength of a tube, and the length of a wire", async () => {
   await reload();
 });
 
+test("a plate gets pockets", async () => {
+  const before = (await state()).document;
+  await s.call("run", { command: { do: "put_part", place: { assembly: before.root, transform: { at: [800, -150, 300], rotation: [0, 0, 0, 1] } }, part: { name: "Side plate", material: "aluminium_6061", features: [
+    { name: "Body", type: "box", size: [300, 200, 6] },
+    { name: "Holes", type: "hole", frame: { origin: [0, 0, 6], z: [0, 0, 1], x: [1, 0, 0] }, points: [[60, 100], [240, 100]], diameter: 28.6 }] } } });
+  await reload();
+  await b.js(`[...document.querySelectorAll(".left .leaf .name")].find((x) => x.textContent === "Side plate").click()`);
+  await b.until(`[...document.querySelectorAll(".right summary")].find((x) => x.textContent === "Make lighter")?.click() ?? true`);
+  await b.press("Cut pockets", ".right");
+  await b.until(`document.body.textContent.includes("% lighter")`);
+  await b.js(`document.querySelector(".right details[open]").scrollIntoView({ block: "center" })`);
+  await wait(500);
+  await shot("21-pockets");
+  for (let i = 0; i < 2; i++) await s.call("undo");
+  await reload();
+});
+
 test("two holes are put together with the mouse, the others meet, and screws go in", async () => {
   const before = (await state()).document;
   const holes = [[10, 10], [40, 10], [40, 30], [10, 30]];

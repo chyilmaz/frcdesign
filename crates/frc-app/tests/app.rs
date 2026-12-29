@@ -558,3 +558,51 @@ fn wires_strength_and_the_guide() {
     let all: usize = document["assemblies"].as_array().unwrap().iter().map(|a| a["instances"].as_array().unwrap().len()).sum();
     assert_eq!(counted, all);
 }
+
+#[test]
+fn a_plate_gets_pockets_that_keep_away_from_its_edges() {
+    let dir = folder();
+    let app = app_in(&dir);
+    let part = json!({ "name": "Side", "material": "aluminium_6061", "features": [
+        { "name": "Body", "type": "box", "size": [300, 200, 6] },
+        { "name": "Holes", "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[60, 100], [150, 100]], "diameter": 28.6 },
+        { "name": "Blind", "type": "hole", "frame": { "origin": [0, 0, 0], "z": [0, 0, -1], "x": [1, 0, 0] }, "points": [[240, -100]], "diameter": 20, "depth": 3 }] });
+    call(&app, "run", json!({ "command": { "do": "put_part", "part": part } }));
+    let document = call(&app, "state", json!({}))["document"].clone();
+    let id = document["parts"][0]["id"].clone();
+    let pattern = |side: f64| json!({ "margin": 8, "rib": 5, "side": side, "radius": 3.2 });
+    let r = call(&app, "lighten", json!({ "part": id, "pattern": pattern(50.0) }));
+    let count = r["count"].as_u64().unwrap();
+    assert!(count >= 15, "{r}");
+    // One pocket: a triangle without its corners, which are arcs. Side of the inner triangle, then a border of the radius
+    let inner = 50.0 - 2.0 * 3f64.sqrt() * (2.5 + 3.2);
+    let area = 3f64.sqrt() / 4.0 * inner * inner + 3.0 * inner * 3.2 + std::f64::consts::PI * 3.2 * 3.2;
+    let removed = r["volume"][0].as_f64().unwrap() - r["volume"][1].as_f64().unwrap();
+    assert!((removed / (count as f64 * area * 6.0) - 1.0).abs() < 1e-6, "{r}");
+
+    let after = call(&app, "state", json!({}))["document"].clone();
+    let step = &after["parts"][0]["features"][3];
+    let (frame, sketch) = (&step["frame"], &step["sketch"]);
+    let v = |a: &Value| -> [f64; 3] { std::array::from_fn(|i| a[i].as_f64().unwrap()) };
+    let (o, z, x) = (v(&frame["origin"]), v(&frame["z"]), v(&frame["x"]));
+    let y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    let points: std::collections::HashMap<u64, [f64; 2]> = sketch["points"].as_array().unwrap().iter()
+        .map(|p| (p["id"].as_u64().unwrap(), std::array::from_fn(|i| o[i] + x[i] * p["x"].as_f64().unwrap() + y[i] * p["y"].as_f64().unwrap()))).collect();
+    let low = v(&json!([0, 0, 0]));
+    for c in sketch["curves"].as_array().unwrap() {
+        // Points along the lines; an arc is measured from its center
+        let at = |k: &str| points[&c[k].as_u64().unwrap()];
+        let samples: Vec<([f64; 2], f64)> = if c["type"] == "arc" { vec![(at("center"), 3.2)] } else {
+            (0..=20).map(|i| (std::array::from_fn(|k| at("a")[k] + (at("b")[k] - at("a")[k]) * i as f64 / 20.0), 0.0)).collect()
+        };
+        for (p, r) in samples {
+            let edge = (p[0] - low[0]).min(300.0 - p[0]).min(p[1] - low[1]).min(200.0 - p[1]) - r;
+            let hole = [(60.0, 14.3), (150.0, 14.3), (240.0, 10.0)].map(|(hx, hr)| (p[0] - hx).hypot(p[1] - 100.0) - hr - r).into_iter().fold(f64::MAX, f64::min);
+            assert!(edge > 8.0 - 1e-6 && hole > 8.0 - 1e-6, "{p:?}: {edge} {hole}");
+        }
+    }
+    assert!(error(&app, "lighten", json!({ "part": id, "pattern": pattern(12.0) })).contains("too small"));
+    assert!(error(&app, "lighten", json!({ "part": id, "pattern": pattern(400.0) })).contains("no pocket"));
+    call(&app, "undo", json!({}));
+    assert_eq!(call(&app, "state", json!({}))["document"]["parts"], document["parts"]);
+}

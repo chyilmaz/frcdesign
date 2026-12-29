@@ -497,5 +497,20 @@
  "Without the weight of the part, holes and walls that are pushed in.": "Parçanın ağırlığı, delikler ve ezilen cidar hesapta yok.",
  "the strength of this material is not known here": "bu malzemenin dayanımı burada bilinmiyor",
  "choose a material first": "önce malzeme seç",
- "the strength is only calculated for a tube, a box, a cylinder or a hex shaft": "dayanım yalnız profil, kutu, silindir ve altıgen mil için hesaplanır"
+ "the strength is only calculated for a tube, a box, a cylinder or a hex shaft": "dayanım yalnız profil, kutu, silindir ve altıgen mil için hesaplanır",
+ "Make lighter": "Hafiflet",
+ "Triangles": "Üçgenler",
+ "Rib": "Kaburga",
+ "Margin": "Kenar payı",
+ "Corner radius": "Köşe yarıçapı",
+ "Cut pockets": "Cepleri aç",
+ "Pockets": "Cepler",
+ "{0} pockets, {1} % lighter": "{0} cep, %{1} daha hafif",
+ "On the chosen face or the largest one, through the part. A lighter part is weaker; the strength above does not count the pockets.": "Seçili yüzde ya da en büyük yüzde, parçanın içinden geçer. Hafif parça daha zayıftır; yukarıdaki dayanım cepleri saymaz.",
+ "the sizes must be larger than zero": "ölçüler sıfırdan büyük olmalı",
+ "the triangles are too small for the rib and the radius": "üçgenler, kaburga ve yarıçap için çok küçük",
+ "the triangles are too small for this part": "üçgenler bu parça için çok küçük",
+ "no pocket has space; make the triangles or the margin smaller": "hiçbir cebe yer yok; üçgenleri ya da kenar payını küçült",
+ "the part has no flat face for this": "parçada bunun için düz yüz yok",
+ "the pockets would cut the part in pieces": "cepler parçayı bölerdi"
 }

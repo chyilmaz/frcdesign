@@ -7,6 +7,7 @@ pub mod drive;
 pub mod guide;
 pub mod holes;
 pub mod library;
+pub mod lighten;
 pub mod mass;
 pub mod materials;
 pub mod mechanism;
