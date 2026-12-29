@@ -6,6 +6,7 @@ import { Fits } from "./Fits";
 import { error, number, t } from "./i18n";
 import { Icon, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, leavesUnder, overlaps, pathOf, redraw, run, s, select, set, type Tab, useStore, viewport } from "./store";
+import { Works } from "./Works";
 import type { Component, Finding, Mechanism, Wire } from "./types";
 
 const TABS: [Tab, string][] = [["checks", "Checks"], ["fits", "What fits"], ["bom", "Parts list"], ["simulate", "Simulation"], ["wiring", "Wiring"], ["history", "History"], ["log", "Log"]];
@@ -60,6 +61,7 @@ function Checks() {
     v === null ? "" : f.unit === "mm" ? (inches ? `${number(v / 25.4, 2)} in` : `${number(v, 0)} mm`) : f.unit === "kg" ? (inches ? `${number(v / 0.45359237, 2)} lb` : `${number(v, 2)} kg`) : `${number(v)} ${f.unit}`;
   return (
     <>
+      <Works />
       <table>
         <thead><tr><th>{t("Result")}</th><th>{t("Check")}</th><th>{t("Value")}</th><th>{t("Limit")}</th><th>{t("Rule")}</th></tr></thead>
         <tbody>

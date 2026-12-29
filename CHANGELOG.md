@@ -13,6 +13,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Screws with nuts for all holes that meet.
 - "What fits": parts of the library and the project for a hole pattern, a bore or a shaft, with a preview and one click to add them.
 - A dragged part snaps to holes, shafts and faces.
+- "Will it work?": 40 checks for things that teams forget, with a reason, a repair button and numbers that a team can change.
 - Drill sheet and assembly guide to print.
 - Drawing to print with three views, hidden lines and distances; a guide for the first robot.
 - Triangular pockets that make a plate or a tube lighter.

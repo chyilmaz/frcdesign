@@ -22,6 +22,7 @@ pub mod season;
 pub mod sheet;
 pub mod templates;
 pub mod wires;
+pub mod works;
 
 pub use library::{Component, Library};
 pub use scene::Scene;

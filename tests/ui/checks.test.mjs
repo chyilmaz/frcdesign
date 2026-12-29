@@ -151,3 +151,48 @@ test("snapping stays fast on a robot with more than 550 parts", async () => {
   console.log(`fits on every part of the robot: ${Date.now() - started} ms, ${found.mounts} holes and shafts, ${found.items} items`);
   assert.ok(found.fits.length > 5 && Date.now() - started < 10000);
 });
+
+test("will it work finds what is wrong and repairs it", async () => {
+  await s.call("new", { name: "Checks", season: 2026 });
+  await s.call("template", { template: { template: "swerve_chassis", length_mm: 700, width_mm: 650, module: "sds-mk4i", motor: "wcp-kraken-x60" } });
+  await reload();
+  const rows = (text) => `[...document.querySelectorAll(".issues tr")].filter((r) => r.textContent.includes(${JSON.stringify(text)}))`;
+  await b.press("Checks", ".tabs");
+  await b.press("Will it work?", ".works");
+  await b.until(`${rows("The robot has no battery")}.length === 1`);
+  assert.match(await b.js(`${rows("The robot has no battery")}[0].textContent`), /R601/);
+  await b.js(`${rows("The robot has no battery")}[0].click()`);
+  await b.until(`${rows("Weight and centre of mass need it")}.length === 1`);
+  await shot("c05-works");
+  await b.js(`${rows("The robot has no battery")}[0].querySelector("button").click()`);
+  await becomes((d) => d.assemblies.some((a) => a.instances.some((i) => i.source.key === "mk-es17-12")), "a battery");
+  await b.until(`document.querySelectorAll(".issues tr").length > 0 && ${rows("The robot has no battery")}.length === 0`);
+  // The battery floats above the robot now, and a click shows it
+  await b.js(`${rows("not joined")}[0].click()`);
+  await b.until(`document.querySelector(".issues [aria-current]")?.textContent.includes("stays behind")`);
+  await b.press("Change the numbers", ".works");
+  await b.until(`document.querySelectorAll(".limits tr").length === 16`);
+  await b.fill('css:[aria-label="Drivetrain: fastest useful speed"]', "3.5", ".limits");
+  await b.key("Enter");
+  await becomes((d) => d.extra.check_limits?.drive_fast === 3.5, "the new number");
+  await b.until(`${rows("more than 3.5 m/s is hard to use")}.length === 1`);
+  await shot("c06-numbers");
+  await b.press("Back to 6", ".limits");
+  await becomes((d) => !d.extra.check_limits, "the standard number");
+});
+
+test("will it work is quick on the large robot", async () => {
+  await large(s.call);
+  await s.call("works");
+  const started = Date.now();
+  const r = await s.call("works");
+  const codes = {};
+  for (const i of r.issues) codes[i.code] = (codes[i.code] ?? 0) + 1;
+  console.log(`all checks: ${Date.now() - started} ms`, JSON.stringify(codes));
+  assert.ok(r.ms < 3000);
+  await reload();
+  await b.until("view.data.leaves.length > 550", 60000);
+  await b.press("Will it work?", ".works");
+  await b.until(`document.querySelectorAll(".issues tr").length > 5`, 20000);
+  await shot("c07-large-works");
+});

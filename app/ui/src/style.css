@@ -176,3 +176,4 @@ dialog header { display: flex; align-items: center; padding: 12px 12px 4px 18px;
 @media (prefers-reduced-motion: reduce) { .busy { animation-duration: 3s; } }
 .over { position: absolute; z-index: 20; } .lesson { width: 270px; padding: 10px 14px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 8px 30px rgba(0, 0, 0, .2); } .lesson h4 { margin: 4px 0; } .lesson p { margin: 4px 0 10px; }
 progress { width: 100%; accent-color: var(--accent); }
+.works { border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 6px; } .works p { margin: 3px 0 0; } .works > p { margin: 6px 10px; } .works .limits .num { width: 90px; display: inline-flex; } .works td.fix { text-align: right; white-space: nowrap; }

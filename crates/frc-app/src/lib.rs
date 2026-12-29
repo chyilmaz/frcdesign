@@ -9,6 +9,7 @@ mod places;
 mod recovery;
 mod secrets;
 mod settings;
+mod working;
 
 pub use settings::Settings;
 
@@ -467,6 +468,7 @@ impl App {
             "mate" => self.mate_faces(args),
             "add_screws" => self.add_screws(args),
             "fits" => self.fits(args),
+            "works" => self.works(args),
             "place_fit" => self.place_fit(args),
             "snap_points" => self.snap_points(args),
             "mate_holes" => self.mate_holes(args),

@@ -132,3 +132,232 @@ fn a_part_that_is_dragged_has_points_to_snap_to() {
     let first = &data[all.len() * 6..][..13];
     assert!((first[1] - 9.525).abs() < 1e-5 && first[0] == 2.0 && first[12] == moving as f32, "{first:?}");
 }
+
+fn run(app: &Arc<App>, command: Value) -> Value {
+    call(app, "run", json!({ "command": command }))
+}
+
+fn root(app: &Arc<App>) -> Value {
+    call(app, "state", json!({}))["document"]["root"].clone()
+}
+
+/// A part with one item of it in the robot; gives the item
+fn add(app: &Arc<App>, name: &str, material: &str, features: Value, at: [f64; 3]) -> Value {
+    let features: Vec<Value> = features.as_array().unwrap().iter().map(|f| { let mut f = f.clone(); f["name"] = json!("Step"); f }).collect();
+    let part = json!({ "name": name, "material": material, "features": features });
+    run(app, json!({ "do": "put_part", "part": part, "place": { "assembly": root(app), "transform": { "at": at, "rotation": [0, 0, 0, 1] } } }))["touched"][1].clone()
+}
+
+fn component(app: &Arc<App>, key: &str, name: &str, at: [f64; 3], rotation: [f64; 4]) -> Value {
+    let instance = json!({ "name": name, "source": { "type": "component", "key": key }, "transform": { "at": at, "rotation": rotation } });
+    run(app, json!({ "do": "put_instance", "assembly": root(app), "instance": instance }))["touched"][0].clone()
+}
+
+fn join(app: &Arc<App>, joint: Value) -> Value {
+    run(app, json!({ "do": "put_joint", "assembly": root(app), "joint": joint }))["touched"][0].clone()
+}
+
+const FLAT: [f64; 4] = [0.0, 0.0, 0.0, 1.0];
+
+fn base() -> Value {
+    json!({ "origin": [0, 0, 0], "z": [0, 0, 1], "x": [1, 0, 0] })
+}
+
+/// A block with its middle on the Z axis and its lower face at `z`
+fn block_at(z: f64, size: [f64; 3]) -> Value {
+    json!({ "type": "box", "frame": { "origin": [-size[0] / 2.0, -size[1] / 2.0, z], "z": [0, 0, 1], "x": [1, 0, 0] }, "size": size, "mode": "add" })
+}
+
+fn block(size: [f64; 3]) -> Value {
+    block_at(0.0, size)
+}
+
+fn gear(teeth: u32) -> Value {
+    json!([{ "type": "gear", "frame": base(), "teeth": teeth, "module_mm": 1.27, "width": 12.7, "pressure_angle": 20, "bore": { "shape": "hex", "across_flats": 12.7 } }])
+}
+
+/// The issues with this code
+fn issues(app: &Arc<App>, code: &str) -> Vec<Value> {
+    call(app, "works", json!({}))["issues"].as_array().unwrap().iter().filter(|i| i["code"] == code).cloned().collect()
+}
+
+/// The only issue with this code
+fn one(app: &Arc<App>, code: &str) -> Value {
+    let found = issues(app, code);
+    assert_eq!(found.len(), 1, "{code}: {}", call(app, "works", json!({}))["issues"]);
+    found[0].clone()
+}
+
+/// Runs the repair of the only issue, and the issue is gone
+fn repair(app: &Arc<App>, code: &str) {
+    run(app, one(app, code)["fix"]["command"].clone());
+    assert_eq!(issues(app, code), Vec::<Value>::new());
+}
+
+#[test]
+fn gears_and_chains_need_the_right_distance_plane_and_ratio() {
+    let app = app();
+    let frame = add(&app, "Frame", "aluminium_6061", json!([block([300.0, 200.0, 6.0])]), [0.0, 0.0, -20.0]);
+    // 20 and 40 teeth of module 1.27 mesh at 38.1 mm
+    let a = add(&app, "Gear 20", "steel", gear(20), [0.0; 3]);
+    let b = add(&app, "Gear 40", "steel", gear(40), [38.6, 0.0, 0.0]);
+    assert_eq!(one(&app, "gear_far")["args"], json!(["Gear 20", "Gear 40", 38.6, 38.1]));
+    let step = |by: [f64; 3]| run(&app, json!({ "do": "move", "assembly": root(&app), "instances": [b], "by": { "at": by, "rotation": FLAT } }));
+    step([-0.6, 0.0, 0.0]);
+    assert_eq!((one(&app, "gear_near")["args"][2].as_f64(), issues(&app, "gear_far").len()), (Some(38.0), 0));
+    // With a wider limit it is right
+    run(&app, json!({ "do": "set_data", "key": "check_limits", "value": { "gear_near_mm": 0.2 } }));
+    assert_eq!(issues(&app, "gear_near").len(), 0);
+    run(&app, json!({ "do": "set_data", "key": "check_limits", "value": null }));
+    step([0.1, 0.0, 6.0]);
+    // 6.7 of 12.7 mm meet; the repair brings it back
+    assert_eq!(one(&app, "gear_plane")["args"], json!(["Gear 20", "Gear 40", 6.0]));
+    repair(&app, "gear_plane");
+    near(at(&leaf(&app, "Gear 40")), [38.1, 0.0, 0.0]);
+
+    let turn = |child: &Value, x: f64| join(&app, json!({ "name": "Turn", "kind": "revolute", "parent": frame, "child": child, "origin": [x, 0, 0], "axis": [0, 0, 1] }));
+    let (ja, jb) = (turn(&a, 0.0), turn(&b, 38.1));
+    assert_eq!(one(&app, "gear_loose")["args"], json!(["Gear 20", "Gear 40", -0.5, null]));
+    repair(&app, "gear_loose");
+    let joints = call(&app, "state", json!({}))["document"]["assemblies"][0]["joints"].clone();
+    let follower = joints.as_array().unwrap().iter().find(|j| j["id"] == jb).unwrap().clone();
+    assert_eq!(follower["follows"], json!({ "joint": ja, "ratio": -0.5 }));
+    let mut wrong = follower;
+    wrong["follows"]["ratio"] = json!(0.5);
+    join(&app, wrong);
+    assert_eq!(one(&app, "gear_ratio")["args"][3], json!(0.5));
+    repair(&app, "gear_ratio");
+
+    // Number 25 chain with 16 teeth on both sides: 127 mm has 56 links, 133.35 mm has 58
+    let sprocket = json!([{ "type": "sprocket", "frame": base(), "teeth": 16, "pitch": 6.35, "roller": 3.3, "width": 2.8, "bore": { "shape": "none" } }]);
+    add(&app, "Sprocket A", "steel", sprocket.clone(), [0.0, 100.0, 0.0]);
+    assert_eq!(one(&app, "sprocket_alone")["args"], json!(["Sprocket A"]));
+    add(&app, "Sprocket B", "steel", sprocket, [130.0, 100.0, 0.0]);
+    assert_eq!(one(&app, "chain_length")["args"], json!(["Sprocket A", "Sprocket B", 130.0, 127.0, 133.35, 56.94]));
+}
+
+#[test]
+fn loose_parts_and_screws_are_found_and_repaired() {
+    let app = app();
+    let hole = json!({ "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[0, 0]], "diameter": 5.1, "depth": null });
+    let plate = |name: &str, size: f64, z: f64| add(&app, name, "aluminium_6061", json!([block([size, 60.0, 6.0]), hole]), [0.0, 0.0, z]);
+    let low = plate("Lower", 120.0, 0.0);
+    plate("Upper", 60.0, 6.0);
+    let far = add(&app, "Far", "aluminium_6061", json!([block([10.0; 3])]), [500.0, 0.0, 0.0]);
+    let i = one(&app, "floating");
+    assert_eq!((&i["args"], i["items"].as_array().unwrap().len()), (&json!([2, "Robot", "Lower", 1]), 2));
+    run(&app, i["fix"]["command"].clone());
+    // Now only the part that touches nothing is left, and nobody can repair that
+    let i = one(&app, "floating");
+    assert_eq!((&i["items"], &i["fix"]), (&json!([[far]]), &json!(null)));
+    let joints = call(&app, "state", json!({}))["document"]["assemblies"][0]["joints"].clone();
+    assert_eq!((joints.as_array().unwrap().len(), &joints[0]["parent"], &joints[0]["kind"]), (1, &low, &json!("fixed")));
+
+    // 12 mm of plate, a nut of 6.325 mm and one turn need more than 19.1 mm
+    component(&app, "wcp-shcs-10-32-0500", "Screw", [0.0, 0.0, 12.0], FLAT);
+    assert_eq!(one(&app, "no_nut")["args"][0], "Screw");
+    run(&app, one(&app, "no_nut")["fix"]["command"].clone());
+    let all = leaves(&app);
+    assert_eq!(issues(&app, "screw_short").len() + issues(&app, "no_nut").len() + issues(&app, "screw_long").len(), 0, "{all:?}");
+    near(at(all.last().unwrap()), [0.0; 3]);
+    // The same nut with a screw that is too short, and one that is too long
+    let screw = all.iter().find(|l| l["name"].as_str().unwrap().contains("10-32") && at(l)[2] == 12.0).unwrap().clone();
+    let swap = |key: &str| {
+        let instance = json!({ "id": screw["path"][0], "name": "Screw", "source": { "type": "component", "key": key }, "transform": { "at": [0, 0, 12], "rotation": FLAT } });
+        run(&app, json!({ "do": "put_instance", "assembly": root(&app), "instance": instance }));
+    };
+    swap("wcp-shcs-10-32-0500");
+    assert_eq!(one(&app, "screw_short")["args"], json!(["Screw", 12.7, 19.1]));
+    repair(&app, "screw_short");
+    swap("wcp-shcs-10-32-2000");
+    assert_eq!(one(&app, "screw_long")["args"][1], json!(32.5));
+    repair(&app, "screw_long");
+    // Something above the head and below the nut
+    for (n, z) in [("Lid", 25.0), ("Floor", -30.0)] {
+        assert_eq!(issues(&app, "no_wrench").len(), 0);
+        add(&app, n, "aluminium_6061", json!([block([60.0, 60.0, 3.0])]), [0.0, 0.0, z]);
+    }
+    assert_eq!(one(&app, "no_wrench")["limit"], "wrench_mm");
+}
+
+#[test]
+fn holes_near_an_edge_and_prints_that_hang() {
+    let app = app();
+    // 7 and 8 mm from the edge with a hole of 5: the limit is 1.5 × 5 = 7.5
+    let hole = json!({ "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[43, 0], [-42, 0]], "diameter": 5.0, "depth": null });
+    add(&app, "Plate", "aluminium_6061", json!([block([100.0, 60.0, 6.0]), hole]), [0.0; 3]);
+    let i = one(&app, "hole_edge");
+    assert_eq!((&i["args"], &i["limit"]), (&json!(["Plate", 1, 5.0, 7.0, 7.5]), &json!("edge_diameters")));
+    // A table with one leg in the middle prints on its top, but a double table does not print on any side
+    let (top, leg) = ([60.0, 60.0, 5.0], [10.0, 10.0, 30.0]);
+    add(&app, "Table", "pla", json!([block_at(0.0, top), block_at(5.0, leg)]), [200.0, 0.0, 0.0]);
+    assert_eq!(issues(&app, "print_overhang").len(), 0);
+    add(&app, "Bobbin", "pla", json!([block_at(0.0, top), block_at(5.0, leg), block_at(35.0, top)]), [400.0, 0.0, 0.0]);
+    // On an end the other top hangs: 60² - 10² mm². On a side: the lower sides of the leg, 10 × 30 mm².
+    assert_eq!(one(&app, "print_overhang")["args"], json!(["Bobbin", 3.0, 45.0]));
+    add(&app, "Long", "petg", json!([block([300.0, 20.0, 5.0])]), [0.0, 300.0, 0.0]);
+    assert_eq!(one(&app, "print_large")["args"], json!(["Long", 300.0, 256.0]));
+}
+
+#[test]
+fn mechanisms_wheels_swerve_and_devices_are_checked() {
+    let app = app();
+    call(&app, "new", json!({ "name": "Checks", "season": 2026 }));
+    call(&app, "template", json!({ "template": { "template": "swerve_chassis", "length_mm": 700, "width_mm": 650, "module": "sds-mk4i", "motor": "wcp-kraken-x60" } }));
+    let all = call(&app, "works", json!({}));
+    let has = |code: &str| all["issues"].as_array().unwrap().iter().any(|i| i["code"] == code);
+    for code in ["no_battery", "no_breaker", "no_distribution", "no_controller", "no_radio", "no_light"] {
+        assert!(has(code), "{code}: {all}");
+    }
+    assert!(!has("few_controllers") && !has("wheel_high") && !has("swerve_tilted") && !has("below_wheels"), "{all}");
+    assert_eq!(one(&app, "no_battery")["rule"], "R601");
+    repair(&app, "no_battery");
+    // One module on its side, and one module 5 mm too high
+    let modules: Vec<Value> = leaves(&app).into_iter().filter(|l| l["path"].as_array().unwrap().len() == 2 && l["name"].as_str().unwrap().to_lowercase().contains("module")).collect();
+    assert_eq!(modules.len(), 4, "{modules:?}");
+    let assembly = call(&app, "state", json!({}))["document"]["assemblies"].as_array().unwrap().iter()
+        .find(|a| a["instances"].as_array().unwrap().iter().any(|i| i["id"] == modules[0]["path"][1])).unwrap()["id"].clone();
+    let step = |n: usize, by: Value| run(&app, json!({ "do": "move", "assembly": assembly, "instances": [modules[n]["path"][1]], "by": by }));
+    step(0, json!({ "at": [0, 0, 5], "rotation": FLAT }));
+    assert_eq!(one(&app, "wheel_high")["args"][1], json!(5.0));
+    step(0, json!({ "at": [0, 0, -5], "rotation": FLAT }));
+    let before = at(&modules[1]);
+    let turn = serde_json::to_value(frc_model::Transform::turn_about(before, [1.0, 0.0, 0.0], std::f64::consts::FRAC_PI_2)).unwrap();
+    step(1, turn);
+    assert_eq!(one(&app, "swerve_tilted")["args"][1], json!(90.0));
+    repair(&app, "swerve_tilted");
+    let now = leaves(&app).into_iter().find(|l| l["path"] == modules[1]["path"]).unwrap();
+    near(at(&now), before);
+    assert!((now["matrix"][10].as_f64().unwrap() - 1.0).abs() < 1e-9);
+
+    // An elevator that its motor cannot lift, with a slider without limits
+    let a = add(&app, "Mast", "aluminium_6061", json!([block([40.0, 40.0, 600.0])]), [0.0, 0.0, 100.0]);
+    let b = add(&app, "Carriage", "aluminium_6061", json!([block([60.0, 60.0, 40.0])]), [80.0, 0.0, 100.0]);
+    let joint = join(&app, json!({ "name": "Lift", "kind": "slider", "parent": a, "child": b, "origin": [0, 0, 0], "axis": [0, 0, 1] }));
+    let m = json!({ "name": "Lift", "motor": "rev-neo-550", "motors": 1, "ratio": 1.0, "efficiency": 0.9, "current_limit_a": 40, "joint": joint,
+        "type": "elevator", "spool_diameter_mm": 40, "load_kg": 12, "travel_mm": 500, "stages": 1 });
+    run(&app, json!({ "do": "put_mechanism", "mechanism": m }));
+    let i = one(&app, "motor_stalls");
+    assert_eq!((&i["level"], &i["args"][0]), (&json!("error"), &json!("Lift")));
+    repair(&app, "motor_stalls");
+    assert_eq!(issues(&app, "ratio_low").len() + issues(&app, "ratio_high").len() + issues(&app, "motor_weak").len(), 0);
+    assert_eq!(one(&app, "slider_limits")["args"], json!(["Lift"]));
+    repair(&app, "slider_limits");
+    // A motor of this kind needs a motor controller, and nothing is on its shaft
+    component(&app, "rev-neo-550", "Lonely", [300.0, 0.0, 800.0], FLAT);
+    assert_eq!(one(&app, "few_controllers")["args"], json!([1, 0]));
+    assert_eq!(one(&app, "motor_free")["args"], json!(["Lonely"]));
+}
+
+#[test]
+fn a_shaft_needs_two_bearings() {
+    let app = app();
+    let put = |key: &str, z: f64| component(&app, key, key, [0.0, 0.0, z], FLAT);
+    let instance = json!({ "name": "Shaft", "source": { "type": "component", "key": "wcp-hex-shaft-1-2", "length": 100 }, "transform": { "at": [0, 0, 0], "rotation": FLAT } });
+    run(&app, json!({ "do": "put_instance", "assembly": root(&app), "instance": instance }));
+    assert_eq!(one(&app, "shaft_bearings")["args"], json!(["Shaft", 0]));
+    put("ttb-bearing-1-2-hex", 10.0);
+    assert_eq!(one(&app, "shaft_bearings")["args"], json!(["Shaft", 1]));
+    put("ttb-bearing-1-2-hex", 80.0);
+    assert_eq!(issues(&app, "shaft_bearings").len(), 0);
+}

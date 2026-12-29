@@ -9,5 +9,11 @@ test("no translation is missing", () => {
   const tr = JSON.parse(readFileSync(join(dir, "tr.json")));
   const texts = readdirSync(dir).filter((f) => /\.tsx?$/.test(f)).flatMap((f) => [...readFileSync(join(dir, f), "utf8").matchAll(/\bt\("((?:[^"\\]|\\.)+)"/g)].map((m) => m[1]));
   assert.ok(texts.length > 200);
+  // Tables of texts, and texts that come from the checks
+  const tables = ["Works.tsx"].flatMap((f) => [...readFileSync(join(dir, f), "utf8").matchAll(/^const (?:TEXTS|CHECKS).*?^};/gms)].flatMap((m) => [...m[0].matchAll(/[[,:] ?"((?:[^"\\]|\\.)+)"/g)].map((x) => x[1])));
+  const works = readFileSync(join(dir, "../../../crates/frc-engine/src/works.rs"), "utf8");
+  const limits = [...works.matchAll(/thumb\("\w+", "([^"]+)"|\b(?:name|basis|THUMB: &str|label): "([^"]+)"(?!\.into)/g)].map((m) => m[1] ?? m[2]);
+  assert.ok(tables.length > 90 && limits.length > 20, `${tables.length} ${limits.length}`);
+  texts.push(...tables, ...limits);
   assert.deepEqual([...new Set(texts.filter((x) => !tr[x]))], []);
 });
