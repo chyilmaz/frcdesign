@@ -1,4 +1,5 @@
 /** Copies of a project in another place: a folder, and Google Drive */
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { call, chooseFile, inApp } from "./api";
 import { mayLeave } from "./Dialogs";
@@ -61,7 +62,7 @@ export function BackupSettings() {
     const { url } = await call<{ url: string }>("drive_connect", { secret });
     setSecret("");
     if (page) page.location.href = url;
-    else await openLink(url);
+    else await invoke("open_link", { url });
   });
   const on = config.folder || config.drive;
   return (
@@ -109,7 +110,6 @@ export function BackupSettings() {
   );
 }
 
-const openLink = async (url: string) => (await import("@tauri-apps/api/core")).invoke("open_link", { url });
 
 type Copy = { at: number; bytes: number | null; drive?: string };
 type Found = { folder: { dir: string; name: string; copies: Copy[] }[]; drive: (Copy & { name: string; drive: string })[] };

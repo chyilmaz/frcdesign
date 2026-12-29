@@ -12,7 +12,8 @@ Three different things keep the work safe. None of them needs the others.
 
 A save keeps a version when something changed. Menu → Versions shows them. There a person can write a note, compare
 two versions in words and in 3D, bring one back (undo works) and merge a copy of the project from a teammate.
-Versions with a note stay; of the automatic ones only the newest stay.
+Versions with a note stay. Of the automatic ones the newest 40 stay,
+and of older ones one for each day up to 60 days.
 
 ## Team
 
