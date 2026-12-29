@@ -1,14 +1,27 @@
 /** A small driver for Chrome over its debugging protocol; it needs only Node */
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, flags = [], scale = 2 } = {}) {
-  const profile = mkdtempSync(join(tmpdir(), "frc-chrome-"));
+/** A new directory that goes away with this program. A profile of Chrome has 150 MB. */
+export function temporary(name) {
+  const dir = mkdtempSync(join(tmpdir(), name));
+  process.on("exit", () => {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    } catch {
+      // Chrome can still write its last file
+    }
+  });
+  return dir;
+}
+
+export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, motion = false, flags = [], scale = 2 } = {}) {
+  const profile = temporary("frc-chrome-");
   const chrome = spawn(CHROME, [
     "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
     `--window-size=${width},${height}`, "--use-angle=metal", "--enable-gpu", `--lang=${language}`, ...flags, "about:blank",
@@ -48,7 +61,7 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
   await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
   await send("Emulation.setLocaleOverride", { locale: language }).catch(() => {});
-  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: motion ? "no-preference" : "reduce" }] });
   await send("Page.navigate", { url });
 
   const js = async (expression) => {
@@ -127,7 +140,8 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
     answer: (text) => (answer = text),
     shot: async (file) => writeFileSync(file, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64")),
     close: async () => {
-      await send("Browser.close").catch(() => {});
+      // Chrome can end before it answers
+      await Promise.race([send("Browser.close").catch(() => {}), new Promise((r) => (socket.onclose = r)), wait(3000)]);
       chrome.kill();
     },
   };

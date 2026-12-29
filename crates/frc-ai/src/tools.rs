@@ -5,7 +5,7 @@ use crate::provider::Tool;
 use frc_engine::library::Component;
 use frc_engine::mechanism::Motor;
 use frc_engine::templates::Template;
-use frc_engine::{Library, Scene, beam, checks, mass, mechanism, overlap, season, templates};
+use frc_engine::{Library, Scene, beam, checks, make, mass, mechanism, overlap, season, templates};
 use frc_geometry::Engine;
 use frc_model::*;
 use serde::Deserialize;
@@ -40,8 +40,8 @@ fn text(text: &str) -> Value {
 }
 
 /// The groups of tools: reading, changing CAD, calculating
-pub const READ: &[&str] = &["overview", "inspect", "search_library", "check_robot", "find_overlaps", "simulate_mechanism", "beam_strength"];
-pub const CHANGE: &[&str] = &["create_plate", "create_tube", "place_component", "move_instance", "set_dimension", "build_template", "delete", "run_command"];
+pub const READ: &[&str] = &["overview", "inspect", "search_library", "list_makers", "check_robot", "find_overlaps", "simulate_mechanism", "beam_strength"];
+pub const CHANGE: &[&str] = &["create_plate", "create_tube", "place_component", "move_instance", "set_dimension", "build_template", "make", "delete", "run_command"];
 pub const ENGINEER: &[&str] = &["set_mechanism", "set_electrical", "remember"];
 
 pub fn all() -> Vec<Tool> {
@@ -100,12 +100,22 @@ pub fn all() -> Vec<Tool> {
         },
         Tool {
             name: "build_template",
-            description: "Builds a complete subassembly. Fields: swerve_chassis {length_mm, width_mm, module (library key), motor (library key)}; elevator {height_mm, width_mm, travel_mm, base_z_mm, x_mm}; arm {length_mm, pivot_z_mm, x_mm, min_deg, max_deg}; gearbox {width_mm, height_mm, spacing_mm, thickness_mm}.",
+            description: "Builds a simple subassembly without screws and bearings, for a first idea. For one with real structure use make. Fields: swerve_chassis {length_mm, width_mm, module (library key), motor (library key)}; elevator {height_mm, width_mm, travel_mm, base_z_mm, x_mm}; arm {length_mm, pivot_z_mm, x_mm, min_deg, max_deg}; gearbox {width_mm, height_mm, spacing_mm, thickness_mm}.",
             schema: object(json!({
                 "template": { "type": "string", "enum": ["swerve_chassis", "elevator", "arm", "gearbox"] }, "length_mm": number(""), "width_mm": number(""), "height_mm": number(""),
                 "travel_mm": number(""), "base_z_mm": number(""), "x_mm": number(""), "pivot_z_mm": number(""), "min_deg": number(""), "max_deg": number(""),
                 "spacing_mm": number(""), "thickness_mm": number(""), "module": text(""), "motor": text("")
             }), &["template"]),
+        },
+        Tool {
+            name: "list_makers",
+            description: "Lists what make can build: parts (gears, pulleys, sprockets, gearbox plates, gussets, boxes, signs), templates with real structure and motors (drive bases, elevators, arms, intakes, shooters, turret, climber, FTC) and whole robots. With an ID it gives the fields with their limits and meaning.",
+            schema: object(json!({ "id": text("optional: the maker whose fields you need") }), &[]),
+        },
+        Tool {
+            name: "make",
+            description: "Builds a part, a template or a whole robot of list_makers. Fields that you leave out keep their default value. The result keeps its numbers, so it can be made again: give its ID in old.",
+            schema: object(place(json!({ "id": text("ID from list_makers"), "fields": { "type": "object", "description": "values by the key of the field" }, "old": text("optional: ID or name of a part or an assembly that make built, to change its numbers") })), &["id"]),
         },
         Tool { name: "delete", description: "Deletes parts, instances, mechanisms or notes, with everything that needs them.", schema: object(json!({ "ids": { "type": "array", "items": { "type": "string" } } }), &["ids"]) },
         Tool {
@@ -196,7 +206,7 @@ impl Bench<'_> {
     }
 
     /// Finds an item by ID or by a name that only one item has
-    fn find(&self, text: &str) -> std::result::Result<Id, String> {
+    pub fn find(&self, text: &str) -> std::result::Result<Id, String> {
         if let Ok(id) = text.parse() {
             return Ok(id);
         }
@@ -212,7 +222,7 @@ impl Bench<'_> {
         }
     }
 
-    fn part_id(&self, text: &str) -> std::result::Result<Id, String> {
+    pub fn part_id(&self, text: &str) -> std::result::Result<Id, String> {
         let named: Vec<Id> = self.draft.parts.iter().filter(|p| p.name.eq_ignore_ascii_case(text)).map(|p| p.id).collect();
         let id = if let [one] = named[..] { one } else { self.find(text)? };
         match self.draft.instance(id).map(|(_, i)| i.source.clone()) {
@@ -357,6 +367,28 @@ impl Bench<'_> {
                 let root = ids.iter().find_map(|id| self.draft.assembly(*id));
                 let made: Vec<&str> = self.draft.mechanisms[before..].iter().map(|m| &*m.name).collect();
                 Ok(json!({ "assembly": root.map(|a| a.id), "instances": root.map(|a| a.instances.iter().map(|i| &i.name).collect::<Vec<_>>()), "mechanisms": made }))
+            }
+            "list_makers" => {
+                let all = make::defs(self.library);
+                match v["id"].as_str().filter(|t| !t.is_empty()) {
+                    Some(id) => Ok(json!(all.iter().find(|d| d.id == id).ok_or("there is no maker with this ID")?)),
+                    None => Ok(json!(all.iter().map(|d| json!({ "id": d.id, "kind": d.class, "name": d.name, "about": d.about })).collect::<Vec<_>>())),
+                }
+            }
+            "make" => {
+                let id = field(v, "id")?;
+                let old = v["old"].as_str().filter(|t| !t.is_empty()).map(|t| self.find(t)).transpose()?;
+                // The name of an item means the part or the assembly that it shows
+                let old = old.map(|id| match self.draft.instance(id).map(|(_, i)| &i.source) {
+                    Some(Source::Part { id } | Source::Assembly { id }) => *id,
+                    _ => id,
+                });
+                let into = Placement { assembly: self.draft.root, transform: placement(v) };
+                let made = make::make(&self.draft, self.library, id, v["fields"].as_object().unwrap_or(&Default::default()), into, old)?;
+                let ids = self.run(made.command)?;
+                let root = ids.iter().find_map(|id| self.draft.assembly(*id)).map(|a| a.id);
+                let part = ids.iter().find_map(|id| self.draft.part(*id)).map(|p| p.id);
+                Ok(json!({ "made": root.or(part), "info": made.info, "notes": made.notes }))
             }
             "delete" => {
                 let ids = v["ids"].as_array().ok_or("the field ids is missing")?;

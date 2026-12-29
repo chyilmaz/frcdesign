@@ -110,7 +110,7 @@ pub(super) fn defs() -> Vec<Def> {
         ], roller),
         part("gearbox_plate", "Gearbox plate", "Plate with bearing holes at the exact distances of a list of gear pairs.", vec![
             choice("tooth", "Tooth size", &tooth, "dp20", module_help),
-            words("pairs", "Gear pairs", "14:56, 18:54", 60, "Teeth of the driving gear, a colon, teeth of the driven gear. A comma separates the pairs."),
+            words("pairs", "Gear pairs", "14:56, 18:56", 60, "Teeth of the driving gear, a colon, teeth of the driven gear. A comma separates the pairs."),
             deg("turn", "Bend between two pairs", [0.0, 150.0], 40.0, "0 puts all shafts on one line. A bend makes the gearbox shorter."),
             mm("extra", "Extra distance of the shafts", [0.0, 0.5], 0.05, "Added to the exact distance, so the gears turn freely."),
             choice("motor", "Holes for the motor", &[("c2000", "2 in circle, 4 holes (NEO, Kraken X60)"), ("c1375", "1.375 in circle, 4 holes (Kraken X44)"), ("none", "None, a bearing")], "c2000", "At the first gear."),

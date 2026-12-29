@@ -1,15 +1,14 @@
 /** Works with the window like a person: mouse, keys and the results in the project. Run: node --test tests/ui/app.test.mjs */
 import assert from "node:assert/strict";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test as step } from "node:test";
-import { browser, wait } from "./browser.mjs";
+import { browser, temporary, wait } from "./browser.mjs";
 import { server } from "./server.mjs";
 
 const shots = process.env.SHOTS;
-const out = mkdtempSync(join(tmpdir(), "frc-out-"));
+const out = temporary("frc-out-");
 let s, b;
 const state = () => s.call("state");
 const root = (d) => d.assemblies.find((a) => a.id === d.root);
@@ -535,6 +534,40 @@ test("save, export and open", async () => {
   await s.call("new", { name: "Other", season: null });
   await s.call("open", { path });
   assert.deepEqual((await state()).document, saved);
+  b.answer(null);
+});
+
+test("a project of the older application opens with a list of what is different", async () => {
+  const { path } = await state();
+  const old = join(import.meta.dirname, "../../crates/frc-app/tests/legacy-kinds.json");
+  const before = readFileSync(old, "utf8");
+  b.answer(old);
+  await b.press("Menu", ".top");
+  await b.js(`[...document.querySelectorAll(".popup button")].find((x) => x.textContent.startsWith("Open project")).click()`);
+  await becomes((d, x) => d.name === "Every kind" && x.path == null, "the older project");
+  await b.until(`document.querySelector("dialog")?.textContent.includes("These pulleys have no teeth")`);
+  await drawn(56);
+  await b.js("view.fit()");
+  await shot("12-older-project");
+  await b.press("Close", "dialog footer");
+  await closed();
+  assert.equal(readFileSync(old, "utf8"), before);
+  // The same from the list of commands, after a file that is no project
+  const wrong = join(out, "wrong.json");
+  writeFileSync(wrong, "{}");
+  const again = async (file) => {
+    b.answer(file);
+    await b.js("document.activeElement.blur()");
+    await b.press("Commands", ".top");
+    await b.js(`[...document.querySelectorAll("dialog button")].find((x) => x.textContent.includes("Open a project of FRC Tasarım")).click()`);
+  };
+  await again(wrong);
+  await b.until(`document.querySelector(".toast")?.textContent.includes("not a project of FRC Tasarım")`);
+  await again(old);
+  await b.until(`document.querySelector("dialog")?.textContent.includes("These pulleys have no teeth")`);
+  await b.press("Close", "dialog footer");
+  await s.call("open", { path });
+  await reload();
   b.answer(null);
 });
 

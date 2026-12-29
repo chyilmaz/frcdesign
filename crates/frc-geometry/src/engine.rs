@@ -134,11 +134,17 @@ pub struct Engine {
     idle: Mutex<(Vec<Host>, usize)>,
     freed: Condvar,
     cache: Mutex<Cache>,
+    shared: Mutex<HashMap<Placed, f64>>,
 }
+
+/// Two shapes and the place of the second one in the axes of the first one, rounded
+pub type Placed = (u64, u64, [i64; 12]);
+/// Known shared volumes; a pair has about 120 bytes
+const MOST_SHARED: usize = 100_000;
 
 impl Engine {
     pub fn new(program: PathBuf, assets: PathBuf, processes: usize, limit: Duration) -> Self {
-        Engine { program, assets, limit, idle: Mutex::new((vec![], processes.max(1))), freed: Condvar::new(), cache: Default::default() }
+        Engine { program, assets, limit, idle: Mutex::new((vec![], processes.max(1))), freed: Condvar::new(), cache: Default::default(), shared: Default::default() }
     }
 
     fn ask(&self, request: &Request) -> Result<Reply, Failure> {
@@ -213,6 +219,27 @@ impl Engine {
         file.write_all(&body.mesh)?;
         drop(file);
         std::fs::rename(&part, path)
+    }
+
+    /// Deletes the finished bodies of files of makers that none of `used` has; they come again when they are necessary
+    pub fn forget_others<'a>(&self, used: impl Iterator<Item = &'a FeatureKind>) -> usize {
+        let used: std::collections::HashSet<PathBuf> = used.filter_map(|s| self.stored(std::slice::from_ref(s))).collect();
+        let all = std::fs::read_dir(&self.assets).into_iter().flatten().flatten().map(|e| e.path());
+        all.filter(|p| p.extension().is_some_and(|e| e == "body") && !used.contains(p)).filter(|p| std::fs::remove_file(p).is_ok()).count()
+    }
+
+    /// A shared volume that was calculated before, so a robot with one moved item needs only the pairs of this item again
+    pub fn known_overlap(&self, pair: Placed, calculate: impl FnOnce() -> Option<f64>) -> Option<f64> {
+        if let Some(v) = self.shared.lock().unwrap().get(&pair) {
+            return Some(*v);
+        }
+        let v = calculate()?;
+        let mut shared = self.shared.lock().unwrap();
+        if shared.len() >= MOST_SHARED {
+            shared.clear();
+        }
+        shared.insert(pair, v);
+        Some(v)
     }
 
     /// True if the body of this file is finished, so it appears at once

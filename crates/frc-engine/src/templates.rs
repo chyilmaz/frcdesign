@@ -89,7 +89,7 @@ pub fn build(document: &Document, library: &Library, template: &Template) -> std
         Template::SwerveChassis { length_mm: l, width_mm: w, module, motor } => {
             need((400.0..=1200.0).contains(l) && (400.0..=1200.0).contains(w), "length and width must be from 400 to 1200 mm")?;
             let c = library.get(module).filter(|c| c.category == "swerve_module").ok_or("this swerve module is not in the library")?;
-            let Some(Shape::Swerve { footprint: [fx, fy], wheel_diameter, .. }) = c.shape else { return Err("the module has no documented size".into()) };
+            let Some(Shape::Swerve { footprint: [fx, fy], wheel_diameter, ref slot, .. }) = c.shape else { return Err("the module has no documented size".into()) };
             need(*l > 2.2 * fx && *w > 2.2 * fy, "the frame is too small for these modules")?;
             let mut m = Maker::new("Chassis");
             // Frame tubes stand on their narrow side, 60 mm above the floor
@@ -104,16 +104,20 @@ pub fn build(document: &Document, library: &Library, template: &Template) -> std
             }
             let mut plate = Part { material: "aluminium_5052".into(), ..Part::plate("Belly pan", l - 2.0, w - 2.0, 2.0) };
             // Open corners, 2 mm larger than the modules, because the wheels go through
-            let (cx, cy) = (IN + fx + 1.0, IN + fy + 1.0);
+            let side = fx.max(fy);
+            let (cx, cy) = (IN + side + 1.0, IN + side + 1.0);
             for (name, x, y) in [("Corner 1", 0.0, 0.0), ("Corner 2", l - 2.0 - cx, 0.0), ("Corner 3", 0.0, w - 2.0 - cy), ("Corner 4", l - 2.0 - cx, w - 2.0 - cy)] {
                 let frame = Frame { origin: [x, y, 0.0], ..Frame::default() };
                 plate.features.push(Feature::new(name, FeatureKind::Box { frame, size: [cx, cy, 2.0], mode: Mode::Cut }));
             }
             let plate = m.part(plate);
             fixed.push(m.put("Belly pan", Source::Part { id: plate }, Transform::translation([1.0 - l / 2.0, 1.0 - w / 2.0, 58.0])));
-            let (mx, my) = (l / 2.0 - IN - fx / 2.0, w / 2.0 - IN - fy / 2.0);
-            for (name, x, y) in [("Front left module", mx, my), ("Front right module", mx, -my), ("Back left module", -mx, my), ("Back right module", -mx, -my)] {
-                fixed.push(m.put(name, Source::Component { key: module.clone(), length: None }, Transform::translation([x, y, 0.0])));
+            // The corner of the module is inside of the corner of the frame. The library shows the one of the front left corner.
+            let edge = slot.as_ref().map_or(side / 2.0, |s| s.to_edge + 0.5);
+            let (mx, my) = (l / 2.0 - IN - edge, w / 2.0 - IN - edge);
+            for (name, x, y, turn) in [("Front left module", mx, my, 0.0), ("Front right module", mx, -my, 270.0), ("Back left module", -mx, my, 90.0), ("Back right module", -mx, -my, 180.0)] {
+                let at = Transform::translation([x, y, 0.0]).then_local(&Transform::turn([0.0, 0.0, 1.0], f64::to_radians(turn)));
+                fixed.push(m.put(name, Source::Component { key: module.clone(), length: None }, at));
             }
             m.fix(base, &fixed);
             let ratio = c.specs.get("driveRatios").and_then(|r| r.get(0)).and_then(|r| r.get("ratio")).and_then(|r| r.as_f64());

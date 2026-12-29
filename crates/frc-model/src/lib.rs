@@ -7,11 +7,14 @@
 //! See `docs/architecture/phase-2-foundation.md`.
 
 mod assembly;
+mod clip;
 mod command;
+pub mod compare;
 mod document;
 mod history;
 mod id;
 pub mod math;
+pub mod merge;
 mod mechanism;
 mod part;
 mod schema;
@@ -20,6 +23,7 @@ mod store;
 pub mod text;
 
 pub use assembly::{Assembly, Electrical, Follow, Instance, Joint, JointKind, Source};
+pub use clip::Clip;
 pub use command::{Command, Placement};
 pub use document::{Document, Units};
 pub use history::History;
@@ -28,7 +32,7 @@ pub use math::{Frame, Transform};
 pub use mechanism::{Mechanism, MechanismKind, Note, Wire, WireEnd};
 pub use part::{BeltProfile, Bore, Counterbore, EdgeSet, Feature, FeatureKind, MAX_SIZE, MIN_SIZE, Mode, Part, Repeat};
 pub use schema::FORMAT;
-pub use store::{Loaded, load, save};
+pub use store::{Loaded, load, pack, save, unpack};
 
 use std::fmt;
 

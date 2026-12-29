@@ -17,6 +17,7 @@ pub mod mechanism;
 pub mod orient;
 pub mod overlap;
 pub mod relief;
+pub mod rules;
 pub mod scene;
 pub mod screws;
 pub mod season;

@@ -171,3 +171,35 @@ fn a_part_is_made_shown_and_made_again() {
 fn every_robot_is_exact_at_all_limits() {
     sweep("robot");
 }
+
+/// The example robots keep the rules of the season that they are made for, and weigh what such a robot weighs
+#[test]
+fn the_example_robots_pass_their_season() {
+    let app = Arc::new(App::new(Places { geometry: geometry(), data: folder() }).unwrap());
+    let call = |name: &str, args: Value| match app.invoke(name, &args) {
+        Ok(frc_app::Reply::Json(v)) => v,
+        Ok(_) => panic!("{name} gave bytes"),
+        Err(e) => panic!("{name}: {e}"),
+    };
+    let library = Library::builtin();
+    let robots = [("robot_frc", 0, Some(2026), 25.0..52.0), ("robot_frc", 1, Some(2025), 25.0..52.0), ("robot_frc", 2, None, 25.0..52.0), ("robot_ftc", 0, None, 5.0..19.0), ("robot_ftc", 1, None, 4.0..19.0), ("robot_ftc", 2, None, 5.0..19.0)];
+    for (id, n, season, weight) in robots {
+        let preset = make::def(&library, id).unwrap().presets[n].clone();
+        call("new", json!({ "name": preset.name, "season": season }));
+        call("make", json!({ "id": id, "fields": preset.values }));
+        let a = call("analysis", json!({}));
+        let bad: Vec<&Value> = a["findings"].as_array().unwrap().iter().filter(|f| {
+            // Near a limit, or an intake that goes out while it works: this is as it should be
+            let known = ["perimeter", "extension", "reach"].iter().any(|c| f["code"].as_str().unwrap().starts_with(c));
+            f["level"] == "error" || f["level"] == "warning" && !known
+        }).collect();
+        eprintln!("{}: {} kg, {} items, size {} {}", preset.name, a["mass"]["mass_kg"], a["parts"], a["extent"]["low"], a["extent"]["high"]);
+        assert!(bad.is_empty(), "{}: {bad:#?}", preset.name);
+        let mass = a["mass"]["mass_kg"].as_f64().unwrap();
+        assert!(weight.contains(&mass), "{}: {mass} kg", preset.name);
+        if id == "robot_ftc" {
+            let size = |i: usize| a["extent"]["high"][i].as_f64().unwrap() - a["extent"]["low"][i].as_f64().unwrap();
+            assert!((0..3).all(|i| size(i) <= 457.2), "{}: {} {} {}", preset.name, size(0), size(1), size(2));
+        }
+    }
+}

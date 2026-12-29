@@ -7,6 +7,7 @@
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBndLib.hxx>
+#include <BRepBuilderAPI_Copy.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakeVertex.hxx>
@@ -625,7 +626,10 @@ std::unique_ptr<Document> document()
 size_t Document::add_part(rust::Str name, const Shape& s, std::array<double, 3> c)
 {
     return guard([&] {
-        products.push_back(tool(doc)->AddShape(s.shape, false));
+        // Two parts can have the same shape; the document would join them into one product
+        TDF_Label known;
+        const bool twice = tool(doc)->FindShape(s.shape, known);
+        products.push_back(tool(doc)->AddShape(twice ? BRepBuilderAPI_Copy(s.shape, false, false).Shape() : s.shape, false));
         set_name(products.back(), name);
         const Quantity_Color color(c[0], c[1], c[2], Quantity_TOC_sRGB);
         XCAFDoc_DocumentTool::ColorTool(doc->Main())->SetColor(products.back(), color, XCAFDoc_ColorSurf);

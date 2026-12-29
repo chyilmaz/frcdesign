@@ -137,6 +137,10 @@ fn assemble(k: &mut Kit, v: &Values) -> Done {
     }
     c.braces(shop)?;
     let pan = c.finish(shop)?;
+    // Limits whose sum stays below the 240 A that a main breaker carries for a longer time
+    for d in &mut shop.drives {
+        d.limit = if matches!(d.kind, MechanismKind::Drivetrain { .. }) { 140.0 / d.motors as f64 } else { d.limit.min(20.0) };
+    }
     if v.text("control") != "none" {
         electronics(shop, &c, pan, v.text("control"), swerve)?;
     }

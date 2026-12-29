@@ -7,22 +7,28 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-struct Proposal {
-    draft: Document,
+pub(crate) struct Proposal {
+    pub draft: Document,
     /// The project must not have changed since the assistant started
-    base: u64,
-    changes: Vec<String>,
-    problems: Vec<String>,
+    pub base: u64,
+    pub changes: Vec<String>,
+    pub problems: Vec<String>,
+    /// The MCP client that made it; nothing for the assistant of the window
+    pub by: Option<String>,
+    /// The draft before each change of an MCP client
+    pub before: Vec<Document>,
 }
 
 #[derive(Default)]
 pub struct Assistant {
-    busy: bool,
+    pub(crate) busy: bool,
     /// Requests and answers, for the next request and for the window
     talk: Vec<Value>,
     /// Steps of the present request
     events: Vec<Event>,
-    proposal: Option<Proposal>,
+    pub(crate) proposal: Option<Proposal>,
+    /// What the person decided about the proposal of an MCP client, until the client knows it
+    pub(crate) news: Option<&'static str>,
 }
 
 impl Assistant {
@@ -30,9 +36,10 @@ impl Assistant {
         self.proposal.as_ref().map(|p| p.draft.clone())
     }
 
-    fn decide(&mut self, decision: &str) {
-        self.proposal = None;
-        if let Some(last) = self.talk.last_mut() {
+    fn decide(&mut self, decision: &'static str) {
+        if self.proposal.take().is_some_and(|p| p.by.is_some()) {
+            self.news = Some(decision);
+        } else if let Some(last) = self.talk.last_mut() {
             last["decision"] = json!(decision);
         }
     }
@@ -45,7 +52,7 @@ impl Assistant {
 
     /// For another project
     pub fn forget(&mut self) {
-        (self.talk, self.events, self.proposal) = (vec![], vec![], None);
+        (self.talk, self.events, self.proposal, self.news) = (vec![], vec![], None, None);
     }
 }
 
@@ -54,7 +61,7 @@ impl App {
         let a = lock(&self.assistant);
         json!({
             "busy": a.busy, "talk": a.talk, "events": a.events,
-            "proposal": a.proposal.as_ref().map(|p| json!({ "changes": p.changes, "problems": p.problems, "base": p.base })),
+            "proposal": a.proposal.as_ref().map(|p| json!({ "changes": p.changes, "problems": p.problems, "base": p.base, "by": p.by })),
         })
     }
 
@@ -117,7 +124,7 @@ impl App {
                 last["tokens"] = json!(o.tokens);
                 last["model"] = json!(o.model);
                 last["changes"] = json!(o.changes);
-                a.proposal = o.draft.map(|draft| Proposal { draft, base, changes: o.changes, problems: o.new_problems });
+                a.proposal = o.draft.map(|draft| Proposal { draft, base, changes: o.changes, problems: o.new_problems, by: None, before: vec![] });
             }
             Err(e) => last["error"] = json!(e),
         }
@@ -136,7 +143,7 @@ impl App {
         if project.history.revision() != p.base {
             return Err("the project changed after the request; ask again".into());
         }
-        let label = format!("Assistant: {}", if p.changes.len() == 1 { p.changes[0].clone() } else { format!("{} changes", p.changes.len()) });
+        let label = format!("{}: {}", p.by.as_deref().unwrap_or("Assistant"), if p.changes.len() == 1 { p.changes[0].clone() } else { format!("{} changes", p.changes.len()) });
         project.history.commit(label, p.draft.clone()).map_err(|e| e.to_string())?;
         drop(project);
         a.decide("accepted");
