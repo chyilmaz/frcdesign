@@ -88,7 +88,7 @@ export function BackupSettings() {
           </>
         ) : (
           <form className="grid1" onSubmit={(e) => (e.preventDefault(), void connect())}>
-            <p className="small muted">{t("This needs an own client ID from the Google Cloud, of the type for desktop applications. The manual tells how. FRCDesign sees only the files that it made.")}</p>
+            <p className="small muted">{t("This needs an own client ID from the Google Cloud, of the type for desktop applications. The file docs/backup.md tells how. FRCDesign sees only the files that it made.")}</p>
             <Row name={t("Client ID")}><input aria-label={t("Client ID")} value={client ?? config.drive_client} spellCheck={false} onChange={(e) => setClient(e.target.value)} /></Row>
             <Row name={t("Client secret")}><input type="password" aria-label={t("Client secret")} placeholder={drive.secret ? "••••••••" : t("only if Google gave one")} value={secret} onChange={(e) => setSecret(e.target.value)} /></Row>
             {drive.error && <p className="small err">{error(drive.error)}</p>}

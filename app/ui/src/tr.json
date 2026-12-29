@@ -235,7 +235,7 @@
  "Choose a folder": "Klasör seç",
  "Google Drive without its program": "Programı olmadan Google Drive",
  "Google Drive is connected.": "Google Drive bağlı.",
- "This needs an own client ID from the Google Cloud, of the type for desktop applications. The manual tells how. FRCDesign sees only the files that it made.": "Bunun için Google Cloud'dan masaüstü uygulaması türünde kendi istemci kimliğin gerekir. Nasıl alınacağı kılavuzda yazar. FRCDesign yalnız kendi oluşturduğu dosyaları görür.",
+ "This needs an own client ID from the Google Cloud, of the type for desktop applications. The file docs/backup.md tells how. FRCDesign sees only the files that it made.": "Bunun için Google Cloud'dan masaüstü uygulaması türünde kendi istemci kimliğin gerekir. Nasıl alınacağı docs/backup.md dosyasında yazar. FRCDesign yalnız kendi oluşturduğu dosyaları görür.",
  "Client ID": "İstemci kimliği",
  "Client secret": "İstemci gizli anahtarı",
  "only if Google gave one": "yalnız Google verdiyse",

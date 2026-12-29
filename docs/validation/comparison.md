@@ -33,7 +33,9 @@ No code was copied from the existing application.
 | English and Turkish | Yes | Yes | Both |
 | Windows | Not built | Package exists, never tested | Not testable here |
 | 2D drawing | Three views, hidden lines, distances of straight edges and holes | No | Only new |
-| Team work, WPILib connection | No | No | Not implemented |
+| Versions, compare, merge | Yes, also in 3D | Versions and compare, no merge | Both, new has more |
+| Accounts, shared projects, backup in a folder | Yes, with an own server; not installed anywhere yet | No | Only new |
+| WPILib connection | No | No | Not implemented |
 
 ## 2. What was taken over
 
