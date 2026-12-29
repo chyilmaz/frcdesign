@@ -8,6 +8,7 @@ mod places;
 mod recovery;
 mod secrets;
 mod settings;
+mod together;
 
 pub use settings::Settings;
 
@@ -80,6 +81,7 @@ pub struct App {
     recovery: recovery::Recovery,
     parts: cad::Import,
     assistant: Mutex<assistant::Assistant>,
+    together: together::Together,
     cancel: AtomicBool,
     log: Mutex<VecDeque<LogLine>>,
 }
@@ -180,6 +182,7 @@ impl App {
             recovery: recovery::Recovery::new(&places.data),
             parts: cad::Import::new(index),
             assistant: Default::default(),
+            together: Default::default(),
             cancel: AtomicBool::new(false),
             log: Default::default(),
             born: Instant::now(),
@@ -300,7 +303,9 @@ impl App {
         if path.extension().is_none_or(|e| e != "frcdesign") {
             path.as_mut_os_string().push(".frcdesign");
         }
+        self.before_save(&path);
         frc_model::save(&document, &path).map_err(text)?;
+        self.after_save(&path, &document, number);
         {
             let mut p = self.project();
             // Another project can be open now
@@ -611,7 +616,7 @@ impl App {
                 ok(Value::Null)
             }
             "about" => ok(json!({ "version": env!("CARGO_PKG_VERSION"), "format": frc_model::FORMAT, "data": self.places.data })),
-            _ => Err(format!("unknown request {name:?}")),
+            _ => self.together(name, args),
         }
     }
 }
