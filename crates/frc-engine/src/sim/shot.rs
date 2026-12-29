@@ -3,7 +3,7 @@
 const G: f64 = 9.80665;
 /// Dry air at 15 °C and sea level
 const AIR: f64 = 1.225;
-const STEP: f64 = 0.004;
+const STEP: f64 = 0.01;
 
 /// m/s² of drag for each (m/s)²
 pub fn drag(coefficient: f64, radius: f64, mass: f64) -> f64 {
@@ -58,11 +58,18 @@ pub fn aim(k: f64, distance: f64, height: f64, angle: f64, most: f64, half: f64,
     if far(most) < distance {
         return None;
     }
-    let (mut low, mut high) = (0.0, most);
-    for _ in 0..30 {
-        let middle = (low + high) / 2.0;
-        if far(middle) < distance { low = middle } else { high = middle }
+    let ((mut low, mut a), (mut high, mut b)) = ((0.0, 0.0), (most, far(most)));
+    // Halves first, because a slow piece does not get there at all; then along the line between both ends
+    for i in 0..13 {
+        let line = i > 7 && a > 0.0 && b > a;
+        let middle = if line { low + (high - low) * ((distance - a) / (b - a)).clamp(0.02, 0.98) } else { (low + high) / 2.0 };
+        let way = far(middle);
+        if way < distance { (low, a) = (middle, way) } else { (high, b) = (middle, way) }
+        if high - low < 1e-3 || (way - distance).abs() < 1e-3 {
+            break;
+        }
     }
+    let high = if (a - distance).abs() < (b - distance).abs() { low } else { high };
     let f = fall(k, high, angle, height)?;
     // Distance between the near edge and the way of the middle of the piece
     (half / f.slope.hypot(1.0) > radius).then_some(Shot { speed: high, angle, time: f.time })

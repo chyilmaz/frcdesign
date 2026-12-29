@@ -156,6 +156,10 @@ export class Batch {
     this.now[k] = -2;
   }
 
+  height(k: number) {
+    return this.matrices[k]!.elements[14]!;
+  }
+
   paint(k: number, base: Color, tint: Color, mix: number) {
     const c = this.colors[k]!;
     c.base.copy(base);
@@ -276,8 +280,8 @@ export class Stage {
 
 const screen = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 
-/** Ambient occlusion from the depth of the picture */
-class Occlusion {
+/** Ambient occlusion from the depth of the picture, with `samples` for each point of a picture that is `part` of the size */
+export class Occlusion {
   private readonly depth = new WebGLRenderTarget(1, 1, { depthTexture: new DepthTexture(1, 1, FloatType) });
   private readonly dark = new WebGLRenderTarget(1, 1);
   private readonly plain = new MeshBasicMaterial();
@@ -329,7 +333,16 @@ class Occlusion {
   });
   private readonly sheet = new Mesh(new PlaneGeometry(2, 2), this.find);
 
-  draw(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, size: Vector2, radius: number) {
+  constructor(samples = 48, private readonly part = 1) {
+    this.find.fragmentShader = this.find.fragmentShader.replaceAll("48", String(samples));
+  }
+
+  dispose() {
+    for (const x of [this.depth.depthTexture!, this.depth, this.dark, this.plain, this.find, this.put, this.sheet.geometry]) x.dispose();
+  }
+
+  draw(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, full: Vector2, radius: number) {
+    const size = full.clone().multiplyScalar(this.part).ceil();
     this.sheet.frustumCulled = false;
     for (const t of [this.depth, this.dark]) if (t.width !== size.x || t.height !== size.y) t.setSize(size.x, size.y);
     const [f, p] = [this.find.uniforms, this.put.uniforms];

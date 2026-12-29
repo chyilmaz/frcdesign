@@ -34,6 +34,30 @@ impl Default for Look {
     }
 }
 
+/// Picture of the simulation
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SimLook {
+    /// `low`, `medium`, `high`, `own`, or empty: it starts high and goes down when the computer does not give 60 pictures each second
+    pub level: String,
+    // The rest counts for `own`
+    pub shadows: bool,
+    /// Metal and clear sheets show the field
+    pub reflections: bool,
+    /// Dark corners where things touch
+    pub corners: bool,
+    /// Most pixels of the picture for a point of the window along one side: 0.5 to 2
+    pub resolution: f64,
+    /// Round pieces with more detail
+    pub pieces: bool,
+}
+
+impl Default for SimLook {
+    fn default() -> Self {
+        SimLook { level: String::new(), shadows: true, reflections: true, corners: true, resolution: 2.0, pieces: true }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -59,6 +83,7 @@ pub struct Settings {
     /// Their changes are proposals and do not go into the project at once
     pub mcp_ask: bool,
     pub look: Look,
+    pub sim: SimLook,
     /// Steps of the handle in the 3D view; 0 is without steps
     pub step_mm: f64,
     pub step_degrees: f64,
@@ -83,7 +108,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             language: String::new(), theme: String::new(), welcomed: false, inches: false, providers: presets(), local_only: true, task_steps: 40,
-            task_tokens: 400_000, memory: String::new(), recent: vec![], mcp: false, mcp_ask: false, look: Look::default(),
+            task_tokens: 400_000, memory: String::new(), recent: vec![], mcp: false, mcp_ask: false, look: Look::default(), sim: SimLook::default(),
             step_mm: 1.0, step_degrees: 5.0, zoom_to_pointer: true, turn_speed: 1.0, ask_delete: true, keys: BTreeMap::new(), autosave_s: 3, processes: 0, rules: vec![], simple: false,
         }
     }

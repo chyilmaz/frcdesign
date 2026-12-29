@@ -324,6 +324,28 @@ fn solid_collider(s: &field::Solid) -> Vec<ColliderBuilder> {
                 })
                 .collect()
         }
+        Shape::Funnel([above, below, rim]) => {
+            let high = rim - s.at[2];
+            let corner = |flats: f64, i: usize| {
+                let (r, a) = (flats / 3f64.sqrt(), i as f64 * PI / 3.0);
+                [r * a.cos(), r * a.sin()]
+            };
+            (0..6)
+                .filter_map(|i| {
+                    let points: Vec<Vector> = [(*below, 0.0), (below + 0.03, 0.0), (*above, high), (above + 0.03, high)]
+                        .iter()
+                        .flat_map(|(flats, z)| [i, i + 1].map(|k| (corner(*flats, k), *z)))
+                        .map(|([x, y], z)| place([x, y, z]))
+                        .collect();
+                    ColliderBuilder::convex_hull(&points)
+                })
+                .collect()
+        }
+        Shape::Hull(points) => {
+            let points: Vec<Vector> = points.iter().map(|p| place(*p)).collect();
+            ColliderBuilder::convex_hull(&points).into_iter().collect()
+        }
+        Shape::Bar([a, b], d) => vec![ColliderBuilder::capsule_from_endpoints(place(*a), place(*b), d / 2.0)],
         // The axis of a cylinder is Y already
         Shape::Rung([diameter, length]) => vec![ColliderBuilder::cylinder(length / 2.0, diameter / 2.0).translation(place([0.0; 3]))],
     }
@@ -908,7 +930,7 @@ impl Sim {
             }
             // Through an opening from above
             let before = c.z - v.z * DT;
-            if let Some(g) = self.field.goals.iter().position(|g| v.z < 0.0 && c.z < g.rim && before >= g.rim - 0.02 && inside(g, c)) {
+            if let Some(g) = self.field.goals.iter().position(|g| v.z < 0.0 && c.z < g.neck[1] && before >= g.neck[1] - 0.05 && inside(g, c)) {
                 let (goal, on) = (self.field.goals[g].clone(), self.active(self.field.goals[g].alliance));
                 self.put(i, Place::Goal(g, self.t + goal.delay_s));
                 let points = goal.points[if on { 0 } else { 1 }];
@@ -1038,7 +1060,7 @@ impl Sim {
         } else {
             input
         };
-        if input.aim || self.ticks.is_multiple_of(5) {
+        if self.ticks.is_multiple_of(if input.aim { 4 } else { 10 }) {
             self.target = self.look_for_goal();
         }
         // Each group sees the voltage that the others leave; the numbers of the last step are near enough
@@ -1226,7 +1248,7 @@ impl Sim {
 fn inside(g: &field::Goal, c: Vector) -> bool {
     (0..6).all(|i| {
         let a = PI / 6.0 + i as f64 * PI / 3.0;
-        (c.x - g.at[0]) * a.cos() + (c.y - g.at[1]) * a.sin() < g.across / 2.0
+        (c.x - g.at[0]) * a.cos() + (c.y - g.at[1]) * a.sin() < g.neck[0] / 2.0
     })
 }
 

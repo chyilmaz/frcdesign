@@ -12,7 +12,7 @@
    "url": "https://firstfrc.blob.core.windows.net/frc2026/FieldAssets/2026-field-dimension-dwgs.pdf"
   }
  ],
- "about": "Own simple shapes from the official numbers. Inches; X from the blue wall to the red one, Y from the scoring table side, Z up. Elements are the blue ones; the red ones are turned by 180 degrees.",
+ "about": "Own shapes from the official numbers. Inches; X from the blue wall to the red one, Y from the scoring table side, Z up. Elements are the blue ones; the red ones are turned by 180 degrees.",
  "size": [651.22, 317.69],
  "rails": {
   "side": 20.0,
@@ -28,19 +28,44 @@
    "source": "FE-2026 sheet 3, GE-26300; manual 5.4"
   },
   {
-   "name": "Hub funnel",
-   "hex": [41.73, 72.0],
+   "name": "Hub cover",
+   "hull": [[-23.5, -23.5, 0], [23.5, -23.5, 0], [23.5, 23.5, 0], [-23.5, 23.5, 0], [-18.1, -18.2, 9.55], [20, -20, 6.25], [20, 20, 6.25], [-18.1, 18.2, 9.55]],
    "at": [182.11, 158.845, 49.75],
+   "source": "GE-26300 sheet 4",
+   "note": "The upper edges are read from the drawing, not dimensioned"
+  },
+  {
+   "name": "Hub funnel",
+   "funnel": [41.73, 23.5, 72.0],
+   "at": [182.11, 158.845, 57.6],
    "source": "GE-26300: opening 41.73 between flats, rim 72.0; manual 5.4",
-   "look": "clear"
+   "look": "clear",
+   "note": "The lower opening is read from the drawing, not dimensioned"
   },
   {
    "name": "Hub net",
-   "box": [1, 58.41, 54.36],
-   "at": [215.87, 158.845, 66.0],
+   "box": [1, 58.41, 55.66],
+   "at": [215.87, 158.845, 64.7],
    "source": "GE-26300: width 58.41, top 120.36, 10.26 behind the hub",
    "look": "net",
    "note": "The lower edge is read from the drawing, not dimensioned"
+  },
+  {
+   "name": "Hub net side",
+   "hull": [[6.9, -0.5, 64.7], [33.3, -0.5, 64.7], [33.3, -0.5, 119.5], [6.9, 0.5, 64.7], [33.3, 0.5, 64.7], [33.3, 0.5, 119.5]],
+   "at": [182.11, 130.645, 0],
+   "source": "GE-26300 sheet 4",
+   "look": "net",
+   "both": true,
+   "note": "The lower edge is read from the drawing, not dimensioned"
+  },
+  {
+   "name": "Hub net frame",
+   "bar": [[0, 0, 50], [7, 0, 64.7], 1.66],
+   "at": [182.11, 130.445, 0],
+   "source": "GE-26300 sheet 4",
+   "look": "metal",
+   "both": true
   },
   {
    "name": "Bump",
@@ -59,25 +84,40 @@
    "name": "Trench side",
    "profile": [
     [-23.5, 0],
-    [-23.5, 8],
-    [-3, 22.25],
-    [3, 22.25],
-    [23.5, 8],
+    [-23.5, 8.3],
+    [-4, 19.1],
+    [4, 19.1],
+    [23.5, 8.3],
     [23.5, 0]
    ],
    "width": 12.0,
    "at": [182.11, 56.345, 0],
    "source": "FE-2026 sheet 3, GE-26200; manual 5.6: 65.65 wide, 47.0 deep",
    "both": true,
-   "note": "The slope of the side is read from the picture, not dimensioned"
+   "note": "The slope of the side is read from the drawing, not dimensioned"
+  },
+  {
+   "name": "Trench cap",
+   "box": [8, 10.7, 7.2],
+   "at": [182.11, 56.345, 19.1],
+   "source": "GE-26200",
+   "both": true,
+   "note": "Its size is read from the drawing, not dimensioned"
   },
   {
    "name": "Trench arm",
-   "box": [4, 62.34, 4],
-   "at": [182.11, 31.174999999999997, 22.25],
+   "box": [4, 58, 4],
+   "at": [182.11, 27, 22.25],
    "source": "Manual 5.6: 50.34 wide and 22.25 tall below the arm",
    "both": true,
-   "note": "The section of the arm is not dimensioned"
+   "note": "The section of the arm is read from the drawing, not dimensioned"
+  },
+  {
+   "name": "Trench tags",
+   "box": [2.9, 10.8, 14],
+   "at": [182.11, 25.37, 26.25],
+   "source": "GE-26200: 40.25 to the top of the panel of the tags",
+   "both": true
   },
   {
    "name": "Depot front",
@@ -135,6 +175,22 @@
    "look": "metal"
   },
   {
+   "name": "Tower brace",
+   "bar": [[38, 14, 36], [0.5, 0, 36], 1.75],
+   "at": [0, 149.07, 0],
+   "source": "GE-26500",
+   "look": "metal",
+   "note": "Its ends are read from the drawing, not dimensioned"
+  },
+  {
+   "name": "Tower brace",
+   "bar": [[38, -14, 36], [0.5, 0, 36], 1.75],
+   "at": [0, 145.87, 0],
+   "source": "GE-26500",
+   "look": "metal",
+   "note": "Its ends are read from the drawing, not dimensioned"
+  },
+  {
    "name": "Low rung",
    "rung": [1.66, 47.0],
    "at": [41.755, 147.47, 27],
@@ -162,6 +218,20 @@
    "source": "FE-2026 sheet 3: 156.61 to the edge, 2.00 wide"
   },
   {
+   "name": "Human starting line",
+   "at": [-25, 183.765],
+   "size": [2, 267.85],
+   "color": "white",
+   "source": "FE-2026 sheet 3: 24.0 behind the wall, 2.00 wide"
+  },
+  {
+   "name": "Outpost area line",
+   "at": [-67, 49.84],
+   "size": [134, 2],
+   "color": "white",
+   "source": "FE-2026 sheet 3: 49.84 from the guardrail; manual 5.3: 134 deep"
+  },
+  {
    "name": "Centre line",
    "at": [325.61, 158.845],
    "size": [2, 317.69],
@@ -179,7 +249,7 @@
   "shape": "ball",
   "diameter": 5.91,
   "mass_lb": [0.448, 0.5],
-  "color": "#e7b526",
+  "color": "#f7da24",
   "source": "Manual 5.10.1",
   "drag": 0.5,
   "drag_source": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag/",
@@ -221,11 +291,12 @@
    "at": [182.11, 158.845],
    "across": 41.73,
    "rim": 72.0,
+   "neck": [23.5, 62.5],
    "delay_s": 1.0,
    "exits": {
     "at": [209.11, 158.845],
-    "z": 27.0,
-    "spread": 36.0,
+    "z": 33.2,
+    "spread": 42.0,
     "count": 4,
     "speed": 1.0
    },

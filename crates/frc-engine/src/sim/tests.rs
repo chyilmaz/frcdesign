@@ -428,3 +428,62 @@ fn a_full_field_is_faster_than_real_time() {
     // Builds for tests are not optimised everywhere
     assert!(each < if cfg!(debug_assertions) { 20_000.0 } else { 500.0 }, "{each} ms");
 }
+
+/// Also the way of the shot is looked for all the time
+#[test]
+fn aiming_costs_little() {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let mut s = Sim::new(of_season(Some(2026)), Setup { preload: 8, ..setup(complete()) }).unwrap();
+    let started = std::time::Instant::now();
+    go(&mut s, Input { forward: -0.2, intake: 1, aim: true, shoot: true, field_relative: true, ..Default::default() }, 5.0);
+    let each = started.elapsed().as_secs_f64() / 5.0 * 1000.0;
+    println!("{each:.0} ms for each second");
+    assert!(each < 400.0, "{each} ms");
+}
+
+#[test]
+fn a_piece_falls_through_the_funnel_and_one_beside_it_does_not_count() {
+    let mut s = Sim::new(of_season(Some(2026)), setup(robot(0.15, 1.1))).unwrap();
+    let g = s.field.goals[0].clone();
+    // On the wall of the funnel, 0.42 m from the middle: it rolls into the neck
+    s.free(0, Vector::new(g.at[0] - 0.3, g.at[1] + 0.3, 2.0), Vector::new(0.0, 0.0, 0.0), 0.0);
+    // Onto the cover, outside of the funnel
+    s.free(1, Vector::new(g.at[0] - 0.55, g.at[1] - 0.5, 1.9), Vector::new(0.0, 0.0, 0.0), 0.0);
+    // Against the net behind the hub, which stops it
+    s.free(2, Vector::new(g.at[0] + 0.7, g.at[1], 2.4), Vector::new(5.0, 0.0, 0.0), 0.0);
+    let mut furthest: f64 = 0.0;
+    for _ in 0..60 {
+        s.step(&Input::default(), 1.0 / 60.0);
+        furthest = furthest.max(s.world.bodies[s.pieces[2].0].translation().x);
+    }
+    assert!(furthest < g.at[0] + 0.86, "the net is 0.857 m behind the middle of the hub: {}", furthest - g.at[0]);
+    go(&mut s, Input::default(), 1.0);
+    assert_eq!((s.counts.scored, s.score[0]), (1, 1), "{:?}", s.counts);
+    assert!(s.world.bodies[s.pieces[1].0].translation().x < g.at[0] - 0.6, "the cover brings it to the own side");
+    go(&mut s, Input::default(), 1.0);
+    // The first one came out at the side of the middle of the field
+    let p = s.world.bodies[s.pieces[0].0].translation();
+    assert!(s.pieces[0].2 == Place::Field && p.x > g.at[0] + 0.6 && p.z < 0.9, "{p:?}");
+}
+
+#[test]
+fn pieces_pile_up_in_the_corner_of_the_field() {
+    let mut s = Sim::new(of_season(Some(2026)), setup(robot(0.15, 1.1))).unwrap();
+    for i in 0..36 {
+        let k = i as f64;
+        s.free(i, Vector::new(0.12 + (k % 3.0) * 0.16, 7.95 - (k / 3.0).floor() % 3.0 * 0.16, 0.08 + (k / 9.0).floor() * 0.155), Vector::new(-0.3, 0.0, 0.0), 0.0);
+    }
+    go(&mut s, Input::default(), 0.3);
+    let r = s.field.piece.as_ref().unwrap().radius;
+    let near: Vec<Vector> = (0..36).map(|i| s.world.bodies[s.pieces[i].0].translation()).collect();
+    assert!(near.iter().filter(|p| p.z > 2.5 * r).count() > 5, "some are on others");
+    go(&mut s, Input::default(), 4.0);
+    let near: Vec<Vector> = (0..36).map(|i| s.world.bodies[s.pieces[i].0].translation()).collect();
+    // They do not go into each other or into the walls
+    for (i, a) in near.iter().enumerate() {
+        assert!(a.z > 0.9 * r && a.x > 0.9 * r && a.y < s.field.size[1] - 0.9 * r, "{a:?}");
+        assert!(near[i + 1..].iter().all(|b| (a - b).length() > 1.85 * r));
+    }
+}

@@ -6,9 +6,10 @@ import { number, t } from "./i18n";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
 import "./sim.css";
 import { ACTIONS, type Action, type Controls, Hands, isSony, keyName, loadControls, padName, positions, saveControls, standard } from "./simInput";
+import type { Level } from "./field/look";
 import { type CameraMode, SimView } from "./simView";
-import { attempt, run, s, say, set, useStore } from "./store";
-import type { Alliance, Mechanism, SimAbout, SimField, SimLink, SimMechanism, SimPoint, SimRole, SimStart, SimState } from "./types";
+import { attempt, run, s, saveSettings, say, set, useStore } from "./store";
+import type { Alliance, Mechanism, SimAbout, SimField, SimLink, SimLook, SimMechanism, SimPoint, SimRole, SimStart, SimState } from "./types";
 
 type Options = { field: string | null; alliance: Alliance; start: number; timed: boolean; opponent: "none" | "still" | "push"; borrow: boolean; follow: boolean; touch: boolean; arrows: boolean; camera: CameraMode };
 type FieldInfo = Pick_<SimField, "id" | "name" | "season" | "starts" | "size"> & { timed: boolean };
@@ -74,6 +75,8 @@ export function Simulation() {
   const [local, setLocal] = useState<SimPoint[]>([]);
   const [error_, setError] = useState<string | null>(null);
   const [fps, setFps] = useState(0);
+  const picture = useStore((x) => x.settings!.sim);
+  const [level, setLevel] = useState<Level>("high");
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<SimView | null>(null);
   const hands = useRef<Hands | null>(null);
@@ -134,7 +137,8 @@ export function Simulation() {
 
   useEffect(() => {
     call<FieldInfo[]>("sim_fields").then(setFields);
-    const v = (view.current = new SimView(box.current!));
+    const v = (view.current = new SimView(box.current!, s.settings!.sim));
+    v.onLevel = setLevel;
     const h = (hands.current = new Hands(controls));
     // For the tests
     Object.assign(window, { simulation: { view: v, hands: h, state: () => shown } });
@@ -150,7 +154,8 @@ export function Simulation() {
       if (start) {
         const { input, pad } = h.read(start.robot, chosen());
         if (mode === "run" && replay === null) {
-          left = Math.min(left + seconds * rate, 0.1);
+          // When the computer is too slow for the pile, the match goes slower and the picture stays smooth
+          left = Math.min(left + seconds * rate, 0.035);
           if (!busy) {
             busy = true;
             const step = left;
@@ -225,6 +230,14 @@ export function Simulation() {
     saveControls(controls);
   }, [controls]);
 
+  const drawn = JSON.stringify(picture);
+  const first = useRef(drawn);
+  useEffect(() => {
+    if (first.current === drawn) return;
+    first.current = drawn;
+    view.current?.apply(picture);
+  }, [drawn]);
+
   const toggle = () => {
     if (mode === "load") return;
     if (state?.over) return void restart.current();
@@ -269,7 +282,7 @@ export function Simulation() {
       </nav>
       {tab && (
         <aside className="panel scroll">
-          {tab === "match" && <Match {...{ options, change, fields, field, state }} />}
+          {tab === "match" && <Match {...{ options, change, fields, field, state, level }} />}
           {tab === "robot" && about && <Robot {...{ about, options, change, drive, mechanisms, field }} />}
           {tab === "controls" && <Keys controls={controls} onChange={setControls} hands={hands} options={options} change={change} />}
           {tab === "auto" && <Auto {...{ auto, setAuto, options, change }} way={state?.way ?? 0} tank={start?.robot.steer === null} />}
@@ -413,7 +426,31 @@ function Touch({ hands }: { hands: React.RefObject<Hands | null> }) {
 
 // ---- panels ----------------------------------------------------------------------------------------------------------------
 
-function Match({ options: o, change, fields, field, state }: { options: Options; change: (o: Partial<Options>) => void; fields: FieldInfo[]; field?: SimField; state: SimState | null }) {
+const LEVELS: [SimLook["level"], string][] = [["", "Automatic"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["own", "Own choice"]];
+
+/** Quality of the picture; it is a setting of this computer */
+function Picture({ level }: { level: Level }) {
+  const p = useStore((x) => x.settings!.sim);
+  const put = (change: Partial<SimLook>) => saveSettings({ ...s.settings!, sim: { ...s.settings!.sim, ...change } });
+  return (
+    <>
+      <Row name={t("Picture")}>
+        <Pick label={t("Quality of the picture")} value={p.level} onChange={(v) => put({ level: v as SimLook["level"] })} options={LEVELS.map(([k, name]) => [k, k ? t(name) : t("Automatic: {0}", t(LEVELS.find(([x]) => x === level)![1]))] as const)} />
+      </Row>
+      {p.level === "own" && (
+        <>
+          <Check value={p.shadows} onChange={(shadows) => put({ shadows })}>{t("Shadows")}</Check>
+          <Check value={p.reflections} onChange={(reflections) => put({ reflections })}>{t("Reflections")}</Check>
+          <Check value={p.corners} onChange={(corners) => put({ corners })}>{t("Dark corners")}</Check>
+          <Check value={p.pieces} onChange={(pieces) => put({ pieces })}>{t("Fine pieces")}</Check>
+          <Row name={t("Resolution")}><Num label={t("Resolution")} value={p.resolution * 100} unit="%" min={50} max={200} onChange={(v) => v !== null && put({ resolution: v / 100 })} /></Row>
+        </>
+      )}
+    </>
+  );
+}
+
+function Match({ options: o, change, fields, field, state, level }: { options: Options; change: (o: Partial<Options>) => void; fields: FieldInfo[]; field?: SimField; state: SimState | null; level: Level }) {
   const info = fields.find((f) => f.id === field?.id);
   return (
     <>
@@ -423,13 +460,14 @@ function Match({ options: o, change, fields, field, state }: { options: Options;
       <Row name={t("Start place")}><Pick label={t("Start place")} value={String(o.start)} onChange={(v) => change({ start: +v })} options={(info?.starts ?? []).map((p, i) => [String(i), t(p.name)] as const)} /></Row>
       {info?.timed && <Row name={t("Time")}><Pick label={t("Time")} value={o.timed ? "match" : "free"} onChange={(v) => change({ timed: v === "match" })} options={[["free", t("Free practice")], ["match", t("Match with clock")]]} /></Row>}
       <Row name={t("Other robot")}><Pick label={t("Other robot")} value={o.opponent} onChange={(opponent) => change({ opponent })} options={[["none", t("none")], ["still", t("Stands in the way")], ["push", t("Pushes")]]} /></Row>
+      <Picture level={level} />
       <Check value={o.arrows} onChange={(arrows) => change({ arrows })}>{t("Show the speed of the wheels")}</Check>
       {field && (
         <>
           {field.phases.length > 0 && <><h4>{t("Phases")}</h4><ul className="phases">{field.phases.map((p) => <li key={p.name} aria-current={state?.phase?.name === p.name || undefined}><span>{t(p.name)}</span><span className="num">{p.seconds} s</span></li>)}</ul></>}
           <details>
             <summary>{t("Where the numbers of the field are from")}</summary>
-            <p className="small muted">{t("The field is made of simple shapes with the official sizes. It is not the CAD model of FIRST.")}</p>
+            <p className="small muted">{t("The field is made of own shapes with the official sizes. It is not the CAD model of FIRST.")}</p>
             <ul className="small sources">
               {field.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.title}</a></li>)}
               {field.solids.filter((x, i, all) => x.note && all.findIndex((y) => y.name === x.name) === i).map((x) => <li key={x.name}><b>{x.name}</b>: {x.note}</li>)}

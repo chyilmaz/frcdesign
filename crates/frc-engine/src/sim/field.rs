@@ -37,6 +37,13 @@ pub enum Shape {
     Hex([f64; 2]),
     /// A round bar along Y: diameter and length; the place is its middle
     Rung([f64; 2]),
+    /// Six walls that go together: distance between them above and below, and the height of the upper edge above the floor. The
+    /// place is the middle of the lower edge.
+    Funnel([f64; 3]),
+    /// Smallest solid around some points
+    Hull(Vec<[f64; 3]>),
+    /// A round bar between two points, with its diameter
+    Bar([[f64; 3]; 2], f64),
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -86,6 +93,8 @@ pub struct Goal {
     /// Between opposite sides of the opening
     pub across: f64,
     pub rim: f64,
+    /// Where a piece is inside: distance between opposite sides, and the height of its middle
+    pub neck: [f64; 2],
     /// Between the goal and the exit
     pub delay_s: f64,
     /// Middle of the exits, and the direction away from the goal
@@ -247,6 +256,12 @@ impl Field {
                 Shape::Profile(list(&e["profile"]).map(|p| [n(&p[0]), n(&p[1])]).collect(), n(&e["width"]))
             } else if e["hex"].is_array() {
                 Shape::Hex([n(&e["hex"][0]), n(&e["hex"][1])])
+            } else if e["funnel"].is_array() {
+                Shape::Funnel(three(&e["funnel"]))
+            } else if e["hull"].is_array() {
+                Shape::Hull(list(&e["hull"]).map(three).collect())
+            } else if e["bar"].is_array() {
+                Shape::Bar([three(&e["bar"][0]), three(&e["bar"][1])], n(&e["bar"][2]))
             } else {
                 Shape::Rung([n(&e["rung"][0]), n(&e["rung"][1])])
             };
@@ -295,7 +310,7 @@ impl Field {
                     let [ex, ey] = turn(Some(a), n(&x["at"][0]), n(&x["at"][1]));
                     Goal {
                         name: text(&g["name"]).unwrap_or_default(), alliance: a, at: turn(Some(a), n(&g["at"][0]), n(&g["at"][1])), across: n(&g["across"]),
-                        rim: n(&g["rim"]), delay_s: g["delay_s"].as_f64().unwrap_or(1.0), exit: [ex, ey, n(&x["z"])], out: yaw(Some(a)), spread: n(&x["spread"]),
+                        rim: n(&g["rim"]), neck: if g["neck"].is_array() { [n(&g["neck"][0]), n(&g["neck"][1])] } else { [n(&g["across"]), n(&g["rim"])] }, delay_s: g["delay_s"].as_f64().unwrap_or(1.0), exit: [ex, ey, n(&x["z"])], out: yaw(Some(a)), spread: n(&x["spread"]),
                         exits: x["count"].as_u64().unwrap_or(1).max(1) as u32, exit_speed: x["speed"].as_f64().unwrap_or(1.0),
                         points: [g["points"]["active"].as_i64().unwrap_or(1), g["points"]["inactive"].as_i64().unwrap_or(0)], source: text(&g["source"]).unwrap_or_default(),
                     }

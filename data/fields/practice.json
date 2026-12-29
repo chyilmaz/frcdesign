@@ -57,7 +57,7 @@
   "shape": "ball",
   "diameter": 5.91,
   "mass_lb": [0.448, 0.5],
-  "color": "#e7b526",
+  "color": "#f7da24",
   "source": "Manual 5.10.1",
   "drag": 0.5,
   "drag_source": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag/",

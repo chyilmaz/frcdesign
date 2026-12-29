@@ -104,7 +104,7 @@ export type TeamRule = { name: string; measure: string; least?: number | null; m
 export type Settings = {
   language: string; theme: string; welcomed: boolean; inches: boolean; providers: Provider[]; local_only: boolean; task_steps: number;
   task_tokens: number; memory: string; recent: string[]; mcp: boolean; mcp_ask: boolean;
-  look: Look; step_mm: number; step_degrees: number; zoom_to_pointer: boolean; turn_speed: number; ask_delete: boolean; keys: Record<string, string>;
+  look: Look; sim: SimLook; step_mm: number; step_degrees: number; zoom_to_pointer: boolean; turn_speed: number; ask_delete: boolean; keys: Record<string, string>;
   autosave_s: number; processes: number; rules: TeamRule[]; simple: boolean;
 };
 export type AiEvent = {
@@ -133,13 +133,13 @@ export type Imported = { what: string; count: number; names: string[] };
 // ---- simulation, see crates/frc-engine/src/sim -------------------------------------------------------------------------
 
 export type Alliance = "blue" | "red";
-export type SimShape = { box: V3 } | { profile: [V2[], number] } | { hex: V2 } | { rung: V2 };
+export type SimShape = { box: V3 } | { profile: [V2[], number] } | { hex: V2 } | { rung: V2 } | { funnel: V3 } | { hull: V3[] } | { bar: [[V3, V3], number] };
 export type SimSolid = { name: string; shape: SimShape; at: V3; yaw: number; alliance: Alliance | null; color: string | null; look: string | null; climb: boolean; source: string; note: string | null };
 export type SimField = {
   id: string; name: string; season: number | null; about: string; size: V2; rails: V3; solids: SimSolid[]; sources: { title: string; url: string }[];
   tapes: { name: string; at: V2; size: V2; alliance: Alliance | null }[]; piece: { name: string; radius: number; color: string; drag: number; mass_kg: number } | null;
   goals: { name: string; alliance: Alliance; at: V2; across: number; rim: number }[]; feeders: { name: string; alliance: Alliance; at: V3; yaw: number; width: number; holds: number; slope: number }[];
-  climbs: { alliance: Alliance; at: V2; rungs: { name: string; z: number }[]; levels: { name: string }[] }[]; phases: { name: string; seconds: number }[]; zone: number | null; zone_rule: string | null;
+  climbs: { alliance: Alliance; at: V2; rungs: { name: string; z: number }[]; levels: { name: string }[] }[]; phases: { name: string; seconds: number; off: string | null }[]; zone: number | null; zone_rule: string | null;
   tags: { id: number; at: V3; yaw: number }[]; tag_size: number; starts: { name: string; at: V2; yaw: number }[];
 };
 export type SimRole = "intake" | "deploy" | "feeder" | "shooter" | "hood" | "turret" | "climber" | "position" | "spin";
@@ -161,6 +161,8 @@ export type SimState = {
   level: number | null; hanging: boolean; phase: { name: string; left: number } | null; clock: number; enabled: boolean; auto: boolean; over: boolean; active: [boolean, boolean];
   first: Alliance | null; way: number; warnings: string[]; events?: { t: number; name: string; value: number }[]; linked?: boolean;
 };
+/** `level` is empty for the automatic choice; the other values count for "own" */
+export type SimLook = { level: "" | "low" | "medium" | "high" | "own"; shadows: boolean; reflections: boolean; corners: boolean; resolution: number; pieces: boolean };
 export type SimPoint = { x: number; y: number; yaw?: number | null; act: "none" | "stop" | "intake" | "shoot" };
 export type SimStart = { field: SimField; robot: SimRobot; state: SimState; origin_mm: V3; range: V2 | null; bumpers: boolean; drawn: boolean; lent: SimRole[] };
 export type SimOut = { device: string; key: string; invert: boolean };

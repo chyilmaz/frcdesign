@@ -1,47 +1,21 @@
 /** The picture of the simulation. Units are metres, Z is up and the origin is the blue corner at the scoring table. */
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Fog, Group,
-  HemisphereLight, InstancedMesh, Line, LineBasicMaterial, LineDashedMaterial, type Material, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, type Object3D, PCFSoftShadowMap,
-  PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Raycaster, RepeatWrapping, Scene, Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
+  BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Fog, type Frustum, Group, HemisphereLight, InstancedMesh, Line, LineBasicMaterial, LineDashedMaterial,
+  type Material, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion,
+  Raycaster, Scene, Shape, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer, type WebGLRenderTarget,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { tag } from "./tags";
-import type { Alliance, Body, SceneData, SimField, SimPoint, SimRobot, SimRole, SimSolid, SimStart, SimState } from "./types";
+import { Arena, TEAM } from "./field/arena";
+import { CLEAR, dice, picture, sheet, surface } from "./field/kit";
+import { chosen, type Level, Pace, type Quality } from "./field/look";
+import { Batch, edgeMaterial, geometry, Occlusion, surface as painted } from "./stage";
+import type { Alliance, Body, SceneData, SimField, SimLook, SimPoint, SimRobot, SimRole, SimStart, SimState } from "./types";
 
 export type CameraMode = "free" | "follow" | "station" | "top";
-export const TEAM: Record<Alliance, number> = { blue: 0x1c63d5, red: 0xd9262f };
-/** Large parts of the field are darker than the bumpers, so the robots stand out */
-const FIELD: Record<Alliance, number> = { blue: 0x1d4a94, red: 0xa3262c };
 /** Width of the numbers at the right side, in pixels */
 const HUD = 170;
-const [CARPET, DARK, STEEL, HDPE] = [0x6d7178, 0x24272c, 0xaab0b8, 0x3a3e45];
-
-const surface = (color: number | string, roughness = 0.75, metalness = 0, more: object = {}) => new MeshStandardMaterial({ color, roughness, metalness, ...more });
-const glass = (color: number, opacity: number) => surface(color, 0.15, 0, { transparent: true, opacity, side: DoubleSide, depthWrite: false });
-
-function picture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement("canvas");
-  [canvas.width, canvas.height] = [w, h];
-  draw(canvas.getContext("2d")!);
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
-  return map;
-}
-
-/** A little uneven, like carpet; the same picture every time */
-const carpet = () =>
-  picture(256, 256, (c) => {
-    const data = c.createImageData(256, 256);
-    let n = 7;
-    for (let i = 0; i < data.data.length; i += 4) {
-      n = (n * 1103515245 + 12345) & 0x7fffffff;
-      const v = 226 + ((n >> 16) % 30);
-      data.data.set([v, v, v, 255], i);
-    }
-    c.putImageData(data, 0, 0);
-  });
+const [DARK, STEEL] = [0x24272c, 0xaab0b8];
 
 const words = (text: string, color: string, size = 150) =>
   picture(1024, 256, (c) => {
@@ -52,83 +26,25 @@ const words = (text: string, color: string, size = 150) =>
     c.fillText(text, 512, 132);
   });
 
-/** Material of a field element by its look and its side */
-function dress(s: SimSolid): Material {
-  if (s.look === "metal") return surface(STEEL, 0.35, 0.8);
-  if (s.look === "clear") return glass(0xdfe8f2, 0.28);
-  if (s.look === "net") {
-    const map = picture(64, 64, (c) => {
-      c.strokeStyle = "#15171a";
-      c.lineWidth = 7;
-      c.strokeRect(0, 0, 64, 64);
-    });
-    map.wrapS = map.wrapT = RepeatWrapping;
-    map.repeat.set(20, 20);
-    return new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide });
-  }
-  if (s.color) return surface(s.color);
-  return s.alliance ? surface(FIELD[s.alliance], 0.7) : surface(HDPE);
-}
-
-function solid(s: SimSolid): Object3D {
-  const all = new Group();
-  const material = dress(s);
-  const add = (g: BufferGeometry, m: Material = material) => {
-    const mesh = new Mesh(g, m);
-    mesh.castShadow = !(m as MeshStandardMaterial).transparent;
-    mesh.receiveShadow = true;
-    all.add(mesh);
-    return mesh;
-  };
-  if ("box" in s.shape) {
-    const [x, y, z] = s.shape.box;
-    if (s.look === "net") {
-      const net = add(new PlaneGeometry(y, z));
-      net.rotation.set(Math.PI / 2, Math.PI / 2, 0);
-      net.position.z = z / 2;
-      net.castShadow = false;
-      for (const k of [-1, 1]) add(new BoxGeometry(0.03, 0.03, z), surface(STEEL, 0.4, 0.7)).position.set(0, (k * y) / 2, z / 2);
-      add(new BoxGeometry(0.03, y, 0.03), surface(STEEL, 0.4, 0.7)).position.z = z;
-    } else {
-      const block = add(new BoxGeometry(x, y, z));
-      block.position.z = z / 2;
-      // Large blocks are grey panels with coloured edges
-      if (s.alliance && x > 1 && z > 1) {
-        block.material = surface(0x8b929b, 0.8);
-        for (const [i, j] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) add(new BoxGeometry(0.07, 0.07, z)).position.set((i * x) / 2, (j * y) / 2, z / 2);
-        for (const k of [0.04, z - 0.04]) for (const j of [-1, 1]) {
-          add(new BoxGeometry(x, 0.07, 0.08)).position.set(0, (j * y) / 2, k);
-          add(new BoxGeometry(0.07, y, 0.08)).position.set((j * x) / 2, 0, k);
-        }
-      }
+/** Foam ball with the small print of its maker as two dark lines, so that one sees it roll */
+const foam = () =>
+  picture(256, 128, (c) => {
+    const next = dice(5);
+    c.fillStyle = "#fff";
+    c.fillRect(0, 0, 256, 128);
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = `rgb(120 90 0 / ${next() * 0.12})`;
+      c.fillRect(next() * 256, next() * 128, 2, 2);
     }
-  } else if ("profile" in s.shape) {
-    const [points, width] = s.shape.profile;
-    const shape = new Shape(points.map(([x, z]) => new Vector2(x, z)));
-    const mesh = add(new ExtrudeGeometry(shape, { depth: width, bevelEnabled: false }));
-    mesh.rotation.x = Math.PI / 2;
-    mesh.position.y = width / 2;
-  } else if ("rung" in s.shape) {
-    const [d, l] = s.shape.rung;
-    add(new CylinderGeometry(d / 2, d / 2, l, 20), surface(STEEL, 0.3, 0.9));
-  } else {
-    // Six walls with two corners along X, and a rim that can shine
-    const [across, rim] = s.shape.hex;
-    const high = rim - s.at[2];
-    const wall = new CylinderGeometry(across / Math.sqrt(3), across / Math.sqrt(3), high, 6, 1, true);
-    const mesh = add(wall, glass(s.alliance ? TEAM[s.alliance] : 0xffffff, 0.45));
-    mesh.geometry.rotateY(Math.PI / 2);
-    mesh.rotation.x = Math.PI / 2;
-    mesh.position.z = high / 2;
-  }
-  all.position.set(...s.at);
-  all.rotation.z = s.yaw;
-  all.userData.name = s.name;
-  return all;
-}
+    c.fillStyle = "rgb(40 34 10 / 0.8)";
+    for (const x of [40, 168]) for (const y of [58, 66]) c.fillRect(x, y, 26, 3);
+  });
 
 /** Pose without scale */
 const place = (o: Object3D, at: Vector3, q: Quaternion) => (o.position.copy(at), o.quaternion.copy(q));
+
+/** Every part is seen */
+const ALL = { intersectsSphere: () => true } as unknown as Frustum;
 
 type Bot = { group: Group; wheels: Group[]; arrows: Mesh[]; hook: Group | null };
 
@@ -147,11 +63,27 @@ export class SimView {
   private scene = new Scene();
   private stage = new Group();
   private path = new Group();
-  private sun = new DirectionalLight(0xffffff, 2.6);
+  private sun = new DirectionalLight(0xfffaf2, 1.9);
+  private sky = new HemisphereLight(0xffffff, 0x77797e, 0.55);
+  private arena: Arena | null = null;
+  private maker: PMREMGenerator;
+  private room: WebGLRenderTarget;
+  private mirror: WebGLRenderTarget | null = null;
+  private occlusion: Occlusion | null = null;
+  private pace = new Pace();
+  private quality: Quality;
+  /** The level that the automatic choice has now */
+  level: Level = "high";
+  onLevel: ((level: Level) => void) | null = null;
   private bots: Bot[] = [];
   private balls: InstancedMesh | null = null;
-  private batches: { mesh: InstancedMesh; leaves: number[] }[] = [];
-  private rims: { mesh: Mesh; alliance: Alliance }[] = [];
+  /** Turn and last place of each piece: the pieces roll on the carpet and keep their spin in the air */
+  private rolls: { q: Quaternion; at: Vector3; axis: Vector3; angle: number }[] = [];
+  private batches: Batch[] = [];
+  private inner = new Group();
+  /** Finish of the drawn robot; its edges are not drawn */
+  private readonly finish = painted();
+  private readonly edges = edgeMaterial();
   private arc = new Line(new BufferGeometry(), new LineDashedMaterial({ color: 0xffd84a, dashSize: 0.12, gapSize: 0.08 }));
   private field: SimField | null = null;
   private robot: SimRobot | null = null;
@@ -166,33 +98,28 @@ export class SimView {
   inset = 0;
   private shift = 0;
   private climber = -1;
-  /** Glass and posts over the alliance walls; they are hidden while the camera is behind them */
-  private walls: { x: number; upper: Mesh[] }[] = [];
   private down = new Vector2();
   private watch: ResizeObserver;
 
-  constructor(private readonly parent: HTMLElement) {
+  constructor(private readonly parent: HTMLElement, private look_: SimLook) {
+    this.quality = chosen(look_, this.level);
     const canvas = this.renderer.domElement;
     parent.append(canvas);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = NeutralToneMapping;
-    this.renderer.toneMappingExposure = 0.95;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.toneMappingExposure = 1.3;
+    this.renderer.shadowMap.type = PCFShadowMap;
     this.camera.up.set(0, 0, 1);
+    this.camera.layers.enable(CLEAR);
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { maxPolarAngle: Math.PI * 0.495, minDistance: 0.6, maxDistance: 30, enableDamping: true });
-    const maker = new PMREMGenerator(this.renderer);
-    this.scene.environment = maker.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.35;
-    maker.dispose();
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.02;
-    Object.assign(this.sun.shadow.camera, { left: -9.5, right: 9.5, top: 6.5, bottom: -6.5, near: 1, far: 30 });
+    this.maker = new PMREMGenerator(this.renderer);
+    this.room = this.maker.fromScene(new RoomEnvironment(), 0.04);
+    this.sun.shadow.bias = -0.0002;
+    this.sun.shadow.normalBias = 0.012;
+    this.sun.shadow.radius = 4;
+    Object.assign(this.sun.shadow.camera, { left: -9.6, right: 9.6, top: 6.6, bottom: -6.6, near: 1, far: 30 });
     this.arc.frustumCulled = false;
-    this.scene.add(new HemisphereLight(0xffffff, 0x8d8f96, 1.1), this.sun, this.sun.target, this.stage, this.path, this.arc);
+    this.scene.add(this.sky, this.sun, this.sun.target, this.stage, this.path, this.arc);
     this.watch = new ResizeObserver(() => this.resize());
     this.watch.observe(parent);
     canvas.addEventListener("pointerdown", (e) => this.down.set(e.clientX, e.clientY));
@@ -201,7 +128,69 @@ export class SimView {
       const p = this.floor(e.clientX, e.clientY);
       if (p) this.onFloor(p.x, p.y);
     });
+    this.apply(look_);
+  }
+
+  /** Another look; the light and the reflections are made again */
+  apply(look: SimLook) {
+    this.look_ = look;
+    this.quality = chosen(look, this.level);
+    const { shadows, resolution, corners } = this.quality;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, resolution));
+    this.renderer.shadowMap.enabled = shadows > 0;
+    this.sun.castShadow = shadows > 0;
+    if (shadows && this.sun.shadow.mapSize.x !== shadows) {
+      this.sun.shadow.mapSize.set(shadows, shadows);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
+    this.occlusion?.dispose();
+    this.occlusion = corners ? new Occlusion(corners, 0.5) : null;
+    this.pace.reset();
+    this.roundness();
+    this.surround();
     this.resize();
+  }
+
+  private slower(seconds: number) {
+    if (this.look_.level) return;
+    const next = this.pace.add(seconds, this.level);
+    if (!next) return;
+    this.level = next;
+    this.apply(this.look_);
+    this.onLevel?.(next);
+  }
+
+  /** What metal and clear sheets show: the field with the lamps of the hall, or a plain room */
+  private surround() {
+    this.mirror?.dispose();
+    this.mirror = null;
+    const { scene } = this;
+    if (this.quality.reflections && this.field) {
+      const [l, w] = this.field.size;
+      const air = scene.background;
+      const hidden = [...this.bots.map((b) => b.group), this.path, this.arc].filter((o) => o.visible);
+      hidden.forEach((o) => (o.visible = false));
+      // The ceiling gives soft light from everywhere
+      scene.background = new Color(0.8, 0.8, 0.82);
+      scene.environment = this.room.texture;
+      scene.environmentRotation.set(Math.PI / 2, 0, 0);
+      this.mirror = this.maker.fromScene(scene, 0, 0.1, 60, { size: 256, position: new Vector3(l / 2, w / 2 - 0.6, 1.1) });
+      scene.background = air;
+      hidden.forEach((o) => (o.visible = true));
+    }
+    scene.environment = (this.mirror ?? this.room).texture;
+    // Z is up here and Y in the room
+    scene.environmentRotation.set(this.mirror ? 0 : Math.PI / 2, 0, 0);
+    scene.environmentIntensity = this.mirror ? 1 : 0.6;
+    this.sky.intensity = 0.9;
+  }
+
+  private roundness() {
+    if (!this.balls || !this.field?.piece) return;
+    const { pieces } = this.quality;
+    this.balls.geometry.dispose();
+    this.balls.geometry = new SphereGeometry(this.field.piece.radius, pieces ? 24 : 12, pieces ? 16 : 8);
   }
 
   floor(x: number, y: number): Vector3 | null {
@@ -223,8 +212,11 @@ export class SimView {
 
   close() {
     this.watch.disconnect();
+    this.batches.forEach((b) => b.dispose());
     this.clear(this.stage);
     this.clear(this.path);
+    if (this.arena) this.clear(this.arena.group);
+    for (const x of [this.maker, this.room, this.mirror, this.occlusion, this.finish, this.edges, this.sun]) x?.dispose();
     this.controls.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -234,35 +226,38 @@ export class SimView {
     g.traverse((o) => {
       const m = o as Mesh;
       m.geometry?.dispose();
-      for (const x of [m.material].flat()) (x as MeshStandardMaterial | undefined)?.map?.dispose(), (x as Material | undefined)?.dispose();
+      for (const x of [m.material].flat() as (MeshStandardMaterial | undefined)[]) if (x !== this.finish) x?.map?.dispose(), x?.bumpMap?.dispose(), x?.dispose();
     });
     g.clear();
   }
 
   /** Builds everything for a new start */
   show(start: SimStart, alliance: Alliance, data: SceneData, bodies: Map<string, Body>) {
+    this.batches.forEach((b) => b.dispose());
     this.clear(this.stage);
-    [this.field, this.robot, this.alliance, this.bots, this.batches, this.rims, this.balls] = [start.field, start.robot, alliance, [], [], [], null];
+    [this.field, this.robot, this.alliance, this.bots, this.batches, this.balls, this.rolls] = [start.field, start.robot, alliance, [], [], null, []];
     this.climber = start.robot.mechanisms.findIndex((m) => m.role === "climber");
-    this.walls = [];
-    this.hall(start.field);
-    for (const s of start.field.solids) {
-      const o = solid(s);
-      this.stage.add(o);
-      if ("hex" in s.shape && s.alliance) {
-        // The rim of the goal shines while pieces count
-        const r = s.shape.hex[0] / Math.sqrt(3);
-        const rim = new Mesh(new CylinderGeometry(r + 0.03, r + 0.03, 0.05, 6, 1, true).rotateY(Math.PI / 2).rotateX(Math.PI / 2), new MeshStandardMaterial({ color: 0x111111, emissive: TEAM[s.alliance], emissiveIntensity: 2.5, side: DoubleSide }));
-        rim.position.set(s.at[0], s.at[1], s.shape.hex[1]);
-        this.stage.add(rim);
-        this.rims.push({ mesh: rim, alliance: s.alliance });
-      }
+    const theme = document.documentElement.dataset.theme;
+    const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    const other = this.arena?.name !== `${start.field.id} ${dark}`;
+    if (other) {
+      if (this.arena) this.clear(this.arena.group), this.arena.group.removeFromParent();
+      this.arena = new Arena(start.field, dark);
+      this.scene.add(this.arena.group);
+      const air = new Color(dark ? 0x121417 : 0x47505b);
+      this.scene.background = air;
+      this.scene.fog = new Fog(air, 16, 42);
+      const [l, w] = start.field.size;
+      this.sun.position.set(l / 2 - 3.5, w / 2 - 4.5, 13);
+      this.sun.target.position.set(l / 2, w / 2, 0);
+      this.surround();
     }
     if (start.field.piece && start.state) {
-      this.balls = new InstancedMesh(new SphereGeometry(start.field.piece.radius, 20, 14), surface(start.field.piece.color, 0.85), 600);
+      this.balls = new InstancedMesh(new SphereGeometry(start.field.piece.radius, 24, 16), surface(start.field.piece.color, 0.82, 0, { map: foam(), envMapIntensity: 0.7 }), 600);
       this.balls.castShadow = this.balls.receiveShadow = true;
       this.balls.frustumCulled = false;
       this.balls.count = 0;
+      this.roundness();
       this.stage.add(this.balls);
     }
     start.state.robots.forEach((_, i) => {
@@ -275,73 +270,6 @@ export class SimView {
     const [, y] = start.state.robots[0]!.at;
     this.stand = start.field.size[1] * (Math.abs(y / start.field.size[1] - 1 / 6) < Math.abs(y / start.field.size[1] - 5 / 6) ? 1 / 6 : 5 / 6);
     this.jump = true;
-  }
-
-  private hall(f: SimField) {
-    const [l, w] = f.size;
-    const add = (g: BufferGeometry, m: Material, x: number, y: number, z: number, shadow = false) => {
-      const mesh = new Mesh(g, m);
-      mesh.position.set(x, y, z);
-      mesh.receiveShadow = true;
-      mesh.castShadow = shadow;
-      this.stage.add(mesh);
-      return mesh;
-    };
-    const dark = matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light" || document.documentElement.dataset.theme === "dark";
-    const [air, ground] = dark ? [0x17191d, 0x1f2226] : [0xbcc5d0, 0x8f97a2];
-    this.scene.background = new Color(air);
-    this.scene.fog = new Fog(air, 22, 60);
-    add(new CircleGeometry(60, 48), surface(ground, 1, 0, { envMapIntensity: 0 }), l / 2, w / 2, -0.012);
-    const map = carpet();
-    map.wrapS = map.wrapT = RepeatWrapping;
-    map.repeat.set(l * 1.5, w * 1.5);
-    add(new PlaneGeometry(l, w), surface(CARPET, 1, 0, { map }), l / 2, w / 2, 0);
-    for (const s of f.tapes) {
-      const color = s.alliance ? TEAM[s.alliance] : 0xf2f2f2;
-      add(new PlaneGeometry(s.size[0], s.size[1]), surface(color, 0.8, 0, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), s.at[0], s.at[1], 0.002);
-    }
-    // Guardrails: a bar below, clear plastic and a bar above
-    const [side, end, thick] = f.rails;
-    for (const y of [-thick / 2, w + thick / 2]) {
-      add(new BoxGeometry(l, thick, 0.06), surface(STEEL, 0.4, 0.7), l / 2, y, 0.03, true);
-      add(new BoxGeometry(l, thick, 0.05), surface(STEEL, 0.4, 0.7), l / 2, y, side - 0.025, true);
-      add(new BoxGeometry(l, 0.01, side - 0.11), glass(0xe9f0f7, 0.22), l / 2, y, side / 2);
-      for (let x = 0; x <= l + 0.01; x += l / 8) add(new BoxGeometry(0.05, thick, side), surface(STEEL, 0.4, 0.7), x, y, side / 2, true);
-    }
-    // Alliance walls with three driver stations; without goals there are no teams
-    const teams = f.goals.length > 0;
-    for (const a of ["blue", "red"] as const) {
-      const x = a === "blue" ? -0.04 : l + 0.04;
-      const color = teams ? FIELD[a] : 0x767c85;
-      add(new BoxGeometry(0.08, w, 0.94), surface(teams ? color : HDPE, 0.55, 0.1), x, w / 2, 0.47, true);
-      const upper = [add(new BoxGeometry(0.02, w, end - 1.0), glass(0xe9f0f7, 0.16), x, w / 2, 0.94 + (end - 1.0) / 2), add(new BoxGeometry(0.08, w, 0.06), surface(STEEL, 0.4, 0.7), x, w / 2, end - 0.03, true)];
-      for (let i = 0; i <= 6; i += 2) upper.push(add(new BoxGeometry(0.05, 0.05, end), surface(STEEL, 0.4, 0.7), x, (w * i) / 6, end / 2, true));
-      this.walls.push({ x, upper });
-      if (!teams) continue;
-      for (let i = 0; i < 3; i++) {
-        const sign = add(new PlaneGeometry(1.6, 0.4), new MeshBasicMaterial({ map: words(`${a.toUpperCase()} ${i + 1}`, "#fff"), transparent: true }), x + (a === "blue" ? 0.045 : -0.045), (w * (2 * (a === "blue" ? i : 2 - i) + 1)) / 6, 0.62);
-        sign.rotation.set(Math.PI / 2, a === "blue" ? Math.PI / 2 : -Math.PI / 2, 0, "XYZ");
-        sign.receiveShadow = false;
-      }
-    }
-    for (const t of f.tags) {
-      const cells = tag(t.id);
-      const map = picture(160, 160, (c) => cells.forEach((row, y) => row.forEach((white, x) => ((c.fillStyle = white ? "#fff" : "#000"), c.fillRect(x * 16, y * 16, 16, 16)))));
-      // The size is the one of the black square; the white border is outside
-      const mesh = add(new PlaneGeometry(f.tag_size * 1.25, f.tag_size * 1.25), new MeshBasicMaterial({ map, side: DoubleSide }), t.at[0] + Math.cos(t.yaw) * 0.008, t.at[1] + Math.sin(t.yaw) * 0.008, t.at[2]);
-      mesh.rotation.set(Math.PI / 2, 0, 0);
-      const about = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), t.yaw + Math.PI / 2);
-      mesh.quaternion.premultiply(about);
-      mesh.receiveShadow = false;
-    }
-    for (const g of f.feeders) {
-      // A box with the opening of the feeder, seen from the field
-      const back = g.yaw === 0 ? -1 : 1;
-      add(new BoxGeometry(0.02, g.width + 0.08, 0.5), surface(DARK), g.at[0] - back * 0.012, g.at[1], g.at[2] + 0.12);
-      add(new BoxGeometry(1.1, g.width, 0.02), glass(0xffffff, 0.35), g.at[0] + back * 0.55, g.at[1], g.at[2] + 0.1).rotation.y = back * g.slope;
-    }
-    this.sun.position.set(l / 2 - 4, w / 2 - 5, 13);
-    this.sun.target.position.set(l / 2, w / 2, 0);
   }
 
   private build(start: SimStart, drawn: boolean, side: Alliance, data: SceneData, bodies: Map<string, Body>): Bot {
@@ -358,7 +286,7 @@ export class SimView {
     const wheels: Group[] = [];
     const corners = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, y]) => [(x! * r.wheel_base) / 2, (y! * r.track_width) / 2] as const);
     if (drawn) {
-      const inner = new Group();
+      const inner = (this.inner = new Group());
       inner.scale.setScalar(0.001);
       inner.position.set(-start.origin_mm[0] / 1000, -start.origin_mm[1] / 1000, -start.origin_mm[2] / 1000);
       group.add(inner);
@@ -366,16 +294,13 @@ export class SimView {
         const leaves = data.leaves.flatMap((l, k) => (l.shape === i && !l.hidden ? [k] : []));
         const body = bodies.get(shape.key ?? "");
         if (!body?.solid || !leaves.length) return;
-        const g = new BufferGeometry();
-        g.setAttribute("position", new BufferAttribute(body.positions, 3));
-        g.setAttribute("normal", new BufferAttribute(body.normals, 3));
-        g.setIndex(new BufferAttribute(body.indices, 1));
-        const mesh = new InstancedMesh(g, surface(0xffffff, 0.45, 0.25), leaves.length);
-        mesh.castShadow = mesh.receiveShadow = true;
-        mesh.frustumCulled = false;
-        leaves.forEach((k, n) => (mesh.setMatrixAt(n, new Matrix4().fromArray(data.leaves[k]!.matrix)), mesh.setColorAt(n, new Color(data.leaves[k]!.color))));
-        inner.add(mesh);
-        this.batches.push({ mesh, leaves });
+        const batch = new Batch(body, geometry(body), leaves, this.finish, this.edges, { faces: true, lines: false });
+        leaves.forEach((k, n) => {
+          batch.matrix(n, new Float32Array(data.leaves[k]!.matrix), 0);
+          batch.paint(n, new Color(data.leaves[k]!.color), new Color(), 0);
+        });
+        inner.add(...batch.objects());
+        this.batches.push(batch);
       });
     } else {
       // A plain robot: frame of tubes, plate, wheels, and what the roles need
@@ -406,7 +331,7 @@ export class SimView {
       for (const s of [-1, 1]) add(new BoxGeometry(0.03, 0.03, r.height - r.clearance), tube, -0.1, s * (fy - 0.06), (r.height + r.clearance) / 2);
       add(new BoxGeometry(0.03, r.frame[1] - 0.09, 0.03), tube, -0.1, 0, r.height - 0.015);
       const [hx, hy, hz] = [r.frame[0] * 0.8, r.frame[1] * 0.84, Math.max(0.12, r.height - 0.26)];
-      if (r.capacity) add(new BoxGeometry(hx, hy, hz), glass(0xcfe0f2, 0.2), 0, 0, 0.17 + hz / 2).castShadow = false;
+      if (r.capacity) add(new BoxGeometry(hx, hy, hz), sheet(0xcfe0f2, 0.2), 0, 0, 0.17 + hz / 2).layers.set(CLEAR);
     }
     if (r.shooter && lent("shooter")) add(new BoxGeometry(0.2, 0.36, 0.14), surface(DARK, 0.4), r.shooter.exit[0], r.shooter.exit[1], r.shooter.exit[2] - 0.08);
     if (r.intake && lent("intake")) {
@@ -496,27 +421,38 @@ export class SimView {
     });
     if (this.balls) {
       const n = Math.min(600, pieces.length / 3);
-      const m = this.balls.instanceMatrix.array as Float32Array;
+      const radius = this.field!.piece!.radius;
+      const [m, at, turn, one] = [new Matrix4(), new Vector3(), new Quaternion(), new Vector3(1, 1, 1)];
       for (let i = 0; i < n; i++) {
-        m.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, pieces[i * 3]!, pieces[i * 3 + 1]!, pieces[i * 3 + 2]!, 1], i * 16);
+        at.fromArray(pieces, i * 3);
+        const r = (this.rolls[i] ??= { q: new Quaternion().setFromAxisAngle(new Vector3(0.6, 0.64, 0.48), i * 2.4), at: at.clone(), axis: new Vector3(1, 0, 0), angle: 0 });
+        const far = at.distanceTo(r.at);
+        if (far > 1e-4 && far < 0.5) {
+          if (at.z < radius * 1.5) (r.axis.set(r.at.y - at.y, at.x - r.at.x, 0).normalize(), (r.angle = Math.hypot(at.x - r.at.x, at.y - r.at.y) / radius));
+          r.q.premultiply(turn.setFromAxisAngle(r.axis, r.angle));
+        }
+        r.at.copy(at);
+        this.balls.setMatrixAt(i, m.compose(at, r.q, one));
       }
       this.balls.count = n;
       this.balls.instanceMatrix.needsUpdate = true;
     }
-    for (const r of this.rims) (r.mesh.material as MeshStandardMaterial).emissiveIntensity = s.active[r.alliance === "blue" ? 0 : 1] ? 2.5 : 0;
+    this.arena?.update(s, performance.now());
+  }
+
+  /** Heights of the drawn items above the origin of the robot in mm, for the tests */
+  heights() {
+    return this.batches.flatMap((b) => b.leaves.map((_, k) => b.height(k)));
   }
 
   /** Places of the leaves of the drawing, when a joint moved */
-  /** Heights of the drawn items above the origin of the robot in mm, for the tests */
-  heights() {
-    return this.batches.flatMap(({ mesh, leaves }) => leaves.map((_, i) => mesh.instanceMatrix.array[i * 16 + 14]!));
+  pose(matrices: Float32Array) {
+    for (const b of this.batches) b.leaves.forEach((leaf, n) => b.matrix(n, matrices, leaf * 16));
   }
 
-  pose(matrices: Float32Array) {
-    for (const { mesh, leaves } of this.batches) {
-      leaves.forEach((leaf, n) => (mesh.instanceMatrix.array as Float32Array).set(matrices.subarray(leaf * 16, leaf * 16 + 16), n * 16));
-      mesh.instanceMatrix.needsUpdate = true;
-    }
+  /** Light of the hub of an alliance, for the tests */
+  light(a: Alliance) {
+    return this.arena!.light(a);
   }
 
   /** The calculated way of a piece to the goal, or nothing */
@@ -588,7 +524,11 @@ export class SimView {
         const way = this.turns ? yaw : flip > 0 ? 0 : Math.PI;
         if (this.jump) this.heading = way;
         this.heading += (MathUtils.euclideanModulo(way - this.heading + Math.PI, 2 * Math.PI) - Math.PI) * soft * 0.35;
-        this.eye.lerp(new Vector3(at.x - Math.cos(this.heading) * 3.2, at.y - Math.sin(this.heading) * 3.2, at.z + 2), soft);
+        // Near a wall the camera stays on the field and goes up instead
+        const behind = new Vector3(at.x - Math.cos(this.heading) * 3.2, at.y - Math.sin(this.heading) * 3.2, at.z + 2);
+        const inside = new Vector3(MathUtils.clamp(behind.x, 0.25, f.size[0] - 0.25), MathUtils.clamp(behind.y, 0.1, f.size[1] - 0.1), behind.z);
+        inside.z += behind.distanceTo(inside) * 0.75;
+        this.eye.lerp(inside, soft);
         this.look.lerp(new Vector3(at.x + Math.cos(this.heading) * 0.9, at.y + Math.sin(this.heading) * 0.9, at.z + 0.35), soft);
       } else if (this.mode === "station") {
         // The eyes of a driver behind the own wall, who looks at the robot
@@ -615,9 +555,30 @@ export class SimView {
       this.camera.setViewOffset(w, h, -this.shift, 0, w, h);
       this.jump = false;
     }
-    for (const { x, upper } of this.walls) for (const m of upper) m.visible = x < 1 ? this.camera.position.x > x + 0.1 : this.camera.position.x < x - 0.1;
+    this.slower(seconds);
+    this.arena?.tick(seconds, performance.now());
+    // The mesh of each part follows the distance; parts outside of the picture still have a shadow
+    if (this.batches.length) {
+      this.inner.updateWorldMatrix(true, false);
+      const eye = this.inner.worldToLocal(this.camera.position.clone());
+      const scale = this.renderer.domElement.height / 2 / Math.tan(MathUtils.degToRad(this.camera.fov / 2));
+      for (const b of this.batches) b.arrange(eye, ALL, scale, 1);
+    }
     this.frames++;
     this.renderer.render(this.scene, this.camera);
+    if (!this.occlusion || !f) return;
+    this.camera.layers.disable(CLEAR);
+    const shown = [this.path.visible, this.arc.visible];
+    const { background } = this.scene;
+    this.scene.background = null;
+    this.path.visible = this.arc.visible = false;
+    const arrows = this.bots.flatMap((b) => b.arrows).filter((x) => x.visible);
+    arrows.forEach((x) => (x.visible = false));
+    this.occlusion.draw(this.renderer, this.scene, this.camera, this.renderer.getDrawingBufferSize(new Vector2()), 0.22);
+    arrows.forEach((x) => (x.visible = true));
+    [this.path.visible, this.arc.visible] = shown as [boolean, boolean];
+    this.scene.background = background;
+    this.camera.layers.enable(CLEAR);
   }
 
   private resize() {
