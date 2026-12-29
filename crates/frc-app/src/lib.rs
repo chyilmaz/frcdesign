@@ -7,6 +7,7 @@ mod building;
 mod exercises;
 mod files;
 mod fitting;
+mod legal;
 mod legacy;
 mod lighter;
 mod link;
@@ -438,7 +439,7 @@ impl App {
     fn analysis(&self, document: &Document) -> Value {
         let (scene, bodies) = self.whole(document, &HashMap::new());
         let library = self.library();
-        let season = document.season.and_then(season::season);
+        let season = season::chosen(document);
         let started = Instant::now();
         let known = (mass::report(document, &library, &scene, &bodies), checks::extent_in(&scene, &bodies, season.as_ref()));
         let mut findings = checks::check_with(document, &library, &scene, &bodies, season.as_ref(), &known);
@@ -477,6 +478,9 @@ impl App {
                 let name = args["name"].as_str().filter(|n| !n.trim().is_empty()).unwrap_or("Robot");
                 let mut document = Document::new(name);
                 document.season = args["season"].as_u64().and_then(|y| u16::try_from(y).ok());
+                if args["program"] == "ftc" {
+                    document.extra.insert(season::PROGRAM.into(), json!("ftc"));
+                }
                 document.validate().map_err(text)?;
                 self.open_document(document, None, 0);
                 ok(self.state())
@@ -491,6 +495,7 @@ impl App {
             "add_screws" => self.add_screws(args),
             "fits" => self.fits(args),
             "works" => self.works(args),
+            "fit_bumpers" => self.fit_bumpers(args),
             "collisions" => self.collisions(args),
             "plate_strength" => self.plate_strength(args),
             "frame_strength" => self.frame_strength(args),

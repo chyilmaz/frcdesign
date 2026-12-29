@@ -640,7 +640,288 @@
    "Read from manual version TU22. The app file frc-2026.json agrees on R103, R104, R105, R107, R408 and R502.",
    "R105: One direction at a time (R106).",
    "R502: Total motors: any quantity of the listed types (R501)."
-  ]
+  ],
+  "weight_with_bumpers": {
+   "value": 135,
+   "unit": "lb",
+   "rule": "R408"
+  },
+  "start_overhang": {
+   "value": 0.25,
+   "unit": "in",
+   "rule": "R102"
+  },
+  "one_direction": "R106",
+  "bumper_depth": {
+   "value": 2.25,
+   "unit": "in",
+   "rule": "R402"
+  },
+  "bumper_height": {
+   "value": 4.5,
+   "unit": "in",
+   "rule": "R402"
+  },
+  "bumper_out": {
+   "value": 4.0,
+   "unit": "in",
+   "rule": "R403"
+  },
+  "bumper_zone_rule": "R405",
+  "bumper_sides": "R401",
+  "number_height": {
+   "value": 3.75,
+   "unit": "in",
+   "rule": "R412"
+  },
+  "motor_rule": "R501",
+  "motors_open": true,
+  "pressure_stored": {
+   "value": 120,
+   "unit": "psi",
+   "rule": "R807"
+  },
+  "pressure_working": {
+   "value": 60,
+   "unit": "psi",
+   "rule": "R808"
+  },
+  "motors": [
+   {
+    "name": "AndyMark 9015",
+    "numbers": [
+     "am-0912"
+    ],
+    "words": [
+     "9015"
+    ]
+   },
+   {
+    "name": "AndyMark NeveRest",
+    "numbers": [
+     "am-3104"
+    ],
+    "words": [
+     "neverest"
+    ]
+   },
+   {
+    "name": "AndyMark PG",
+    "numbers": [
+     "am-2161",
+     "am-2765",
+     "am-2194",
+     "am-2766"
+    ]
+   },
+   {
+    "name": "AndyMark RedLine",
+    "numbers": [
+     "am-3775"
+    ],
+    "words": [
+     "redline"
+    ]
+   },
+   {
+    "name": "AndyMark Snow Blower",
+    "numbers": [
+     "am-2235"
+    ],
+    "words": [
+     "snow blower"
+    ]
+   },
+   {
+    "name": "BaneBots",
+    "numbers": [
+     "am-3830",
+     "M7-RS775-18",
+     "RS775WC-8514",
+     "M5-RS550-12",
+     "RS550VC-7527",
+     "RS550"
+    ],
+    "words": [
+     "banebots"
+    ]
+   },
+   {
+    "name": "CIM",
+    "numbers": [
+     "FR801-001",
+     "M4-R0062-12",
+     "AM802-001A",
+     "217-2000",
+     "PM25R-44F-1005",
+     "PM25R-45F-1004",
+     "PM25R-45F-1003",
+     "PMR25R-45F-1003",
+     "PMR25R-44F-1005",
+     "am-0255"
+    ],
+    "words": [
+     "cim"
+    ]
+   },
+   {
+    "name": "CTR Electronics Minion",
+    "numbers": [
+     "24-777378",
+     "WCP-1691"
+    ],
+    "words": [
+     "minion"
+    ]
+   },
+   {
+    "name": "Falcon 500",
+    "numbers": [
+     "217-6515",
+     "am-6515",
+     "19-708850"
+    ],
+    "words": [
+     "falcon 500"
+    ]
+   },
+   {
+    "name": "Denso, Bosch and Johnson Electric of the kit of parts",
+    "numbers": [
+     "AE235100-0160",
+     "5-163800-RC1",
+     "262100-3030",
+     "262100-3040",
+     "6 004 RA3 194-06",
+     "JE-PLG-149",
+     "JE-PLG-410"
+    ]
+   },
+   {
+    "name": "Playing with Fusion Venom",
+    "numbers": [
+     "BDC-10001"
+    ],
+    "words": [
+     "venom"
+    ]
+   },
+   {
+    "name": "REV HD Hex",
+    "numbers": [
+     "REV-41-1291"
+    ],
+    "words": [
+     "hd hex"
+    ]
+   },
+   {
+    "name": "REV NEO",
+    "numbers": [
+     "REV-21-1650",
+     "REV-21-1653",
+     "am-4258"
+    ],
+    "words": [
+     "neo"
+    ]
+   },
+   {
+    "name": "REV NEO 550",
+    "numbers": [
+     "REV-21-1651",
+     "am-4259"
+    ],
+    "words": [
+     "neo 550"
+    ]
+   },
+   {
+    "name": "REV NEO Vortex",
+    "numbers": [
+     "REV-21-1652",
+     "am-5275"
+    ],
+    "words": [
+     "neo vortex"
+    ]
+   },
+   {
+    "name": "Thrifty Bot Pulsar 775",
+    "numbers": [
+     "TTB-0350"
+    ],
+    "words": [
+     "pulsar 775"
+    ]
+   },
+   {
+    "name": "VEX BAG",
+    "numbers": [
+     "217-3351"
+    ],
+    "words": [
+     "bag motor"
+    ]
+   },
+   {
+    "name": "VEX Mini-CIM",
+    "numbers": [
+     "217-3371"
+    ],
+    "words": [
+     "mini cim"
+    ]
+   },
+   {
+    "name": "WCP Kraken x44",
+    "numbers": [
+     "WCP-0941"
+    ],
+    "words": [
+     "kraken x44"
+    ]
+   },
+   {
+    "name": "WCP Kraken x60",
+    "numbers": [
+     "WCP-0940",
+     "am-5274"
+    ],
+    "words": [
+     "kraken x60"
+    ]
+   },
+   {
+    "name": "WCP RS775 Pro",
+    "numbers": [
+     "217-4347"
+    ],
+    "words": [
+     "775pro",
+     "rs775 pro"
+    ]
+   }
+  ],
+  "texts": {
+   "R101": "Minor protrusions no greater than 0.25in (0.64cm) such as bolt heads, fastener ends, weld beads, and rivets are not considered part of the ROBOT PERIMETER.",
+   "R102": "In the STARTING CONFIGURATION, no part of the ROBOT shall extend outside the vertical projection of the ROBOT PERIMETER, with the exception of its BUMPERS and minor protrusions.",
+   "R103": "The ROBOT weight must not exceed 115.0lb (52.16kg). Excluded: ROBOT BUMPERS, ROBOT battery and its cable half.",
+   "R104": "A ROBOT'S STARTING CONFIGURATION may not have a ROBOT PERIMETER greater than 110.0in (2.794m) and may not be more than 30in (76.2cm) tall.",
+   "R105": "ROBOTS may not extend more than 12in (30.48cm) beyond the vertical projection of their ROBOT PERIMETER.",
+   "R106": "ROBOTS may not extend beyond their ROBOT PERIMETER in more than one direction (i.e. over more than 1 side of the ROBOT) at a time. The extension may not reach outside the projection of that side.",
+   "R107": "ROBOTS may not extend such that their total height exceeds 30.0in (76.2cm).",
+   "R401": "ROBOTS are required to use BUMPERS to protect the entire ROBOT PERIMETER.",
+   "R402": "A minimum of 2.25in (5.72cm) depth of foam padding, at least 4.5in (11.43cm) tall. A backer at least 4.5in (11.43cm) tall.",
+   "R403": "BUMPERS must not extend more than 4.0in (10.16cm) from the ROBOT PERIMETER.",
+   "R405": "All BUMPERS must have padding supported by backing entirely filling the BUMPER ZONE, a space between 2.5in (6.35cm) and 5.75in (14.61cm) from the floor.",
+   "R408": "The total weight of the ROBOT (as described in R103) with BUMPERS must not exceed 135.0lb (61.23kg).",
+   "R412": "Team numbers in at least 3 locations approximately 90 degrees apart, only white Arabic numerals at least 3.75in (9.53cm) high.",
+   "R501": "The only motors and actuators permitted are the ones of Table 8-1 (in any quantity). Other COTS brushed motors rated for 12V need a breaker of 20A or less.",
+   "R502": "A ROBOT may not have more than 4 propulsion motors. A swerve steering motor is not considered a propulsion motor.",
+   "R807": "Stored air pressure on the ROBOT must be no greater than 120.0psi (~827 kPa, 8.2 Bar).",
+   "R808": "Working air pressure on the ROBOT must be no greater than 60.0psi (413.7kPa, 4.137Bar)."
+  }
  },
  {
   "year": 2027,
@@ -658,6 +939,178 @@
    "Custom PCB connections are prohibited on motor circuits.",
    "Newly approved: Koors40 CAN, Littelfuse 185120 main breaker, Thrifty PowerHub, Thrifty Breakers, SPARK Lite, Robot Radio V2.",
    "No significant change to pneumatics rules."
+  ]
+ },
+ {
+  "program": "ftc",
+  "year": 2026,
+  "game": "BIOBUZZ",
+  "source": "https://ftc-resources.firstinspires.org/ftc/game/manual",
+  "retrieved": "2026-12-29",
+  "no_weight_limit": "R104",
+  "start_box": {
+   "size_in": [
+    18,
+    18,
+    18
+   ],
+   "rule": "R102"
+  },
+  "match_box": {
+   "size_in": [
+    24,
+    18,
+    29
+   ],
+   "rule": "R105"
+  },
+  "motors_most": {
+   "value": 8,
+   "unit": "",
+   "rule": "R503"
+  },
+  "servos_most": {
+   "value": 8,
+   "unit": "",
+   "rule": "R503"
+  },
+  "motor_rule": "R501",
+  "wires": [
+   {
+    "breaker_a": 10,
+    "awg": 22
+   },
+   {
+    "breaker_a": 20,
+    "awg": 18
+   }
+  ],
+  "wire_rule": "R609",
+  "manual": "https://ftc-resources.firstinspires.org/ftc/game/manual",
+  "motors": [
+   {
+    "name": "AndyMark NeveRest",
+    "numbers": [
+     "am-3104"
+    ],
+    "words": [
+     "neverest"
+    ]
+   },
+   {
+    "name": "goBILDA Yellow Jacket 520x",
+    "numbers": [
+     "5201-",
+     "5202-",
+     "5203-",
+     "5204-"
+    ],
+    "words": [
+     "yellow jacket"
+    ]
+   },
+   {
+    "name": "goBILDA 5000 Series",
+    "numbers": [
+     "5000-0002-"
+    ],
+    "words": [
+     "5000 series"
+    ]
+   },
+   {
+    "name": "Modern Robotics / MATRIX",
+    "numbers": [
+     "5000-0002-0001"
+    ],
+    "words": [
+     "matrix"
+    ]
+   },
+   {
+    "name": "NFR Products Yuksel",
+    "numbers": [
+     "NFR-600-100-000"
+    ],
+    "words": [
+     "yuksel"
+    ]
+   },
+   {
+    "name": "REV HD Hex",
+    "numbers": [
+     "REV-41-1291"
+    ],
+    "words": [
+     "hd hex"
+    ]
+   },
+   {
+    "name": "REV Core Hex",
+    "numbers": [
+     "REV-41-1300"
+    ],
+    "words": [
+     "core hex"
+    ]
+   },
+   {
+    "name": "Studica Maverick",
+    "numbers": [
+     "75001"
+    ],
+    "words": [
+     "maverick"
+    ]
+   },
+   {
+    "name": "SWYFT Spike",
+    "numbers": [
+     "SR-MOTOR-DC-01"
+    ],
+    "words": [
+     "swyft spike"
+    ]
+   },
+   {
+    "name": "TETRIX MAX",
+    "numbers": [
+     "739530",
+     "39530"
+    ],
+    "words": [
+     "tetrix max"
+    ]
+   },
+   {
+    "name": "TETRIX MAX TorqueNADO",
+    "numbers": [
+     "W44260"
+    ],
+    "words": [
+     "torquenado"
+    ]
+   },
+   {
+    "name": "WATTOS Stingray",
+    "numbers": [
+     "WDM12"
+    ],
+    "words": [
+     "stingray"
+    ]
+   }
+  ],
+  "texts": {
+   "R102": "The ROBOT must be fully self-contained within an 18 in. (45.70 cm) wide, by 18 in. (45.70 cm) long, by 18 in. (45.70 cm) high volume.",
+   "R104": "There is no explicit weight limit for FIRST Tech Challenge ROBOTS playing BIOBUZZ.",
+   "R105": "After the start of the MATCH, ROBOTS must at all times remain within a 18 in. (45.70 cm) by 24 in. (61.0 cm) by 29 in. (73.65 cm) tall sizing volume. The 29 in. dimension is always the vertical height.",
+   "R501": "The only allowed motor actuators are the ones of Table 12-1.",
+   "R503": "A ROBOT may not have more than 8 motors and 8 servos for all MECHANISMS used in all configurations.",
+   "R609": "All circuits shall be wired with appropriately sized insulated wire (Table 12-8)."
+  },
+  "notes": [
+   "Read in version TU15 of the Competition Manual. The size of a robot in the match must be limited by hardware, not by software (R105)."
   ]
  }
 ]

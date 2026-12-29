@@ -14,6 +14,7 @@ import { attempt, change, s, saveSettings, say, selection, set, useStore } from 
 import { assemblyPictures, nowPicture } from "./pictures";
 import { TeamDialog } from "./Team";
 import { OnshapeDialog } from "./Onshape";
+import { seasonKey, seasonOptions, useSeasons } from "./Rules";
 import type { Season, Settings } from "./types";
 import { Merge, Versions } from "./Versions";
 
@@ -78,21 +79,23 @@ function Welcome() {
 }
 
 function NewProject() {
-  const [seasons, setSeasons] = useState<Season[]>([]);
+  const seasons = useSeasons();
   const [name, setName] = useState(t("Robot"));
-  const [year, setYear] = useState("");
-  useEffect(() => void call<Season[]>("seasons").then((all) => (setSeasons(all), setYear(String(all.find((x) => x.final)?.year ?? "")))), []);
+  const [picked, setYear] = useState<string | null>(null);
+  const newest = seasons.find((x) => x.final);
+  const year = picked ?? (newest ? seasonKey(newest) : "");
+  const season = seasons.find((x) => seasonKey(x) === year);
   const make = async (dialog: "robot" | null) => {
     if (!(await mayLeave())) return;
-    if (await change("new", { name, season: year ? +year : null })) set({ dialog });
+    if (await change("new", { name, season: season?.year ?? null, program: season?.program })) set({ dialog });
   };
   return (
     <Dialog title={t("New project")} onClose={close} actions={
       <><button className="soft" onClick={() => make("robot")}>{t("Robot wizard")}</button><button className="main" onClick={() => make(null)}>{t("Empty project")}</button></>
     }>
       <Row name={t("Name")}><input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Row>
-      <Row name={t("Season")}><Pick value={year} onChange={setYear} options={[["", t("none")], ...seasons.map((x) => [String(x.year), `${x.year} ${x.game}`] as const)]} /></Row>
-      <SeasonNotes season={seasons.find((x) => String(x.year) === year)} />
+      <Row name={t("Season")}><Pick value={year} onChange={setYear} options={seasonOptions(seasons, t("none"))} /></Row>
+      <SeasonNotes season={season} />
     </Dialog>
   );
 }

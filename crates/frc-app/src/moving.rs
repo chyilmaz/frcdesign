@@ -67,8 +67,8 @@ impl App {
         let started = Instant::now();
         let tool: Option<Vec<Id>> = if args["path"].is_null() { None } else { Some(arg(args, "path")?) };
         let v = self.with_robot(args, |r, v| {
-            let season = r.document.season.and_then(season::season);
-            let zone = season.and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4));
+            let season = season::chosen(r.document);
+            let zone = season.and_then(|s| s.zone());
             targets::reach(r, v, tool.as_deref(), &checks::extent(r.scene, r.bodies, zone))
         })?;
         Ok(Reply::Json(json!({ "targets": v?, "ms": started.elapsed().as_secs_f64() * 1e3 })))

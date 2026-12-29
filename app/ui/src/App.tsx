@@ -11,12 +11,12 @@ import { Exercise } from "./Exercises";
 import { Left } from "./Left";
 import { Lesson } from "./Lesson";
 import { Toast } from "./Pages";
-import { Icon, Pick } from "./parts";
+import { Icon } from "./parts";
 import { MATERIALS, Right } from "./Right";
+import { SeasonPick, useSeason } from "./Rules";
 import { openSimulation, Simulation } from "./Sim";
-import { attempt, loadLibrary, loadSettings, run, s, set, take, useStore, viewport } from "./store";
+import { attempt, loadLibrary, loadSettings, s, set, take, useStore, viewport } from "./store";
 import { followTeam, TeamChip } from "./Team";
-import type { Season } from "./types";
 
 async function start() {
   await loadSettings();
@@ -101,9 +101,7 @@ function Top() {
   const busy = useStore((x) => x.busy > 0);
   const driving = useStore((x) => x.driving);
   useStore((x) => !!x.sketch); // some commands are off while a sketch is open
-  const [seasons, setSeasons] = useState<Season[]>([]);
   const [menu, setMenu] = useState(false);
-  useEffect(() => void call("seasons").then(setSeasons), []);
   useEffect(() => {
     if (!menu) return;
     const close = () => setMenu(false);
@@ -117,7 +115,7 @@ function Top() {
     const c = get(id);
     return <button className="icon" title={`${c.name}${c.key ? ` (${c.key})` : ""}`} aria-label={c.name} disabled={c.off} onClick={c.run}><Icon name={icon} /></button>;
   };
-  const season = seasons.find((x) => x.year === state.document.season);
+  const season = useSeason();
   return (
     <header className="top">
       <div className="menu">
@@ -146,7 +144,7 @@ function Top() {
       <button className="soft" onClick={get("import").run}>{t("Import STEP")}</button>
       <button className="soft" onClick={get("export").run}><Icon name="out" />{t("Export")}</button>
       </>}
-      <Pick label={t("Season")} value={String(state.document.season ?? "")} onChange={(y) => run({ do: "set_project", season: y ? +y : null })} options={[["", t("No season")], ...seasons.map((x) => [String(x.year), `${x.year} ${x.game}`] as const)]} />
+      <SeasonPick />
       {season?.manual && <a className="small" href={season.manual} target="_blank" rel="noreferrer">{t("Manual")}</a>}
       <button className="icon" title={t("Commands")} aria-label={t("Commands")} onClick={() => set({ dialog: "palette" })}><Icon name="search" /></button>
       <button className="icon" title={t("Settings")} aria-label={t("Settings")} onClick={get("settings").run}><Icon name="gear" /></button>

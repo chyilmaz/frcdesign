@@ -134,8 +134,8 @@ pub enum Command {
     },
 }
 
-/// Keys of `SetData`: limits of the checks, points to reach, and forces on the frame
-const DATA: [&str; 3] = ["check_limits", "targets", "loads"];
+/// Keys of `SetData`: limits of the checks, points to reach, forces on the frame, the program, limits of a season, and typed facts of the robot
+const DATA: [&str; 6] = ["check_limits", "targets", "loads", "program", "season_limits", "facts"];
 
 fn present<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<Option<u16>>, D::Error> {
     Option::<u16>::deserialize(d).map(Some)

@@ -469,7 +469,7 @@ impl Bench<'_> {
     pub fn check(&self) -> Value {
         let (scene, bodies) = self.scene();
         let m = mass::report(&self.draft, self.library, &scene, &bodies);
-        let season = self.draft.season.and_then(season::season);
+        let season = season::chosen(&self.draft);
         let findings = checks::check(&self.draft, self.library, &scene, &bodies, season.as_ref());
         let size = checks::extent(&scene, &bodies, None);
         json!({

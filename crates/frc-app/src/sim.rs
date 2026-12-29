@@ -163,7 +163,7 @@ impl App {
             _ => (Group { motor: own, count: 4.0, ratio: 6.75, efficiency: 0.9, limit_a: 60.0 }, [101.6, 55.0, 1.1, 580.0, 580.0, 180.0]),
         };
         let (scene, bodies) = self.whole(document, &HashMap::new());
-        let zone = document.season.and_then(season::season).and_then(|s| s.bumper_zone_in).unwrap_or([2.5, 5.75]);
+        let zone = season::chosen(document).and_then(|s| s.bumper_zone_in).unwrap_or([2.5, 5.75]);
         let extent = checks::extent(&scene, &bodies, Some(zone.map(|v| v * 25.4)));
         let drawn = mass::report(document, &library, &scene, &bodies);
 
@@ -266,7 +266,7 @@ impl App {
     /// What the panel shows about the robot before the start
     fn sim_robot(&self, args: &Value) -> Answer {
         let made = self.robot_of(&self.document(), args["borrow"].as_bool().unwrap_or(false))?;
-        let field = chosen(args, self.document().season);
+        let field = chosen(args, season::frc_year(&self.document()));
         let r = &made.robot;
         let sim = Sim::new(field.clone(), Setup { robot: r.clone(), alliance: Alliance::Blue, start: 0, timed: false, opponent: Opponent::None, preload: 0, auto: vec![], drive_path: false })?;
         let role = |role: Role| r.mechanisms.iter().find(|m| m.role == role);
@@ -283,7 +283,7 @@ impl App {
     fn sim_start(&self, args: &Value) -> Answer {
         let document = self.document();
         let made = self.robot_of(&document, args["borrow"].as_bool().unwrap_or(false))?;
-        let field = chosen(args, document.season);
+        let field = chosen(args, season::frc_year(&document));
         let or = |key: &str, v: Value| if args[key].is_null() { v } else { args[key].clone() };
         let setup = Setup {
             alliance: Alliance::deserialize(or("alliance", json!("blue"))).map_err(text)?, start: args["start"].as_u64().unwrap_or(0) as usize, timed: args["timed"].as_bool().unwrap_or(false),

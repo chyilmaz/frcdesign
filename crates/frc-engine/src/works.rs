@@ -798,7 +798,7 @@ impl<'a> Work<'a> {
         let high = r.shown().filter_map(|n| r.boxed(n)).map(|b| b[1][2]).fold(0.0, f64::max);
         let new = document_is_new(r.document);
         // Rules of 2026; the manual of another season has other numbers
-        let rule = |n: &'static str| (r.document.season == Some(2026)).then_some(n);
+        let rule = |n: &'static str| (crate::season::frc_year(r.document) == Some(2026)).then_some(n);
         type Wanted = (&'static str, &'static str, &'static [&'static str], &'static str);
         let wanted: &[Wanted] = &[
             ("no_battery", "R601", &["mk-es17-12"], "mk-es17-12"),

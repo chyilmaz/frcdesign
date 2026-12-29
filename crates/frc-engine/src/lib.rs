@@ -9,6 +9,7 @@ pub mod frame;
 pub mod guide;
 pub mod holes;
 pub mod kit;
+pub mod legal;
 pub mod library;
 pub mod fits;
 pub mod lighten;

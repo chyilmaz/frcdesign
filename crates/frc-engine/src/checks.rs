@@ -7,7 +7,7 @@ use crate::mass;
 use crate::scene::{Aside, Origin, Scene};
 use crate::season::{Limit, Season};
 use frc_geometry::Body;
-use frc_model::{Document, Electrical, Id, Joint, JointKind, MechanismKind, Source, Transform, WireKind};
+use frc_model::{Document, Electrical, Id, Joint, JointKind, Source, Transform, WireKind};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -40,11 +40,11 @@ pub struct Finding {
 }
 
 /// Bolt heads and similar parts of 0.25 inch may stand out of the perimeter (R101, R102 of 2026)
-const SMALL_PART: f64 = 0.25 * 25.4;
+pub(crate) const SMALL_PART: f64 = 0.25 * 25.4;
 /// Main breaker of an FRC robot
 const MAIN_BREAKER: f64 = 120.0;
 
-type P = [f64; 2];
+pub(crate) type P = [f64; 2];
 
 fn cross(o: P, a: P, b: P) -> f64 {
     (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
@@ -179,6 +179,10 @@ pub struct Reach {
     /// Positions for the two numbers, as text
     pub height_at: String,
     pub outside_at: String,
+    /// Mechanisms that can be over different sides of the frame at the same time
+    pub different: Vec<String>,
+    /// Without a frame: points around the whole movement
+    pub around: Vec<P>,
 }
 
 /// Points that are farthest in many directions. The error of the reach is less than 1 % of the size of the part.
@@ -243,15 +247,21 @@ fn way<'a>(document: &'a Document, path: &[Id], free: &HashMap<Id, [f64; 2]>) ->
     Some((out, place))
 }
 
-/// The best value of one body, with the positions of its joints from 0 to 1
+/// The place of a body with its joints at positions from 0 to 1
+fn placed(body: &Moving, joints: &[(Id, bool, [f64; 2], f64)], at: &[f64]) -> Transform {
+    let mut place = Transform::default();
+    for m in &body.way {
+        let n = joints.iter().position(|j| j.0 == m.free).expect("the joints are the ones of this way");
+        let [low, high] = joints[n].2;
+        place = place.then_local(&m.before).then_local(&m.joint.motion(m.ratio * (low + (high - low) * at[n])));
+    }
+    place
+}
+
+/// The best value of one body, with the positions of its joints
 fn farthest(body: &Moving, joints: &[(Id, bool, [f64; 2], f64)], measure: impl Fn(&[f64; 3]) -> f64) -> (f64, Vec<f64>) {
     let value = |at: &[f64]| {
-        let mut place = Transform::default();
-        for m in &body.way {
-            let n = joints.iter().position(|j| j.0 == m.free).expect("the joints are the ones of this way");
-            let [low, high] = joints[n].2;
-            place = place.then_local(&m.before).then_local(&m.joint.motion(m.ratio * (low + (high - low) * at[n])));
-        }
+        let place = placed(body, joints, at);
         body.points.iter().map(|p| measure(&place.point(*p))).fold(f64::MIN, f64::max)
     };
     // Even positions first: the parts of n times an irrational number, another one for each joint
@@ -323,6 +333,8 @@ pub fn reach(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], d
     };
     let one = || {
         let mut best = Reach { height: f64::MIN, outside: f64::MIN, ..Default::default() };
+        // The side of the frame for each first joint
+        let mut over: Vec<(Id, usize)> = vec![];
         while let Some(m) = work.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
             let mut joints: Vec<(Id, bool, [f64; 2], f64)> = vec![];
             for w in &m.way {
@@ -335,18 +347,38 @@ pub fn reach(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], d
                 (best.height, best.height_at) = (up, text(&joints, &at));
             }
             let (out, at) = farthest(m, &joints, |p| outside(&drawn.frame, [p[0], p[1]]));
+            if out > SMALL_PART {
+                let place = placed(m, &joints, &at);
+                let far = m.points.iter().map(|p| place.point(*p)).map(|p| [p[0], p[1]]).max_by(|a, b| outside(&drawn.frame, *a).total_cmp(&outside(&drawn.frame, *b)));
+                over.extend(far.and_then(|p| crate::legal::side_of(&drawn.frame, p)).map(|side| (m.way[0].free, side)));
+            }
             if out > best.outside {
                 (best.outside, best.outside_at) = (out, text(&joints, &at));
             }
+            // Without a frame the size from above counts
+            if drawn.frame.is_empty() {
+                for k in 0..8 {
+                    let (y, x) = (f64::from(k) * std::f64::consts::FRAC_PI_4).sin_cos();
+                    let (_, at) = farthest(m, &joints, |p| p[0] * x + p[1] * y);
+                    let place = placed(m, &joints, &at);
+                    best.around.extend(m.points.iter().map(|p| place.point(*p)).map(|p| [p[0], p[1]]));
+                }
+            }
         }
-        best
+        (best, over)
     };
-    let found: Vec<Reach> = std::thread::scope(|s| {
+    let found: Vec<(Reach, Vec<(Id, usize)>)> = std::thread::scope(|s| {
         let threads: Vec<_> = (0..work.len().min(8)).map(|_| s.spawn(one)).collect();
         threads.into_iter().map(|t| t.join().expect("the search does not panic")).collect()
     });
     let mut out = Reach { height: drawn.high[2] - drawn.low[2], outside: drawn.outside, ..Default::default() };
-    for r in found {
+    let mut over: Vec<(Id, usize)> = found.iter().flat_map(|f| f.1.iter().copied()).collect();
+    over.sort_by_key(|o| o.0.to_string());
+    over.dedup();
+    let names: Vec<String> = over.iter().filter(|a| over.iter().any(|b| a.0 != b.0 && a.1 != b.1)).map(|o| free[&o.0].name.clone()).collect();
+    names.into_iter().for_each(|n| if !out.different.contains(&n) { out.different.push(n) });
+    for (r, _) in found {
+        out.around.extend(r.around);
         if r.height > out.height + 0.01 {
             (out.height, out.height_at) = (r.height, r.height_at);
         }
@@ -362,7 +394,7 @@ pub(crate) fn finding(code: &'static str, level: Level) -> Finding {
 }
 
 /// Compares a value with a limit; `None` for a limit that this season does not have
-fn compare(code: &'static str, value: f64, limit: &Option<Limit>, unit: &'static str) -> Option<Finding> {
+pub(crate) fn compare(code: &'static str, value: f64, limit: &Option<Limit>, unit: &'static str) -> Option<Finding> {
     let limit = limit.as_ref()?;
     let most = limit.metric();
     // Rounding of the drawing must not fail a robot that is exactly at the limit
@@ -370,9 +402,18 @@ fn compare(code: &'static str, value: f64, limit: &Option<Limit>, unit: &'static
     Some(Finding { rule: Some(limit.rule.clone()), value: Some(value), limit: Some(most), unit, ..finding(code, level) })
 }
 
+/// The same for the least value
+pub(crate) fn at_least(code: &'static str, value: f64, limit: &Option<Limit>, unit: &'static str) -> Option<Finding> {
+    let limit = limit.as_ref()?;
+    let least = limit.metric();
+    // One tenth of a millimetre is nothing on foam and fabric
+    let level = if value < least - 0.1 { Level::Error } else { Level::Pass };
+    Some(Finding { rule: Some(limit.rule.clone()), value: Some(value), limit: Some(least), unit, ..finding(code, level) })
+}
+
 /// Extent with the bumper zone of a season
 pub fn extent_in(scene: &Scene, bodies: &[Option<Arc<Body>>], season: Option<&Season>) -> Extent {
-    extent(scene, bodies, season.and_then(|s| s.bumper_zone_in).map(|z| z.map(|v| v * 25.4)))
+    extent(scene, bodies, season.and_then(Season::zone))
 }
 
 pub fn check(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>], season: Option<&Season>) -> Vec<Finding> {
@@ -393,7 +434,7 @@ pub fn check_with(document: &Document, library: &Library, scene: &Scene, bodies:
     }
     match season {
         None => out.push(finding("no_season", Level::Unknown)),
-        Some(s) if !scene.leaves.is_empty() => robot(document, scene, bodies, s, known, &mut out),
+        Some(s) if !scene.leaves.is_empty() => robot(document, library, scene, bodies, s, known, &mut out),
         Some(_) => {}
     }
     wiring(document, library, scene, season, &mut out);
@@ -401,48 +442,35 @@ pub fn check_with(document: &Document, library: &Library, scene: &Scene, bodies:
     out
 }
 
-fn robot(document: &Document, scene: &Scene, bodies: &[Option<Arc<Body>>], season: &Season, (m, e): &(mass::MassReport, Extent), out: &mut Vec<Finding>) {
+fn robot(document: &Document, library: &Library, scene: &Scene, bodies: &[Option<Arc<Body>>], season: &Season, (m, e): &(mass::MassReport, Extent), out: &mut Vec<Finding>) {
     let unknown: Vec<Id> = m.unknown.iter().filter(|id| !scene.leaves.iter().any(|l| l.aside.is_some() && l.path.last() == Some(id))).copied().collect();
-    match compare("weight", m.mass_without_battery_kg, &season.weight, "kg") {
-        None => out.push(finding("weight_not_published", Level::Unknown)),
+    match (compare("weight", m.mass_without_battery_kg, &season.weight, "kg"), &season.no_weight_limit) {
+        (None, Some(rule)) => out.push(Finding { rule: Some(rule.clone()), value: Some(m.mass_kg), unit: "kg", ..finding("no_weight_limit", Level::Pass) }),
+        (None, None) => out.push(finding("weight_not_published", Level::Unknown)),
         // Too heavy stays too heavy, but a pass needs every mass
-        Some(f) if !unknown.is_empty() && f.level != Level::Error => {
+        (Some(f), _) if !unknown.is_empty() && f.level != Level::Error => {
             out.push(Finding { level: Level::Unknown, items: unknown, code: "weight_incomplete", ..f });
         }
-        Some(f) => out.push(f),
+        (Some(f), _) => out.push(f),
     }
-    let height = e.high[2] - e.low[2];
-    // The drawing shows one position; the program cannot know if it is the starting one
-    out.extend(compare("start_height", height, &season.start_height, "mm"));
-    out.extend(compare("height", height, &season.height, "mm"));
     if season.perimeter.is_some() {
         if e.frame.len() < 3 {
             out.push(finding("no_frame", Level::Unknown));
         } else {
             out.extend(compare("perimeter", e.frame_perimeter, &season.perimeter, "mm"));
-            if e.outside > SMALL_PART {
-                let f = compare("extension", e.outside, &season.extension, "mm").unwrap_or(finding("extension", Level::Unknown));
-                let level = if f.level == Level::Pass { Level::Warning } else { f.level };
-                out.push(Finding { level, items: e.outside_items.clone(), ..f });
-            }
         }
     }
-    if let Some(r) = reach(document, scene, bodies, e) {
+    let reach = reach(document, scene, bodies, e);
+    if let Some(r) = &reach {
         // The robot program can keep a mechanism inside the limit, so this is not a failure
-        let soft = |f: Finding, detail: String| Finding { level: if f.level == Level::Error { Level::Warning } else { f.level }, detail, ..f };
-        out.extend(compare("reach_height", r.height, &season.height, "mm").map(|f| soft(f, r.height_at)));
+        let soft = |f: Finding, detail: &str| Finding { level: if f.level == Level::Error { Level::Warning } else { f.level }, detail: detail.into(), ..f };
+        out.extend(compare("reach_height", r.height, &season.height, "mm").map(|f| soft(f, &r.height_at)));
         if e.frame.len() >= 3 && r.outside > SMALL_PART {
-            out.extend(compare("reach_extension", r.outside, &season.extension, "mm").map(|f| soft(f, r.outside_at)));
+            out.extend(compare("reach_extension", r.outside, &season.extension, "mm").map(|f| soft(f, &r.outside_at)));
         }
     }
-    let drive: u32 = document.mechanisms.iter().filter(|m| matches!(m.kind, MechanismKind::Drivetrain { .. })).map(|m| m.motors).sum();
-    if drive > 0 {
-        out.extend(compare("drive_motors", drive as f64, &season.drive_motors, "").map(|f| {
-            // Exactly the allowed number is normal
-            let level = if f.level == Level::Warning { Level::Pass } else { f.level };
-            Finding { level, ..f }
-        }));
-    }
+    let rules = crate::legal::Rules { document, library, scene, bodies, season, mass: m, extent: e };
+    out.extend(rules.check(&crate::legal::positions(document), reach.as_ref()));
 }
 
 fn wiring(document: &Document, library: &Library, scene: &Scene, season: Option<&Season>, out: &mut Vec<Finding>) {

@@ -92,7 +92,9 @@ export type Analysis = {
   mass: { mass_kg: number; center: V3; unknown: string[]; mass_without_battery_kg: number; wires_kg: number };
   extent: { low: V3; high: V3; frame_perimeter: number; outside: number }; findings: Finding[]; bom: BomLine[]; wires: WireLength[]; check_ms: number; parts: number;
 };
-export type Season = { year: number; game: string; source?: string; manual?: string; drawings?: string; notes: string[]; final: boolean };
+export type Season = {
+  program: "frc" | "ftc"; texts: Record<string, string>; year: number; game: string; source?: string; manual?: string; drawings?: string; notes: string[]; final: boolean;
+};
 export type Provider = { id: string; name: string; kind: "anthropic" | "open_ai_compatible"; base_url: string; model: string; enabled: boolean; local: boolean };
 export type Look = {
   accent: string; size: number; motion: string; quality: string; shadows: boolean; corners: boolean; grid: boolean; flat: boolean;

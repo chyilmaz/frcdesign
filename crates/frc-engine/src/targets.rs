@@ -170,7 +170,7 @@ fn smallest(free: &[Free], used: &[usize], now: &[f64], cost: impl Fn(&[f64]) ->
 
 /// All targets of the season and of the project
 pub fn reach(robot: &Robot, values: &HashMap<Id, f64>, tool: Option<&[Id]>, extent: &Extent) -> Result<Vec<Answer>, String> {
-    let mut all = robot.document.season.map(official).unwrap_or_default();
+    let mut all = crate::season::frc_year(robot.document).map(official).unwrap_or_default();
     if let Some(own) = robot.document.extra.get(KEY) {
         all.extend(serde_json::from_value::<Vec<Target>>(own.clone()).map_err(|e| format!("own targets: {e}"))?);
     }

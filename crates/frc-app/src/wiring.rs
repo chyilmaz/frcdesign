@@ -57,7 +57,7 @@ impl App {
         let scene = Scene::of(document, &library, &HashMap::new());
         let bodies = scene.bodies(&self.engine);
         let found = devices::find(document, &library, &scene, &bodies);
-        let season = document.season.and_then(season::season);
+        let season = season::chosen(document);
         (wiring::propose(document, &found, season.as_ref()), found)
     }
 
