@@ -152,7 +152,8 @@ fn role(name: &str, c: Option<&Component>) -> Option<(Role, bool, Option<Drive>)
             return Some((Role::Motor, d == Drive::Integrated, Some(d)));
         }
         Some("motor_controller") => return Some((Role::MotorController, true, None)),
-        Some("swerve_module") => return Some((Role::Module, false, drive(&text))),
+        // The motor can also be in the name of the item in the robot
+        Some("swerve_module") => return Some((Role::Module, false, drive(&text).or_else(|| drive(&plain(name))))),
         Some("power" | "electronics" | "sensor" | "pneumatics") | None => {}
         Some(_) => return None,
     }
@@ -286,6 +287,7 @@ mod tests {
         ] {
             assert_eq!(of(key), Some(want), "{key}");
         }
+        assert_eq!(role("MAXSwerve modülü 3 in (NEO motorlu) 1", library.get("rev-maxswerve")).map(|r| r.2), Some(Some(Drive::Brushless)));
         assert_eq!(of("rev-radio-power-module"), None);
         let named = |name: &str| role(name, None).map(|r| r.0);
         assert_eq!(named("MK ES17-12 akü"), Some(Role::Battery));
