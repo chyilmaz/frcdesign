@@ -26,7 +26,7 @@ def crates(manifest, package, target):
             "--format", "{p}"]
     output = subprocess.run(tree, check=True, stdout=subprocess.PIPE, universal_newlines=True).stdout
     linked = {tuple(line.split()[:2]) for line in output.splitlines() if line}
-    metadata = subprocess.run(["cargo", "metadata", "--format-version", "1", *common], check=True, stdout=subprocess.PIPE).stdout
+    metadata = subprocess.run(["cargo", "metadata", "--format-version", "1", "--filter-platform", target, *common], check=True, stdout=subprocess.PIPE).stdout
     for p in json.loads(metadata)["packages"]:
         if (p["name"], "v" + p["version"]) in linked and p["source"]:
             address = f"https://crates.io/crates/{p['name']}/{p['version']}"
@@ -35,7 +35,7 @@ def crates(manifest, package, target):
 
 def modules(directory):
     """npm packages that are not only for development"""
-    lock = json.loads((Path(directory) / "package-lock.json").read_text())
+    lock = json.loads((Path(directory) / "package-lock.json").read_text(encoding="utf-8"))
     for place, p in lock["packages"].items():
         if place and not p.get("dev") and not p.get("optional"):
             name = place.split("node_modules/")[-1]

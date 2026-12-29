@@ -114,6 +114,9 @@ export const CATEGORIES: Record<string, string> = {
   shaft: "Shafts", bearing: "Bearings", fastener: "Fasteners", power_transmission: "Chain and belt", sensor: "Sensors", electronics: "Electronics",
   power: "Power", pneumatics: "Pneumatics",
 };
+/** Motors come first, and fifty lengths of screws come last */
+const ORDER = ["motor", "swerve_module", "wheel", "gearbox", "structure", "motor_controller", "electronics", "power", "sensor", "shaft", "bearing", "power_transmission", "pneumatics"];
+const rank = (c: Component) => (ORDER.indexOf(c.category) + 1 || 99);
 export const STATUS: Record<string, string> = {
   verified: "Read from the maker", reference: "From another collection", partial: "Some numbers are missing", local: "Added by your team",
 };
@@ -130,7 +133,7 @@ function Library() {
     return [...library.values()].filter((c) => {
       const all = `${c.id} ${c.name} ${c.manufacturer} ${c.partNumber ?? ""} ${c.category}`.toLowerCase();
       return (!category || c.category === category) && words.every((w) => all.includes(w));
-    }).sort((a, b) => named(b) - named(a) || +drawn(b) - +drawn(a));
+    }).sort((a, b) => named(b) - named(a) || +drawn(b) - +drawn(a) || rank(a) - rank(b));
   }, [library, text, category]);
   const [maker, setMaker] = useState("");
   const makers = useMemo(() => [...new Set([...library.values()].map((c) => c.manufacturer).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [library]);

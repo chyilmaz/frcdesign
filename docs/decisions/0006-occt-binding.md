@@ -1,6 +1,6 @@
 # 0006: Own bridge to OCCT
 
-- Status: **provisionally accepted** — custom C++ OCCT bridge. The Windows validation is open.
+- Status: **provisionally accepted** — custom C++ OCCT bridge. It works on one Windows machine; conditions 7 and 8 are open.
 - Date: proposed 2026-12-28, provisionally accepted 2026-12-28
 - Proposal: D-12
 
@@ -32,15 +32,15 @@ This is a provisional choice of architecture and not a final validation on all s
 
 ## Conditions for final acceptance
 
-| # | Condition | State on 2026-12-28 |
+| # | Condition | State on 2026-12-29 |
 |---|---|---|
-| 1 | Bridge builds with OCCT on Windows | **Open**; needs approval ([feasibility](../validation/windows-feasibility.md)) |
-| 2 | Geometry tests pass on Windows | **Open** |
-| 3 | Tauri integration | Works on macOS; frame rate on the screen not measured; Windows open |
-| 4 | Messages between the core and the geometry process | Passed on macOS; Windows open |
-| 5 | Recovery after a crash of the geometry process | Passed on macOS; Windows open |
-| 6 | Named, nested assembly survives STEP import and export | Passed on macOS; Windows open |
-| 7 | Package that can be installed and distributed | Local macOS package passed on the build computer, also with replaced OCCT libraries ([results](../validation/phase-1.md#35-package)). **Open:** developer signature, another computer, Windows |
+| 1 | Bridge builds with OCCT on Windows | Passed on one Windows 11 machine ([results](../validation/windows.md)) |
+| 2 | Geometry tests pass on Windows | Passed on the same machine |
+| 3 | Tauri integration | Works on macOS; works on Windows; frame rate on the screen not measured |
+| 4 | Messages between the core and the geometry process | Passed on macOS and Windows |
+| 5 | Recovery after a crash of the geometry process | Passed on macOS and Windows |
+| 6 | Named, nested assembly survives STEP import and export | Passed on macOS and Windows |
+| 7 | Package that can be installed and distributed | Local macOS package passed on the build computer, also with replaced OCCT libraries ([results](../validation/phase-1.md#35-package)). The Windows package and installer passed on the build machine. **Open:** signatures, another computer |
 | 8 | Review of the OCCT licence and distribution | Notices and replaceable libraries are in the macOS package; the review is **open** ([checklist](../release/provenance.md#4-third-party-software)) |
 
 **If the Windows build fails, this decision is reopened.** The failure is examined first. Only then is an alternative

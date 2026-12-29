@@ -223,8 +223,13 @@ impl Server {
         };
         let file = read_file(&self.data).ok_or_else(closed)?;
         let (Some(port), Some(key)) = (file["port"].as_u64().and_then(|p| u16::try_from(p).ok()), file["key"].as_str()) else { return Err(closed()) };
-        let stream = TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, port).into(), Duration::from_secs(3)).map_err(|_| closed())?;
-        let (head, answer) = exchange(stream, port, key, path, &body.to_string()).map_err(|e| format!("FRCDesign did not answer: {e}. Look with overview if the change was made."))?;
+        let connect = || TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, port).into(), Duration::from_secs(3));
+        let stream = connect().map_err(|_| closed())?;
+        let (head, answer) = exchange(stream, port, key, path, &body.to_string()).map_err(|e| {
+            // Windows still connects to a program that is just ending
+            std::thread::sleep(Duration::from_millis(300));
+            if connect().is_err() { closed() } else { format!("FRCDesign did not answer: {e}. Look with overview if the change was made.") }
+        })?;
         match head.first.split(' ').nth(1) {
             Some("200") => serde_json::from_slice(&answer).map_err(|e| e.to_string()),
             // The file is from a run that ended without deleting it

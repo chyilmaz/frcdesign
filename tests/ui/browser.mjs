@@ -20,11 +20,11 @@ export function temporary(name) {
   return dir;
 }
 
-export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, motion = false, flags = [], scale = 2, table = true } = {}) {
+export async function browser(url, { width = 1500, height = 940, language = "en", dark = false, motion = false, flags = [], scale = Number(process.env.SCALE ?? 2), table = true } = {}) {
   const profile = temporary("frc-chrome-");
   const chrome = spawn(CHROME, [
     "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
-    `--window-size=${width},${height}`, "--use-angle=metal", "--enable-gpu", `--lang=${language}`, ...flags, "about:blank",
+    `--window-size=${width},${height}`, ...(process.platform === "darwin" ? ["--use-angle=metal"] : []), "--enable-gpu", `--lang=${language}`, ...flags, "about:blank",
   ], { stdio: ["ignore", "ignore", "pipe"] });
   const address = await new Promise((done, fail) => {
     let text = "";
@@ -94,6 +94,7 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
     const e = all.find((e) => e.getClientRects().length && !e.disabled);
     if (!e) return null;
     e.scrollIntoView({ block: "nearest" });
+    window.found = e;
     const b = e.getBoundingClientRect();
     return [b.x + b.width / 2, b.y + b.height / 2];
   })()`).catch(() => { throw new Error(`"${what}" is not in ${within}`); });
@@ -106,7 +107,24 @@ export async function browser(url, { width = 1500, height = 940, language = "en"
       last = now;
     }
   };
-  const press = async (what, within) => click(...(await find(what, within)));
+  const press = async (what, within) => {
+    // On a slow computer the window can move between the search and the click: such a click does nothing and is made again
+    for (let i = 0; i < 5; i++) {
+      const at = await find(what, within);
+      await js(`(() => {
+        const aim = window.found, kinds = ["pointerdown", "mousedown", "pointerup", "mouseup", "click"];
+        window.hit = undefined;
+        const see = (e) => { hit ??= aim.contains(e.target); if (!hit) e.stopImmediatePropagation(), e.preventDefault(); };
+        window.unsee?.();
+        kinds.forEach((k) => addEventListener(k, see, true));
+        window.unsee = () => kinds.forEach((k) => removeEventListener(k, see, true));
+      })()`);
+      await click(...at);
+      // Without an answer the click opened another page
+      if ((await js(`(() => { window.unsee?.(); return window.hit; })()`).catch(() => true)) !== false) return;
+    }
+    await click(...(await find(what, within)));
+  };
   /** A command in one of the menus of the bar: the first adds a part, the last has everything else */
   const inBar = (which) => async (what) => (await press(`css:.ribbon > button:${which}-of-type`, "body"), await press(what, ".popup"));
   return {

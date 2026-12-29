@@ -210,7 +210,7 @@ test("a template makes a robot that is checked against the season", async () => 
   await shot("07-robot");
   // The items of the template that are drawn into each other, from the exact solids
   await b.press("Find items in the same place", ".bottom");
-  await b.until(`[...document.querySelectorAll(".bottom .actions span")].some((x) => /pairs$|same place\\.$/.test(x.textContent))`);
+  await b.until(`[...document.querySelectorAll(".bottom .actions span")].some((x) => /pairs$|same place\\.$/.test(x.textContent))`, 60000);
   await b.js(`document.querySelector(".bottom .actions").scrollIntoView()`);
   await shot("16-overlaps");
   await b.press("Parts list", ".bottom");
@@ -546,7 +546,7 @@ test("a project of the older application opens with a list of what is different"
   await b.press("Menu", ".top");
   await b.js(`[...document.querySelectorAll(".popup button")].find((x) => x.textContent.startsWith("Open project")).click()`);
   await becomes((d, x) => d.name === "Every kind" && x.path == null, "the older project");
-  await b.until(`document.querySelector("dialog")?.textContent.includes("These pulleys have no teeth")`);
+  await b.until(`document.querySelector("dialog")?.textContent.includes("These pulleys have no teeth")`, 60000); // comes after all shapes
   await drawn(56);
   await b.js("view.fit()");
   await shot("12-older-project");
@@ -565,7 +565,7 @@ test("a project of the older application opens with a list of what is different"
   await again(wrong);
   await b.until(`document.querySelector(".toast")?.textContent.includes("not a project of FRC Tasarım")`);
   await again(old);
-  await b.until(`document.querySelector("dialog")?.textContent.includes("These pulleys have no teeth")`);
+  await b.until(`document.querySelector("dialog")?.textContent.includes("These pulleys have no teeth")`, 60000); // comes after all shapes
   await b.press("Close", "dialog footer");
   await s.call("open", { path });
   await reload();

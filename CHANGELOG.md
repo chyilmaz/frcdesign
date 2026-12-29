@@ -29,6 +29,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The picture of the simulation stays smooth with large robots: fewer triangles on the field, no shadows of small items, and a
   lower resolution when the graphics card is too slow. While aiming, one step of a picture needs 0.2 ms instead of 26 ms.
 - Application for macOS with one window in English and Turkish, light and dark, and a disk image.
+- Package and installer for Windows 11, without a signature.
 - Part design: sketches with constraints, extrude, revolve, hole, fillet, chamfer, pattern, mirror, STEP import.
 - Nested assemblies, joints with limits that can follow each other, mates of faces and holes.
 - Makers: parts from numbers as exact solids that can be changed later, among them gears, pulleys, sprockets, belts, chains,

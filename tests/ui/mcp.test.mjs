@@ -106,7 +106,8 @@ test("a client makes a plate, places a component, takes a picture and undoes it"
   assert.ok((await look(near)).colours > 5);
   assert.notDeepEqual(near, await c.good("picture", { view: "right", item: "Shooter motor" }), "alone hides the plate");
   keep("33-mcp-picture-top", await c.good("picture", { view: "top" }));
-  assert.equal(await b.js(eye), camera, "the view of the person did not move");
+  // A slow computer draws with fewer pixels while something changes, and with all of them a moment later
+  await b.until(`${eye} === ${JSON.stringify(camera)}`).catch(async () => assert.equal(await b.js(eye), camera, "the view of the person did not move"));
   assert.equal(await b.js("view.data.leaves.filter((l) => l.hidden).length"), 0);
   const wrong = await c.tool("picture", { item: "No such thing" });
   assert.equal(wrong.isError, true);

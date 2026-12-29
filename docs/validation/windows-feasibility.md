@@ -1,7 +1,7 @@
 # Windows validation: feasibility
 
-- State: **tools installed on 2026-12-29 with the approval of the project owner. Nothing of this project was built on
-  Windows yet.** Sections 1 to 7 describe the state before.
+- State: **done on 2026-12-29, see [the results](windows.md).** The tools were installed with the approval of the project owner.
+  Sections 1 to 7 describe the state before.
 - Date: 2026-12-28
 - Candidate: an existing Windows 11 virtual machine
 

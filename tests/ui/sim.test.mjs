@@ -33,6 +33,14 @@ const until = async (check, what, limit = 15000) => {
   for (const end = Date.now() + limit; Date.now() < end; await wait(50)) if (await check()) return;
   throw new Error(`not in ${limit} ms: ${what}`);
 };
+/** Holds a key for this time of the simulation, which is slower than the clock when the computer draws too slowly */
+const held = async (key, seconds) => {
+  const k = { key, code: `Key${key.toUpperCase()}`, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) };
+  const { t } = await sim();
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", ...k, text: key });
+  await until(async () => (await sim()).t > t + seconds, `${seconds} s`);
+  await b.send("Input.dispatchKeyEvent", { type: "keyUp", ...k });
+};
 const option = (label, value) => b.choose(`.sim [aria-label="${label}"]`, value);
 
 const test = (name, work) => step(name, async () => {
@@ -80,22 +88,23 @@ test("the switch at the top opens the field with the drawn robot", async () => {
 test("the keys drive, the robot stops, and slow is slow", async () => {
   await start();
   const from = at(await sim());
-  await b.key("s", { code: "KeyS", hold: 700 });
+  await held("s", 0.7);
   const to = at(await sim());
   assert.ok(from[0] - to[0] > 0.7, `${from} to ${to}`);
   await until(async () => (await sim()).speed < 0.02, "the robot stops");
   const y = at(await sim())[1];
-  await b.key("a", { code: "KeyA", hold: 400 });
+  await held("a", 0.4);
   assert.ok(at(await sim())[1] > y + 0.1, "swerve drives sideways");
   const turned = (x) => 2 * Math.atan2(x.robots[0].rotation[2], x.robots[0].rotation[3]);
   const yaw = turned(await sim());
-  await b.key("q", { code: "KeyQ", hold: 500 });
+  await held("q", 0.5);
   const by = turned(await sim()) - yaw;
   assert.ok(Math.atan2(Math.sin(by), Math.cos(by)) > 0.2, `turns left: ${by}`);
   await b.js(`dispatchEvent(new KeyboardEvent("keydown", { code: "ShiftLeft", key: "Shift" }))`);
   let most = 0;
-  const d = b.key("d", { code: "KeyD", hold: 900 });
-  for (let i = 0; i < 12; i++) (most = Math.max(most, (await sim()).speed), await wait(60));
+  let drives = true;
+  const d = held("d", 0.9).finally(() => (drives = false));
+  while (drives) (most = Math.max(most, (await sim()).speed), await wait(40));
   await d;
   await b.js(`dispatchEvent(new KeyboardEvent("keyup", { code: "ShiftLeft", key: "Shift" }))`);
   assert.ok(most > 0.5 && most < 1.6, `35 % of 3.9 m/s: ${most}`);

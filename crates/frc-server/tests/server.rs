@@ -152,7 +152,9 @@ fn accounts_from_the_first_code_to_the_last_session() {
     // Nothing secret is on the disk or in the log
     let secrets = [admin, &second, "a long password", "the second password", "the third password", code.as_str().unwrap(), &setup];
     for f in files(&s.dir) {
-        let text = String::from_utf8_lossy(&std::fs::read(&f).unwrap()).into_owned();
+        // Windows lets nobody read the file that keeps a second server away; it is empty
+        let data = if cfg!(windows) && f.ends_with("lock") { vec![] } else { std::fs::read(&f).unwrap() };
+        let text = String::from_utf8_lossy(&data).into_owned();
         assert!(secrets.iter().all(|x| !text.contains(x)), "{}", f.display());
         #[cfg(unix)]
         assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&f).unwrap().permissions()) & 0o77, 0, "{}", f.display());

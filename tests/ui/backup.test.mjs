@@ -30,7 +30,7 @@ const test = (name, work) => step(name, async () => {
   try {
     await work();
   } catch (e) {
-    if (shots) await b.shot(join(shots, `t-FAIL-${name.slice(0, 24).replaceAll(" ", "-")}.png`));
+    if (shots) await b.shot(join(shots, `t-FAIL-${name.slice(0, 24).replaceAll(/[ :]/g, "-")}.png`));
     throw e;
   }
 });
@@ -52,8 +52,13 @@ after(async () => {
 
 test("the folder of Google Drive is offered, and a save makes a copy", async () => {
   await add("arm");
+  // Windows has it on a drive of its own, which a test cannot make: there the folder is chosen without the button
+  if (process.platform === "win32") {
+    const { config } = await s.call("backup");
+    await s.call("backup_set", { config: { ...config, folder: join(out, "Library/CloudStorage/GoogleDrive-team@example.org/My Drive") } });
+  }
   await settings();
-  await b.press("Use the folder of Google Drive", "dialog");
+  if (process.platform !== "win32") await b.press("Use the folder of Google Drive", "dialog");
   await b.find("Back up now", "dialog");
   await s.call("save", { path: join(out, "Robot.frcdesign") });
   const place = join(out, "Library/CloudStorage/GoogleDrive-team@example.org/My Drive/FRCDesign backups");
