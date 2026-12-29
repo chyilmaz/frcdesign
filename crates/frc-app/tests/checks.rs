@@ -549,7 +549,7 @@ fn a_plate_with_holes_has_the_stress_of_a_beam() {
     let app = app();
     // 300 x 40 x 6 mm with two held holes and one with the force
     let hole = json!({ "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[-140, 10], [-140, -10], [140, 0]], "diameter": 5.0, "depth": null });
-    let path = add(&app, "Lever", "aluminium_6061", json!([block([300.0, 40.0, 6.0]), hole]), [0.0; 3]);
+    let path = add(&app, "Lever", "aluminium_6061", json!([block([300.0, 40.0, 6.0]), hole.clone()]), [0.0; 3]);
     let id = call(&app, "state", json!({}))["document"]["assemblies"][0]["instances"].as_array().unwrap().iter().find(|i| i["id"] == path).unwrap()["source"]["id"].clone();
     let side = call(&app, "plate_strength", json!({ "part": id }));
     assert_eq!((side["holes"].as_array().unwrap().len(), side["loops"].as_array().unwrap().len()), (3, 4));
@@ -576,6 +576,15 @@ fn a_plate_with_holes_has_the_stress_of_a_beam() {
     assert!((12.0..20.0).contains(&out["deflection_mm"].as_f64().unwrap()) && out["bearing_mpa"] == 0.0, "{}", out["deflection_mm"]);
     // Two times the force, two times the stress
     close(&run(across.map(|v| v * 2.0))["stress_mpa"], stress * 2.0, 1e-6);
+    // A pocket of 200 x 28 mm leaves two bars of 6 mm: it is an outline and not a hole, and the lever gets much softer
+    let pocket = json!({ "type": "box", "frame": { "origin": [-100, -14, -1], "z": [0, 0, 1], "x": [1, 0, 0] }, "size": [200, 28, 8], "mode": "cut" });
+    let light = add(&app, "Light", "aluminium_6061", json!([block([300.0, 40.0, 6.0]), hole, pocket]), [0.0, 100.0, 0.0]);
+    let light = call(&app, "state", json!({}))["document"]["assemblies"][0]["instances"].as_array().unwrap().iter().find(|i| i["id"] == light).unwrap()["source"]["id"].clone();
+    let all = call(&app, "plate_strength", json!({ "part": light, "held": held, "loaded": [alone], "force": across }));
+    assert_eq!((all["holes"].as_array().unwrap().len(), all["loops"].as_array().unwrap().len()), (3, 5));
+    // The bars bend like the legs of a frame: F L³ / (2 * 12 E I) = 100 * 200³ / (24 * 68900 * 108) = 4.48 mm
+    let soft = all["result"]["deflection_mm"].as_f64().unwrap();
+    assert!((4.4..5.6).contains(&soft), "{soft}");
     assert!(failure(&app, "plate_strength", json!({ "part": id, "held": held, "loaded": [], "force": across })).contains("choose the holes"));
     let cube = add(&app, "Cube", "aluminium_6061", json!([block([40.0; 3])]), [0.0, 200.0, 0.0]);
     let id = call(&app, "state", json!({}))["document"]["assemblies"][0]["instances"].as_array().unwrap().iter().find(|i| i["id"] == cube).unwrap()["source"]["id"].clone();

@@ -324,6 +324,9 @@ test("the stress of a plate with holes is a colour picture", async () => {
   await b.fill("css:[aria-label='Force up']", "-1000", ".plate");
   await b.until(`parseFloat(document.querySelector(".plate .result b").textContent.replaceAll(",", "").match(/[\\d.]+/)[0]) < ${one / 5}`);
   near((await safety()) * 10, one, one * 0.05);
+  const part = (await state()).document.parts.find((p) => /plate/i.test(p.name)).id;
+  const quick = await s.call("plate_strength", { part, held: [far[0]], loaded: [far.at(-1)], force: [0, 100, 50] });
+  console.log(`plate: ${quick.result.triangles.length} triangles, ${quick.ms.toFixed(0)} ms, in and out of the plane`);
   // The picture has many colours
   const colours = await b.js(`(() => { const c = document.querySelector(".sheet canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4) d[i + 3] === 255 && seen.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); return seen.size; })()`);
   assert.ok(colours > 15, `${colours} colours`);

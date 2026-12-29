@@ -15,6 +15,8 @@ test("no translation is missing", () => {
   const limits = [...works.matchAll(/thumb\("\w+", "([^"]+)"|\b(?:name|basis|THUMB: &str|label): "([^"]+)"(?!\.into)/g)].map((m) => m[1] ?? m[2]);
   assert.ok(tables.length > 90 && limits.length > 20, `${tables.length} ${limits.length}`);
   const places = JSON.parse(readFileSync(join(dir, "../../../data/seasons/targets.json"))).flatMap((y) => y.targets.flatMap((x) => [x.name, x.note]));
-  texts.push(...tables, ...limits, ...places);
-  assert.deepEqual([...new Set(texts.filter((x) => !tr[x] && !["reach", "over", "under"].includes(x)))], []);
+  const faults = ["plate", "frame"].flatMap((f) => [...readFileSync(join(dir, `../../../crates/frc-engine/src/${f}.rs`), "utf8").matchAll(/(?:ok_or|Err)\("([^"]+)"/g)].map((m) => m[1]));
+  assert.ok(faults.length > 15, `${faults.length}`);
+  texts.push(...faults, ...tables, ...limits, ...places);
+  assert.deepEqual([...new Set(texts.filter((x) => !tr[x] && !["reach", "over", "under", "aluminium_7075", "aluminium_6061", "steel", "titanium"].includes(x)))], []);
 });

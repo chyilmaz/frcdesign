@@ -1359,5 +1359,7 @@
  "this document has no parts and no assembly": "bu belgede parça ya da montaj yok",
  "Onshape is busy; wait or stop it": "Onshape aktarımı sürüyor; bekle ya da durdur",
  "another project was opened, so nothing was added": "başka bir proje açıldı, bu yüzden hiçbir şey eklenmedi",
- "the document needs a name": "belgenin bir adı olmalı"
+ "the document needs a name": "belgenin bir adı olmalı",
+ "the part is empty": "parça boş",
+ "a force is not a number": "bir kuvvet sayı değil"
 }
