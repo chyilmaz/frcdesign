@@ -159,41 +159,41 @@ pub struct Driven<'a> {
 }
 
 impl<'a> Robot<'a> {
-    fn component(&self, n: usize) -> Option<&'a Component> {
+    pub fn component(&self, n: usize) -> Option<&'a Component> {
         match &self.scene.shapes[self.scene.leaves[n].shape].origin {
             Origin::Component(key) => self.library.get(key),
             _ => None,
         }
     }
 
-    fn is(&self, n: usize, category: &str) -> bool {
+    pub(crate) fn is(&self, n: usize, category: &str) -> bool {
         self.component(n).is_some_and(|c| c.category == category)
     }
 
-    fn part(&self, n: usize) -> Option<&'a Part> {
+    pub(crate) fn part(&self, n: usize) -> Option<&'a Part> {
         match self.scene.shapes[self.scene.leaves[n].shape].origin {
             Origin::Part(id) => self.document.part(id).map(|p| &**p),
             _ => None,
         }
     }
 
-    fn body(&self, n: usize) -> Option<&'a Body> {
+    pub(crate) fn body(&self, n: usize) -> Option<&'a Body> {
         self.bodies[self.scene.leaves[n].shape].as_deref()
     }
 
-    fn shown(&self) -> impl Iterator<Item = usize> + '_ {
+    pub(crate) fn shown(&self) -> impl Iterator<Item = usize> + '_ {
         (0..self.scene.leaves.len()).filter(|n| !self.scene.leaves[*n].hidden)
     }
 
-    fn name(&self, n: usize) -> &'a str {
+    pub(crate) fn name(&self, n: usize) -> &'a str {
         &self.scene.leaves[n].name
     }
 
-    fn path(&self, n: usize) -> Vec<Id> {
+    pub(crate) fn path(&self, n: usize) -> Vec<Id> {
         self.scene.leaves[n].path.clone()
     }
 
-    fn boxed(&self, n: usize) -> Option<[Vec3; 2]> {
+    pub(crate) fn boxed(&self, n: usize) -> Option<[Vec3; 2]> {
         let (b, t) = (self.body(n)?, &self.scene.leaves[n].transform);
         let mut out = [[f64::INFINITY; 3], [f64::NEG_INFINITY; 3]];
         for c in 0..8 {
@@ -206,7 +206,7 @@ impl<'a> Robot<'a> {
     }
 
     /// Assembly of a depth of a path
-    fn assembly(&self, path: &[Id]) -> Option<&'a Assembly> {
+    pub(crate) fn assembly(&self, path: &[Id]) -> Option<&'a Assembly> {
         let mut a = self.document.assembly(self.document.root)?;
         for id in path {
             let Source::Assembly { id } = a.instance(*id)?.source else { return None };
@@ -234,6 +234,31 @@ impl<'a> Robot<'a> {
             }
         }
         None
+    }
+
+    pub(crate) fn is_shaft(&self, n: usize) -> bool {
+        self.is(n, "shaft") || self.part(n).is_some_and(|p| p.features.iter().find(|f| f.enabled).is_some_and(|f| matches!(f.kind, FeatureKind::HexShaft { .. })))
+    }
+
+    /// The longest outside of a shaft
+    pub(crate) fn longest(&self, n: usize) -> Option<&'a Mount> {
+        self.mounts[n].iter().filter(|m| m.kind == Kind::Shaft).max_by(|a, b| a.depth.total_cmp(&b.depth))
+    }
+
+    /// Bearings of the library on a shaft, and round holes of own parts that are only a little larger, each with its place along it
+    pub(crate) fn seats(&self, n: usize, m: &Mount) -> Vec<(usize, f64)> {
+        let turns = |h: &Mount| h.kind == Kind::Hole && !h.hex && m.same_axis(h, 0.3) && (0.0..0.5).contains(&(h.size - if m.hex { m.size * 1.1547 } else { m.size }));
+        let seat = |o: usize| {
+            if self.is(o, "bearing") {
+                self.mounts[o].iter().find(|b| b.kind == Kind::Hole && m.same_axis(b, 0.3))
+            } else {
+                self.mounts[o].iter().find(|h| self.part(o).is_some() && turns(h))
+            }
+        };
+        let mut out: Vec<(usize, f64)> = self.shown().filter(|o| *o != n).filter_map(|o| Some((o, m.away(seat(o)?.middle()).1))).collect();
+        out.retain(|s| (-m.depth - 1.0..=1.0).contains(&s.1));
+        out.sort_by(|a, b| a.1.total_cmp(&b.1));
+        out
     }
 
     /// True if material is not farther than `gap` from the other leaf
@@ -438,22 +463,10 @@ impl<'a> Work<'a> {
 
     fn shafts(&mut self) {
         let r = self.r;
-        let is_shaft = |n: usize| r.is(n, "shaft") || r.part(n).is_some_and(|p| p.features.iter().find(|f| f.enabled).is_some_and(|f| matches!(f.kind, FeatureKind::HexShaft { .. })));
-        let shafts: Vec<usize> = r.shown().filter(|n| is_shaft(*n)).collect();
-        let holders: Vec<usize> = r.shown().filter(|n| r.is(*n, "bearing")).collect();
+        let shafts: Vec<usize> = r.shown().filter(|n| r.is_shaft(*n)).collect();
         for n in &shafts {
-            let Some(m) = r.mounts[*n].iter().filter(|m| m.kind == Kind::Shaft).max_by(|a, b| a.depth.total_cmp(&b.depth)) else { continue };
-            // Bearings of the library, and round holes of other parts that are only a little larger
-            let mut at: Vec<f64> = vec![];
-            for h in &holders {
-                if let Some(b) = r.mounts[*h].iter().find(|b| b.kind == Kind::Hole && m.same_axis(b, 0.3)) {
-                    at.push(m.away(b.middle()).1);
-                }
-            }
-            for o in r.shown().filter(|o| o != n && !r.is(*o, "bearing") && r.part(*o).is_some()) {
-                let turns = |h: &&Mount| h.kind == Kind::Hole && !h.hex && m.same_axis(h, 0.3) && (0.0..0.5).contains(&(h.size - if m.hex { m.size * 1.1547 } else { m.size }));
-                at.extend(r.mounts[o].iter().find(turns).map(|h| m.away(h.middle()).1));
-            }
+            let Some(m) = r.longest(*n) else { continue };
+            let mut at: Vec<f64> = r.seats(*n, m).into_iter().map(|s| s.1).collect();
             at.retain(|v| (-m.depth - 1.0..=1.0).contains(v));
             at.sort_by(f64::total_cmp);
             at.dedup_by(|a, b| (*a - *b).abs() < 3.0);

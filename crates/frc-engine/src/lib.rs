@@ -13,6 +13,7 @@ pub mod lighten;
 pub mod mass;
 pub mod materials;
 pub mod mechanism;
+pub mod motion;
 pub mod mounts;
 pub mod orient;
 pub mod overlap;

@@ -361,3 +361,139 @@ fn a_shaft_needs_two_bearings() {
     put("ttb-bearing-1-2-hex", 80.0);
     assert_eq!(issues(&app, "shaft_bearings").len(), 0);
 }
+
+fn slider(parent: &Value, child: &Value, name: &str, limits: Value) -> Value {
+    json!({ "name": name, "kind": "slider", "parent": parent, "child": child, "origin": [0, 0, 0], "axis": [1, 0, 0], "limits": limits })
+}
+
+fn close(a: &Value, b: f64, by: f64) {
+    assert!((a.as_f64().unwrap() - b).abs() < by, "{a} is not {b}");
+}
+
+#[test]
+fn moving_parts_that_hit_each_other_are_found() {
+    let app = app();
+    let cube = || json!([block([40.0; 3])]);
+    let base = add(&app, "Base", "aluminium_6061", json!([block([900.0, 40.0, 5.0])]), [0.0, 0.0, -10.0]);
+    let a = add(&app, "Carriage", "aluminium_6061", cube(), [0.0; 3]);
+    add(&app, "Wall", "aluminium_6061", json!([block([20.0, 100.0, 60.0])]), [190.0, 0.0, 0.0]);
+    let drive = join(&app, slider(&base, &a, "Slide", json!([0, 300])));
+    let found = call(&app, "collisions", json!({}));
+    let hit = &found["hits"][0];
+    assert_eq!((&found["count"], &hit["now"]), (&json!(1), &json!(false)), "{found}");
+    assert!(hit["names"].to_string().contains("Carriage") && hit["names"].to_string().contains("Wall"));
+    // The front of the carriage is at 20 mm and the wall is from 180 to 200 mm
+    close(&hit["ranges"][0][0], 160.0, 0.03);
+    close(&hit["ranges"][0][1], 220.0, 0.03);
+    close(&hit["values"][drive.as_str().unwrap()], 160.0, 0.03);
+    close(&hit["point"][0], 180.0, 0.03);
+    // The second time everything is known
+    let again = call(&app, "collisions", json!({}));
+    assert_eq!((&again["known"], &again["hits"]), (&again["pairs"], &found["hits"]));
+
+    // A carriage that follows the other way: 260 mm between them, so they meet in the middle at 130
+    let b = add(&app, "Follower", "aluminium_6061", cube(), [300.0, 100.0, 0.0]);
+    let c = add(&app, "Long arm", "aluminium_6061", json!([block([40.0, 140.0, 5.0])]), [300.0, 50.0, 10.0]);
+    join(&app, json!({ "name": "F", "kind": "fixed", "parent": b, "child": c }));
+    let mut j = slider(&base, &b, "Mirror", json!(null));
+    j["follows"] = json!({ "joint": drive, "ratio": -1.0 });
+    join(&app, j);
+    let found = call(&app, "collisions", json!({}));
+    let hit = found["hits"].as_array().unwrap().iter().find(|h| h["names"].to_string().contains("Carriage") && h["names"].to_string().contains("Long arm")).unwrap_or_else(|| panic!("{found}")).clone();
+    close(&hit["ranges"][0][0], 130.0, 0.03);
+    // The arm also goes through the wall: its side at 280 meets 200 at 80
+    let wall = found["hits"].as_array().unwrap().iter().find(|h| h["names"].to_string().contains("Wall") && h["names"].to_string().contains("Long arm")).unwrap().clone();
+    close(&wall["ranges"][0][0], 80.0, 0.03);
+    assert!(found["known"].as_u64().unwrap() >= 1 && found["known"].as_u64() < found["pairs"].as_u64(), "{found}");
+}
+
+#[test]
+fn a_turning_arm_and_two_joints_together() {
+    let app = app();
+    // The arm is 200 mm long and 20 mm wide; it starts on the axis
+    let base = add(&app, "Base", "aluminium_6061", json!([block([30.0, 30.0, 5.0])]), [0.0, 0.0, -20.0]);
+    let bar = json!({ "type": "box", "frame": { "origin": [0, -10, 0], "z": [0, 0, 1], "x": [1, 0, 0] }, "size": [200, 20, 10], "mode": "add" });
+    let arm = add(&app, "Arm", "aluminium_6061", json!([bar]), [0.0; 3]);
+    let post = add(&app, "Post", "aluminium_6061", json!([block([40.0, 40.0, 60.0])]), [0.0, 120.0, -20.0]);
+    let turn = join(&app, json!({ "name": "Turn", "kind": "revolute", "parent": base, "child": arm, "origin": [0, 0, 0], "axis": [0, 0, 1], "limits": [0, 180] }));
+    let hit = call(&app, "collisions", json!({}))["hits"][0].clone();
+    // The corner of the post at (20, 100) is 10 mm beside the middle of the arm
+    let (r, phi) = (20f64.hypot(100.0), 100f64.atan2(20.0));
+    let angle = (phi - (10.0 / r).asin()).to_degrees();
+    close(&hit["ranges"][0][0], angle, 0.03);
+    close(&hit["ranges"][0][1], 180.0 - angle, 0.03);
+    // The post goes away on a slider, so only some positions of both joints are bad
+    let slide = join(&app, slider(&base, &post, "Side", json!([0, 400])));
+    let hit = call(&app, "collisions", json!({}))["hits"][0].clone();
+    assert_eq!(hit["values"].as_object().unwrap().len(), 2);
+    let share = hit["share"].as_f64().unwrap();
+    assert!((0.05..0.35).contains(&share), "{hit}");
+    // In the position of the answer they touch, and a little before they do not
+    let (t, x) = (hit["values"][turn.as_str().unwrap()].as_f64().unwrap(), hit["values"][slide.as_str().unwrap()].as_f64().unwrap());
+    // The corner of the post is exactly on the side of the arm
+    let gap = 100.0 * t.to_radians().cos() - (20.0 + x) * t.to_radians().sin() - 10.0;
+    assert!(gap.abs() < 0.1, "{t} {x} {gap}");
+}
+
+#[test]
+fn it_says_what_holds_a_part() {
+    let app = app();
+    let codes = |path: &Value| call(&app, "why", json!({ "path": path }))["reasons"].as_array().unwrap().iter().map(|r| r["code"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let hole = json!({ "type": "hole", "frame": { "origin": [0, 0, 6], "z": [0, 0, 1], "x": [1, 0, 0] }, "points": [[0, 0], [40, 0]], "diameter": 5.1, "depth": null });
+    let low = add(&app, "Lower", "aluminium_6061", json!([block([120.0, 60.0, 6.0]), hole]), [0.0; 3]);
+    let up = add(&app, "Upper", "aluminium_6061", json!([block([120.0, 60.0, 6.0]), hole]), [0.0, 0.0, 6.0]);
+    assert_eq!(codes(&json!([up])), ["no_joint"]);
+    let fixed = join(&app, json!({ "name": "F", "kind": "fixed", "parent": low, "child": up }));
+    assert_eq!(codes(&json!([up])), ["only_fixed"]);
+    run(&app, json!({ "do": "delete_joint", "assembly": root(&app), "joint": fixed }));
+    // It turns about the first hole
+    let mut turn = json!({ "name": "Turn", "kind": "revolute", "parent": low, "child": up, "origin": [0, 0, 0], "axis": [0, 0, 1], "limits": [0, 0] });
+    turn["id"] = join(&app, turn.clone());
+    assert_eq!(codes(&json!([up])), ["no_range"]);
+    turn["limits"] = json!([-90, 90]);
+    join(&app, turn);
+    component(&app, "wcp-shcs-10-32-1000", "Pivot", [0.0, 0.0, 12.0], FLAT);
+    assert_eq!(codes(&json!([up])), ["can_move"]);
+    component(&app, "wcp-shcs-10-32-1000", "Lock", [40.0, 0.0, 12.0], FLAT);
+    let r = call(&app, "why", json!({ "path": [up] }))["reasons"].clone();
+    assert_eq!(r[0]["args"], json!(["Lock", "Upper", "Lower"]), "{r}");
+    assert_eq!(r[0]["code"], "pin");
+
+    // A block that stands on one side stops one direction
+    let app = app_with_stop();
+    let path = json!(leaf(&app, "Carriage")["path"]);
+    let r = call(&app, "why", json!({ "path": path }))["reasons"].clone();
+    assert_eq!((&r[0]["code"], &r[0]["args"], &r[1]["code"]), (&json!("stops_up"), &json!(["Carriage", "Stop", "Slide"]), &json!("can_move")), "{r}");
+}
+
+fn app_with_stop() -> Arc<App> {
+    let app = app();
+    let base = add(&app, "Base", "aluminium_6061", json!([block([300.0, 40.0, 5.0])]), [0.0, 0.0, -10.0]);
+    let a = add(&app, "Carriage", "aluminium_6061", json!([block([40.0; 3])]), [0.0; 3]);
+    add(&app, "Stop", "aluminium_6061", json!([block([40.0; 3])]), [40.0, 0.0, 0.0]);
+    join(&app, slider(&base, &a, "Slide", json!([-50, 50])));
+    app
+}
+
+#[test]
+fn a_shaft_in_two_bearings_gets_its_joint() {
+    let app = app();
+    let instance = json!({ "name": "Shaft", "source": { "type": "component", "key": "wcp-hex-shaft-1-2", "length": 100 }, "transform": { "at": [5, 0, 0], "rotation": FLAT } });
+    let shaft = run(&app, json!({ "do": "put_instance", "assembly": root(&app), "instance": instance }))["touched"][0].clone();
+    let bearing = component(&app, "ttb-bearing-1-2-hex", "Bearing A", [5.0, 0.0, 10.0], FLAT);
+    let other = component(&app, "ttb-bearing-1-2-hex", "Bearing B", [5.0, 0.0, 80.0], FLAT);
+    let wheel = add(&app, "Gear", "steel", gear(20), [5.0, 0.0, 40.0]);
+    let why = call(&app, "why", json!({ "path": [shaft] }))["reasons"].clone();
+    assert_eq!((&why[0]["code"], &why[0]["fix"]["label"]), (&json!("no_joint"), &json!("Let it turn")));
+    let list = call(&app, "suggest_joints", json!({}))["joints"].clone();
+    assert_eq!((list.as_array().unwrap().len(), &list[0]["args"]), (1, &json!(["Shaft", 2, 1])));
+    run(&app, list[0]["fix"]["command"].clone());
+    assert_eq!(call(&app, "suggest_joints", json!({}))["joints"], json!([]));
+    let joints = call(&app, "state", json!({}))["document"]["assemblies"][0]["joints"].clone();
+    let turning = joints.as_array().unwrap().iter().find(|j| j["child"] == shaft).unwrap();
+    assert!(turning["kind"] == "revolute" && (turning["parent"] == bearing || turning["parent"] == other), "{turning}");
+    // The gear turns with the shaft about its own middle
+    let moved = call(&app, "scene", json!({ "values": { turning["id"].as_str().unwrap(): 90 } }));
+    let m = moved["leaves"].as_array().unwrap().iter().find(|l| l["path"] == json!([wheel])).unwrap()["matrix"].clone();
+    assert!((m[1].as_f64().unwrap().abs() - 1.0).abs() < 1e-9 && (m[12].as_f64().unwrap() - 5.0).abs() < 1e-6 && m[13].as_f64().unwrap().abs() < 1e-6, "{m}");
+}

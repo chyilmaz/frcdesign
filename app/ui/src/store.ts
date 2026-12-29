@@ -7,7 +7,7 @@ import type {
 import type { View } from "./view";
 
 export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
-export type Tab = "checks" | "fits" | "bom" | "simulate" | "wiring" | "history" | "log";
+export type Tab = "checks" | "fits" | "motion" | "bom" | "simulate" | "wiring" | "history" | "log";
 /** The sketch of a feature that is open */
 export type SketchEdit = { part: string; feature: string };
 

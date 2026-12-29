@@ -196,3 +196,70 @@ test("will it work is quick on the large robot", async () => {
   await b.until(`document.querySelectorAll(".issues tr").length > 5`, 20000);
   await shot("c07-large-works");
 });
+
+test("collisions in motion show the place, the range and what holds a part", async () => {
+  await s.call("new", { name: "Motion", season: 2026 });
+  const root = (await state()).document.root;
+  const put = async (name, size, at) => (await s.call("run", { command: { do: "put_part", part: { name, material: "aluminium_6061", features: [{ name: "Block", type: "box", size, mode: "add" }] },
+    place: { assembly: root, transform: { at, rotation: [0, 0, 0, 1] } } } })).touched[1];
+  const base = await put("Base", [400, 40, 10], [0, 0, 0]);
+  const carriage = await put("Carriage", [40, 40, 40], [0, 0, 10]);
+  await put("Wall", [10, 40, 60], [300, 0, 10]);
+  const joint = (await s.call("run", { command: { do: "put_joint", assembly: root, joint: { name: "Slide", kind: "slider", parent: base, child: carriage, axis: [1, 0, 0], limits: [0, 360] } } })).touched[0];
+  await reload();
+  await b.press("Motion", ".tabs");
+  await b.press("Find collisions in motion", ".motion");
+  await b.until(`document.querySelectorAll(".hits tr").length === 1`);
+  await b.click(...(await b.find("css:.hits tr td")));
+  await b.until(`document.querySelector('.hits [aria-current]') && view.extra.children.length === 1`);
+  assert.match(await b.js(`document.querySelector(".hits tr").textContent`), /Slide 260 mm/);
+  await b.until(`Math.abs(view.data.leaves.length - 3) === 0 && document.querySelector('.range input').value > 255`);
+  await shot("c08-motion");
+  // The slider shows any other position
+  await b.js(`(() => { const e = document.querySelector(".range input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "90"); e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await b.until(`document.querySelector(".range input").value === "90" && view.extra.children.length === 0`);
+  await b.press("Back to the drawn position", ".motion");
+  await b.until(`document.querySelector(".range input").value === "0"`);
+  await choose("Wall");
+  await b.press("Why does it not move?", ".motion");
+  await b.until(`document.querySelector(".reasons")?.textContent.includes("Wall is not joined to anything")`);
+  await choose("Carriage");
+  await b.press("Why does it not move?", ".motion");
+  await b.until(`document.querySelector(".reasons")?.textContent.includes("Slide can move from 0 to 360")`);
+  assert.equal((await state()).document.assemblies[0].joints[0].id, joint);
+});
+
+test("shafts in bearings get their joints with one click", async () => {
+  await s.call("new", { name: "Shafts", season: 2026 });
+  const root = (await state()).document.root;
+  const add = (key, x, z, length) => s.call("run", { command: { do: "put_instance", assembly: root, instance: { name: `${key} ${x} ${z}`, source: { type: "component", key, length }, transform: { at: [x, 0, z], rotation: [0, 0, 0, 1] } } } });
+  for (const x of [0, 80]) {
+    await add("wcp-hex-shaft-1-2", x, 0, 100);
+    for (const z of [10, 80]) await add("ttb-bearing-1-2-hex", x, z);
+  }
+  await reload();
+  await b.press("Motion", ".tabs");
+  await b.press("Suggest joints", ".motion");
+  await b.until(`document.querySelectorAll(".reasons li").length === 3`);
+  await shot("c09-suggest");
+  await b.press("Let it turn", ".reasons");
+  await b.until(`document.querySelectorAll(".reasons li").length === 1`);
+  await b.press("Let it turn", ".reasons");
+  const d = await becomes((d) => d.assemblies[0].joints.filter((j) => j.kind === "revolute").length === 2, "two joints");
+  assert.equal(d.assemblies[0].joints.length, 2);
+  await b.until(`document.querySelector(".reasons").textContent.includes("Every shaft in two bearings")`);
+});
+
+test("collisions of the large robot are quick, and quicker the second time", async () => {
+  await large(s.call);
+  const first = await s.call("collisions");
+  const second = await s.call("collisions");
+  console.log(`collisions: ${first.count} of ${first.pairs} pairs in ${first.positions} positions, ${first.ms.toFixed(0)} ms, again ${second.ms.toFixed(0)} ms`);
+  console.log(first.hits.map((h) => `${h.names.join(" + ")} ${JSON.stringify(h.ranges)} ${h.share.toFixed(3)}`).join("\n"));
+  await s.call("why", { path: (await leaves()).at(-1).path });
+  const third = Date.now();
+  await s.call("why", { path: (await leaves()).find((l) => l.name === "Carriage" || l.name.includes("rm")).path });
+  console.log(`why: ${Date.now() - third} ms`);
+  assert.ok(first.pairs > 10 && first.ms < 10000 && second.known === second.pairs && second.ms < first.ms);
+  assert.deepEqual(second.hits, first.hits);
+});

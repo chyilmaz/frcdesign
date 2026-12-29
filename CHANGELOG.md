@@ -14,6 +14,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - "What fits": parts of the library and the project for a hole pattern, a bore or a shaft, with a preview and one click to add them.
 - A dragged part snaps to holes, shafts and faces.
 - "Will it work?": 40 checks for things that teams forget, with a reason, a repair button and numbers that a team can change.
+- Collisions in motion: every position of the joints, the place and the range of each collision; "Why does it not move?"; joints for shafts in bearings.
 - Drill sheet and assembly guide to print.
 - Drawing to print with three views, hidden lines and distances; a guide for the first robot.
 - Triangular pockets that make a plate or a tube lighter.
