@@ -4,6 +4,7 @@ use crate::Scene;
 use crate::scene::Origin;
 use frc_geometry::{Body, Engine, bought, tree};
 use frc_model::math::Vec3;
+use frc_model::part::FeatureKind;
 use frc_model::{Id, Transform};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -37,6 +38,12 @@ pub struct Report {
     pub undecided: usize,
     /// Items without a shape; nothing is known about them
     pub no_shape: usize,
+}
+
+/// Compared with their meshes: OCCT needs minutes for the thousands of faces in a file of a maker, and seconds for a picture
+/// of a component with many solids
+fn by_mesh(steps: &[FeatureKind]) -> bool {
+    bought(steps) || matches!(steps, [FeatureKind::Bodies { bodies }] if bodies.len() > 3)
 }
 
 fn corners(b: &Body, t: &Transform) -> (Vec3, Vec3) {
@@ -116,16 +123,16 @@ pub fn find(scene: &Scene, bodies: &[Option<Arc<Body>>], engine: &Engine) -> Rep
             s.spawn(|| {
                 while let Some(((a, b, place), (relative, places))) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let steps = [*a, *b].map(|s| &scene.shapes[s].steps);
-                    // OCCT needs minutes for the thousands of faces in a file of a maker
+                    let mesh = steps.iter().any(|s| by_mesh(s));
                     let result = engine.known_overlap((names[*a], names[*b], *place), || {
-                        if steps.iter().any(|s| bought(s)) { by_lines([*a, *b].map(|s| bodies[s].as_deref()), relative) } else { engine.overlap(steps[0], steps[1], *relative).ok() }
+                        if mesh { by_lines([*a, *b].map(|s| bodies[s].as_deref()), relative) } else { engine.overlap(steps[0], steps[1], *relative).ok() }
                     });
                     let envelope = [*a, *b].iter().any(|s| !matches!(scene.shapes[*s].origin, Origin::Part(_)));
                     let mut report = done.lock().unwrap();
                     report.compared += places.len();
                     match result {
                         None => report.undecided += places.len(),
-                        Some(v) if v < if steps.iter().any(|s| bought(s)) { SMALLEST_BOUGHT_MM3 } else { SMALLEST_MM3 } => {}
+                        Some(v) if v < if mesh { SMALLEST_BOUGHT_MM3 } else { SMALLEST_MM3 } => {}
                         Some(volume_mm3) => report.pairs.extend(places.iter().map(|p| Pair {
                             paths: p.map(|n| scene.leaves[n].path.clone()),
                             names: p.map(|n| scene.leaves[n].name.clone()),
