@@ -10,12 +10,14 @@ const Q = { flat: [0, 0, 0, 1], turned: [0, 0, Math.SQRT1_2, Math.SQRT1_2] };
 const PAN = 60;
 
 /** On the belly pan and on moving parts of the small robot. Gives the instances by name. */
-export async function electronics(call, { radio = true } = {}) {
+export async function electronics(call, { radio = true, real = false } = {}) {
   const d = (await call("state")).document;
   const put = (assembly, name, key, at, rotation = Q.flat) => ({ do: "put_instance", assembly, instance: { name, source: { type: "component", key }, transform: { at, rotation } } });
   const root = d.root;
   const commands = [
-    put(root, "Battery", "mk-es17-12", [82, 0, PAN], Q.turned), put(root, "Main breaker", "bussmann-cb285-120", [75, -150, PAN]), put(root, "PDH", "rev-pdh", [-78, 0, PAN], Q.turned),
+    // The battery lies on its side in the file of the maker
+    real ? put(root, "Battery", "mk-es17-12", [44, 0, PAN + 83.4], [0.5, 0.5, 0.5, 0.5]) : put(root, "Battery", "mk-es17-12", [82, 0, PAN], Q.turned),
+    put(root, "Main breaker", "bussmann-cb285-120", [75, -150, PAN]), put(root, "PDH", "rev-pdh", [-78, 0, PAN], Q.turned),
     put(root, "roboRIO", "ni-roborio-2", [232, 0, PAN]), ...(radio ? [put(root, "Radio", "vivid-vh-109", [75, 200, PAN], Q.turned)] : []), put(root, "RSL", "allen-bradley-rsl-855pb", [337.3, 0, 110.8]),
     put(root, "Intake controller", "rev-spark-max", [-75, 200, PAN]), put(root, "Pigeon", "ctre-pigeon-2", [-75, -200, PAN]),
   ];
@@ -44,7 +46,12 @@ if (process.argv[1] === import.meta.filename) {
   const s = await server(data);
   await s.call("set_settings", { settings: { ...(await s.call("settings")).settings, welcomed: true, language: "en", theme: process.env.THEME ?? "" } });
   await (process.env.ROBOT === "large" ? large : small)(s.call);
-  await electronics(s.call);
+  await electronics(s.call, { real: !!parts });
+  // Motors with controllers beside the frame, four wires for each pair
+  const { root: on } = (await s.call("state")).document;
+  const more = Array.from({ length: +(process.env.MORE ?? 0) }, (_, i) => [["Controller", "rev-spark-max", 0], ["Motor", "rev-neo-v1-1", 90]].map(([name, key, x]) => (
+    { do: "put_instance", assembly: on, instance: { name: `${name} ${i + 1}`, source: { type: "component", key }, transform: { at: [x - 45, (i - 2) * 80, 760], rotation: Q.flat } } }))).flat();
+  if (more.length) await s.call("run", { command: { do: "batch", label: "More", commands: more } });
   const { proposal, found } = await wire(s.call);
   console.log(found.map((d) => `${d.name}: ${d.role}`).join("\n"));
   console.log(proposal.wires.map((w) => `${w.name} | ${w.kind ?? "power"} | ${w.channel ?? ""} ${w.breaker_a ?? ""} ${w.awg ?? ""}`).join("\n"), JSON.stringify(proposal.missing), JSON.stringify(proposal.notes));
@@ -53,6 +60,12 @@ if (process.argv[1] === import.meta.filename) {
     const t = performance.now();
     const w = await s.call("wires");
     console.log(`${scene.leaves.length} items, ${w.wires.length} wires, request ${(performance.now() - t).toFixed(0)} ms, search ${w.ms.toFixed(1)} ms, ${w.spots} places, ${w.clips.length} clips, ${w.grommets.length} rings, no way: ${w.lost.length}`);
+  }
+  // A wire that turns back on itself looks wrong
+  for (const w of (await s.call("wires")).wires) {
+    const way = w.points.slice(1).map((p, i) => p.map((v, k) => v - w.points[i][k])).map((v) => [v, Math.hypot(...v)]).filter(([, l]) => l > 0.01);
+    const sharp = way.slice(1).findIndex(([v, l], i) => v.reduce((n, x, k) => n + x * way[i][0][k], 0) / l / way[i][1] < -0.5);
+    if (sharp >= 0) console.log("sharp turn:", proposal.wires.find((x) => x.id === w.wire).name, w.points.map((p) => p.map(Math.round).join()).join(" "));
   }
   // Another place of one device makes a new search with the known shapes
   const { root } = (await s.call("state")).document;

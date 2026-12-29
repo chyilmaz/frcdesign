@@ -272,6 +272,11 @@ impl Cache {
     }
 }
 
+/// Cost of a way without a face; a long one is only for a place that has nothing else
+fn air(way: f64) -> f64 {
+    way * AIR + (way - JUMP).max(0.0) * 5.0
+}
+
 impl<'a> Net<'a> {
     fn new(world: World<'a>, groups: Vec<Group>, surfaces: &[Option<Arc<Surface>>]) -> Net<'a> {
         let spinning: Vec<bool> = groups.iter().map(|g| g.range.is_none()).collect();
@@ -356,8 +361,7 @@ impl<'a> Net<'a> {
         let way = corner.map_or(length(sub(x.at, y.at)), |c| length(sub(c, x.at)) + length(sub(c, y.at)));
         // The middle of a wide plate costs a little more, so the wires go beside the edge and have few bends
         let wide = 1.0 + 0.2 * (x.room.min(y.room) / 200.0).min(1.0);
-        // A long way without a face is only for a place that has nothing else
-        let cost = if solid { way * wide } else { way * AIR + (way - JUMP).max(0.0) * 5.0 };
+        let cost = if solid { way * wide } else { air(way) };
         Edge { a, b, corner, solid, cost: cost + more }
     }
 
@@ -522,10 +526,10 @@ impl<'a> Net<'a> {
                     out
                 }).into_iter().flatten().collect();
             } else {
-                // Points on the axis do not move. If no one is free, points beside it.
+                // Points on the axis do not move. If no one is free, points beside it. The fixed parts must be near, or the wire hangs in the air.
                 let side = perpendicular(group.axis);
                 let sides = [side, cross(group.axis, side)];
-                for off in [0.0, 22.0, 45.0] {
+                for (off, reach) in [(0.0, JUMP), (22.0, JUMP), (45.0, JUMP), (0.0, 200.0), (45.0, 200.0)] {
                     let turns: &[Vec3] = if off == 0.0 { &[[0.0; 3]] } else { &[sides[0], sides[1], scale(sides[0], -1.0), scale(sides[1], -1.0)] };
                     let places: Vec<Vec3> = (-24..=24).flat_map(|k| turns.iter().map(move |s| (k, *s))).map(|(k, s)| add(group.origin, add(scale(group.axis, k as f64 * 12.0), scale(s, off)))).collect();
                     let links = each(&places, |_, &p| {
@@ -533,7 +537,7 @@ impl<'a> Net<'a> {
                         if !clear || p[2] < self.world.floor + 20.0 {
                             return None;
                         }
-                        let parents: Vec<u32> = self.near(p, 200.0, group.parent).into_iter().take(16).map(|x| x.1).filter(|n| self.world.free(self.nodes[*n as usize].at, p)).take(4).collect();
+                        let parents: Vec<u32> = self.near(p, reach, group.parent).into_iter().take(16).map(|x| x.1).filter(|n| self.world.free(self.nodes[*n as usize].at, p)).take(4).collect();
                         let kids: Vec<u32> = self.near(p, 200.0, g).into_iter().take(16).map(|x| x.1).filter(|n| open(&self.world, p, self.nodes[*n as usize].at)).take(4).collect();
                         (!parents.is_empty() && !kids.is_empty()).then_some((p, parents, kids))
                     });
@@ -545,7 +549,7 @@ impl<'a> Net<'a> {
                         for c in kids {
                             let you = self.nodes[c as usize].at;
                             let far = (0..=12).map(|k| group.motion(low + (high - low) * k as f64 / 12.0)).map(|m| length(sub(p, m.point(you)))).fold(length(sub(p, you)), f64::max);
-                            found.push(Cross { parent: pivot, child: c, length: far, cost: far * AIR + off, out: near.out });
+                            found.push(Cross { parent: pivot, child: c, length: far, cost: air(far) + off, out: near.out });
                         }
                     }
                     if !found.is_empty() {

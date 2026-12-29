@@ -124,7 +124,24 @@ pub fn ends(world: &World, wires: &[&Wire], leaf: impl Fn(&WireEnd) -> Option<us
             pair[*side].at = t.point(p);
         }
     }
+    out.iter_mut().flatten().flatten().filter(|e| e.estimated).for_each(|e| e.at = on_shape(world, e));
     out
+}
+
+/// A side of the box can be in the air before the real shape. Deeper than this it is an opening, and the wire stays outside.
+const DEEP: f64 = 40.0;
+
+fn on_shape(world: &World, e: &End) -> Vec3 {
+    let back = world.scene.leaves[e.leaf].transform.inverse();
+    let (at, out) = (back.point(e.at), back.direction(e.out));
+    let inside = |d: f64| add(at, scale(out, -d));
+    let (mut near, mut far) = (0.0, DEEP);
+    let Some(b) = world.body(e.leaf).filter(|b| b.tree().blocks(at, inside(far))) else { return e.at };
+    while far - near > 0.5 {
+        let half = (near + far) / 2.0;
+        if b.tree().blocks(at, inside(half)) { far = half } else { near = half }
+    }
+    world.scene.leaves[e.leaf].transform.point(inside(near))
 }
 
 /// A terminal can be in the simple box of a component, or a little below the housing of the real shape
@@ -152,16 +169,7 @@ fn nearest(world: &World, me: usize, target: Vec3) -> (Vec3, Vec3, (usize, bool)
         p[axis] = if up { high[axis] } else { low[axis] };
         let mut n = [0.0; 3];
         n[axis] = if up { 1.0 } else { -1.0 };
-        // The middle of the side can be in the air before the real shape
-        let (mut near, mut far) = (0.0, high[axis] - low[axis]);
-        let back = |d: f64| add(p, scale(n, -d));
-        if let Some(b) = world.body(me).filter(|b| b.tree().blocks(p, back(far))) {
-            while far - near > 0.5 {
-                let half = (near + far) / 2.0;
-                if b.tree().blocks(p, back(half)) { far = half } else { near = half }
-            }
-        }
-        (l.transform.point(back(near)), l.transform.direction(n))
+        (l.transform.point(p), l.transform.direction(n))
     };
     for (_, axis, up) in &faces {
         let (at, out) = place(*axis, *up);
