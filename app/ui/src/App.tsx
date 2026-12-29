@@ -10,6 +10,7 @@ import { Lesson } from "./Lesson";
 import { Icon, Pick } from "./parts";
 import { MATERIALS, Right } from "./Right";
 import { attempt, loadLibrary, loadSettings, run, s, set, take, useStore, viewport } from "./store";
+import { followTeam, TeamChip } from "./Team";
 import type { Season } from "./types";
 
 async function start() {
@@ -18,6 +19,7 @@ async function start() {
   MATERIALS.splice(0, Infinity, ...materials);
   await take(await call("state"));
   if ((await call<unknown[]>("recovery")).length) set({ dialog: "recovery" });
+  followTeam();
   document.documentElement.dataset.ready = "";
   // For projects that are opened from the Finder or the command line
   Object.assign(window, { openProject: open, readAgain: async () => take(await call("state")) });
@@ -112,7 +114,7 @@ function Top() {
         <button className="soft" aria-expanded={menu} onClick={() => setMenu(!menu)}>{t("Menu")}</button>
         {menu && (
           <div className="popup">
-            {["new", "open", "save", "save_as", "import", "export", "library", "versions", "recovery", "lesson", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
+            {["new", "open", "save", "save_as", "import", "export", "library", "versions", "team", "recovery", "lesson", "settings", "about"].map((id) => <button key={id} onClick={get(id).run}><span className="grow">{get(id).name}</span><kbd>{get(id).key}</kbd></button>)}
             {recent.length > 0 && <h4>{t("Recent projects")}</h4>}
             {recent.slice(0, 6).map((p) => <button key={p} title={p} onClick={() => open(p)}><span className="cut">{p.split(/[/\\]/).at(-1)}</span></button>)}
           </div>
@@ -121,6 +123,7 @@ function Top() {
       <h1 className="cut" title={state.path ?? t("not saved yet")}>{state.document.name}{state.dirty && <i title={t("Not saved")}> •</i>}</h1>
       {button("undo", "undo")}{button("redo", "redo")}
       <button className="icon" title={t("Save")} aria-label={t("Save")} onClick={() => save()}><Icon name="save" /></button>
+      <TeamChip />
       <span className="grow">{busy && <i className="busy" />}</span>
       <button className="soft" onClick={get("part").run}><Icon name="plus" />{t("Part")}</button>
       <button className="soft" onClick={get("template").run}><Icon name="group" />{t("Template")}</button>

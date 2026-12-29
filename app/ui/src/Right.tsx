@@ -6,6 +6,7 @@ import { BASE, KINDS, type FieldSpec, make, onFace, read, write } from "./featur
 import { error, number, t } from "./i18n";
 import { ComponentCard } from "./Left";
 import { Check, Icon, Num, Pick, Row, Text } from "./parts";
+import { Who } from "./Team";
 import {
   bodyOf, change, edgeOf, faceOf, instanceAt, leavesUnder, mark, redraw, run, s, say, set, useStore,
 } from "./store";
@@ -126,6 +127,7 @@ function InstancePanel({ assembly, instance, path, count }: { assembly: Assembly
           <ComponentCard c={component} placed />
         </>
       )}
+      <Who ids={[instance.id, ...(part ? [part.id] : []), ...(fixed ? [fixed.id] : [])]} />
       {source.type === "component" && !component && <p className="err pad">{t("This component is not in the library of this computer: {0}", source.key)}</p>}
     </>
   );
@@ -205,6 +207,7 @@ function JointPanel({ assembly, joint }: { assembly: Assembly; joint: Joint }) {
     redraw();
   };
   return (
+    <>
     <section>
       <Row name={t("Name")}><Text value={joint.name} onChange={(n) => put({ name: n })} /></Row>
       <p className="small muted">{name(joint.child)} → {name(joint.parent)}</p>
@@ -233,6 +236,8 @@ function JointPanel({ assembly, joint }: { assembly: Assembly; joint: Joint }) {
       <Point name={t("Point on the axis")} value={joint.origin} onChange={(origin) => put({ origin })} />
       <button className="soft danger" onClick={() => (set({ joint: null }), run({ do: "delete_joint", assembly: assembly.id, joint: joint.id }))}>{t("Delete joint")}</button>
     </section>
+    <Who ids={[joint.id]} />
+    </>
   );
 }
 

@@ -190,3 +190,8 @@ dialog.big { width: 820px; } dialog.big .body { min-height: 0; }
 .sides button { display: grid; align-content: start; gap: 2px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; overflow-wrap: anywhere; } .sides button:hover { background: var(--fill); } .sides .one { display: block; }
 .sides [aria-checked=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); } dialog ul:not(.changes) { padding-left: 18px; }
 .legend { display: flex; align-items: center; gap: 14px; max-width: calc(100% - 24px); padding: 6px 8px 6px 15px; } .legend span { display: flex; align-items: center; gap: 6px; } .legend b { max-width: 260px; }
+.chip { margin-left: 4px; } .state { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 9px; background: var(--muted); } .state.good { background: var(--ok); } .state.wait { background: var(--accent); }
+.grid1 { display: grid; gap: 6px; align-content: start; } .split.short { height: min(340px, calc(100vh - 380px)); } .short:not(.split) { min-height: 200px; max-height: min(340px, calc(100vh - 380px)); overflow: auto; }
+.short.list { display: flex; flex-direction: column; } dialog .tabs { padding: 5px 0; } .accounts td.end { display: flex; justify-content: flex-end; gap: 6px; } .accounts td:first-child { width: 45%; padding-left: 0; } .accounts select { width: 150px; }
+.code { padding: 8px 11px; border-radius: 9px; background: var(--fill); } .code code { flex: 1; font: 600 15px ui-monospace, Menlo, monospace; user-select: text; -webkit-user-select: text; }
+.who { list-style: none; display: grid; gap: 5px; } dialog .missing ul { max-height: 110px; overflow: auto; }

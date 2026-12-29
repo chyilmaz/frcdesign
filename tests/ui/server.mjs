@@ -1,6 +1,6 @@
 /** Starts the development server with an empty data directory */
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -8,7 +8,10 @@ const root = resolve(import.meta.dirname, "../..");
 const programs = process.env.FRC_PROGRAMS ?? join(root, ".build/core/target/release");
 
 export async function server(data = mkdtempSync(join(tmpdir(), "frc-data-"))) {
-  const child = spawn(join(programs, "frc-devserver"), ["0", join(programs, "frc-geometry"), data, join(root, ".build/app/ui")], { stdio: ["ignore", "pipe", "inherit"] });
+  const child = spawn(join(programs, "frc-devserver"), ["0", join(programs, "frc-geometry"), data, join(root, ".build/app/ui")], {
+    // Tests never use the key store of the person
+    stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, FRC_SECRETS: "memory" },
+  });
   const url = await new Promise((done, fail) => {
     child.stdout.on("data", (d) => done(String(d).trim()));
     child.on("exit", () => fail(new Error("the server stopped")));
@@ -23,4 +26,15 @@ export async function server(data = mkdtempSync(join(tmpdir(), "frc-data-"))) {
     },
     stop: (signal) => child.kill(signal),
   };
+}
+
+/** The server of a team with an empty data directory */
+export async function teamServer() {
+  const data = mkdtempSync(join(tmpdir(), "frc-team-"));
+  const child = spawn(join(programs, "frc-server"), ["--data", data, "--bind", "127.0.0.1:0"], { stdio: ["ignore", "pipe", "ignore"] });
+  const url = await new Promise((done, fail) => {
+    child.stdout.on("data", (d) => done(String(d).trim()));
+    child.on("exit", () => fail(new Error("the server of the team stopped")));
+  });
+  return { url, data, child, code: () => readFileSync(join(data, "setup-code.txt"), "utf8").trim(), stop: () => child.kill() };
 }

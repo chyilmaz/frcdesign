@@ -34,6 +34,8 @@ const ERRORS: [RegExp, string][] = [
   [/^part (.+): the first step must make a solid$/, "$1 parçası: ilk adım bir katı üretmeli"],
   [/^the motor (.+) has no complete data in the library$/, "$1 motorunun verisi kütüphanede eksik"],
   [/^(.+): the provider cannot be reached: .*$/, "$1: sağlayıcıya ulaşılamıyor"],
+  [/^(.+) sent version (\d+) before you; get the changes first$/, "$1 senden önce $2. sürümü gönderdi; önce değişiklikleri al"],
+  [/^this project is on another server: (.+)$/, "bu proje başka bir sunucuda: $1"],
   [/^the provider cannot be reached: .*$/, "sağlayıcıya ulaşılamıyor"],
 ];
 

@@ -639,14 +639,17 @@ dependencies = [
 name = "frc-app"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "frc-ai",
  "frc-engine",
  "frc-geometry",
  "frc-model",
+ "frc-server",
  "keyring",
  "serde",
  "serde_json",
  "sha2",
+ "ureq",
 ]
 
 [[package]]

@@ -10,6 +10,7 @@ mod secrets;
 mod settings;
 mod together;
 
+pub use secrets::keep_in_memory as keep_secrets_in_memory;
 pub use settings::Settings;
 
 use frc_engine::drive::{self, Drive};
@@ -210,6 +211,7 @@ impl App {
                 app.autosave();
             }
         });
+        together::start(self);
     }
 
     fn note(&self, level: &'static str, text: impl Into<String>) {
@@ -574,7 +576,7 @@ impl App {
             "settings" => {
                 let s = lock(&self.settings).clone();
                 let keys: HashMap<&str, bool> = s.providers.iter().map(|p| (&*p.id, secrets::get(&p.id).is_some())).collect();
-                ok(json!({ "settings": s, "keys": keys, "secure_store": secrets::AVAILABLE }))
+                ok(json!({ "settings": s, "keys": keys, "secure_store": secrets::available() }))
             }
             "set_settings" => {
                 let mut new: Settings = arg(args, "settings")?;

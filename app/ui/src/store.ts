@@ -4,6 +4,7 @@ import { error, setLanguage } from "./i18n";
 import type {
   Analysis, Assembly, Assistant, Body, Component, Doc, Edge, Face, Instance, Overlaps, Pick, SceneData, Settings, State, Transform,
 } from "./types";
+import type { TeamState } from "./Team";
 import type { View } from "./view";
 
 export type Tool = "select" | "move" | "rotate" | "mate" | "measure" | "edges";
@@ -32,6 +33,8 @@ export type Store = {
   settings: Settings | null;
   keys: Record<string, boolean>;
   assistant: Assistant | null;
+  /** What the core knows about the server of the team */
+  team: TeamState | null;
   /** The view shows the proposal and not the project */
   preview: { document: Doc; scene: SceneData; /** A comparison: colours of all leaves, and the window from which it came */ look?: { title: string; tint: string[]; back: Store["dialog"] } } | null;
   tab: Tab;
@@ -40,7 +43,7 @@ export type Store = {
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | null;
+  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | "versions" | "merge" | "team" | null;
   snap: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;
@@ -48,7 +51,7 @@ export type Store = {
 
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, also: [], feature: null, joint: null, tool: "select", picks: [],
-  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, preview: null, tab: "checks", sketch: null,
+  edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, keys: {}, assistant: null, team: null, preview: null, tab: "checks", sketch: null,
   driving: false, values: {}, message: null, busy: 0, dialog: null, snap: true, lesson: false,
 };
 const listeners = new Set<() => void>();

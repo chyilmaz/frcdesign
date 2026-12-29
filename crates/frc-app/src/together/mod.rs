@@ -1,6 +1,8 @@
 //! Versions, comparison and merge, work with a team, and backups. The other files of the application know only
-//! [`App::together`], [`App::together_tick`], and the two calls around a save.
+//! [`App::together`], [`start`], and the two calls around a save.
 
+mod net;
+mod sync;
 mod versions;
 
 use crate::{Answer, App, Project, Reply, arg, lock, text};
@@ -9,7 +11,8 @@ use frc_model::{Document, Id, compare};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 /// Field of a project that links it with the server of the team. It is not a part of the design.
 pub(crate) const LINK: &str = "team";
@@ -23,6 +26,8 @@ struct Merging {
     label: String,
     /// Another copy of the project folder with its newest version, which becomes a common version
     copy: Option<(PathBuf, Id)>,
+    /// The link after the merge, when the other side is the newest version of the server
+    link: Option<sync::Link>,
 }
 
 #[derive(Default)]
@@ -30,6 +35,19 @@ pub(crate) struct Together {
     /// Number of the open project, and the version from which it comes
     parent: Mutex<Option<(u64, Id)>>,
     merging: Mutex<Option<Merging>>,
+    team: sync::Team,
+}
+
+/// Work without the person: it ends with the application
+pub(crate) fn start(app: &Arc<App>) {
+    let app = Arc::downgrade(app);
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(Duration::from_secs(2));
+            let Some(app) = app.upgrade() else { break };
+            app.team_tick();
+        }
+    });
 }
 
 /// The design without the link to a server
@@ -72,6 +90,8 @@ impl App {
                 let version = versions::read(&self.project_path()?, id)?;
                 self.take_design("Restore version", version, |p| *lock(&self.together.parent) = Some((p.number, id)))
             }
+            // An older version of the server; it is a change that can be sent
+            "shared_restore" => self.take_design("Restore version", self.named(args)?, |_| ()),
             "compare" => self.compare(args),
             "merge_start" => {
                 let merging = self.merge_with(args)?;
@@ -84,7 +104,7 @@ impl App {
                 *lock(&self.together.merging) = None;
                 ok(Value::Null)
             }
-            _ => Err(format!("unknown request {name:?}")),
+            _ => self.team(name, args),
         }
     }
 
@@ -109,6 +129,9 @@ impl App {
             Ok(plain(&self.document()))
         } else if !name["version"].is_null() {
             Ok(plain(&versions::read(&self.project_path()?, arg(name, "version")?)?))
+        } else if !name["shared"].is_null() {
+            let link = sync::Link::of(&self.document()).ok_or("this project is not shared")?;
+            Ok(self.team_version(link.project, arg(name, "shared")?, false)?)
         } else if !name["merge"].is_null() {
             Ok(plain(&self.merged(&arg(name, "merge")?)?.0.document))
         } else {
@@ -156,7 +179,7 @@ impl App {
         if !args["version"].is_null() {
             let id: Id = arg(args, "version")?;
             let (base, theirs) = (self.common(&here, id)?, versions::read(&here, id)?);
-            return Ok(Merging { project, base: base.map(|d| plain(&d)), theirs: plain(&theirs), label: String::new(), copy: None });
+            return Ok(Merging { project, base: base.map(|d| plain(&d)), theirs: plain(&theirs), label: String::new(), copy: None, link: None });
         }
         // Another copy of the project folder, for example from a memory stick
         let path: PathBuf = arg(args, "path")?;
@@ -166,7 +189,7 @@ impl App {
         let base = both.map(|v| versions::read(&here, v.id).or_else(|_| versions::read(&path, v.id))).transpose()?;
         let label = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         let copy = there.first().map(|v| (path, v.id));
-        Ok(Merging { project, base: base.map(|d| plain(&d)), theirs: plain(&theirs), label, copy })
+        Ok(Merging { project, base: base.map(|d| plain(&d)), theirs: plain(&theirs), label, copy, link: None })
     }
 
     /// The result of the merge as it is now, the name of the other side, and if a common version is known
@@ -189,8 +212,17 @@ impl App {
             return Err("choose a side for each question first".into());
         }
         let merging = lock(&self.together.merging).take();
-        let state = self.take_design("Merge", m.document, |_| ())?;
-        if let Some((from, id)) = merging.and_then(|m| m.copy) {
+        let (copy, link) = merging.map_or((None, None), |m| (m.copy, m.link));
+        let state = match link {
+            Some(link) => {
+                let mut document = m.document;
+                link.put(&mut document);
+                self.project().history.commit("Get changes".into(), document).map_err(text)?;
+                Reply::Json(self.state())
+            }
+            None => self.take_design("Merge", m.document, |_| ())?,
+        };
+        if let Some((from, id)) = copy {
             // The next merge with this copy starts here
             versions::take_over(&from, &self.project_path()?, id)?;
         }

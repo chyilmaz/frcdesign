@@ -84,6 +84,7 @@ export function commands(): Command[] {
     { id: "parts", name: t("Parts of makers"), run: () => set({ dialog: "parts" }) },
     { id: "recovery", name: t("Recover unsaved work"), run: () => set({ dialog: "recovery" }) },
     { id: "versions", name: t("Versions"), run: () => set({ dialog: "versions" }) },
+    { id: "team", name: t("Team"), run: () => set({ dialog: "team" }) },
     { id: "lesson", name: t("First robot, step by step"), run: () => set({ lesson: true }) },
     { id: "settings", name: t("Settings"), key: `${cmd},`, run: () => set({ dialog: "settings" }) },
     { id: "about", name: t("About FRCDesign"), run: () => set({ dialog: "about" }) },
