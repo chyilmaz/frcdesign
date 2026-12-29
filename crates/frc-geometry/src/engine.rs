@@ -1,7 +1,8 @@
 //! Owner of the geometry processes. A crash or an endless calculation in OCCT ends only such a process, never the
 //! application. After that the request is not repeated by itself; the next request gets a new process.
 
-use crate::protocol::{Body, Fault, Request, Solid, View};
+use crate::protocol::{Body, Fault, Node, Product, Request, Solid, View};
+use crate::step::{Merge, Root};
 use frc_model::math::Vec3;
 use frc_model::{FeatureKind, Transform};
 use serde::Deserialize;
@@ -43,6 +44,12 @@ impl fmt::Display for Failure {
 const MAX_PAYLOAD: u64 = 1 << 30;
 /// Bodies that are remembered, also for undo
 const CACHE: usize = 1000;
+/// Bytes of them. A body of a maker comes from the disk again in some milliseconds.
+const CACHE_BYTES: usize = 300 << 20;
+/// Time for a large file of a maker
+const IMPORT_LIMIT: Duration = Duration::from_secs(900);
+/// Changes when the same steps give another mesh, so old files on the disk are not used
+const MESH: u32 = 1;
 
 type Reply = (Value, Vec<u8>);
 
@@ -105,6 +112,17 @@ struct Cache {
     bodies: HashMap<String, Result<Arc<Body>, Failure>>,
     /// Oldest first
     order: VecDeque<String>,
+    bytes: usize,
+}
+
+fn bytes(r: &Result<Arc<Body>, Failure>) -> usize {
+    // The description of a face or an edge takes about 200 bytes
+    r.as_ref().map_or(0, |b| b.mesh.len() + 200 * (b.solid.faces.len() + b.solid.edges.len()))
+}
+
+/// The steps are the file of a maker and nothing else
+pub fn bought(steps: &[FeatureKind]) -> bool {
+    matches!(steps, [FeatureKind::Step { place: Some(_), .. }])
 }
 
 pub struct Engine {
@@ -141,7 +159,8 @@ impl Engine {
         let (host, reply) = match started {
             Err(e) => (None, Err(Failure::Start(format!("{}: {e}", self.program.display())))),
             Ok(mut host) => {
-                let reply = host.ask(request, self.limit);
+                let imports = matches!(request, Request::Build { steps, .. } | Request::Describe { steps } if bought(steps)) || matches!(request, Request::Step { .. });
+                let reply = host.ask(request, if imports { self.limit.max(IMPORT_LIMIT) } else { self.limit });
                 (matches!(reply, Ok(_) | Err(Failure::Operation(_))).then_some(host), reply)
             }
         };
@@ -162,9 +181,43 @@ impl Engine {
     fn build(&self, steps: &[FeatureKind], fine: bool) -> Result<Body, Failure> {
         let (answer, mesh) = self.ask(&Request::Build { steps: steps.to_vec(), fine })?;
         let solid = Solid::deserialize(answer).map_err(|e| Failure::BadAnswer(e.to_string()))?;
-        let body = Body { solid, mesh };
-        body.check().map_err(Failure::BadAnswer)?;
+        let body = Body::new(solid, mesh);
+        body.check(bought(steps)).map_err(Failure::BadAnswer)?;
         Ok(body)
+    }
+
+    /// Place of the finished body of a file of a maker, beside the file. The name has everything that changes the mesh.
+    fn stored(&self, steps: &[FeatureKind]) -> Option<PathBuf> {
+        let [FeatureKind::Step { sha256, place: Some(place), .. }] = steps else { return None };
+        let mut hash = std::hash::DefaultHasher::new();
+        std::hash::Hash::hash(&(MESH, place.at.map(f64::to_bits), place.rotation.map(f64::to_bits)), &mut hash);
+        Some(self.assets.join(format!("{sha256}-{:016x}.body", std::hash::Hasher::finish(&hash))))
+    }
+
+    /// Reads a stored body: the length of the description, the description, the mesh
+    fn load(path: &Path) -> Option<Body> {
+        let mut data = std::fs::read(path).ok()?;
+        let size = u32::from_le_bytes(data.get(..4)?.try_into().ok()?) as usize;
+        let solid: Solid = serde_json::from_slice(data.get(4..4 + size)?).ok()?;
+        data.drain(..4 + size);
+        let body = Body::new(solid, data);
+        body.check(true).ok().map(|_| body)
+    }
+
+    fn store(path: &Path, body: &Body) -> std::io::Result<()> {
+        let head = serde_json::to_vec(&body.solid)?;
+        let part = path.with_extension(format!("part{:?}", std::thread::current().id()).replace(['(', ')'], ""));
+        let mut file = std::fs::File::create(&part)?;
+        file.write_all(&(head.len() as u32).to_le_bytes())?;
+        file.write_all(&head)?;
+        file.write_all(&body.mesh)?;
+        drop(file);
+        std::fs::rename(&part, path)
+    }
+
+    /// True if the body of this file is finished, so it appears at once
+    pub fn is_stored(&self, steps: &[FeatureKind]) -> bool {
+        self.stored(steps).is_some_and(|p| p.exists())
     }
 
     /// Body of canonical steps. A known body comes from memory. A failed operation is remembered too, because it would
@@ -174,16 +227,26 @@ impl Engine {
         if let Some(known) = self.cache.lock().unwrap().bodies.get(&key) {
             return known.clone();
         }
-        let result = self.build(steps, false).map(Arc::new);
+        let place = self.stored(steps);
+        let result = match place.as_deref().and_then(Self::load) {
+            Some(body) => Ok(Arc::new(body)),
+            None => self.build(steps, false).map(|body| {
+                // Without the stored copy the next start is only slower
+                let _ = place.map(|p| Self::store(&p, &body));
+                Arc::new(body)
+            }),
+        };
         let imported = steps.iter().any(|s| matches!(s, FeatureKind::Step { .. }));
         if result.is_ok() || matches!(result, Err(Failure::Operation(_))) && !imported {
             let mut cache = self.cache.lock().unwrap();
-            if cache.bodies.insert(key.clone(), result.clone()).is_none() {
-                cache.order.push_back(key);
+            cache.bytes += bytes(&result);
+            match cache.bodies.insert(key.clone(), result.clone()) {
+                None => cache.order.push_back(key),
+                Some(old) => cache.bytes -= bytes(&old),
             }
-            while cache.order.len() > CACHE {
-                if let Some(old) = cache.order.pop_front() {
-                    cache.bodies.remove(&old);
+            while cache.order.len() > CACHE || cache.bytes > CACHE_BYTES && cache.order.len() > 1 {
+                if let Some(old) = cache.order.pop_front().and_then(|k| cache.bodies.remove(&k)) {
+                    cache.bytes -= bytes(&old);
                 }
             }
         }
@@ -200,6 +263,12 @@ impl Engine {
         self.build(steps, true)
     }
 
+    /// Faces and measures without a mesh. The answer is not remembered.
+    pub fn describe(&self, steps: &[FeatureKind]) -> Result<Solid, Failure> {
+        let (answer, _) = self.ask(&Request::Describe { steps: steps.to_vec() })?;
+        Solid::deserialize(answer).map_err(|e| Failure::BadAnswer(e.to_string()))
+    }
+
     /// Volume that two solids share, in mm³. `transform` places `b` in the coordinates of `a`.
     pub fn overlap(&self, a: &[FeatureKind], b: &[FeatureKind], transform: Transform) -> Result<f64, Failure> {
         let (answer, _) = self.ask(&Request::Overlap { a: a.to_vec(), b: b.to_vec(), transform })?;
@@ -210,6 +279,45 @@ impl Engine {
     pub fn views(&self, steps: &[FeatureKind], directions: &[(Vec3, Vec3)]) -> Result<Vec<View>, Failure> {
         let (answer, _) = self.ask(&Request::Views { steps: steps.to_vec(), directions: directions.to_vec() })?;
         Vec::<View>::deserialize(answer).map_err(|e| Failure::BadAnswer(e.to_string()))
+    }
+
+    /// STEP file of a robot; see [`Request::Step`] for `nodes`. Files of makers go in as they are.
+    pub fn robot_file(&self, products: &[Product], nodes: &[Node]) -> Result<Vec<u8>, Failure> {
+        let bad = |name: &str, e: String| Failure::BadAnswer(format!("{name}: {e}"));
+        let file = |p: &Product| match &p.steps[..] {
+            [FeatureKind::Step { sha256, place: Some(place), .. }] => Some((self.assets.join(format!("{sha256}.step")), *place)),
+            _ => None,
+        };
+        // Own parts and files without products go through OCCT, some in each process
+        let translate = |own: &[usize]| -> Result<Vec<Vec<u8>>, Failure> {
+            let groups: Vec<&[usize]> = own.chunks(own.len().div_ceil(3).max(1)).collect();
+            std::thread::scope(|s| {
+                let work: Vec<_> = groups.iter().map(|g| s.spawn(|| self.step_file(&Request::Step { products: g.iter().map(|i| products[*i].clone()).collect(), nodes: vec![] }))).collect();
+                work.into_iter().map(|w| w.join().unwrap_or(Err(Failure::Stopped))).collect()
+            })
+        };
+        let mut places: Vec<(Vec<Root>, Transform)> = vec![(vec![], Transform::default()); products.len()];
+        let files: Vec<_> = products.iter().map(|p| file(p).and_then(|(path, place)| Some((std::fs::read(path).ok()?, place)))).collect();
+        let mut out = Merge::new(files.iter().flatten().map(|f| f.0.len() * 21 / 20).sum());
+        let mut own = vec![];
+        for (i, f) in files.into_iter().enumerate() {
+            match f.and_then(|(data, place)| Some((out.add(&data).ok()?, place))) {
+                Some(done) => places[i] = done,
+                None => own.push(i),
+            }
+        }
+        let texts = if own.is_empty() { vec![] } else { translate(&own)? };
+        let mut roots = own.iter();
+        for text in texts {
+            for root in out.add(&text).map_err(|e| bad("OCCT", e))? {
+                let i = *roots.next().ok_or_else(|| bad("OCCT", "too many products".into()))?;
+                places[i].0.push(root);
+            }
+        }
+        if roots.next().is_some() {
+            return Err(bad("OCCT", "a product is missing".into()));
+        }
+        Ok(out.finish(&places, nodes))
     }
 
     pub fn step_file(&self, request: &Request) -> Result<Vec<u8>, Failure> {

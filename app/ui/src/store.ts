@@ -40,7 +40,7 @@ export type Store = {
   values: Record<string, number>;
   message: { text: string; kind: "error" | "info" } | null;
   busy: number;
-  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "about" | null;
+  dialog: "new" | "settings" | "palette" | "template" | "export" | "recovery" | "parts" | "about" | null;
   snap: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;
@@ -87,7 +87,7 @@ export async function attempt<T>(work: () => Promise<T>): Promise<T | undefined>
 export function unpack(data: ArrayBuffer): Body {
   const size = new DataView(data).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size)));
-  const none = { positions: new Float32Array(), normals: new Float32Array(), indices: new Uint32Array(), edges: new Float32Array() };
+  const none = { positions: new Float32Array(), normals: new Float32Array(), indices: new Uint32Array(), edges: new Float32Array(), coarse: [] };
   if (!head.solid) return { ...head, ...none };
   const { vertices, triangles, edge_points } = head.solid;
   let at = 4 + size;
@@ -95,7 +95,9 @@ export function unpack(data: ArrayBuffer): Body {
   const positions = floats(vertices * 3);
   const normals = floats(vertices * 3);
   const indices = new Uint32Array(data, (at += triangles * 12) - triangles * 12, triangles * 3);
-  return { ...head, positions, normals, indices, edges: floats(edge_points * 3) };
+  const edges = floats(edge_points * 3);
+  const coarse = (head.solid.coarse ?? []).map((c: { triangles: number; error: number }) => ({ error: c.error, indices: new Uint32Array(data, (at += c.triangles * 12) - c.triangles * 12, c.triangles * 3) }));
+  return { ...head, positions, normals, indices, edges, coarse };
 }
 
 /** Loads the shapes of a scene that are not here yet. A failed one is asked again, because a missing file can be there now. */

@@ -2,7 +2,7 @@
 
 use crate::Scene;
 use crate::scene::Origin;
-use frc_geometry::{Body, Engine};
+use frc_geometry::{Body, Engine, bought, tree};
 use frc_model::math::Vec3;
 use frc_model::{Id, Transform};
 use serde::Serialize;
@@ -12,6 +12,8 @@ use std::sync::{Arc, Mutex};
 
 /// A smaller shared volume is not reported: a press fit or a rounded number in a drawing
 pub const SMALLEST_MM3: f64 = 1.0;
+/// The same for the mesh of a bought part, which has flat triangles on round faces
+pub const SMALLEST_BOUGHT_MM3: f64 = 20.0;
 /// Boxes that share less than this in one direction only touch
 const TOUCH: f64 = 0.01;
 
@@ -51,6 +53,15 @@ fn corners(b: &Body, t: &Transform) -> (Vec3, Vec3) {
 
 fn meet(a: &(Vec3, Vec3), b: &(Vec3, Vec3)) -> bool {
     (0..3).all(|i| a.0[i] + TOUCH < b.1[i] && b.0[i] + TOUCH < a.1[i])
+}
+
+/// Shared volume from the meshes. The parts lie in the box that both have in the coordinates of the first one.
+fn by_lines([a, b]: [Option<&Body>; 2], relative: &Transform) -> Option<f64> {
+    let (a, b) = (a?, b?);
+    let (low, high) = corners(b, relative);
+    let low = std::array::from_fn(|i| low[i].max(a.solid.low[i]));
+    let high = std::array::from_fn(|i| high[i].min(a.solid.high[i]));
+    tree::shared(a.tree(), b.tree(), relative, low, high)
 }
 
 /// Hidden items are left out
@@ -93,14 +104,16 @@ pub fn find(scene: &Scene, bodies: &[Option<Arc<Body>>], engine: &Engine) -> Rep
         for _ in 0..jobs.len().min(4) {
             s.spawn(|| {
                 while let Some(((a, b, _), (relative, places))) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let result = engine.overlap(&scene.shapes[*a].steps, &scene.shapes[*b].steps, *relative);
+                    let steps = [*a, *b].map(|s| &scene.shapes[s].steps);
+                    // OCCT needs minutes for the thousands of faces in a file of a maker
+                    let result = if steps.iter().any(|s| bought(s)) { by_lines([*a, *b].map(|s| bodies[s].as_deref()), relative) } else { engine.overlap(steps[0], steps[1], *relative).ok() };
                     let envelope = [*a, *b].iter().any(|s| !matches!(scene.shapes[*s].origin, Origin::Part(_)));
                     let mut report = done.lock().unwrap();
                     report.compared += places.len();
                     match result {
-                        Err(_) => report.undecided += places.len(),
-                        Ok(v) if v < SMALLEST_MM3 => {}
-                        Ok(volume_mm3) => report.pairs.extend(places.iter().map(|p| Pair {
+                        None => report.undecided += places.len(),
+                        Some(v) if v < if steps.iter().any(|s| bought(s)) { SMALLEST_BOUGHT_MM3 } else { SMALLEST_MM3 } => {}
+                        Some(volume_mm3) => report.pairs.extend(places.iter().map(|p| Pair {
                             paths: p.map(|n| scene.leaves[n].path.clone()),
                             names: p.map(|n| scene.leaves[n].name.clone()),
                             volume_mm3,

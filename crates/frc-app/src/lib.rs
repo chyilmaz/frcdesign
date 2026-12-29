@@ -2,6 +2,7 @@
 //! the code of the application.
 
 mod assistant;
+mod cad;
 mod files;
 mod places;
 mod recovery;
@@ -77,6 +78,7 @@ pub struct App {
     drive: Mutex<Option<Drive>>,
     settings: Mutex<Settings>,
     recovery: recovery::Recovery,
+    parts: cad::Import,
     assistant: Mutex<assistant::Assistant>,
     cancel: AtomicBool,
     log: Mutex<VecDeque<LogLine>>,
@@ -158,6 +160,11 @@ impl App {
             Err((true, _)) => {}
             Err((_, e)) => notes.push(("error", format!("library: {e}; {}", set_aside(&places.data.join("library.json"))))),
         }
+        let index = cad::Index::load(&places.data).unwrap_or_else(|e| {
+            notes.push(("error", format!("parts: {e}; {}", set_aside(&places.data.join("parts.json")))));
+            Default::default()
+        });
+        index.add_to(&mut library);
         let settings = Settings::load(&places.data).unwrap_or_else(|e| {
             notes.push(("error", format!("settings: {e}; the standard ones are used; {}", set_aside(&places.data.join("settings.json")))));
             Settings::default()
@@ -171,6 +178,7 @@ impl App {
             drive: Default::default(),
             settings: Mutex::new(settings),
             recovery: recovery::Recovery::new(&places.data),
+            parts: cad::Import::new(index),
             assistant: Default::default(),
             cancel: AtomicBool::new(false),
             log: Default::default(),
@@ -537,6 +545,10 @@ impl App {
             "export" => self.export(args),
             "import_step" => self.import_step(&arg::<PathBuf>(args, "path")?),
             "import_library" => self.import_library(&arg::<PathBuf>(args, "path")?),
+            "connect_parts" => self.connect_parts(args),
+            "parts_state" => ok(self.parts_state()),
+            "stop_parts" => ok(self.stop_parts()),
+            "component_file" => self.component_file(args),
             "recovery" => ok(json!(self.recovery.list())),
             "recover" => {
                 let id = args["id"].as_str().unwrap_or_default();

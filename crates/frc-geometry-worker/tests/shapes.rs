@@ -231,11 +231,11 @@ fn a_step_file_comes_back_with_the_same_volume() {
     let sha256 = "ab".repeat(32);
     std::fs::write(dir.join(format!("{sha256}.step")), &file).unwrap();
     let reader = Engine::new(env!("CARGO_BIN_EXE_frc-geometry").into(), dir, 1, Duration::from_secs(60));
-    let b = body(&reader, vec![FeatureKind::Step { sha256, file_name: "robot.step".into() }]);
+    let b = body(&reader, vec![FeatureKind::Step { sha256, file_name: "robot.step".into(), place: None }]);
     let one = e.body(&steps).unwrap().solid.volume;
     assert_eq!(b.solid.bodies, 2);
     near(b.solid.volume, 2.0 * one, 1e-6 * one);
-    let missing = canonical(&features(vec![FeatureKind::Step { sha256: "cd".repeat(32), file_name: "x.step".into() }])).0;
+    let missing = canonical(&features(vec![FeatureKind::Step { sha256: "cd".repeat(32), file_name: "x.step".into(), place: None }])).0;
     assert!(reader.body(&missing).unwrap_err().to_string().contains("import it again"));
 }
 

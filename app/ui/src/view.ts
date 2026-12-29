@@ -1,22 +1,13 @@
 import {
-  AmbientLight, AxesHelper, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, GridHelper, Group,
-  InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Line, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Raycaster, Scene, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
+  AxesHelper, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Frustum, GridHelper, Group, Line, LineBasicMaterial, Matrix4, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Raycaster, Scene, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
+import { Batch, dispose, edgeMaterial, geometry, MOTION, REST, Stage, surface } from "./stage";
 import type { Body, DriveStart, DriveState, Pick, Pose, SceneData, Transform, V3 } from "./types";
 
 const v = (p: V3) => new Vector3(...p);
-type Batch = { mesh: InstancedMesh; lines: LineSegments; leaves: number[]; body: Body };
-
-/** Edges of all instances of a shape in one draw call */
-const edgeMaterial = () =>
-  new ShaderMaterial({
-    uniforms: { color: { value: new Color() } },
-    vertexShader: "attribute mat4 place; void main() { vec4 p = modelViewMatrix * place * vec4(position, 1.0); p.xyz *= 0.9994; gl_Position = projectionMatrix * p; }",
-    fragmentShader: "uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }",
-  });
 
 /** The viewport. Units are millimetres, Z is up. It draws only when something changed. */
 export class View {
@@ -37,8 +28,12 @@ export class View {
   private readonly marks = new Group();
   private readonly field = new Group();
   private readonly grid = new Group();
-  private readonly geometries = new Map<string, { solid: BufferGeometry; edges: Float32Array }>();
+  private readonly geometries = new Map<string, ReturnType<typeof geometry>>();
+  private readonly material = surface();
+  private readonly stage: Stage;
   private readonly edges = edgeMaterial();
+  /** Lines of bought parts are weak, because they have many */
+  private readonly fine = edgeMaterial();
   private readonly handle = new Object3D();
   private readonly ray = new Raycaster();
   private batches: Batch[] = [];
@@ -56,10 +51,8 @@ export class View {
     const canvas = this.renderer.domElement;
     parent.append(canvas);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.scene.add(new AmbientLight(0xffffff, 1.3), this.camera, this.robot, this.marks, this.field, this.grid, this.handle);
-    const light = new DirectionalLight(0xffffff, 2.1);
-    light.position.set(-0.4, 0.6, 1);
-    this.camera.add(light);
+    this.scene.add(this.camera, this.robot, this.marks, this.field, this.grid, this.handle);
+    this.stage = new Stage(this.renderer, this.scene, this.camera);
     this.camera.up.set(0, 0, 1);
     this.camera.position.set(-1100, -1500, 1100);
     this.controls = new OrbitControls(this.camera, canvas);
@@ -93,7 +86,8 @@ export class View {
     const css = getComputedStyle(document.documentElement);
     const color = (name: string) => new Color(css.getPropertyValue(name).trim() || "#888");
     this.scene.background = color("--view");
-    this.edges.uniforms.color!.value = color("--edge");
+    this.edges.uniforms.color!.value = this.fine.uniforms.color!.value = color("--edge");
+    this.fine.uniforms.strength!.value = 0.3;
     this.accent = color("--select");
     this.grid.clear();
     const lines = new GridHelper(4000, 40, color("--grid-strong"), color("--grid"));
@@ -113,16 +107,35 @@ export class View {
       this.last = now;
       this.draw();
       if (again) this.invalidate();
+      clearTimeout(this.rest);
+      this.rest = window.setTimeout(() => this.waiting || this.finish(), 160);
     });
   }
+  private rest = 0;
+  private triangles = 0;
 
-  draw() {
+  /** The better picture, when nothing moves any more */
+  private finish() {
+    this.draw(REST);
+    if (this.batches.length) this.stage.corners([this.grid, this.marks, this.gizmo.getHelper(), this.stage.ground, ...this.batches.map((b) => b.lines)], this.size * 0.045);
+  }
+  private size = 1000;
+
+  draw(limit = MOTION) {
     // Near and far follow the distance, so the depth stays exact enough for thin walls
     const far = this.camera.position.distanceTo(this.controls.target);
     this.camera.near = Math.max(1, far / 60);
     this.camera.far = far * 20 + 20000;
     this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    this.robot.updateMatrixWorld();
+    const back = this.robot.matrixWorld.clone().invert();
+    const eye = this.camera.position.clone().applyMatrix4(back);
+    const seen = new Frustum().setFromProjectionMatrix(this.camera.projectionMatrix.clone().multiply(this.camera.matrixWorldInverse).multiply(this.robot.matrixWorld));
+    const scale = this.renderer.domElement.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    for (const b of this.batches) b.arrange(eye, seen, scale, limit);
     this.renderer.render(this.scene, this.camera);
+    this.triangles = this.renderer.info.render.triangles;
     this.frames++;
   }
 
@@ -130,7 +143,7 @@ export class View {
   about() {
     const gl = this.renderer.getContext();
     const info = gl.getExtension("WEBGL_debug_renderer_info");
-    return { renderer: String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)), triangles: this.renderer.info.render.triangles };
+    return { renderer: String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)), triangles: this.triangles };
   }
 
   /** `tint` colours leaves of a proposal */
@@ -138,10 +151,8 @@ export class View {
     this.gizmo.detach();
     this.moving = null;
     for (const b of this.batches) {
-      this.robot.remove(b.mesh, b.lines);
-      (b.mesh.material as MeshStandardMaterial).dispose();
-      b.mesh.dispose();
-      b.lines.geometry.dispose();
+      this.robot.remove(...b.objects());
+      b.dispose();
     }
     this.data = data;
     this.tint = tint;
@@ -153,22 +164,16 @@ export class View {
       const body = s.key ? bodies.get(s.key) : undefined;
       const leaves = users[i]!;
       if (!body?.solid || !leaves.length) return;
-      const g = this.geometry(s.key!, body);
-      const mesh = new InstancedMesh(g.solid, new MeshStandardMaterial({ metalness: 0.15, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), leaves.length);
-      const wires = new InstancedBufferGeometry();
-      wires.setAttribute("position", new BufferAttribute(g.edges, 3));
-      wires.setAttribute("place", new InstancedBufferAttribute(mesh.instanceMatrix.array, 16));
-      wires.instanceCount = leaves.length;
-      const lines = new LineSegments(wires, this.edges);
-      lines.frustumCulled = false;
-      const batch = { mesh, lines, leaves, body };
+      let g = this.geometries.get(s.key!);
+      if (!g) this.geometries.set(s.key!, (g = geometry(body)));
+      const batch = new Batch(body, g, leaves, this.material, g.bought ? this.fine : this.edges);
       leaves.forEach((leaf, k) => (this.slot[leaf] = [batch, k]));
       this.batches.push(batch);
-      this.robot.add(mesh, lines);
+      this.robot.add(...batch.objects());
     });
     for (const key of this.geometries.keys()) {
       if (bodies.has(key)) continue;
-      this.geometries.get(key)!.solid.dispose();
+      dispose(this.geometries.get(key)!);
       this.geometries.delete(key);
     }
     this.place(new Float32Array(data.leaves.flatMap((l) => l.matrix)));
@@ -176,34 +181,15 @@ export class View {
     this.paint();
   }
 
-  private geometry(key: string, body: Body) {
-    let g = this.geometries.get(key);
-    if (g) return g;
-    const solid = new BufferGeometry();
-    solid.setAttribute("position", new BufferAttribute(body.positions, 3));
-    solid.setAttribute("normal", new BufferAttribute(body.normals, 3));
-    solid.setIndex(new BufferAttribute(body.indices, 1));
-    // The points of each edge are a chain; the graphics card wants pairs
-    const pairs: number[] = [];
-    let at = 0;
-    for (const e of body.solid!.edges) {
-      for (let i = at; i < at + e.points - 1; i++) for (let k = 0; k < 6; k++) pairs.push(body.edges[i * 3 + k]!);
-      at += e.points;
-    }
-    g = { solid, edges: new Float32Array(pairs) };
-    this.geometries.set(key, g);
-    return g;
-  }
-
   /** Matrices of all leaves in their order */
   place(matrices: Float32Array) {
     this.matrices = matrices;
-    const m = new Matrix4();
-    for (const b of this.batches) {
-      b.leaves.forEach((leaf, k) => b.mesh.setMatrixAt(k, m.fromArray(matrices, leaf * 16)));
-      b.mesh.instanceMatrix.needsUpdate = true;
-      (b.lines.geometry.getAttribute("place") as InstancedBufferAttribute).needsUpdate = true;
-      b.mesh.computeBoundingSphere();
+    for (const b of this.batches) b.leaves.forEach((leaf, k) => b.matrix(k, matrices, leaf * 16));
+    const box = this.bounds();
+    if (!box.isEmpty()) {
+      const center = box.getCenter(new Vector3());
+      this.size = box.getSize(new Vector3()).length();
+      this.stage.around(center, this.size / 2, box.min.z);
     }
     this.invalidate();
   }
@@ -214,14 +200,13 @@ export class View {
   }
 
   private paint() {
-    const c = new Color();
+    const [base, tint] = [new Color(), new Color()];
     for (const b of this.batches) {
       b.leaves.forEach((leaf, k) => {
-        c.set(this.tint.get(leaf) ?? this.data.leaves[leaf]!.color);
-        if (this.selected.has(leaf)) c.lerp(this.accent, 0.72);
-        b.mesh.setColorAt(k, c);
+        const green = this.tint.get(leaf);
+        const chosen = this.selected.has(leaf);
+        b.paint(k, base.set(this.data.leaves[leaf]!.color), tint.set(chosen ? this.accent : (green ?? 0)), chosen ? 0.72 : green ? 0.85 : 0);
       });
-      b.mesh.instanceColor!.needsUpdate = true;
     }
     this.invalidate();
   }
@@ -287,18 +272,22 @@ export class View {
   /** The point is in the coordinates of the robot */
   pick(x: number, y: number): Pick | null {
     this.aim(x, y);
-    const hit = this.ray.intersectObjects(this.batches.map((b) => b.mesh), false)[0];
-    const batch = hit && this.batches.find((b) => b.mesh === hit.object);
-    if (!batch || hit.instanceId === undefined) return null;
-    let [face, left] = [0, hit.faceIndex!];
+    const ray = this.ray.ray.clone().applyMatrix4(this.robot.matrixWorld.clone().invert());
+    let [batch, hit] = [null as Batch | null, null as ReturnType<Batch["hit"]>];
+    for (const b of this.batches) {
+      const h = b.hit(ray, hit?.distance ?? Infinity);
+      if (h) [batch, hit] = [b, h];
+    }
+    if (!batch || !hit) return null;
+    let [face, left] = [0, hit.face];
     for (const f of batch.body.solid!.faces) {
       if (left < f.triangles) break;
       left -= f.triangles;
       face++;
     }
-    const p = this.robot.worldToLocal(hit.point.clone());
+    const p = hit.point;
     const eye = this.robot.worldToLocal(this.camera.position.clone());
-    return { leaf: batch.leaves[hit.instanceId]!, face, point: [p.x, p.y, p.z], eye: [eye.x, eye.y, eye.z] };
+    return { leaf: batch.leaves[hit.k]!, face, point: [p.x, p.y, p.z], eye: [eye.x, eye.y, eye.z] };
   }
 
   /** The nearest edge of one leaf on the screen, at most 10 pixels away */
@@ -398,7 +387,10 @@ export class View {
 
   bounds() {
     const box = new Box3();
-    for (const b of this.batches) box.union(new Box3().setFromObject(b.mesh));
+    for (const b of this.batches) {
+      const own = new Box3(v(b.body.solid!.low), v(b.body.solid!.high));
+      for (const leaf of b.leaves) box.union(own.clone().applyMatrix4(this.matrix(leaf)));
+    }
     return box;
   }
 
@@ -406,10 +398,19 @@ export class View {
   fit(from?: V3) {
     const box = this.bounds();
     if (box.isEmpty()) box.set(new Vector3(-400, -400, 0), new Vector3(400, 400, 400));
-    const size = box.getSize(new Vector3()).length();
-    const way = from ? v(from) : this.camera.position.clone().sub(this.controls.target);
+    const way = (from ? v(from) : this.camera.position.clone().sub(this.controls.target)).normalize();
     box.getCenter(this.controls.target);
-    this.camera.position.copy(this.controls.target).add(way.normalize().multiplyScalar(size * 1.75));
+    this.camera.position.copy(this.controls.target).add(way);
+    this.controls.update();
+    this.camera.updateMatrixWorld();
+    // The nearest place from which all corners of the box are in the picture
+    const up = Math.tan((this.camera.fov * Math.PI) / 360) * 0.88;
+    let far = 0;
+    for (let i = 0; i < 8; i++) {
+      const p = new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(this.camera.matrixWorldInverse);
+      far = Math.max(far, p.z + 1 + Math.abs(p.y) / up, p.z + 1 + Math.abs(p.x) / (up * this.camera.aspect));
+    }
+    this.camera.position.copy(this.controls.target).add(way.multiplyScalar(Math.max(far, 20)));
     this.controls.update();
     this.invalidate();
   }

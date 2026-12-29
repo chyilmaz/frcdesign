@@ -4,7 +4,7 @@
 //! be edited later. The list is the authority; the exact solid and the display mesh are derived elsewhere and are never
 //! stored here. Unknown fields read from a file are kept and written back unchanged.
 
-use crate::math::{Frame, Vec3, unit};
+use crate::math::{Frame, Transform, Vec3, unit};
 use crate::sketch::Sketch;
 use crate::{Error, Id, Result};
 use serde::{Deserialize, Serialize};
@@ -248,7 +248,14 @@ pub enum FeatureKind {
     },
     /// Solid of a STEP file. The file is in the asset store of this computer under its SHA-256; the project has only the
     /// reference.
-    Step { sha256: String, file_name: String },
+    Step {
+        sha256: String,
+        file_name: String,
+        /// Only for files of bought components: from the coordinates of the file to the ones of the component. Such a file
+        /// is only shown and measured, so it may have surfaces that OCCT does not accept as a solid.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        place: Option<Transform>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

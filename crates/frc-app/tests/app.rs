@@ -235,6 +235,82 @@ fn a_missing_step_file_can_be_imported_again() {
     assert!(body(&app, &key).0["solid"].is_object());
 }
 
+/// Waits until the folder is read
+fn read_folder(app: &Arc<App>, folder: &Path) -> Value {
+    call(app, "connect_parts", json!({ "path": folder }));
+    loop {
+        let state = call(app, "parts_state", json!({}));
+        if state["running"] == false {
+            return state;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn a_folder_of_makers_gives_the_real_shapes() {
+    let dir = folder();
+    let app = app_in(&dir.join("data"));
+    // A stand-in for the file of a motor: a round body with a thin shaft that points along Y, far from the origin
+    let cylinder = |name: &str, y: f64, d: f64, l: f64| json!({ "name": name, "type": "cylinder", "frame": { "origin": [30, y, 7], "z": [0, 1, 0], "x": [1, 0, 0] },
+        "diameter": d, "length": l, "bore": { "shape": "none" }, "mode": "add" });
+    let part = json!({ "name": "Motor", "material": "steel", "color": "#20c040", "features": [cylinder("Body", 0.0, 60.0, 80.0), cylinder("Shaft", 80.0, 8.0, 20.0)] });
+    let id = call(&app, "run", json!({ "command": { "do": "put_part", "part": part } }))["touched"][0].clone();
+    let files = dir.join("files");
+    std::fs::create_dir_all(files.join("motors")).unwrap();
+    call(&app, "export", json!({ "format": "step", "part": id, "path": files.join("motors/WCP-0940 Kraken X60.STEP") }));
+    std::fs::copy(files.join("motors/WCP-0940 Kraken X60.STEP"), files.join("Our plate.stp")).unwrap();
+    std::fs::write(files.join("damaged.step"), "ISO-10303-21; nothing").unwrap();
+    let number = call(&app, "library", json!({ "text": "wcp-kraken-x60" }))[0]["partNumber"].as_str().unwrap().to_owned();
+    std::fs::rename(files.join("motors/WCP-0940 Kraken X60.STEP"), files.join(format!("motors/{number} Kraken X60.STEP"))).unwrap();
+
+    let state = read_folder(&app, &files);
+    assert_eq!((state["done"].as_u64(), state["failed"].as_array().unwrap().len()), (Some(3), 1), "{state}");
+    assert_eq!(state["failed"][0][0], "damaged");
+    // The index is there after a new start
+    drop(app);
+    let app = app_in(&dir.join("data"));
+    let of = |id: &str| call(&app, "library", json!({ "text": "" })).as_array().unwrap().iter().find(|c| c["id"] == id).cloned().unwrap();
+    assert!(of("wcp-kraken-x60")["cad"]["fileName"].as_str().unwrap().contains("Kraken"));
+    assert_eq!(of("team-ourplate")["status"], "local");
+
+    // The motor stands on its seat with the shaft down, and it has the colour of the file
+    call(&app, "new", json!({ "name": "R" }));
+    let root = call(&app, "state", json!({}))["document"]["root"].clone();
+    let put = |at: [f64; 3]| call(&app, "run", json!({ "command": { "do": "put_instance", "assembly": root,
+        "instance": { "name": "M", "source": { "type": "component", "key": "wcp-kraken-x60" }, "transform": { "at": at, "rotation": [0, 0, 0, 1] } } } }));
+    put([0.0; 3]);
+    let motor = |scene: &Value| body(&app, &scene["shapes"][0]["key"]).0["solid"].clone();
+    let solid = motor(&call(&app, "scene", json!({})));
+    let near = |v: &Value, to: f64| assert!((v.as_f64().unwrap() - to).abs() < 0.01, "{v} is not {to}");
+    for (i, (low, high)) in [(-30.0, 30.0), (-30.0, 30.0), (-20.0, 80.0)].into_iter().enumerate() {
+        near(&solid["low"][i], low);
+        near(&solid["high"][i], high);
+    }
+    assert_eq!(solid["faces"][0]["color"], 0x120c040, "{}", solid["faces"][0]);
+
+    // Two of them share half of a body; the lines through the meshes find it
+    put([0.0, 0.0, 40.0]);
+    let pairs = call(&app, "overlaps", json!({}))["pairs"].clone();
+    let ring = std::f64::consts::PI * 900.0 * 40.0;
+    assert!((pairs[0]["volume_mm3"].as_f64().unwrap() / ring - 1.0).abs() < 0.02, "{pairs} is not {ring}");
+
+    // The robot file has the file of the maker twice, at the correct places
+    call(&app, "export", json!({ "format": "step", "path": dir.join("robot.step") }));
+    let volume = solid["volume"].as_f64().unwrap();
+    call(&app, "new", json!({ "name": "Back" }));
+    call(&app, "import_step", json!({ "path": dir.join("robot.step") }));
+    let back = body(&app, &call(&app, "scene", json!({}))["shapes"][0]["key"]).0["solid"].clone();
+    near(&json!(back["volume"].as_f64().unwrap() / volume), 2.0);
+    (near(&back["low"][2], -20.0), near(&back["high"][2], 120.0));
+
+    // Back to the simple shape
+    call(&app, "component_file", json!({ "component": "wcp-kraken-x60" }));
+    assert!(of("wcp-kraken-x60")["cad"].is_null());
+    call(&app, "component_file", json!({ "component": "wcp-kraken-x60", "path": files.join("Our plate.stp") }));
+    assert_eq!(of("wcp-kraken-x60")["cad"]["fileName"], "Our plate.stp");
+}
+
 #[test]
 fn a_team_adds_its_own_components() {
     let dir = folder();

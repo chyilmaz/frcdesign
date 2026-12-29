@@ -21,7 +21,7 @@ export const raw = (name: string, args: unknown = {}) => send(name, args);
 type Filter = { name: string; extensions: string[] };
 
 /** A path that the person chooses, or null */
-export async function chooseFile(kind: "open" | "save", title: string, filters: Filter[], name?: string): Promise<string | null> {
+export async function chooseFile(kind: "open" | "save" | "folder", title: string, filters: Filter[], name?: string): Promise<string | null> {
   if (inApp) return invoke<string | null>("choose_file", { kind, title, filters, name });
   return window.prompt(title, name ? `/tmp/${name}` : "");
 }

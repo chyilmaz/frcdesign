@@ -1,0 +1,352 @@
+//! Files of makers that the team has on this computer. The files are copied into the data directory; projects have only the
+//! names of the components. A folder of the older application "FRC Tasarım" brings its list of parts, any other folder is
+//! searched for STEP files whose names have the part number of a component.
+
+use crate::{Answer, App, Reply, arg, lock, text};
+use frc_engine::library::{Cad, Component, Status};
+use frc_engine::{Library, orient};
+use frc_geometry::bought;
+use frc_model::math::Vec3;
+use frc_model::{FeatureKind, Transform};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+const UP: Vec3 = [0.0, 0.0, 1.0];
+/// Files that are translated at the same time; one more process stays free for the person
+const AT_ONCE: usize = 2;
+
+/// `parts.json` in the data directory
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct Index {
+    /// Files of components that the application knows
+    files: BTreeMap<String, Cad>,
+    /// Components that came with a folder
+    components: BTreeMap<String, Component>,
+}
+
+impl Index {
+    pub(crate) fn load(data: &Path) -> Result<Index, String> {
+        match std::fs::read(data.join("parts.json")) {
+            Ok(d) => serde_json::from_slice(&d).map_err(text),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Index::default()),
+            Err(e) => Err(text(e)),
+        }
+    }
+
+    pub(crate) fn add_to(&self, library: &mut Library) {
+        for c in self.components.values() {
+            library.put(c.clone());
+        }
+        for (id, cad) in &self.files {
+            if let Some(c) = library.get(id) {
+                library.put(Component { cad: Some(cad.clone()), ..c.clone() });
+            }
+        }
+    }
+}
+
+/// Work of one folder
+#[derive(Default)]
+pub(crate) struct Import {
+    index: Mutex<Index>,
+    running: AtomicBool,
+    cancel: AtomicBool,
+    total: AtomicUsize,
+    done: AtomicUsize,
+    failed: Mutex<Vec<(String, String)>>,
+    now: Mutex<Vec<String>>,
+}
+
+impl Import {
+    pub(crate) fn new(index: Index) -> Import {
+        Import { index: Mutex::new(index), ..Default::default() }
+    }
+}
+
+/// One file and the components that get it
+struct Job {
+    path: PathBuf,
+    up: Vec3,
+    /// Known components
+    known: Vec<String>,
+    /// Or a new one
+    new: Option<Component>,
+}
+
+impl Job {
+    fn name(&self) -> String {
+        self.new.as_ref().map(|c| c.name.clone()).or_else(|| self.known.first().cloned()).unwrap_or_default()
+    }
+}
+
+fn plain(s: &str) -> String {
+    s.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_lowercase()
+}
+
+/// Entry in `library/catalog.json` of the older application
+#[derive(Deserialize)]
+struct OldEntry {
+    id: String,
+    ad: String,
+    marka: String,
+    #[serde(rename = "urunKodu")]
+    code: Option<String>,
+    kategori: String,
+    #[serde(rename = "agirlik_g")]
+    grams: Option<f64>,
+    #[serde(rename = "agirlikKaynagi")]
+    mass_source: Option<String>,
+    #[serde(rename = "kaynakURL")]
+    url: Option<String>,
+    #[serde(rename = "kontrolTarihi")]
+    checked: Option<String>,
+    yukari: Option<String>,
+    basit: Option<String>,
+    dosya: String,
+}
+
+/// Names of the older application for components that have another number or none here
+const SAME: &[(&str, &str)] = &[
+    ("ni-roborio-2", "NI-roboRIO-2"), ("sds-mk4i", "SDS-MK4I"), ("sds-mk4n", "SDS-MK4N"), ("sds-mk5i", "SDS-MK5I"), ("sds-mk5n", "SDS-MK5N"),
+    ("ctre-minion", "WCP-1691"),
+];
+
+fn category(kind: &str, name: &str) -> &'static str {
+    let name = name.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| name.contains(w));
+    match kind {
+        "motor" => "motor",
+        _ if has(&["swerve"]) && !has(&["teker", "wheel"]) => "swerve_module",
+        _ if has(&["rulman", "bearing"]) => "bearing",
+        _ if has(&["redüktör", "gearbox", "planetary"]) => "gearbox",
+        _ if has(&["dişli", "kayış", "kasnak", "zincir", "gear", "belt", "pulley", "sprocket"]) => "power_transmission",
+        _ if has(&["teker", "wheel", "roller", "silindir"]) => "wheel",
+        "mil" => "shaft",
+        _ if has(&["spark", "talon", "victor", "nova", "sürücü"]) => "motor_controller",
+        _ if has(&["sensör", "encoder", "kodlayıcı", "kamera", "limelight", "pigeon", "cancoder", "canrange", "gyro"]) => "sensor",
+        _ if has(&["akü", "sigorta", "pdh", "pdp", "güç", "breaker"]) => "power",
+        "elektronik" => "electronics",
+        _ => "structure",
+    }
+}
+
+impl OldEntry {
+    fn component(&self) -> Component {
+        let note = [self.mass_source.as_deref().map(|s| format!("Ağırlık: {s}.")), self.basit.clone()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+        let link = self.url.iter().filter(|u| u.starts_with("https://"));
+        Component {
+            id: self.id.clone(), name: self.ad.clone(), manufacturer: self.marka.clone(), part_number: self.code.clone(),
+            category: category(&self.kategori, &self.ad).into(), mass_kg: self.grams.map(|g| g / 1000.0), envelope_mm: None, shape: None, specs: Map::new(), ports: vec![],
+            sources: link.map(|u| frc_engine::library::SourceLink { url: u.clone(), what: String::new(), retrieved: self.checked.clone() }).collect(),
+            verified: None, status: Status::Local, data_licence: String::new(), cad_url: None, cad: None,
+            description_en: "From the parts folder of the team.".into(), description_tr: note,
+        }
+    }
+}
+
+fn old_folder(folder: &Path) -> Option<PathBuf> {
+    [folder.to_path_buf(), folder.join("library"), folder.join("program/library")].into_iter().find(|p| p.join("catalog.json").is_file())
+}
+
+/// STEP files below a folder, not deeper than `depth`
+fn step_files(folder: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if entry.file_type().is_ok_and(|t| t.is_dir()) {
+            if depth > 0 {
+                step_files(&path, depth - 1, out);
+            }
+        } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("step") || e.eq_ignore_ascii_case("stp")) && out.len() < 5000 {
+            out.push(path);
+        }
+    }
+}
+
+fn plan(folder: &Path, library: &Library) -> Result<Vec<Job>, String> {
+    // A length of stock is cut in the project, so its shape stays our own
+    let fits = |c: &&Component| !c.has_length() && c.category != "fastener";
+    if let Some(old) = old_folder(folder) {
+        let list = std::fs::read_to_string(old.join("catalog.json")).map_err(text)?;
+        let list: Vec<OldEntry> = serde_json::from_str(&list).map_err(|e| format!("catalog.json: {e}"))?;
+        let jobs = list.iter().filter(|e| !e.dosya.contains("..")).map(|e| {
+            let same = |c: &&Component| {
+                let number = |n: &String| [Some(&e.id), e.code.as_ref()].into_iter().flatten().any(|m| plain(m) == plain(n));
+                SAME.iter().any(|(ours, theirs)| c.id == *ours && e.id.eq_ignore_ascii_case(theirs)) || c.part_number.as_ref().is_some_and(number)
+            };
+            let known: Vec<String> = library.all().filter(|c| c.status != Status::Local).filter(fits).filter(same).map(|c| c.id.clone()).collect();
+            Job {
+                path: old.join(&e.dosya), up: if e.yukari.as_deref() == Some("y") { [0.0, 1.0, 0.0] } else { UP },
+                new: known.is_empty().then(|| e.component()), known,
+            }
+        });
+        return Ok(jobs.filter(|j| j.path.is_file()).collect());
+    }
+    let mut files = vec![];
+    step_files(folder, 6, &mut files);
+    files.sort();
+    let jobs = files.into_iter().map(|path| {
+        let stem = path.file_stem().map_or_else(String::new, |s| s.to_string_lossy().into_owned());
+        let has = |c: &&Component| c.part_number.as_ref().is_some_and(|n| plain(n).len() >= 5 && plain(&stem).contains(&plain(n)));
+        let known: Vec<String> = library.all().filter(fits).filter(has).map(|c| c.id.clone()).collect();
+        let new = known.is_empty().then(|| Component {
+            id: format!("team-{}", plain(&stem)), name: stem.clone(), manufacturer: String::new(), part_number: None, category: category("", &stem).into(), mass_kg: None,
+            envelope_mm: None, shape: None, specs: Map::new(), ports: vec![], sources: vec![], verified: None, status: Status::Local, data_licence: String::new(),
+            cad_url: None, cad: None, description_en: "From the parts folder of the team.".into(), description_tr: "Takımın parça klasöründen.".into(),
+        });
+        Job { path, up: UP, known, new }
+    });
+    Ok(jobs.collect())
+}
+
+impl App {
+    /// Copies a file into the data directory, translates it and finds its place in the coordinates of the component
+    fn take_file(&self, path: &Path, category: &str, up: Vec3) -> Result<(Cad, frc_geometry::protocol::Solid), String> {
+        let data = crate::files::read(path)?;
+        if !data.starts_with(b"ISO-10303-21") {
+            return Err("this is not a STEP file".into());
+        }
+        let sha256 = Sha256::digest(&data).iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let copy = self.places.data.join("assets").join(format!("{sha256}.step"));
+        if !copy.exists() {
+            // A copy on the same disk takes no space on macOS
+            let part = copy.with_extension(format!("part{:?}", std::thread::current().id()).replace(['(', ')'], ""));
+            std::fs::copy(path, &part).and_then(|_| std::fs::rename(&part, &copy)).map_err(text)?;
+        }
+        drop(data);
+        let file_name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let step = |place| [FeatureKind::Step { sha256: sha256.clone(), file_name: file_name.clone(), place: Some(place) }];
+        let raw = self.engine.describe(&step(Transform::default())).map_err(text)?;
+        let place = orient::place(category, &raw, up);
+        let steps = step(place);
+        debug_assert!(bought(&steps));
+        let body = self.engine.body(&steps).map_err(text)?;
+        Ok((Cad { sha256, file_name, place }, body.solid.clone()))
+    }
+
+    fn save_parts(&self, index: &Index) -> Result<(), String> {
+        crate::write_whole(&self.places.data.join("parts.json"), &serde_json::to_vec(index).map_err(text)?).map_err(text)
+    }
+
+    /// Writes the index and gives the library the new files
+    fn publish(&self) -> Result<(), String> {
+        let index = lock(&self.parts.index);
+        self.save_parts(&index)?;
+        let mut library = self.library.write().unwrap_or_else(|e| e.into_inner());
+        let mut all = (**library).clone();
+        index.add_to(&mut all);
+        *library = Arc::new(all);
+        Ok(())
+    }
+
+    fn put_file(&self, known: &[String], new: Option<Component>, cad: Cad, size: Vec3) {
+        let mut index = lock(&self.parts.index);
+        for id in known {
+            index.files.insert(id.clone(), cad.clone());
+        }
+        if let Some(c) = new {
+            index.components.insert(c.id.clone(), Component { cad: Some(cad), envelope_mm: Some(size.map(|v| (v * 100.0).round() / 100.0)), ..c });
+        }
+    }
+
+    /// Starts the work for a folder. `parts_state` tells how far it is.
+    pub(crate) fn connect_parts(self: &Arc<Self>, args: &Value) -> Answer {
+        let folder: PathBuf = arg(args, "path")?;
+        let jobs = plan(&folder, &self.library())?;
+        if jobs.is_empty() {
+            return Err("there is no STEP file in this folder".into());
+        }
+        let p = &self.parts;
+        if p.running.swap(true, Ordering::AcqRel) {
+            return Err("another folder is being read".into());
+        }
+        p.cancel.store(false, Ordering::Relaxed);
+        p.total.store(jobs.len(), Ordering::Relaxed);
+        p.done.store(0, Ordering::Relaxed);
+        lock(&p.failed).clear();
+        let app = self.clone();
+        std::thread::spawn(move || app.read_parts(jobs));
+        Ok(Reply::Json(self.parts_state()))
+    }
+
+    fn read_parts(&self, jobs: Vec<Job>) {
+        let (p, next) = (&self.parts, AtomicUsize::new(0));
+        std::thread::scope(|s| {
+            for _ in 0..AT_ONCE.min(jobs.len()) {
+                s.spawn(|| {
+                    while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)).filter(|_| !p.cancel.load(Ordering::Relaxed)) {
+                        lock(&p.now).push(job.name());
+                        let library = self.library();
+                        let category = job.new.as_ref().map(|c| &*c.category).or_else(|| Some(&*library.get(job.known.first()?)?.category)).unwrap_or("structure");
+                        let result = self.take_file(&job.path, category, job.up).and_then(|(cad, solid)| {
+                            let size = std::array::from_fn(|i| solid.high[i] - solid.low[i]);
+                            // The library changes in groups, because the window reads all of it again
+                            self.put_file(&job.known, job.new.clone(), cad, size);
+                            if p.done.load(Ordering::Relaxed) % 20 == 0 { self.publish() } else { Ok(()) }
+                        });
+                        if let Err(e) = result {
+                            self.note("warning", format!("{}: {e}", job.path.display()));
+                            lock(&p.failed).push((job.name(), e));
+                        }
+                        lock(&p.now).retain(|n| *n != job.name());
+                        p.done.fetch_add(1, Ordering::Relaxed);
+                    }
+                });
+            }
+        });
+        if let Err(e) = self.publish() {
+            self.note("error", format!("parts: {e}"));
+        }
+        self.note("info", format!("{} of {} part files read, {} failed", p.done.load(Ordering::Relaxed), jobs.len(), lock(&p.failed).len()));
+        p.running.store(false, Ordering::Release);
+    }
+
+    pub(crate) fn parts_state(&self) -> Value {
+        let p = &self.parts;
+        let index = lock(&p.index);
+        json!({
+            "running": p.running.load(Ordering::Acquire), "total": p.total.load(Ordering::Relaxed), "done": p.done.load(Ordering::Relaxed), "now": *lock(&p.now),
+            "failed": *lock(&p.failed), "files": index.files.len() + index.components.len(),
+        })
+    }
+
+    pub(crate) fn stop_parts(&self) -> Value {
+        self.parts.cancel.store(true, Ordering::Relaxed);
+        self.parts_state()
+    }
+
+    /// One file for one component, or back to the simple shape without a `path`
+    pub(crate) fn component_file(&self, args: &Value) -> Answer {
+        let id: String = arg(args, "component")?;
+        let library = self.library();
+        let c = library.get(&id).ok_or("the component is not in the library")?;
+        if c.has_length() {
+            return Err("this is stock that is cut to a length; it keeps its own shape".into());
+        }
+        match args["path"].as_str() {
+            Some(path) => {
+                let up = if args["up"] == "y" { [0.0, 1.0, 0.0] } else { UP };
+                let (cad, solid) = self.take_file(Path::new(path), &c.category, up)?;
+                let size = std::array::from_fn(|i| solid.high[i] - solid.low[i]);
+                self.put_file(&[id.clone()], None, cad, size);
+                self.publish()?;
+            }
+            None => {
+                let mut index = lock(&self.parts.index);
+                index.files.remove(&id);
+                index.components.remove(&id);
+                self.save_parts(&index)?;
+                let mut library = self.library.write().unwrap_or_else(|e| e.into_inner());
+                let mut all = (**library).clone();
+                all.put(Component { cad: None, ..c.clone() });
+                *library = Arc::new(all);
+            }
+        }
+        Ok(Reply::Json(json!(self.library().get(&id))))
+    }
+}

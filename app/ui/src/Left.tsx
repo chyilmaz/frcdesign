@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { call } from "./api";
 import { error, isTurkish, number, t } from "./i18n";
+import { MakerFile } from "./Files";
 import { Icon, Num, Pick } from "./parts";
 import {
   assemblyOf, attempt, decide, doc, follow, instanceAt, redraw, run, select, set, showProposal, useStore,
@@ -135,6 +136,7 @@ function Library() {
       <div className="pad">
         <div className="search"><Icon name="search" /><input value={text} placeholder={t("Search components")} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} /></div>
         <Pick label={t("Category")} value={category} onChange={setCategory} options={[["", t("All categories")], ...Object.entries(CATEGORIES).map(([k, n]) => [k, t(n)] as const)]} />
+        {![...library.values()].some((c) => c.cad) && <button className="soft" onClick={() => set({ dialog: "parts" })}><Icon name="folder" />{t("Get the real shapes of parts")}</button>}
       </div>
       <div className="scroll">
         {found.map((c) => (
@@ -176,6 +178,7 @@ export function ComponentCard({ c, placed }: { c: Component; placed?: boolean })
           <span key={k} className="pair"><dt>{specName(k)}</dt><dd>{spec(v)}</dd></span>
         ))}
       </dl>
+      <MakerFile c={c} />
       <p className="small"><i className={`status ${c.status}`} /> {t(STATUS[c.status]!)}{c.verified && `, ${c.verified}`}</p>
       {c.sources.map((x) => <p key={x.url} className="small cut"><a href={x.url} target="_blank" rel="noreferrer">{x.url.replace(/^https:\/\/(www\.)?/, "")}</a></p>)}
       {!placed && (

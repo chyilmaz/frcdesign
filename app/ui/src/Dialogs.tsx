@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { call, chooseFile, confirm } from "./api";
 import { motorsOf } from "./Bottom";
 import { commands } from "./commands";
+import { PartsFolder } from "./Files";
 import { error, isTurkish, t } from "./i18n";
 import { Check, Dialog, Num, Pick, Row, Text } from "./parts";
 import { attempt, change, loadSettings, s, saveSettings, say, selection, set, useStore, viewport } from "./store";
@@ -20,6 +21,7 @@ export function Dialogs() {
     case "template": return <TemplateDialog />;
     case "export": return <ExportDialog />;
     case "recovery": return <RecoveryDialog />;
+    case "parts": return <PartsFolder />;
     case "about": return <About />;
     default: return null;
   }

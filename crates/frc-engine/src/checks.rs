@@ -109,7 +109,7 @@ pub struct Extent {
 
 /// `zone` is the height of the bumper zone above the floor in millimetres; the floor is at the lowest point of the robot
 pub fn extent(scene: &Scene, bodies: &[Option<Arc<Body>>], zone: Option<[f64; 2]>) -> Extent {
-    let shapes: Vec<_> = bodies.iter().map(|b| b.as_ref().map(|b| (b.positions(), b.triangles()))).collect();
+    let shapes: Vec<_> = bodies.iter().map(|b| b.as_ref().map(|b| b.rough())).collect();
     let place = |leaf: &crate::scene::Leaf| -> Vec<[f64; 3]> {
         shapes[leaf.shape].as_ref().map_or(vec![], |(p, _)| p.iter().map(|p| leaf.transform.point(p.map(f64::from))).collect())
     };
@@ -172,7 +172,7 @@ pub struct Reach {
 
 /// Vertices that are farthest in many directions. The error of the reach is less than 1 % of the size of the part.
 fn extremes(body: &Body) -> Vec<[f64; 3]> {
-    let points = body.positions();
+    let (points, _) = body.rough();
     let mut chosen = std::collections::BTreeSet::new();
     // Even directions on a sphere, by the golden angle
     for n in 0..200 {

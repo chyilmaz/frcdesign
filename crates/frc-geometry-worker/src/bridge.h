@@ -19,6 +19,8 @@ struct ViewData;
 
 struct Shape {
     TopoDS_Shape shape;
+    /// For each face in the order of `mesh`: 0 without a colour, else 0x1rrggbb. Empty for shapes that were made here.
+    std::vector<uint32_t> colors;
 };
 
 /// Faces from closed outlines. The segments of one wire are consecutive; the first wire of a face is the outer one.
@@ -40,10 +42,15 @@ std::unique_ptr<Shape> blend(const Shape& s, bool chamfer, uint8_t selector, rus
 std::array<double, 6> bounds(const Shape& s);
 /// An empty text if every shape is a valid solid
 rust::String fault(const Shape& s);
-SolidData mesh(const Shape& s, double linear, double angular);
+/// Without `linear` there are only the faces and the measures. Edges shorter than `shortest` are left out; a face without triangles is an error unless `loose`
+SolidData mesh(const Shape& s, double linear, double angular, double shortest, bool loose);
 /// Edges as a viewer in the direction `to` sees them, on a plane with the direction `x` to the right
 ViewData view(const Shape& s, Point to, Point x);
-std::unique_ptr<Shape> read_step(rust::Slice<const uint8_t> data);
+/// `loose` accepts surfaces without a solid
+std::unique_ptr<Shape> read_step(rust::Slice<const uint8_t> data, bool loose);
+/// The same shape in the format of OCCT, which is read much faster than STEP
+rust::Vec<uint8_t> pack(const Shape& s);
+std::unique_ptr<Shape> unpack(rust::Slice<const uint8_t> data);
 
 /// STEP document with names, colours, tree and shared parts (XCAF)
 struct Document {

@@ -2,10 +2,13 @@
 //!
 //! A request is one JSON line: `{"id": 1, "request": Request}`. The answer is one JSON line `{"id": 1, "ok": ..., "error":
 //! null, "bytes": n}` and then `n` bytes. The bytes of a body are, little-endian: positions and normals (3 × f32 for each
-//! vertex), indices (3 × u32 for each triangle), points of the edges (3 × f32).
+//! vertex), indices (3 × u32 for each triangle), points of the edges (3 × f32), then the indices of each coarser mesh. The
+//! coarser meshes use the same vertices.
 
+use crate::tree::Tree;
 use frc_model::math::Vec3;
 use frc_model::{Feature, FeatureKind, Id, Transform};
+use std::sync::{Arc, OnceLock};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -21,6 +24,8 @@ pub enum Request {
         #[serde(default)]
         fine: bool,
     },
+    /// The answer is [`Solid`] without triangles and edges
+    Describe { steps: Vec<FeatureKind> },
     /// The bytes are the STEP file. `nodes` refer to products, and after them to earlier nodes; the last node is the root.
     Step { products: Vec<Product>, nodes: Vec<Node> },
     /// The answer is the volume that `a` and `b` share, in mm³. `transform` places `b` in the coordinates of `a`.
@@ -85,6 +90,21 @@ pub struct Face {
     pub area: f64,
     /// Number of triangles; the faces are in the order of the triangles
     pub triangles: u32,
+    /// 0x1rrggbb, or 0 when the file gave no colour
+    #[serde(default, skip_serializing_if = "none")]
+    pub color: u32,
+}
+
+fn none(v: &u32) -> bool {
+    *v == 0
+}
+
+/// A mesh with fewer triangles, for a picture from far away
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Coarse {
+    pub triangles: usize,
+    /// Largest distance from the first mesh, in mm
+    pub error: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -107,7 +127,7 @@ pub struct Edge {
 }
 
 /// Exact measures from OCCT, not from the mesh, and the sizes of the mesh
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Solid {
     pub volume: f64,
     pub area: f64,
@@ -123,6 +143,9 @@ pub struct Solid {
     pub vertices: usize,
     pub triangles: usize,
     pub edge_points: usize,
+    /// From fine to coarse
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub coarse: Vec<Coarse>,
     /// Time in the geometry process
     pub ms: f64,
 }
@@ -140,11 +163,24 @@ pub struct ViewLine {
 }
 
 /// Checked geometry of one part
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone)]
 pub struct Body {
     pub solid: Solid,
     /// As the geometry process sent it, ready for the viewport
     pub mesh: Vec<u8>,
+    tree: OnceLock<Arc<Tree>>,
+}
+
+impl PartialEq for Body {
+    fn eq(&self, other: &Body) -> bool {
+        self.solid == other.solid && self.mesh == other.mesh
+    }
+}
+
+impl std::fmt::Debug for Body {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "Body({:?}, {} bytes)", self.solid, self.mesh.len())
+    }
 }
 
 fn floats(bytes: &[u8]) -> impl Iterator<Item = f32> + '_ {
@@ -152,6 +188,41 @@ fn floats(bytes: &[u8]) -> impl Iterator<Item = f32> + '_ {
 }
 
 impl Body {
+    pub fn new(solid: Solid, mesh: Vec<u8>) -> Body {
+        Body { solid, mesh, tree: OnceLock::new() }
+    }
+
+    /// For rays; made at the first use
+    pub fn tree(&self) -> &Tree {
+        self.tree.get_or_init(|| Arc::new(Tree::new(self)))
+    }
+
+    /// Points and triangles that are at most 0.3 mm away from the mesh, for the sizes of a robot
+    pub fn rough(&self) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
+        let (points, fine) = (self.positions(), self.triangles());
+        let mut start = self.solid.vertices * 24 + self.solid.triangles * 12 + self.solid.edge_points * 12;
+        let mut best = fine;
+        for c in &self.solid.coarse {
+            let end = start + c.triangles * 12;
+            if c.error <= 0.3 {
+                let all: Vec<u32> = self.mesh[start..end].as_chunks::<4>().0.iter().map(|b| u32::from_le_bytes(*b)).collect();
+                best = all.as_chunks::<3>().0.to_vec();
+            }
+            start = end;
+        }
+        // Only the points that are used
+        let (mut new, mut out) = (vec![u32::MAX; points.len()], vec![]);
+        for i in best.iter_mut().flatten() {
+            let n = &mut new[*i as usize];
+            if *n == u32::MAX {
+                *n = out.len() as u32;
+                out.push(points[*i as usize]);
+            }
+            *i = *n;
+        }
+        (out, best)
+    }
+
     pub fn positions(&self) -> Vec<[f32; 3]> {
         let all: Vec<f32> = floats(&self.mesh[..self.solid.vertices * 12]).collect();
         all.as_chunks::<3>().0.to_vec()
@@ -167,16 +238,16 @@ impl Body {
     /// Points of each edge
     pub fn edge_lines(&self) -> Vec<Vec<[f32; 3]>> {
         let start = self.solid.vertices * 24 + self.solid.triangles * 12;
-        let all: Vec<f32> = floats(&self.mesh[start..]).collect();
+        let all: Vec<f32> = floats(&self.mesh[start..start + self.solid.edge_points * 12]).collect();
         let mut points = all.as_chunks::<3>().0.iter().copied();
         self.solid.edges.iter().map(|e| points.by_ref().take(e.points as usize).collect()).collect()
     }
 
     /// Only geometry that passes may be shown: the lengths agree, all numbers are finite, each vertex exists, and the
-    /// closed mesh has nearly the volume of the solid.
-    pub fn check(&self) -> Result<(), String> {
+    /// closed mesh has nearly the volume of the solid. The file of a maker can have open surfaces, so `bought` skips the volume.
+    pub fn check(&self, bought: bool) -> Result<(), String> {
         let s = &self.solid;
-        if self.mesh.len() != s.vertices * 24 + s.triangles * 12 + s.edge_points * 12 {
+        if self.mesh.len() != s.vertices * 24 + (s.triangles + s.coarse.iter().map(|c| c.triangles).sum::<usize>()) * 12 + s.edge_points * 12 {
             return Err("the mesh has the wrong length".into());
         }
         if s.faces.iter().map(|f| f.triangles as usize).sum::<usize>() != s.triangles
@@ -184,7 +255,7 @@ impl Body {
         {
             return Err("the faces or the edges do not give the mesh".into());
         }
-        if !(s.volume.is_finite() && s.volume > 0.0) || s.low.iter().chain(&s.high).any(|v| !v.is_finite()) {
+        if !(s.volume.is_finite() && (bought || s.volume > 0.0)) || s.low.iter().chain(&s.high).any(|v| !v.is_finite()) {
             return Err("the solid has no volume".into());
         }
         if floats(&self.mesh[..s.vertices * 24]).any(|v| !v.is_finite()) {
@@ -193,6 +264,9 @@ impl Body {
         let (points, triangles) = (self.positions(), self.triangles());
         if triangles.iter().flatten().any(|&i| i as usize >= points.len()) {
             return Err("a triangle has a vertex that does not exist".into());
+        }
+        if bought {
+            return Ok(());
         }
         // Relative to the centre, so a large distance from the origin does not reduce the accuracy
         let p = |i: u32| -> Vec3 { std::array::from_fn(|k| points[i as usize][k] as f64 - s.center[k]) };

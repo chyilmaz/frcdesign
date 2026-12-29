@@ -4,11 +4,12 @@ mod kernel;
 
 use cxx::UniquePtr;
 use frc_geometry::outline::{Sweep, swept};
-use frc_geometry::protocol::{Curve, Edge, Face, Fault, Request, Solid, Surface, View, ViewLine};
+use frc_geometry::protocol::{Coarse, Curve, Edge, Face, Fault, Request, Solid, Surface, View, ViewLine};
 use frc_model::math::{Vec3, add, scale, sub, unit};
 use frc_model::sketch::{Region, Segment};
 use frc_model::{Counterbore, EdgeSet, FeatureKind, Frame, Mode, Transform};
 use kernel::{Shape, SolidData};
+use meshopt::SimplifyOptions;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
@@ -83,7 +84,29 @@ fn drills(frame: &Frame, points: &[[f64; 2]], diameter: f64, depth: Option<f64>,
     Ok(all)
 }
 
+/// The steps are the file of a maker and nothing else
+fn bought(steps: &[FeatureKind]) -> bool {
+    matches!(steps, [FeatureKind::Step { place: Some(_), .. }])
+}
+
 impl Worker {
+    /// Shape of a STEP file. OCCT needs seconds for a large one, so the shape is kept in its own format beside the file.
+    fn file(&self, sha256: &str, name: &str, loose: bool) -> Result<UniquePtr<Shape>, String> {
+        let fast = self.assets.join(format!("{sha256}.shape{}", if loose { "-l" } else { "" }));
+        if let Some(shape) = std::fs::read(&fast).ok().and_then(|data| kernel::unpack(&data).ok()) {
+            return Ok(shape);
+        }
+        let path = self.assets.join(format!("{sha256}.step"));
+        let data = std::fs::read(path).map_err(|_| format!("the file {name} is not on this computer; import it again"))?;
+        let shape = kernel::read_step(&data, loose).map_err(text)?;
+        if data.len() > 200_000 {
+            // Another process can write the same file; each one has its own unfinished copy. Without the copy it is only slower.
+            let part = fast.with_extension(format!("part{}", std::process::id()));
+            let _ = kernel::pack(&shape).map_err(text).and_then(|d| std::fs::write(&part, d).and_then(|_| std::fs::rename(&part, &fast)).map_err(text));
+        }
+        Ok(shape)
+    }
+
     /// The solid that a step adds or removes. `before` is the part at the place of that step.
     fn tool(&self, kind: &FeatureKind, before: Option<&Shape>) -> Result<(UniquePtr<Shape>, Mode), String> {
         if let Some(s) = swept(kind) {
@@ -94,10 +117,9 @@ impl Worker {
                 let solid = before.ok_or("there is no solid for the hole")?;
                 Ok((drills(frame, points, *diameter, *depth, *counterbore, solid)?, Mode::Cut))
             }
-            FeatureKind::Step { sha256, file_name } => {
-                let path = self.assets.join(format!("{sha256}.step"));
-                let data = std::fs::read(path).map_err(|_| format!("the file {file_name} is not on this computer; import it again"))?;
-                Ok((kernel::read_step(&data).map_err(text)?, Mode::Add))
+            FeatureKind::Step { sha256, file_name, place } => {
+                let solid = self.file(sha256, file_name, place.is_some())?;
+                Ok((if let Some(t) = place { kernel::moved(&solid, matrix(t)).map_err(text)? } else { solid }, Mode::Add))
             }
             _ => Err("this step cannot be repeated".into()),
         }
@@ -167,6 +189,10 @@ impl Worker {
     }
 
     fn build(&mut self, steps: &[FeatureKind]) -> Result<Solids, Fault> {
+        if bought(steps) {
+            // Large and quick to read again, so it is not remembered
+            return self.step(steps, 0, None).map(Rc::new).map_err(|e| Fault::new(Some(0), e));
+        }
         let mut keys = Vec::with_capacity(steps.len());
         let mut key = String::new();
         for s in steps {
@@ -206,9 +232,18 @@ impl Worker {
                 let size = frc_model::math::length(sub(high, low));
                 // For the window: at most 0.3 mm beside the exact surface; a file is ten times finer
                 let (linear, angular) = if fine { ((size * 1e-4).clamp(0.005, 0.03), 0.1) } else { ((size * 1e-3).clamp(0.02, 0.3), 0.35) };
-                let data = kernel::mesh(&shape, linear, angular).map_err(plain)?;
+                let shortest = if bought(&steps) { size * 0.01 } else { 0.0 };
+                let data = kernel::mesh(&shape, linear, angular, shortest, bought(&steps)).map_err(plain)?;
                 write_mesh(&data, payload);
-                Ok(json!(solid(data, low, high, start)))
+                let coarse = if fine { vec![] } else { coarser(&data, payload) };
+                Ok(json!(solid(data, low, high, coarse, start)))
+            }
+            Request::Describe { steps } => {
+                let start = Instant::now();
+                let shape = self.build(&steps)?;
+                let b = kernel::bounds(&shape).map_err(plain)?;
+                let data = kernel::mesh(&shape, 0.0, 0.0, 0.0, true).map_err(plain)?;
+                Ok(json!(solid(data, [b[0], b[1], b[2]], [b[3], b[4], b[5]], vec![], start)))
             }
             Request::Step { products, nodes } => {
                 let mut doc = kernel::document().map_err(plain)?;
@@ -256,7 +291,30 @@ fn write_mesh(data: &SolidData, out: &mut Vec<u8>) {
     out.extend(data.lines.iter().flat_map(|v| v.to_le_bytes()));
 }
 
-fn solid(data: SolidData, low: Vec3, high: Vec3, start: Instant) -> Solid {
+/// Adds the indices of meshes with fewer triangles
+fn coarser(data: &SolidData, out: &mut Vec<u8>) -> Vec<Coarse> {
+    let (mut list, mut last) = (vec![], data.indices.len());
+    if last < 3 * 3000 {
+        return list;
+    }
+    let points: &[[f32; 3]] = data.positions.as_chunks::<3>().0;
+    let options = SimplifyOptions::ErrorAbsolute | SimplifyOptions::Prune | SimplifyOptions::Permissive;
+    for wanted in [0.25, 1.0, 4.0] {
+        let mut error = 0.0;
+        let indices = meshopt::simplify_decoder(&data.indices, points, 0, wanted, options, Some(&mut error));
+        // A mesh that is not much smaller is only more memory
+        if indices.is_empty() || indices.len() * 10 > last * 7 {
+            continue;
+        }
+        last = indices.len();
+        let indices = meshopt::optimize_vertex_cache(&indices, points.len());
+        out.extend(indices.iter().flat_map(|v| v.to_le_bytes()));
+        list.push(Coarse { triangles: indices.len() / 3, error: error as f64 });
+    }
+    list
+}
+
+fn solid(data: SolidData, low: Vec3, high: Vec3, coarse: Vec<Coarse>, start: Instant) -> Solid {
     let faces = data.faces.iter().map(|f| Face {
         surface: match f.kind {
             1 => Surface::Plane { center: f.origin, normal: f.axis, x: f.x },
@@ -265,6 +323,7 @@ fn solid(data: SolidData, low: Vec3, high: Vec3, start: Instant) -> Solid {
         },
         area: f.area,
         triangles: f.triangles,
+        color: f.color,
     });
     let edges = data.edges.iter().map(|e| Edge {
         curve: match e.kind {
@@ -290,6 +349,7 @@ fn solid(data: SolidData, low: Vec3, high: Vec3, start: Instant) -> Solid {
         vertices: data.positions.len() / 3,
         triangles: data.indices.len() / 3,
         edge_points: data.lines.len() / 3,
+        coarse,
         ms: start.elapsed().as_secs_f64() * 1e3,
     }
 }
