@@ -84,3 +84,17 @@ Other corrections are in tests: a locked file, places of the macOS folder of Goo
 - `claude mcp add` in PowerShell, and Claude with a real account
 - That idle geometry processes end: in the test only one was left before the wait
 - The folder of Google Drive on its own drive letter; the test chooses the folder directly
+
+## Second run: the simple design screen (30 December 2026)
+
+Same machine, branch `fix/package-window`.
+
+- The package with the new window passes all 14 points of `tools/release/windows.py check`.
+- All 136 window tests ran. In the last run of each test one failed: *snapping stays fast on a robot with more than 550 parts*, at its limit of time
+  (see above). On the Mac mini M4 all 136 pass.
+- The graphics of the machine stop for up to one second when the program lowers its resolution (seen in the measurement of pictures
+  per second). After that it draws 50 pictures per second.
+- Two runs stopped for minutes at the start of a browser. The next run of the same tests went through.
+- Corrected: two quick changes of the settings lost the first one; each change of a setting made the picture slow for some seconds;
+  pictures for files had no dark corners on a slow computer; `windows.py build` could pack a program with an old window.
+- The core tests did not run again on Windows. On macOS all 299 pass.

@@ -716,12 +716,13 @@ export class View {
     camera.lookAt(target);
     camera.aspect = width / height;
     this.marks.visible = false;
-    const full = this.full;
-    this.full = 1;
+    // A picture for a file or for Claude is complete also on a slow computer
+    const { full, bare } = this;
+    [this.full, this.bare] = [1, false];
     renderer.setSize(width, height, false);
     this.ratio(this.full);
     this.show();
-    this.full = full;
+    [this.full, this.bare] = [full, bare];
     const png = renderer.domElement.toDataURL("image/png").split(",")[1]!;
     camera.position.copy(old.place);
     camera.quaternion.copy(old.turn);
