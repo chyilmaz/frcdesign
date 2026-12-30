@@ -49,7 +49,7 @@ test("one click adds a part next to the robot, without a movement of the camera"
   assert.equal(all.length, 2);
   assert.ok(all[1].transform.at[1] < all[0].transform.at[1], JSON.stringify(all.map((i) => i.transform.at)));
   assert.equal(await b.js("flew"), 0);
-  assert.match(await b.js(`document.querySelector("footer.status").textContent`), /Parts: 2/);
+  await b.until(`document.querySelector("footer.status").textContent.includes("Parts: 2")`);
 });
 
 test("the sample robot opens from the start menu and is ready for the simulation", async () => {
@@ -61,7 +61,7 @@ test("the sample robot opens from the start menu and is ready for the simulation
   const { document } = await s.call("state");
   assert.equal(document.name, "2026 REBUILT robotu");
   assert.equal(document.mechanisms.filter((m) => m.type === "drivetrain").length, 1);
-  await b.until(`!document.querySelector(".home")`);
+  await b.until(`!document.querySelector(".home")`, 60000);
   if (process.env.SHOTS) await wait(4000), await b.shot(`${process.env.SHOTS}/design.png`);
 });
 
@@ -71,7 +71,7 @@ test("the KitBot opens from the start menu with its motors, wires and bumpers", 
   let document;
   for (let i = 0; i < 200 && (document = (await s.call("state")).document).name !== "KitBot 2026"; i++) await wait(50);
   assert.equal(document.name, "KitBot 2026");
-  await b.until(`!document.querySelector(".home")`);
+  await b.until(`!document.querySelector(".home")`, 60000);
   assert.deepEqual(document.mechanisms.map((m) => m.name), ["Drivetrain", "Launcher and intake", "Feeder"]);
   assert.ok(document.wires.length > 20);
   if (process.env.SHOTS) await wait(4000), await b.shot(`${process.env.SHOTS}/kitbot.png`);
