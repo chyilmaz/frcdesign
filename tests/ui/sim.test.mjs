@@ -125,6 +125,30 @@ test("aim and shoot bring the pieces into the hub", async () => {
   await until(async () => (await b.js(`document.querySelector('.sim [aria-label="Blue points"] b').textContent`)) === String((await sim()).score[0]), "the points in the window");
 });
 
+test("ways of the pieces fade, the wheel moves the camera away, and the intake runs by itself", async () => {
+  await until(async () => (await b.js("simulation.view.shots.about().lines")) === 0 && (await b.js("simulation.view.shots.about().ends")) === 0, "the ways are gone");
+  const far = () => b.js(`(() => { const v = simulation.view, a = v.camera.position, r = v.bots[0].group.position; return a.distanceTo(r); })()`);
+  const near = await far();
+  const turn = (y) => b.js(`document.querySelector(".sim canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: ${y}, bubbles: true, cancelable: true }))`);
+  for (let i = 0; i < 6; i++) await turn(120);
+  await until(async () => (await far()) > near * 2, "the camera goes away");
+  await turn(-150);
+  await until(async () => (await far()) < near * 3, "and comes back");
+  await again();
+  await start();
+  const intake = async () => (await sim()).mechanisms.find((m) => m.name === "Intake").speed;
+  assert.ok((await intake()) < 10, "it stands");
+  await b.press("Auto intake", ".sim .bar");
+  // Eight pieces are in the robot, and it has space for more
+  await until(async () => (await intake()) > 100, "the intake runs without a key");
+  await b.press("Auto intake", ".sim .bar");
+  await until(async () => (await intake()) < 60, "and stops");
+  await b.js("simulation.view.zooms.follow = 1");
+  const frames = await b.js("simulation.view.frames");
+  await wait(1000);
+  console.log("pictures in a second:", (await b.js("simulation.view.frames")) - frames);
+});
+
 test("a gamepad drives, and small movements of a stick do nothing", async () => {
   await again();
   await tab("Controls");

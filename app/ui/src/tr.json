@@ -2869,5 +2869,14 @@
  "Save the project first": "Önce projeyi kaydet",
  "Loads the new version and starts the application again": "Yeni sürümü indirir ve uygulamayı yeniden başlatır",
  "Loading version {0}…": "{0} sürümü iniyor…",
- "Update to version {0}": "{0} sürümüne güncelle"
+ "Update to version {0}": "{0} sürümüne güncelle",
+ "Automatic intake on or off": "Otomatik toplama aç/kapat",
+ "Sound on or off": "Ses aç/kapat",
+ "Only as many pictures as the screen shows": "Görüntü hızını ekranla sınırla",
+ "The field is prepared\u2026": "Saha hazırlanıyor…",
+ "The intake runs by itself until the robot is full. It stops while you shoot.": "Toplayıcı, robot dolana kadar kendi çalışır. Atış sırasında durur.",
+ "Auto intake": "Oto toplama",
+ "Sound": "Ses",
+ "Automatic intake": "Otomatik toplama",
+ "Loudness": "Ses düzeyi"
 }

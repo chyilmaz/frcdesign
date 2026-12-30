@@ -170,6 +170,7 @@ const PATHS: Record<string, string> = {
   cube: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500", group: "M3 7h7l2 2h9v10H3z", bolt: "M13 2L5 14h6l-1 8 9-13h-7z",
   gear: "M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2", save: "M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7",
   open: "M3 6h7l2 2h9v3M3 6v13h16l3-8H7l-4 8", send: "M4 12l16-8-6 16-3-7z", stop: "M7 7h10v10H7z", play: "M7 4l13 8-13 8z", car: "M4 14l2-6h12l2 6v4H4zM7 18v2M17 18v2",
+  sound: "M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11", mute: "M4 9v6h4l5 4V5L8 9zM16 9.5l5 5M21 9.5l-5 5",
   up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", right: "M9 6l6 6-6 6", back: "M15 6l-6 6 6 6", trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14", copy: "M8 8h12v12H8zM16 8V4H4v12h4",
   magnet: "M6 3v9a6 6 0 0012 0V3h-4v9a2 2 0 01-4 0V3zM6 7h4M14 7h4",
   extrude: "M4 15l8 4 8-4-8-4zM12 14V3M9 6l3-3 3 3", hole: "M4 5h16v14H4zM12 8a4 4 0 100 8 4 4 0 000-8z", box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", cylinder: "M5 6a7 3 0 1014 0 7 3 0 10-14 0v12a7 3 0 0014 0V6",

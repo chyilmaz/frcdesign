@@ -1,4 +1,6 @@
 .sim { position: absolute; inset: var(--top) 0 0; z-index: 5; overflow: hidden; background: var(--view); --card: color-mix(in srgb, var(--surface) 95%, transparent); }
+.sim .stage canvas { transition: opacity .35s; } .sim .stage[data-seen=false] canvas { opacity: 0; }
+.sim .loading { display: flex; align-items: center; gap: 10px; }
 .sim .stage, .sim .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .sim .tabs { position: absolute; top: 10px; left: 10px; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--card); box-shadow: 0 1px 6px rgba(0, 0, 0, .16); }
 .sim .tabs button { padding: 4px 9px; border-radius: 7px; font-weight: 500; color: var(--muted); }

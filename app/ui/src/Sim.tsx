@@ -8,11 +8,12 @@ import { Check, Icon, Num, Pick, Row, Text } from "./parts";
 import "./sim.css";
 import { ACTIONS, type Action, type Controls, Hands, isSony, keyName, loadControls, padName, positions, saveControls, standard } from "./simInput";
 import { FORCES } from "./shots";
+import { SimSound } from "./simSound";
 import { type CameraMode, SimView } from "./simView";
 import { attempt, run, s, say, set, useStore } from "./store";
 import type { Alliance, Mechanism, SimAbout, SimField, SimLink, SimMechanism, SimPoint, SimRole, SimShot, SimStart, SimState } from "./types";
 
-type Options = { field: string | null; alliance: Alliance; start: number; timed: boolean; opponent: "none" | "still" | "push"; borrow: boolean; follow: boolean; touch: boolean; arrows: boolean; path: boolean; forces: boolean; card: boolean; map: boolean; camera: CameraMode };
+type Options = { field: string | null; alliance: Alliance; start: number; timed: boolean; opponent: "none" | "still" | "push"; borrow: boolean; follow: boolean; touch: boolean; arrows: boolean; path: boolean; forces: boolean; card: boolean; map: boolean; camera: CameraMode; collects: boolean; sound: boolean; volume: number; screen: boolean };
 type FieldInfo = Pick_<SimField, "id" | "name" | "season" | "starts" | "size"> & { timed: boolean };
 type Pick_<T, K extends keyof T> = { [P in K]: T[P] };
 type ChangePoints = (change: (points: SimPoint[]) => SimPoint[]) => Promise<unknown>;
@@ -20,7 +21,7 @@ type Mode = "load" | "ready" | "run" | "pause";
 type Tab = "match" | "robot" | "controls" | "auto" | "program" | "graphs";
 
 const NAME = "simulation";
-const FIRST: Options = { field: null, alliance: "blue", start: 0, timed: false, opponent: "none", borrow: true, follow: false, touch: false, arrows: false, path: true, forces: false, card: true, map: false, camera: "follow" };
+const FIRST: Options = { field: null, alliance: "blue", start: 0, timed: false, opponent: "none", borrow: true, follow: false, touch: false, arrows: false, path: true, forces: false, card: true, map: false, camera: "follow", collects: false, sound: true, volume: 0.5, screen: false };
 function loadOptions(): Options {
   try {
     return { ...FIRST, touch: matchMedia("(pointer: coarse)").matches, ...JSON.parse(localStorage.getItem(NAME) ?? "{}") };
@@ -80,6 +81,9 @@ export function Simulation() {
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<SimView | null>(null);
   const hands = useRef<Hands | null>(null);
+  const sound = useRef<SimSound | null>(null);
+  /** The field is in the window */
+  const [seen, setSeen] = useState(false);
   const drive = mechanisms.find((m) => m.id === about?.drive);
   const auto: SimPoint[] = drive ? (drive.sim?.auto ?? []) : local;
   const [playing, setPlaying] = useState(false);
@@ -105,6 +109,7 @@ export function Simulation() {
     setReplay(null);
     setPlaying(false);
     hands.current?.reset();
+    sound.current?.reset();
     // One start after the other: two at the same time can end in the wrong order
     const before = queue.current;
     let done = () => {};
@@ -129,6 +134,9 @@ export function Simulation() {
       view.current.update(first, pieces);
       if (now.current.options.map) void colour.current();
       view.current.points(made.state.robots[0]!.at.slice(0, 2) as [number, number], points, 0);
+      await view.current.warm();
+      if (mine !== now.current.turn || !view.current) return;
+      setSeen(true);
       setMode(first.linked ? "run" : "ready");
     } catch (e) {
       if (mine === now.current.turn) (setMode("ready"), setError(String(e)));
@@ -149,11 +157,14 @@ export function Simulation() {
     call<FieldInfo[]>("sim_fields").then(setFields);
     const v = (view.current = new SimView(box.current!));
     const h = (hands.current = new Hands(controls));
+    const noise = (sound.current = new SimSound());
+    v.onRestored = () => void restart.current();
     // For the tests
     Object.assign(window, { simulation: { view: v, hands: h, state: () => shown } });
     let [live, busy, late, last, frames, since, told] = [true, false, false, performance.now(), 0, performance.now(), 0];
     let shown: SimState | null = null;
     let newest: SimShot | null = null;
+    let sent = 0;
     // In seconds of the simulation: the time of the person, what the core was asked for, and the picture. The picture is behind by
     // the time that an answer needs, so it always lies between two states and moves evenly at any number of pictures in a second.
     let [clock, asked, seen, behind] = [0, 0, 0, 0];
@@ -163,6 +174,11 @@ export function Simulation() {
       if (!live || !start) return;
       // The keys are not read while an answer is awaited, or a short press would be lost
       if (busy) return void (late = true);
+      // More pictures than this need no more answers: they show what lies between two of them
+      if (performance.now() - sent < 4) return;
+      sent = performance.now();
+      h.collects = now.current.options.collects;
+      h.full = !!shown && start.robot.capacity > 0 && shown.held >= start.robot.capacity;
       const { input, pad } = h.read(start.robot, chosen());
       if (playing) {
         // The next picture of the recording, a little before its time
@@ -189,6 +205,7 @@ export function Simulation() {
         if (now.current.replay === null) v.feed(state, pieces);
         const old = shown;
         shown = state;
+        noise.hear(state, start.robot);
         if (!old || state.way !== old.way) restartPoints(state);
         newest = state.shots?.at(-1) ?? newest;
         // The numbers do not need each picture
@@ -196,11 +213,29 @@ export function Simulation() {
         if (state.over && !old?.over) setMode("pause");
       }).catch(wrong(turn)).finally(() => ((busy = false), late && ask()));
     };
+    // Without a limit the next picture starts as soon as the graphics card has finished the last one, also between two pictures
+    // of the screen. Messages have no shortest time, but they need the fence: work would pile up in front of the graphics card.
+    const gl = v.renderer.getContext() as WebGL2RenderingContext;
+    const { port1, port2 } = new MessageChannel();
+    let fence: WebGLSync | null = null;
+    let since_ = 0;
+    const next = () => {
+      const { mode, playing, options } = now.current;
+      if (options.screen || document.hidden || (mode !== "run" && !playing)) return void requestAnimationFrame(frame);
+      port2.postMessage(0);
+    };
+    port1.onmessage = () => {
+      if (!live) return;
+      if (fence && !gl.isContextLost() && performance.now() - since_ < 100) {
+        const done = gl.clientWaitSync(fence, 0, 0);
+        if (done === gl.TIMEOUT_EXPIRED) return void port2.postMessage(0);
+      }
+      frame(performance.now());
+    };
     const frame = (time: number) => {
       if (!live) return;
-      requestAnimationFrame(frame);
       const seconds = Math.min(0.1, Math.max(0, (time - last) / 1000));
-      last = time;
+      last = Math.max(last, time);
       const { mode, rate, start, replay, playing } = now.current;
       if (mode === "load") [newest, shown, clock, asked, seen, behind] = [null, null, 0, 0, 0, 0];
       else if (start) {
@@ -220,12 +255,17 @@ export function Simulation() {
         }
         ask();
       }
-      if (mode !== "run") [frames, since] = [0, time];
+      if (mode !== "run") (noise.still(), ([frames, since] = [0, time]));
       else if ((frames++, time - since > 1000)) {
         setFps(Math.round((frames * 1000) / (time - since)));
         [frames, since] = [0, time];
       }
       v.draw(seconds);
+      gl.deleteSync(fence);
+      fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      since_ = performance.now();
+      next();
     };
     const restartPoints = (state: SimState) => {
       const d = s.state!.document.mechanisms.find((m) => m.type === "drivetrain");
@@ -234,7 +274,9 @@ export function Simulation() {
     requestAnimationFrame(frame);
     return () => {
       live = false;
+      port1.close();
       h.close();
+      noise.close();
       v.close();
       call("sim_stop").catch(() => {});
     };
@@ -253,6 +295,7 @@ export function Simulation() {
     view.current.turns = !controls.relative;
     view.current.inset = tab && innerWidth > 900 ? (box.current!.parentElement!.querySelector<HTMLElement>(".panel")?.offsetWidth ?? 0) : 0;
   }, [options.camera, options.arrows, options.path, options.forces, options.map, controls.relative, tab]);
+  useEffect(() => void (sound.current && (sound.current.volume = options.sound ? options.volume : 0)), [options.sound, options.volume]);
   useEffect(() => {
     if (!hands.current) return;
     hands.current.controls = controls;
@@ -272,6 +315,8 @@ export function Simulation() {
     if (a === "pause") toggle();
     if (a === "reset") restart.current();
     if (a === "relative") setControls({ ...controls, relative: !controls.relative });
+    if (a === "autointake") change({ collects: !options.collects });
+    if (a === "sound") change({ sound: !options.sound });
     if (a === "camera") change({ camera: CAMERAS[(CAMERAS.findIndex(([c]) => c === options.camera) + 1) % 4]![0] });
   };
   useEffect(() => {
@@ -284,7 +329,7 @@ export function Simulation() {
     view.current!.onFloor = tab === "auto" && mode !== "run" ? (x, y) => void setAuto((all) => [...all, { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, act: "none" }]) : null;
   }, [tab, mode, drive]);
 
-  const shows: [keyof Options, string][] = [["path", t("Way of the pieces")], ["forces", t("Forces on the piece")], ["card", t("Numbers of the shot")], ["map", t("From where a shot goes in")], ["arrows", t("Speed of the wheels")]];
+  const shows: [keyof Options, string][] = [["path", t("Way of the pieces")], ["forces", t("Forces on the piece")], ["card", t("Numbers of the shot")], ["map", t("From where a shot goes in")], ["arrows", t("Speed of the wheels")], ["screen", t("Only as many pictures as the screen shows")]];
   const showing = (): Entry[] => shows.map(([k, name]) => ({ name, icon: "", on: !!options[k], run: () => change({ [k]: !options[k] }) }));
   const menu = useRef<(x: number, y: number) => void>(() => {});
   menu.current = (x, y) => openMenu({ clientX: x, clientY: y }, [
@@ -325,7 +370,8 @@ export function Simulation() {
   const TABS: [Tab, string][] = [["match", t("Match")], ["robot", t("Robot")], ["controls", t("Controls")], ["auto", t("Autonomous")], ["program", t("Program")], ["graphs", t("Graphs")]];
   return (
     <main className="sim" data-mode={mode} onChange={(e) => e.target instanceof HTMLSelectElement && e.target.blur()}>
-      <div className="stage" ref={box} />
+      <div className="stage" ref={box} data-seen={seen} />
+      {!seen && !error_ && <p className="note loading" role="status"><i className="busy" />{t("The field is prepared…")}</p>}
       <nav className="tabs" role="tablist" aria-label={t("Simulation")}>
         {TABS.map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(tab === id ? null : id)}>{name}</button>)}
       </nav>
@@ -357,6 +403,8 @@ export function Simulation() {
         <span className="group" role="group" aria-label={t("Camera")}>
           {CAMERAS.map(([c, name]) => <button key={c} className="soft" aria-pressed={options.camera === c} onClick={() => change({ camera: c })}>{name}</button>)}
         </span>
+        {!!start?.robot.intake && <button className="soft" aria-pressed={options.collects} title={t("The intake runs by itself until the robot is full. It stops while you shoot.")} onClick={() => change({ collects: !options.collects })}>{t("Auto intake")}</button>}
+        <button className="soft icon-only" aria-pressed={options.sound} aria-label={t("Sound")} title={t("Sound")} onClick={() => change({ sound: !options.sound })}><Icon name={options.sound ? "sound" : "mute"} /></button>
         <button className="soft" aria-haspopup="menu" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu({ clientX: r.left, clientY: r.top - 6 }, showing()); }}><Icon name="eye" />{t("Show")}</button>
         {mode !== "run" && state && state.t > 0 && <Timeline at={replay ?? state.t} onSeek={seek} playing={playing} onPlay={() => attempt(play)} />}
       </div>
@@ -620,6 +668,8 @@ function Keys({ controls, onChange, hands, options, change }: { controls: Contro
       <Check value={controls.relative} onChange={(relative) => onChange({ ...controls, relative })}>{t("Directions of the field")}</Check>
       <Row name={t("Dead zone of the sticks")}><Num label={t("Dead zone of the sticks")} value={controls.dead * 100} unit="%" min={0} max={60} onChange={(v) => v !== null && onChange({ ...controls, dead: v / 100 })} /></Row>
       <Row name={t("Slow speed")}><Num label={t("Slow speed")} value={controls.slow * 100} unit="%" min={5} max={100} onChange={(v) => v !== null && onChange({ ...controls, slow: v / 100 })} /></Row>
+      <Check value={options.collects} onChange={(collects) => change({ collects })}>{t("Automatic intake")}</Check>
+      <Row name={t("Loudness")}><input type="range" aria-label={t("Loudness")} min={0} max={1} step={0.05} value={options.sound ? options.volume : 0} onChange={(e) => change({ volume: +e.target.value, sound: +e.target.value > 0 })} /></Row>
       <Check value={options.touch} onChange={(touch) => change({ touch })}>{t("Controls on the screen")}</Check>
       <table className="keys">
         <thead><tr><th>{t("Action")}</th><th>{t("Key")}</th><th>{t("Gamepad")}</th></tr></thead>

@@ -92,10 +92,9 @@ export class SimView {
     this.camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { maxPolarAngle: Math.PI * 0.495, minDistance: 0.6, maxDistance: 30, enableDamping: true });
-    const maker = new PMREMGenerator(this.renderer);
-    this.scene.environment = maker.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.air();
+    this.reflections();
     this.scene.environmentIntensity = 0.35;
-    maker.dispose();
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0004;
@@ -111,8 +110,66 @@ export class SimView {
       const p = this.floor(e.clientX, e.clientY);
       if (p) this.onFloor(p.x, p.y);
     });
+    canvas.addEventListener("wheel", this.wheel, { passive: false });
+    canvas.addEventListener("pointerdown", (e) => e.pointerType === "touch" && this.touches.set(e.pointerId, [e.clientX, e.clientY]));
+    canvas.addEventListener("pointermove", this.pinch);
+    for (const name of ["pointerup", "pointercancel"] as const) canvas.addEventListener(name, (e) => this.touches.delete(e.pointerId));
+    // The graphics card can take everything away, for example after the computer slept
+    canvas.addEventListener("webglcontextrestored", () => (this.reflections(), this.onRestored()));
     this.resize();
   }
+
+  /** The picture can be made again after the graphics card lost it */
+  onRestored: () => void = () => {};
+
+  /** Colour of the air behind the field */
+  private air() {
+    const dark = (matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light") || document.documentElement.dataset.theme === "dark";
+    const air = dark ? 0x17191d : 0xbcc5d0;
+    this.scene.background = new Color(air);
+    this.scene.fog = new Fog(air, 22, 60);
+    return dark;
+  }
+
+  private reflections() {
+    this.scene.environment?.dispose();
+    const maker = new PMREMGenerator(this.renderer);
+    this.scene.environment = maker.fromScene(new RoomEnvironment(), 0.04).texture;
+    maker.dispose();
+  }
+
+  /** Distance of the cameras that the program moves; 1 is the usual one */
+  private zooms: Record<CameraMode, number> = { follow: 1, station: 1, top: 1, free: 1 };
+  private touches = new Map<number, [number, number]>();
+  zoomBy(k: number) {
+    const [low, high] = { follow: [0.35, 5], station: [0.35, 1.5], top: [0.25, 1.6], free: [1, 1] }[this.mode] as [number, number];
+    this.zooms[this.mode] = MathUtils.clamp(this.zooms[this.mode] * k, low, high);
+  }
+  private wheel = (e: WheelEvent) => {
+    if (this.mode === "free") return;
+    e.preventDefault();
+    const way = e.deltaY * [1, 16, 100][e.deltaMode]!;
+    // Two fingers that spread on a trackpad come as a wheel with small steps
+    this.zoomBy(Math.exp(MathUtils.clamp(way, -150, 150) * (e.ctrlKey ? 0.01 : 0.0016)));
+  };
+  private pinch = (e: PointerEvent) => {
+    if (!this.touches.has(e.pointerId)) return;
+    const long = () => { const [a, b] = [...this.touches.values()]; return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0; };
+    const old = long();
+    this.touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (this.mode !== "free" && old > 10 && long() > 10) this.zoomBy(old / long());
+  };
+
+  /** The graphics card gets everything before the first picture, so the window does not stand still while it is shown */
+  async warm() {
+    this.waits = true;
+    try {
+      await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 4000))]);
+    } finally {
+      this.waits = false;
+    }
+  }
+  private waits = false;
 
   floor(x: number, y: number): Vector3 | null {
     const r = this.renderer.domElement.getBoundingClientRect();
@@ -156,10 +213,7 @@ export class SimView {
     this.shots.clear();
     this.movers = [];
     this.climber = start.robot.mechanisms.findIndex((m) => m.role === "climber");
-    const dark = (matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light") || document.documentElement.dataset.theme === "dark";
-    const air = dark ? 0x17191d : 0xbcc5d0;
-    this.scene.background = new Color(air);
-    this.scene.fog = new Fog(air, 22, 60);
+    const dark = this.air();
     const built = build(start.field, dark);
     this.stage.add(built.group);
     [this.lights, this.walls] = [built.lights, built.walls];
@@ -361,7 +415,7 @@ export class SimView {
     if (last && (state.t < last.state.t || state.t > last.state.t + 0.4)) this.snaps = [];
     if (last?.state.t === state.t) this.snaps.pop();
     this.snaps.push({ state, pieces });
-    if (state.shots) this.shots.update(state.shots, state.way_ahead);
+    if (state.shots) this.shots.update(state.shots, state.way_ahead, state.t);
   }
 
   /** Time of the newest state */
@@ -380,6 +434,7 @@ export class SimView {
   private snaps: Snap[] = [];
 
   private show_({ state: old, pieces: from }: Snap, { state: s, pieces }: Snap, part: number) {
+    this.shots.tick(mix(old.t, s.t, part));
     const [p, p2, q, q2] = [new Vector3(), new Vector3(), new Quaternion(), new Quaternion()];
     s.robots.forEach((r, i) => {
       const bot = this.bots[i];
@@ -468,6 +523,7 @@ export class SimView {
 
   /** Moves the camera and draws. `seconds` since the last picture. */
   draw(seconds: number) {
+    if (this.waits) return;
     this.keepUp(seconds);
     const [f, bot] = [this.field, this.bots[0]];
     if (f && bot) {
@@ -477,12 +533,13 @@ export class SimView {
       const soft = this.jump ? 1 : 1 - Math.exp(-seconds * 6);
       const flip = this.alliance === "red" ? -1 : 1;
       this.controls.enabled = this.mode === "free";
-      this.camera.fov = this.mode === "station" ? 58 : this.mode === "top" ? 40 : 50;
+      const zoom = this.zooms[this.mode];
+      this.camera.fov = this.mode === "station" ? 58 * zoom : this.mode === "top" ? 40 : 50;
       if (this.mode === "follow") {
         const way = this.turns ? yaw : flip > 0 ? 0 : Math.PI;
         if (this.jump) this.heading = way;
         this.heading += (MathUtils.euclideanModulo(way - this.heading + Math.PI, 2 * Math.PI) - Math.PI) * soft * 0.35;
-        this.eye.lerp(new Vector3(at.x - Math.cos(this.heading) * 3.2, at.y - Math.sin(this.heading) * 3.2, at.z + 2), soft);
+        this.eye.lerp(new Vector3(at.x - Math.cos(this.heading) * 3.2 * zoom, at.y - Math.sin(this.heading) * 3.2 * zoom, at.z + 0.35 + 1.65 * zoom), soft);
         this.look.lerp(new Vector3(at.x + Math.cos(this.heading) * 0.9, at.y + Math.sin(this.heading) * 0.9, at.z + 0.35), soft);
       } else if (this.mode === "station") {
         // The eyes of a driver behind the own wall, who looks at the robot
@@ -491,9 +548,12 @@ export class SimView {
       } else if (this.mode === "top") {
         // The panel and the numbers at the right cover a part of the picture
         const part = 1 - (this.inset + HUD) / this.parent.clientWidth;
-        const high = Math.max(f.size[1] / 2, f.size[0] / 2 / this.camera.aspect / Math.max(0.4, part)) / Math.tan(MathUtils.degToRad(20)) * 1.12;
-        this.eye.set(f.size[0] / 2, f.size[1] / 2 - 0.02 * flip, high);
-        this.look.set(f.size[0] / 2, f.size[1] / 2, 0);
+        const high = Math.max(f.size[1] / 2, f.size[0] / 2 / this.camera.aspect / Math.max(0.4, part)) / Math.tan(MathUtils.degToRad(20)) * 1.12 * zoom;
+        // Near the floor it looks at the robot
+        const near = MathUtils.clamp((1 - zoom) * 2.5, 0, 1);
+        const [x, y] = [MathUtils.lerp(f.size[0] / 2, at.x, near), MathUtils.lerp(f.size[1] / 2, at.y, near)];
+        this.eye.set(x, y - 0.02 * flip, high);
+        this.look.set(x, y, 0);
       } else if (this.jump) {
         this.controls.target.copy(at).setZ(0.3);
         this.camera.position.set(at.x - 3.6 * flip, at.y - 3.2, 2.8);

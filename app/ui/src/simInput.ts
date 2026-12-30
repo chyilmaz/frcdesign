@@ -3,7 +3,7 @@ import { t } from "./i18n";
 import type { SimMechanism, SimRobot } from "./types";
 
 export type Action =
-  | "ahead" | "back" | "left" | "right" | "ccw" | "cw" | "slow" | "relative" | "intake" | "reverse" | "aim" | "shoot" | "feed" | "up" | "down" | "p1" | "p2" | "p3" | "spin" | "pause" | "reset" | "camera";
+  | "ahead" | "back" | "left" | "right" | "ccw" | "cw" | "slow" | "relative" | "intake" | "reverse" | "aim" | "shoot" | "feed" | "up" | "down" | "p1" | "p2" | "p3" | "spin" | "pause" | "reset" | "camera" | "autointake" | "sound";
 
 /** Key of the keyboard, and the button of a gamepad in the order of the browsers: A B X Y LB RB LT RT Back Start LS RS ↑ ↓ ← → */
 export type Binding = { key: string; pad: number | null };
@@ -17,6 +17,7 @@ export const ACTIONS: [Action, string, Binding][] = [
   ["p1", "Position 1", { key: "Digit1", pad: 13 }], ["p2", "Position 2", { key: "Digit2", pad: 14 }], ["p3", "Position 3", { key: "Digit3", pad: 12 }],
   ["spin", "Turn other wheels", { key: "KeyB", pad: 15 }], ["pause", "Start or pause", { key: "KeyP", pad: 9 }], ["reset", "Start again", { key: "Backspace", pad: null }],
   ["camera", "Next camera", { key: "KeyX", pad: 11 }],
+  ["autointake", "Automatic intake on or off", { key: "KeyI", pad: 10 }], ["sound", "Sound on or off", { key: "KeyM", pad: null }],
 ];
 
 const XBOX = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "LS", "RS", "↑", "↓", "←", "→"];
@@ -73,6 +74,9 @@ export class Hands {
   /** While a new button is chosen */
   listen: ((b: Partial<Binding>) => void) | null = null;
   gamepad: string | null = null;
+  /** The intake runs without a button, until the robot is full */
+  collects = false;
+  full = false;
   private orders: Record<string, object> = {};
   private was = new Set<Action>();
   private held = new Set<number>();
@@ -164,8 +168,10 @@ export class Hands {
     const buttons = Array.from({ length: 17 }, (_, i) => pressed(i));
     const [dx, dy] = [+buttons[15]! - +buttons[14]!, +buttons[13]! - +buttons[12]!];
     const pov = dx || dy ? (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) * 45 + 360) % 360 : -1;
+    const hand = +now.has("intake") - +now.has("reverse");
+    const intake = hand || now.has("reverse") || now.has("shoot") ? hand : +(this.collects && !this.full);
     return {
-      input: { forward, left, turn, field_relative: relative, intake: +now.has("intake") - +now.has("reverse"), shoot: now.has("shoot"), aim: now.has("aim"), feed: now.has("feed"), orders: this.orders },
+      input: { forward, left, turn, field_relative: relative, intake, shoot: now.has("shoot"), aim: now.has("aim"), feed: now.has("feed"), orders: this.orders },
       pad: { axes: [-left, -forward, -turn / 0.7, g?.axes[3] ?? 0, +pressed(6), +pressed(7)], buttons, pov },
     };
   }

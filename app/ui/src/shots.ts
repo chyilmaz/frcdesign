@@ -1,6 +1,6 @@
 /** Flights of the pieces in the simulation: their ways, the forces on the newest one, where they were shot, and from where a shot goes in */
 import {
-  CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, Group, InstancedMesh, type InterleavedBufferAttribute, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, Vector3,
+  CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, Group, InstancedBufferAttribute, InstancedMesh, type InterleavedBufferAttribute, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, Vector3,
 } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
@@ -14,26 +14,52 @@ const FAST = 14;
 const paint = new Color();
 const tone = (speed: number) => paint.setHSL(0.62 * (1 - Math.min(1, speed / FAST)), 0.95, 0.55);
 
-/** Thick lines in one buffer that has always the same size; the oldest pieces of the line make room for new ones */
+/** Seconds until the way of a piece and the mark at its end are gone */
+const LIFE = 1.6;
+
+/** Thick soft lines in one buffer that has always the same size; the oldest pieces of the line make room for new ones */
 class Trail {
   readonly lines: LineSegments2;
   private n = 0;
-  constructor(private readonly most: number, width: number, opacity: number) {
+  private readonly born: InstancedBufferAttribute;
+  private newest = -1e9;
+  private readonly clock = { value: 0 };
+  /** Without `life` the line does not fade */
+  constructor(private readonly most: number, width: number, opacity: number, private readonly life = 0) {
     const g = new LineSegmentsGeometry();
     g.setPositions(new Float32Array(most * 6));
     g.setColors(new Float32Array(most * 6));
-    this.lines = new LineSegments2(g, new LineMaterial({ linewidth: width, vertexColors: true, transparent: true, opacity, depthWrite: false }));
+    g.setAttribute("born", (this.born = new InstancedBufferAttribute(new Float32Array(most), 1)));
+    const m = new LineMaterial({ linewidth: width, vertexColors: true, transparent: true, opacity, depthWrite: false });
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { clock: this.clock, life: { value: life || 1e9 } });
+      const put = (text: string, at: string, more: string) => text.replace(at, more);
+      s.vertexShader = put(s.vertexShader, "void main() {", "attribute float born;\nuniform float clock;\nuniform float life;\nvarying float vLeft;\nvoid main() {\nfloat age = clock - born;\nvLeft = age < 0.0 ? 0.0 : clamp( 1.0 - age / life, 0.0, 1.0 );");
+      s.fragmentShader = put(s.fragmentShader, "void main() {", "varying float vLeft;\nvoid main() {\nif ( vLeft <= 0.0 || abs( vUv.y ) > 1.0 ) discard;");
+      s.fragmentShader = put(s.fragmentShader, "gl_FragColor = vec4( diffuseColor.rgb, alpha );", "gl_FragColor = vec4( diffuseColor.rgb, alpha * vLeft * vLeft * ( 1.0 - smoothstep( 0.2, 1.0, abs( vUv.x ) ) ) );");
+    };
+    this.lines = new LineSegments2(g, m);
     this.lines.frustumCulled = false;
     this.lines.renderOrder = 4;
     this.clear();
   }
   clear() {
     this.n = 0;
+    this.newest = -1e9;
     this.lines.geometry.instanceCount = 0;
   }
-  add(a: Point, b: Point) {
+  /** Time of the picture */
+  tick(time: number) {
+    this.clock.value = time;
+    if (this.life && this.n && time - this.newest > this.life) this.clear();
+  }
+  add(a: Point, b: Point, time = 0) {
     const g = this.lines.geometry;
-    const at = (this.n++ % this.most) * 6;
+    const i = this.n++ % this.most;
+    const at = i * 6;
+    this.born.setX(i, time);
+    this.born.needsUpdate = true;
+    this.newest = Math.max(this.newest, time);
     const data = (name: string) => (g.attributes[name] as InterleavedBufferAttribute).data;
     const [place, color] = [data("instanceStart"), data("instanceColorStart")];
     (place.array as Float32Array).set([a[0], a[1], a[2], b[0], b[1], b[2]], at);
@@ -76,10 +102,13 @@ export class Shots {
   readonly group = new Group();
   path = true;
   forces = false;
-  private readonly past = new Trail(3000, 3, 0.9);
-  private readonly next = new Trail(240, 2.5, 0.45);
+  private readonly past = new Trail(3000, 7, 0.6, LIFE);
+  private readonly next = new Trail(240, 5, 0.32);
   private readonly arrows = FORCES.map((c) => new Arrow(c));
-  private readonly ends = new InstancedMesh(new SphereGeometry(0.045, 12, 8), new MeshBasicMaterial({ transparent: true, opacity: 0.9 }), 40);
+  private readonly ends = new InstancedMesh(new SphereGeometry(0.05, 16, 10), new MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), 40);
+  /** Where and when the last ways ended */
+  private marks: { at: Vector3; time: number; color: Color }[] = [];
+  private time = 0;
   private readonly from = new InstancedMesh(new CircleGeometry(0.05, 16), new MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), DOTS);
   private floor: Mesh | null = null;
   /** Newest point of each piece that flies */
@@ -96,7 +125,8 @@ export class Shots {
     this.past.clear();
     this.next.clear();
     this.last.clear();
-    this.ends.count = this.from.count = this.done = 0;
+    this.marks = [];
+    this.ends.count = this.from.count = this.done = this.time = 0;
     for (const a of this.arrows) a.group.visible = false;
     this.map([], null);
   }
@@ -109,16 +139,39 @@ export class Shots {
     if (this.floor) this.floor.visible = map;
   }
 
-  update(shots: SimShot[], ahead: Point[] | undefined) {
+  /** Lets the old ways fade. `time` is the one of the picture; a jump back in the recording takes them away. */
+  tick(time: number) {
+    if (time < this.time - 0.5) {
+      this.past.clear();
+      this.marks = [];
+    }
+    this.time = time;
+    this.past.tick(time);
+    if (!this.marks.length && !this.ends.count) return;
+    this.marks = this.marks.filter((m) => time - m.time < LIFE).slice(-40);
+    this.marks.forEach((m, i) => {
+      const left = 1 - Math.max(0, time - m.time) / LIFE;
+      // It opens quickly and closes slowly
+      const size = time < m.time ? 0 : Math.sqrt(left) * Math.min(1, 0.3 + (time - m.time) * 6);
+      this.ends.setMatrixAt(i, new Matrix4().makeScale(size, size, size).setPosition(m.at));
+      this.ends.setColorAt(i, m.color);
+    });
+    this.ends.count = this.marks.length;
+    this.ends.instanceMatrix.needsUpdate = true;
+    if (this.ends.instanceColor) this.ends.instanceColor.needsUpdate = true;
+  }
+
+  /** `time` is the one of the state that brings the points */
+  update(shots: SimShot[], ahead: Point[] | undefined, time: number) {
     let flying: SimShot | null = null;
     for (const s of shots) {
       for (const p of s.way) {
         const old = this.last.get(s.id);
-        if (old) this.past.add(old, p);
+        if (old) this.past.add(old, p, time);
         this.last.set(s.id, p);
       }
       if (s.hit === null) flying = s;
-      else this.finish(s);
+      else this.finish(s, time);
     }
     this.next.clear();
     ahead?.forEach((p, i) => i && this.next.add(ahead[i - 1]!, p));
@@ -131,18 +184,15 @@ export class Shots {
     });
   }
 
-  private finish(s: SimShot) {
+  private finish(s: SimShot, time: number) {
     const color = new Color(s.hit ? 0x2fd07a : 0xff4b3e);
-    const put = (mesh: InstancedMesh, most: number, x: number, y: number, z: number) => {
-      const i = this.done % most;
-      mesh.setMatrixAt(i, new Matrix4().makeTranslation(x, y, z));
-      mesh.setColorAt(i, color);
-      mesh.count = Math.min(this.done + 1, most);
-      mesh.instanceMatrix.needsUpdate = mesh.instanceColor!.needsUpdate = true;
-    };
     const end = this.last.get(s.id);
-    if (end) put(this.ends, 40, end[0], end[1], end[2]);
-    put(this.from, DOTS, s.from[0], s.from[1], 0.012);
+    if (end) this.marks.push({ at: new Vector3(end[0], end[1], end[2]), time, color });
+    const i = this.done % DOTS;
+    this.from.setMatrixAt(i, new Matrix4().makeTranslation(s.from[0], s.from[1], 0.012));
+    this.from.setColorAt(i, color);
+    this.from.count = Math.min(this.done + 1, DOTS);
+    this.from.instanceMatrix.needsUpdate = this.from.instanceColor!.needsUpdate = true;
     this.done++;
     this.last.delete(s.id);
   }
