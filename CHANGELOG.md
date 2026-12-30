@@ -94,6 +94,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- “What fits” on all parts of a robot with 550 parts is about ten times faster (Mac mini M4: 4.2 s before, 0.4 s now).
 - Two quick changes of the settings on a slow computer: the second one took the first one back.
 - Keys of the simulation stayed pressed after a change of the window or a new start.
 - The background moved while a person made a choice in the wizards.

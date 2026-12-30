@@ -142,6 +142,16 @@ const SHORTEST: f64 = 0.15;
 /// Volume that two bodies share, in mm³, from parallel lines through both meshes. `place` puts `b` in the coordinates of
 /// `a`, and `low` and `high` are the box where both can be. `None` if the surfaces are too open to know it.
 pub fn shared(a: &Tree, b: &Tree, place: &Transform, low: Vec3, high: Vec3) -> Option<f64> {
+    volume(a, b, place, low, high, f64::INFINITY)
+}
+
+/// True if two bodies share more than `limit` mm³. It ends as soon as this is sure, so it is faster than the volume.
+pub fn shares_more(a: &Tree, b: &Tree, place: &Transform, low: Vec3, high: Vec3, limit: f64) -> bool {
+    volume(a, b, place, low, high, limit).is_some_and(|v| v > limit)
+}
+
+/// The shared volume, or a part of it that is larger than `enough`
+fn volume(a: &Tree, b: &Tree, place: &Transform, low: Vec3, high: Vec3, enough: f64) -> Option<f64> {
     let size = [0, 1, 2].map(|i| high[i] - low[i]);
     let along = (0..3).min_by(|a, b| size[*a].total_cmp(&size[*b])).unwrap_or(2);
     let (u, v) = ((along + 1) % 3, (along + 2) % 3);
@@ -151,7 +161,14 @@ pub fn shared(a: &Tree, b: &Tree, place: &Transform, low: Vec3, high: Vec3) -> O
     let other = back.direction(way);
     let (mut hits, mut one, mut two) = (vec![], vec![], vec![]);
     let (mut sum, mut lost) = (0.0, 0);
-    for i in 0..LINES {
+    let cells = LINES * LINES;
+    let cell = size[u] * size[v] / cells as f64;
+    for n in 0..LINES {
+        // For a limit the rows come from the whole box, so that a small shared place is found early
+        let i = if enough.is_finite() { n * 27 % LINES } else { n };
+        if sum * cell > enough && lost * 4 < n * LINES {
+            return Some(sum * cell);
+        }
         for j in 0..LINES {
             let mut from = low;
             // Not on a line of a regular drawing
@@ -175,7 +192,6 @@ pub fn shared(a: &Tree, b: &Tree, place: &Transform, low: Vec3, high: Vec3) -> O
             }
         }
     }
-    let cells = LINES * LINES;
     (lost * 4 < cells).then(|| sum * size[u] * size[v] / (cells - lost) as f64)
 }
 
@@ -200,6 +216,8 @@ mod tests {
         let at = Transform::translation([35.0, 25.0, 5.0]);
         let v = shared(&a, &b, &at, [35.0, 25.0, 5.0], [40.0, 30.0, 15.0]).unwrap();
         assert!((v - 250.0).abs() < 1e-3, "{v}");
+        let more = |limit| shares_more(&a, &b, &at, [35.0, 25.0, 5.0], [40.0, 30.0, 15.0], limit);
+        assert!(more(50.0) && more(249.0) && !more(251.0));
         // A turned box; the exact volume is the whole small box
         let turned = Transform { at: [20.0, 12.0, 4.0], ..Transform::turn([0.0, 0.0, 1.0], 0.6) };
         let v = shared(&a, &b, &turned, [14.0, 12.0, 4.0], [28.5, 26.0, 14.0]).unwrap();

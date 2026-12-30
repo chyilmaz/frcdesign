@@ -79,15 +79,12 @@ pub(crate) fn boxed(b: &Body, t: &Transform) -> [Vec3; 2] {
     out
 }
 
-/// Volume that two bodies share, with `place` from `b` to `a`. `None` if the surface of one is open.
-pub(crate) fn shared(a: &Body, b: &Body, place: &Transform) -> Option<f64> {
+/// The box where both bodies can be, in the coordinates of `a`; `None` if they are apart
+fn common(a: &Body, b: &Body, place: &Transform) -> Option<[Vec3; 2]> {
     let [low, high] = boxed(b, place);
     let low: Vec3 = std::array::from_fn(|i| low[i].max(a.solid.low[i]));
     let high: Vec3 = std::array::from_fn(|i| high[i].min(a.solid.high[i]));
-    if (0..3).any(|i| high[i] - low[i] < 0.02) {
-        return Some(0.0);
-    }
-    tree::shared(a.tree(), b.tree(), place, low, high)
+    (0..3).all(|i| high[i] - low[i] >= 0.02).then_some([low, high])
 }
 
 pub(crate) fn component<'a>(scene: &Scene, library: &'a Library, leaf: usize) -> Option<&'a Component> {
@@ -207,6 +204,7 @@ impl App {
         let checked = each(groups.len(), |g| {
             let item = &items[groups[g][0].item];
             let mut best: Option<Found> = None;
+            let mut last: Vec<usize> = vec![];
             'places: for f in groups[g].iter().take(8) {
                 let (place, long) = fitted(item, f, &around);
                 let steps = match (long, item.component) {
@@ -219,7 +217,9 @@ impl App {
                 let steps = (0..=8).flat_map(|n| [f64::from(n), -f64::from(n)]).skip(1).map(|n| n * place.slide / 8.0).take(if place.how == How::OnShaft && place.slide > 1.0 { 17 } else { 1 });
                 for by in steps {
                     let at = Transform::translation(scale(place.axis[1], by)).then_local(&place.at);
-                    let hits = self.hits(&body, &at, &mounts, place.how, &scene, &bodies, &boxes, &around, &screws);
+                    // As many as the best place has are enough to know that this one is not better
+                    let enough = best.as_ref().map_or(usize::MAX, |b| b.hits.len());
+                    let hits = self.hits(&body, &at, &mounts, place.how, &scene, &bodies, &boxes, &around, &screws, enough, &mut last);
                     let better = best.as_ref().is_none_or(|b| hits.len() < b.hits.len());
                     if better {
                         let free = hits.is_empty();
@@ -264,27 +264,33 @@ impl App {
         })))
     }
 
-    /// Names of the leaves that are in the way
+    /// Names of the leaves that are in the way; the search ends when there are `enough`. `last` has the leaves
+    /// that were in the way the time before, and a new place often has the same ones, so they come first.
     #[allow(clippy::too_many_arguments)]
-    fn hits(&self, body: &Body, at: &Transform, own: &[Mount], how: How, scene: &Scene, bodies: &[Option<Arc<Body>>], boxes: &[Option<[Vec3; 2]>], around: &[Vec<Mount>], screws: &[bool]) -> Vec<String> {
+    fn hits(&self, body: &Body, at: &Transform, own: &[Mount], how: How, scene: &Scene, bodies: &[Option<Arc<Body>>], boxes: &[Option<[Vec3; 2]>], around: &[Vec<Mount>], screws: &[bool], enough: usize, last: &mut Vec<usize>) -> Vec<String> {
         let [low, high] = boxed(body, at);
         let own: Vec<Mount> = own.iter().map(|m| m.placed(at)).collect();
-        let mut out = vec![];
-        for (n, b) in boxes.iter().enumerate() {
-            let Some([a, b]) = b.filter(|_| !screws[n]) else { continue };
+        let mut out: Vec<String> = vec![];
+        let before = std::mem::take(last);
+        for n in before.iter().copied().chain((0..boxes.len()).filter(|n| !before.contains(n))) {
+            let Some([a, b]) = boxes[n].filter(|_| !screws[n]) else { continue };
             if (0..3).any(|i| high[i] <= a[i] + 0.02 || b[i] <= low[i] + 0.02) {
                 continue;
             }
             // An envelope has no drawn bore, so a shaft through it is not in the way
             let through = how != How::Holes && around[n].iter().any(|m| own.iter().any(|o| (!m.drawn || !o.drawn) && m.clearance(o).is_some() && m.same_axis(o, 0.2)));
             let leaf = &scene.leaves[n];
-            let Some(other) = bodies[leaf.shape].as_ref().filter(|_| !through) else { continue };
-            if shared(other, body, &leaf.transform.inverse().then_local(at)).is_some_and(|v| v > TOUCH_MM3) {
+            let Some(other) = bodies[leaf.shape].as_ref().filter(|_| !through && !out.contains(&leaf.name)) else { continue };
+            let place = leaf.transform.inverse().then_local(at);
+            if common(other, body, &place).is_some_and(|[low, high]| tree::shares_more(other.tree(), body.tree(), &place, low, high, TOUCH_MM3)) {
                 out.push(leaf.name.clone());
+                last.push(n);
+                if out.len() >= enough {
+                    break;
+                }
             }
         }
         out.sort();
-        out.dedup();
         out
     }
 
