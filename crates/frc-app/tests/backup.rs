@@ -61,8 +61,9 @@ fn a_save_makes_a_copy_and_a_copy_is_restored() {
     call(&app, "save", json!({ "path": dir.join("Robot.frcdesign") }));
     let list = || call(&app, "backup_list", json!({}))["folder"].clone();
     until("the copy after a save", || list()[0]["copies"].as_array().is_some_and(|c| !c.is_empty()));
-    let state = call(&app, "backup", json!({}));
-    assert_eq!((state["folder"]["last"].is_u64(), &state["warn"]), (true, &Value::Null));
+    // The time of the copy is written after the copy
+    until("the time of the copy", || call(&app, "backup", json!({}))["folder"]["last"].is_u64());
+    assert_eq!(call(&app, "backup", json!({}))["warn"], Value::Null);
     let one = list()[0].clone();
     assert_eq!(one["name"], "Robot");
 

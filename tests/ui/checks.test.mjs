@@ -31,7 +31,8 @@ const test = (name, work) => step(name, async () => {
     throw e;
   }
 });
-const reload = async () => (await b.js("location.reload()"), await wait(300), await b.until("document.documentElement.dataset.ready !== undefined"));
+// The first opening of the large robot makes all its shapes, up to 33 s on a slow computer
+const reload = async () => (await b.js("location.reload()"), await wait(300), await b.until("document.documentElement.dataset.ready !== undefined", 60000));
 const leaves = async () => (await s.call("scene")).leaves;
 const named = async (name) => (await leaves()).find((l) => l.name === name);
 const at = (l) => l.matrix.slice(12, 15);

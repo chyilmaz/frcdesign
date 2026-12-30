@@ -72,7 +72,10 @@ test("the first start shows the welcome window and makes a project", async () =>
 test("a part starts with a sketch that takes a dimension", async () => {
   await b.add("Draw a new part");
   await b.find("css:.sketch path.curve");
-  const line = await b.js(`(() => { const e = [...document.querySelectorAll(".sketch path.curve")][0], p = e.getPointAtLength(e.getTotalLength() / 3), m = e.getScreenCTM(); return [p.x * m.a + m.e, p.y * m.d + m.f]; })()`);
+  const curve = () => b.js(`(() => { const e = [...document.querySelectorAll(".sketch path.curve")][0], p = e.getPointAtLength(e.getTotalLength() / 3), m = e.getScreenCTM(); return [p.x * m.a + m.e, p.y * m.d + m.f]; })()`);
+  // The drawing gets its size after the first picture; a click before that misses the line
+  let line = await curve();
+  for (let last = null; String(line) !== String(last); ) [last, line] = [line, (await wait(200), await curve())];
   await b.click(...line);
   await shot("02-sketch");
   const offered = await b.js(`[...document.querySelectorAll(".sketch .bar button")].map((x) => x.textContent)`);
