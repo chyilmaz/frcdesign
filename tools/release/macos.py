@@ -86,7 +86,7 @@ def window(guard):
 
 
 # Middle of the two icons in the window of the disk image, in points; the arrow of the picture lies between them
-PLACES = {"app": (150, 215), "Applications": (510, 215)}
+PLACES = {"app": (150, 226), "Applications": (510, 226)}
 LAYOUT = """
 on run {volume, x1, y1, x2, y2}
   tell application "Finder"
