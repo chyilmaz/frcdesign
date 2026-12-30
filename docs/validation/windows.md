@@ -102,8 +102,8 @@ Same machine, branch `fix/package-window`.
 ## Third run: release 0.1.0 (30 December 2026)
 
 - All 299 core tests pass.
-- 135 of 136 window tests pass. *The camera moves softly* has too few pictures on this machine, as before. *Snapping stays fast on a
-  robot with more than 550 parts* passes now.
+- All 136 window tests passed, but not in one run. The complete run was made without `SCALE=1`, and *the camera moves softly* had too
+  few pictures (135 of 136). With `SCALE=1` all 8 tests of that file pass.
 - The package passes all points of `tools/release/windows.py check`.
 - Update of an installed application: a test version 0.0.9 found the published 0.1.0, loaded it, replaced itself without
   administrator rights and started again.
