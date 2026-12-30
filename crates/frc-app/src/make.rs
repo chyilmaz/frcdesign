@@ -27,7 +27,7 @@ impl App {
     }
 
     /// The command with the wires of a robot, in one step for the person
-    fn wired(&self, document: &Document, made: &make::Made) -> Result<Command, String> {
+    pub(crate) fn wired(&self, document: &Document, made: &make::Made) -> Result<Command, String> {
         if !made.wired {
             return Ok(made.command.clone());
         }

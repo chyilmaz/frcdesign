@@ -5,6 +5,25 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- KitBot of FIRST for 2026 in the start menu and in the robot wizard: tank drive with six wheels and four CIM motors, launcher and
+  intake on one motor, feeder, hopper, electronics, wires and bumpers. In the simulation it drives, takes pieces at the front, gives
+  them back and shoots over its back.
+- Simulation: sounds of the motors, the pieces and the match, with a button and a volume.
+- Simulation: "Auto intake" takes pieces without a key, until the robot is full.
+- Simulation: the wheel of the mouse and two fingers move the following camera nearer and farther.
+
+### Changed
+
+- The ways of the pieces are transparent and fade after a short time.
+- The simulation draws as many pictures as the computer can make. An option limits them to the rate of the screen.
+
+### Fixed
+
+- No black picture at the start of the simulation.
+- A hole along the height of a part that is not a plate goes through the whole part.
+
 ## [0.1.0] - 2026-12-30
 
 First public release.

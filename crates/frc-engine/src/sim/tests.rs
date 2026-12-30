@@ -52,7 +52,7 @@ fn complete() -> Robot {
             MechanismSpec { inertia: 0.02, arm: 0.1, from: 50f64.to_radians(), to: 78f64.to_radians(), ..spec(Role::Hood, 80.0) },
             MechanismSpec { inertia: 3.0, weight_kg: 3.0, to: 0.6, ..spec(Role::Climber, 20.0 / 0.015) },
         ],
-        intake: Some(Intake { side: Side::Front, width: 0.6, reach: 0.15, rate: 20.0 }),
+        intake: Some(Intake { side: Side::Front, width: 0.6, reach: 0.15, rate: 20.0, shared: false }),
         shooter: Some(Shooter { exit: [0.0, 0.0, 0.5], yaw: 0.0, angle: 1.2, wheel_radius: 0.05, transfer: 0.5, rate: 8.0 }),
         hook: Some(Hook { at: [0.475, 0.45], width: 0.5 }),
         capacity: 30,

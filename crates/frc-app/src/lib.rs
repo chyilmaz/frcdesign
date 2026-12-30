@@ -37,7 +37,7 @@ use frc_engine::templates::Template;
 use frc_engine::{Library, Scene, beam, bom, checks, holes, mass, materials, overlap, rules, season, templates};
 use frc_geometry::{Body, Engine, Failure};
 use frc_model::sketch::Sketch;
-use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, Transform};
+use frc_model::{Command, Document, FeatureKind, History, Id, Mechanism, Placement, Transform};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
@@ -490,6 +490,14 @@ impl App {
                 document.season = args["season"].as_u64().and_then(|y| u16::try_from(y).ok());
                 document.validate().map_err(text)?;
                 self.open_document(document, None, 0);
+                ok(self.state())
+            }
+            "example" if args["which"] == "kitbot" => {
+                let empty = Document { season: Some(2026), ..Document::new("KitBot 2026") };
+                let into = Placement { assembly: empty.root, transform: Default::default() };
+                let made = frc_engine::make::make(&empty, &self.library(), "robot_kitbot", &Default::default(), into, None)?;
+                let (document, _) = self.wired(&empty, &made)?.apply(&empty).map_err(text)?;
+                self.open_document(document, None, u64::MAX);
                 ok(self.state())
             }
             // The robot of the team for the game of 2026, which the older application also shows as an example

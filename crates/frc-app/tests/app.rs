@@ -1000,6 +1000,50 @@ fn the_sample_robot_drives_turns_and_shoots() {
     assert!(state["counts"]["scored"].as_u64().unwrap() >= 6, "{state}");
 }
 
+/// One motor turns the launcher and the intake of the KitBot, and the direction of the feeder decides
+#[test]
+fn the_kitbot_shoots_backwards_and_takes_pieces_at_the_front() {
+    let app = app_in(&folder());
+    let state = call(&app, "example", json!({ "which": "kitbot" }));
+    assert_eq!((state["document"]["season"].as_u64(), state["document"]["mechanisms"].as_array().unwrap().len()), (Some(2026), 3));
+    let start = call(&app, "sim_start", json!({ "borrow": true }));
+    let robot = &start["robot"];
+    assert_eq!((start["lent"].as_array().unwrap().len(), robot["capacity"].as_u64(), &robot["steer"]), (0, Some(15), &Value::Null));
+    let bumper = robot["bumper"].as_f64().unwrap();
+    assert!((0.08..0.09).contains(&bumper) && robot["height"].as_f64().unwrap() < 0.56, "{robot}");
+    let mut state = Value::Null;
+    for _ in 0..600 {
+        state = picture(&app, "sim_step", json!({ "input": { "aim": true, "shoot": true }, "seconds": 1.0 / 60.0 })).0;
+    }
+    assert!(state["counts"]["scored"].as_u64().unwrap() >= 7, "{state}");
+    // It drives with its front to the nearest piece on the floor
+    let mut input = json!({ "intake": 1 });
+    for _ in 0..900 {
+        let b = bytes(&app, "sim_step", json!({ "input": input, "seconds": 1.0 / 60.0 }));
+        let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
+        state = serde_json::from_slice(&b[4..4 + n]).unwrap();
+        if state["counts"]["taken"].as_u64().unwrap() >= 3 {
+            break;
+        }
+        let number = |v: &Value| v.as_f64().unwrap();
+        let (at, q) = (&state["robots"][0]["at"], &state["robots"][0]["rotation"]);
+        let heading = 2.0 * number(&q[2]).atan2(number(&q[3]));
+        let pieces = b[4 + n..].chunks_exact(12).map(|p| [0, 4, 8].map(|i| f32::from_le_bytes(p[i..i + 4].try_into().unwrap()) as f64));
+        let ways = pieces.filter(|p| p[2] < 0.12).map(|p| [p[0] - number(&at[0]), p[1] - number(&at[1])]);
+        let to = ways.min_by(|a, b| a[0].hypot(a[1]).total_cmp(&b[0].hypot(b[1]))).unwrap();
+        let error = (to[1].atan2(to[0]) - heading).sin().atan2((to[1].atan2(to[0]) - heading).cos());
+        input = json!({ "intake": 1, "turn": (1.5 * error).clamp(-0.6, 0.6), "forward": if error.abs() < 0.3 { 0.4 } else { 0.0 } });
+    }
+    assert!(state["counts"]["taken"].as_u64().unwrap() >= 3 && state["held"].as_u64().unwrap() >= 3, "{state}");
+    let speeds: Vec<f64> = state["mechanisms"].as_array().unwrap().iter().map(|m| m["speed"].as_f64().unwrap()).collect();
+    assert!(speeds[0] > 100.0 && speeds[1] < -10.0, "{speeds:?}");
+    // Backwards it gives them back
+    for _ in 0..240 {
+        state = picture(&app, "sim_step", json!({ "input": { "intake": -1 }, "seconds": 1.0 / 60.0 })).0;
+    }
+    assert_eq!(state["held"], 0, "{state}");
+}
+
 /// An empty field has no goal, so nothing could be aimed there
 #[test]
 fn a_project_without_a_season_has_a_goal_too() {

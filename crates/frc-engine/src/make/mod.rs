@@ -10,6 +10,7 @@ mod ftc;
 mod game;
 mod hold;
 mod intake;
+mod kitbot;
 mod lift;
 mod mech;
 mod robot;
@@ -222,6 +223,7 @@ pub fn defs(library: &Library) -> Vec<Def> {
     all.extend(shoot::defs());
     all.extend(ftc::defs());
     all.extend(robot::defs(library));
+    all.extend(kitbot::defs());
     all.extend(ftc::robots());
     all.extend(calc::defs(library));
     all
@@ -261,7 +263,7 @@ pub fn make(document: &Document, library: &Library, id: &str, given: &Map<String
     let (info, notes) = (std::mem::take(&mut kit.info), std::mem::take(&mut kit.notes));
     let label = if old.is_some() { format!("Change {}", def.name.to_lowercase()) } else { format!("Make {}", def.name.to_lowercase()) };
     let command = kit.finish(document, json!({ "id": id, "name": def.name, "values": values.all() }), def.single, label, into, old)?;
-    Ok(Made { command, info, notes, wired: def.id == "robot_frc" && values.text("control") != "none" })
+    Ok(Made { command, info, notes, wired: def.id == "robot_kitbot" || def.id == "robot_frc" && values.text("control") != "none" })
 }
 
 /// Of a part or an assembly

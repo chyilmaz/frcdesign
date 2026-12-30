@@ -115,6 +115,10 @@ struct Options {
     hopper_mm: Option<[[f64; 3]; 2]>,
     hook_mm: Option<[f64; 2]>,
     hook_width_mm: Option<f64>,
+    /// The rollers of the intake turn with the launcher
+    shared_rollers: bool,
+    /// The robot has nothing else, so nothing is lent to it
+    complete: bool,
 }
 
 /// The first role whose words are in the name
@@ -284,7 +288,7 @@ impl App {
             }
         }
         let mut lent = vec![];
-        if borrow {
+        if borrow && !o.complete {
             for m in example(own) {
                 let have = |r| mechanisms.iter().any(|x: &MechanismSpec| x.role == r);
                 // A shooter of the drawing keeps its own angle
@@ -300,8 +304,11 @@ impl App {
         }
         let have = |r| mechanisms.iter().any(|m: &MechanismSpec| m.role == r);
         let [fx, fy] = [size[0] / 2.0, size[1] / 2.0];
-        let bumper = if bumpers { 0.0 } else { BUMPER };
-        let intake = have(Role::Intake).then(|| {
+        // Drawn bumpers that are not a part of the frame
+        let drawn_pad = scene.leaves.iter().filter(|l| l.aside == Some(frc_engine::scene::Aside::Bumper)).filter_map(|l| around(&Scene { shapes: vec![], leaves: vec![l.clone()], ..Default::default() }, &bodies, &[""]));
+        let pad = drawn_pad.map(|b| b.map(local)).fold(0.0f64, |far, [a, b]| far.max(b[0] - fx).max(-a[0] - fx).max(b[1] - fy).max(-a[1] - fy));
+        let bumper = if bumpers { pad.clamp(0.0, 0.15) } else { BUMPER };
+        let intake = (have(Role::Intake) || o.shared_rollers).then(|| {
             let seen = around(&scene, &bodies, &["intake", "alım", "alıcı", "toplama"]).map(|b| b.map(local));
             let side = seen.map_or(Side::Front, |[a, b]| {
                 let out = [(Side::Front, b[0] - fx), (Side::Back, -a[0] - fx), (Side::Left, b[1] - fy), (Side::Right, -a[1] - fy)];
@@ -312,7 +319,7 @@ impl App {
             let along = matches!(side, Side::Front | Side::Back);
             let whole = if along { size[1] } else { size[0] };
             let width = seen.map_or(0.8 * whole, |[a, b]| if along { b[1] - a[1] } else { b[0] - a[0] }).clamp(0.15, whole);
-            Intake { side, width: o.intake_width_mm.map_or(width, |v| v / 1000.0), reach: o.intake_reach_mm.unwrap_or(150.0) / 1000.0, rate: o.intake_rate.unwrap_or(15.0) }
+            Intake { side, width: o.intake_width_mm.map_or(width, |v| v / 1000.0), reach: o.intake_reach_mm.unwrap_or(150.0) / 1000.0, rate: o.intake_rate.unwrap_or(15.0), shared: o.shared_rollers }
         });
         let shooter = have(Role::Shooter).then(|| {
             let seen = around(&scene, &bodies, &["shoot", "flywheel", "launch", "hood", "atıcı", "volan"]).map(|b| b.map(local));
@@ -331,7 +338,7 @@ impl App {
             let b = around(&scene, &bodies, &["hopper", "magazine", "ball box", "hazne"])?.map(local);
             (0..3).all(|i| b[1][i] - b[0][i] > 0.16).then_some(b)
         });
-        let carries = have(Role::Intake) || have(Role::Shooter);
+        let carries = intake.is_some() || have(Role::Shooter);
         let mut robot = Robot {
             mass_kg, center, inertia, frame: [size[0], size[1]], height: size[2], clearance, bumper, bumper_z: zone.map(|v| v * INCH), wheel_base: base / 1000.0,
             track_width: track / 1000.0, wheel_radius: wheel / 2000.0, friction, drive: group, steer, mechanisms, intake, shooter, hook, capacity: 0, hopper,

@@ -2878,5 +2878,17 @@
  "Auto intake": "Oto toplama",
  "Sound": "Ses",
  "Automatic intake": "Otomatik toplama",
- "Loudness": "Ses düzeyi"
+ "Loudness": "Ses düzeyi",
+ "Color of the bumpers": "Tampon rengi",
+ "FIRST gives no mass and no number of pieces in a second. These numbers of the simulation are usual ones.": "FIRST kütleyi ve saniyedeki top sayısını vermiyor. Simülasyondaki bu sayılar olağan değerlerdir.",
+ "KitBot 2026": "KitBot 2026",
+ "On the bumpers.": "Tamponların üzerinde.",
+ "Ratio of the feeder": "Besleyici oranı",
+ "Ratio of the intake": "Toplayıcı oranı",
+ "Ratio of the launcher": "Atıcı oranı",
+ "The robot of the kit of parts, complete with electronics, bumpers and wires.": "Parça kitinin robotu: elektronik, tampon ve kablolarla birlikte.",
+ "The robot that FIRST published for REBUILT: tank drive, one roller system for the intake and the launcher, a feeder and a hopper.": "FIRST'ün REBUILT için yayımladığı robot: tank sürüş, toplayıcı ve atıcı için tek makara sistemi, besleyici ve hazne.",
+ "The shapes are simple, with the sizes of the drawings of FIRST from January 2026. Build the real robot only from the original files.": "Şekiller sadedir; ölçüler FIRST'ün Ocak 2026 çizimlerindendir. Gerçek robotu yalnız asıl dosyalardan üret.",
+ "The simulation uses the color of the alliance.": "Simülasyon ittifakın rengini kullanır.",
+ "The robot of the kit of parts of FIRST, complete with intake, launcher and electronics": "FIRST parça kitinin robotu: toplayıcı, atıcı ve elektronikle hazır"
 }

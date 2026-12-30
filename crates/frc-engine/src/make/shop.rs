@@ -80,6 +80,8 @@ pub struct Drive {
     pub limit: f64,
     pub joint: Option<usize>,
     pub kind: MechanismKind,
+    /// Choices for the simulation
+    pub sim: Value,
 }
 
 #[derive(Clone)]
@@ -437,7 +439,8 @@ impl<'l> Shop<'l> {
             }
             Make::Steps { steps, thick } => {
                 out.extend(steps.iter().cloned());
-                faces[2] = *thick;
+                // Without a thickness the hole starts above the whole part
+                faces[2] = if *thick > 0.0 { *thick } else { 1000.0 };
             }
             Make::Bought { .. } => {}
         }
@@ -474,6 +477,9 @@ impl<'l> Shop<'l> {
                     let part = k.part(&p.part, &p.material, self.steps(p));
                     if let Some(c) = p.color {
                         k.color(part, c);
+                    }
+                    if p.part.to_lowercase().contains("bumper") {
+                        k.aside(part, "bumper");
                     }
                     k.put(&p.name, part, p.at)
                 }
@@ -514,7 +520,8 @@ impl<'l> Shop<'l> {
         let (mut ids, mut joints) = (vec![None; self.pieces.len()], vec![None; self.moves.len()]);
         self.put(k, 0, &mut ids, &mut joints)?;
         for d in self.drives {
-            k.mechanism(&d.name, &d.motor, d.motors, d.ratio, d.limit, d.joint.and_then(|j| joints[j]), d.kind);
+            let id = k.mechanism(&d.name, &d.motor, d.motors, d.ratio, d.limit, d.joint.and_then(|j| joints[j]), d.kind);
+            k.tune(id, d.sim);
         }
         for w in self.cables {
             let end = |(i, port): (Item, &'static str)| ids[i].map(|id| (id, port)).ok_or("a wire goes to nothing");

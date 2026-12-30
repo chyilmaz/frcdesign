@@ -625,7 +625,7 @@ dependencies = [
 
 [[package]]
 name = "frc-ai"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "frc-engine",
  "frc-geometry",
@@ -636,7 +636,7 @@ dependencies = [
 
 [[package]]
 name = "frc-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64",
  "frc-ai",
@@ -654,7 +654,7 @@ dependencies = [
 
 [[package]]
 name = "frc-devserver"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "frc-app",
  "serde_json",
@@ -662,7 +662,7 @@ dependencies = [
 
 [[package]]
 name = "frc-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "frc-geometry",
  "frc-model",
@@ -673,7 +673,7 @@ dependencies = [
 
 [[package]]
 name = "frc-geometry"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "frc-model",
  "serde",
@@ -683,7 +683,7 @@ dependencies = [
 
 [[package]]
 name = "frc-geometry-worker"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cxx",
  "cxx-build",
@@ -697,7 +697,7 @@ dependencies = [
 
 [[package]]
 name = "frc-model"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ezpz",
  "flate2",
@@ -708,7 +708,7 @@ dependencies = [
 
 [[package]]
 name = "frc-server"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "argon2",
  "base64",

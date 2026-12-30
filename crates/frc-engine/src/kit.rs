@@ -87,6 +87,25 @@ impl<'a> Kit<'a> {
         }
     }
 
+    /// What the part is besides the robot itself, see [`crate::scene::ASIDE`]
+    pub fn aside(&mut self, part: Id, what: &str) {
+        if let Some(p) = self.parts.iter_mut().find(|p| p.id == part) {
+            p.extra.insert(crate::scene::ASIDE.into(), json!(what));
+        }
+    }
+
+    /// Choices of a mechanism for the simulation
+    pub fn tune(&mut self, id: Id, sim: Value) {
+        for c in &mut self.more {
+            if let Command::PutMechanism { mechanism } = c
+                && mechanism.id == id
+                && !sim.is_null()
+            {
+                mechanism.extra.insert("sim".into(), sim.clone());
+            }
+        }
+    }
+
     pub fn mass(&mut self, part: Id, kg: f64) {
         if let Some(p) = self.parts.iter_mut().find(|p| p.id == part) {
             p.mass_kg = Some(kg);

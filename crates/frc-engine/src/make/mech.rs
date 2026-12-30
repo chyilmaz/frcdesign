@@ -225,7 +225,7 @@ impl<'l> Shop<'l> {
 
     #[allow(clippy::too_many_arguments)]
     pub fn power(&mut self, name: &str, motor: &str, motors: u32, ratio: f64, limit: f64, joint: Option<usize>, kind: MechanismKind) {
-        self.drives.push(Drive { name: name.into(), motor: motor.into(), motors, ratio, limit, joint, kind });
+        self.drives.push(Drive { name: name.into(), motor: motor.into(), motors, ratio, limit, joint, kind, sim: Value::Null });
     }
 }
 

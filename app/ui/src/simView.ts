@@ -375,7 +375,7 @@ export class SimView {
       hook.traverse((o) => (o.castShadow = true));
       group.add(hook);
     }
-    if (r.bumper > 0) {
+    if (r.bumper > 0 && !start.bumpers) {
       const [low, high] = r.bumper_z;
       const pad = surface(TEAM[side], 0.9);
       const z = (low + high) / 2;

@@ -182,7 +182,7 @@ fn the_example_robots_pass_their_season() {
         Err(e) => panic!("{name}: {e}"),
     };
     let library = Library::builtin();
-    let robots = [("robot_frc", 0, Some(2026), 25.0..52.0), ("robot_frc", 1, Some(2025), 25.0..52.0), ("robot_frc", 2, None, 25.0..52.0), ("robot_ftc", 0, None, 5.0..19.0), ("robot_ftc", 1, None, 4.0..19.0), ("robot_ftc", 2, None, 5.0..19.0)];
+    let robots = [("robot_kitbot", 0, Some(2026), 25.0..52.0), ("robot_frc", 0, Some(2026), 25.0..52.0), ("robot_frc", 1, Some(2025), 25.0..52.0), ("robot_frc", 2, None, 25.0..52.0), ("robot_ftc", 0, None, 5.0..19.0), ("robot_ftc", 1, None, 4.0..19.0), ("robot_ftc", 2, None, 5.0..19.0)];
     for (id, n, season, weight) in robots {
         let preset = make::def(&library, id).unwrap().presets[n].clone();
         call("new", json!({ "name": preset.name, "season": season }));
@@ -191,14 +191,16 @@ fn the_example_robots_pass_their_season() {
         let bad: Vec<&Value> = a["findings"].as_array().unwrap().iter().filter(|f| {
             // Near a limit, or an intake that goes out while it works: this is as it should be
             // The wire to a claw on an elevator is long and moves; the program gives advice for it
-            let known = ["perimeter", "extension", "reach", "wire_loss", "wire_pinched"].iter().any(|c| f["code"].as_str().unwrap().starts_with(c));
+            let known = ["perimeter", "extension", "reach", "wire_loss", "wire_pinched"].iter().any(|c| f["code"].as_str().unwrap().starts_with(c))
+                // The program of FIRST allows 60 A for each of the six motors
+                || id == "robot_kitbot" && f["code"] == "current_budget";
             f["level"] == "error" || f["level"] == "warning" && !known
         }).collect();
         eprintln!("{}: {} kg, {} items, size {} {}", preset.name, a["mass"]["mass_kg"], a["parts"], a["extent"]["low"], a["extent"]["high"]);
         assert!(bad.is_empty(), "{}: {bad:#?}", preset.name);
         // All devices have their wires, from the battery to the last motor
         let wires = call("state", json!({}))["document"]["wires"].as_array().unwrap().iter().filter(|w| w["auto"] == true).map(|w| w["name"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
-        if id == "robot_frc" {
+        if id != "robot_ftc" {
             assert!(wires.iter().any(|w| w == "Battery plus") && wires.iter().any(|w| w.starts_with("CAN 1")) && wires.len() > 15, "{wires:?}");
             call("undo", json!({}));
             assert_eq!(call("state", json!({}))["document"]["wires"], json!([]), "one step back takes the robot and its wires");

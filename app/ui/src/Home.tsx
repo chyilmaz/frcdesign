@@ -105,6 +105,7 @@ function Projects() {
       <div className="shelf">
         <button className="fresh" onClick={() => set({ home: "new" })}><Icon name="plus" size={30} /><b>{t("New robot")}</b></button>
         <button className="fresh" onClick={() => void example()}><Icon name="car" size={30} /><b>{t("Sample robot")}</b></button>
+        <button className="fresh" onClick={() => void example("kitbot")}><Icon name="gear" size={30} /><b>{t("KitBot 2026")}</b></button>
         {found.map((p) => (
           <div key={p.path} className={`book${p.there ? "" : " faint"}`} data-name={p.name}>
             <button className="cover" aria-label={t("Open {0}", p.name)} title={p.path} disabled={!p.there} onClick={() => start(p)}>
@@ -132,8 +133,8 @@ function Projects() {
   );
 }
 
-async function example() {
-  if ((await mayLeave()) && (await change("example", {}))) set({ home: null });
+async function example(which?: string) {
+  if ((await mayLeave()) && (await change("example", { which }))) set({ home: null });
 }
 
 function NewRobot() {
@@ -149,6 +150,7 @@ function NewRobot() {
     ["wand", t("Robot wizard"), t("Choose the size and the mechanisms, and get a whole robot"), () => make("robot")],
     ["group", t("Start from a template"), t("A chassis, an arm, an elevator or an intake"), () => make("template")],
     ["car", t("Sample robot"), t("A complete robot for the game of 2026, ready to drive and shoot"), () => void example()],
+    ["gear", t("KitBot 2026"), t("The robot of the kit of parts of FIRST, complete with intake, launcher and electronics"), () => void example("kitbot")],
     ["cube", t("Empty project"), t("Build it yourself from the library"), () => make(null)],
   ];
   return (

@@ -712,7 +712,6 @@ impl<'a> Net<'a> {
             let (Some(pair), Some([a, b])) = (&ends[i], nodes[i]) else { continue };
             let Some(pieces) = search.way(self, &used, crossings, a, b) else {
                 out.lost.push(wires[i].id);
-                for (n, e) in [a, b].iter().zip(pair) { let x = &self.nodes[*n as usize]; eprintln!("DBG {} group {} at {:?} end {:?} out {:?} next {} joints {:?} cross {:?}", wires[i].name, x.group, x.at.map(|v| v.round()), e.at.map(|v| v.round()), e.out, self.next[*n as usize].len(), self.joints_between(self.nodes[a as usize].group, self.nodes[b as usize].group), crossings.iter().map(Vec::len).collect::<Vec<_>>()); if self.next[*n as usize].is_empty() { for d in [[1.0,0.0,0.0],[-1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,-1.0,0.0],[0.0,0.0,1.0],[0.0,0.0,-1.0]] { eprintln!("DBG   {:?} hits {:?}", d, self.world.hit(x.at, add(x.at, scale(d, 30.0)), |_| true).map(|i| self.world.scene.leaves[i].name.clone())); } } }
                 continue;
             };
             for e in pieces.iter().flat_map(|p| &p.0) {

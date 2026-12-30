@@ -62,6 +62,9 @@ pub struct Intake {
     pub reach: f64,
     /// Pieces each second
     pub rate: f64,
+    /// The motor of the launcher also turns the rollers, and the feeder decides where a piece goes
+    #[serde(default)]
+    pub shared: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -838,6 +841,7 @@ impl Sim {
         let shot = self.target.filter(|_| input.aim).map(|(_, s)| s);
         let (alliance_goal, yaw) = (self.field.goals.iter().find(|g| g.alliance == self.setup.alliance).map(|g| g.at), self.pose(0).2);
         let at = self.pose(0).0;
+        let shared = input.intake != 0 && !input.shoot && self.setup.robot.intake.as_ref().is_some_and(|k| k.shared);
         self.mechanisms
             .iter()
             .map(|m| {
@@ -856,6 +860,8 @@ impl Sim {
                 match s.role {
                     Role::Intake if input.intake != 0 => speed(s.speed * input.intake as f64),
                     Role::Deploy => goto(if input.intake != 0 { s.to } else { s.from }),
+                    Role::Shooter if shared => speed(s.speed * input.intake as f64),
+                    Role::Feeder if shared => speed(-s.speed * input.intake as f64),
                     Role::Feeder if input.shoot => speed(s.speed),
                     Role::Feeder if input.intake != 0 && self.held() < self.setup.robot.capacity => speed(0.3 * s.speed * input.intake as f64),
                     Role::Shooter if input.aim || input.shoot => {
@@ -992,6 +998,12 @@ impl Sim {
 
     /// The roller turns fast enough, and the intake is out
     fn intake_runs(&self) -> f64 {
+        if self.setup.robot.intake.as_ref().is_some_and(|k| k.shared) {
+            let share = |role| self.mechanism(role).map_or(0.0, |i| self.mechanisms[i].speed / self.mechanisms[i].spec.speed.max(1.0));
+            let (rollers, feeder) = (share(Role::Shooter), share(Role::Feeder));
+            // Forward it takes a piece only while the feeder keeps it away from the launcher
+            return if rollers < -0.3 || (rollers > 0.3 && feeder < -0.3) { rollers } else { 0.0 };
+        }
         let Some(m) = self.mechanism(Role::Intake).map(|i| &self.mechanisms[i]) else { return 0.0 };
         let share = m.speed / m.spec.speed.max(1.0);
         let out = self.mechanism(Role::Deploy).is_none_or(|i| {
