@@ -32,3 +32,8 @@ reported this on 2026-12-28. A written copy of the agreement is needed before th
 - Before the repository becomes public, its complete history is checked for secrets, vendor files and private data.
 - A published version cannot be taken back from the people who received it.
 - OpenAI's ChatGPT plan option for open-source applications can be examined in phase 7.
+
+## Publication
+
+On 2026-12-30 the owner asked for a public repository and a public release of 0.1.0. The check of the complete history found no
+secrets, no vendor files and no code of the existing application ([provenance](../release/provenance.md)).

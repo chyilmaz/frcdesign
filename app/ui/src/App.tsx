@@ -21,6 +21,7 @@ import { openSimulation, Simulation } from "./Sim";
 import { analyse, attempt, loadLibrary, loadSettings, s, set, take, useStore, viewport } from "./store";
 import { followTeam, TeamChip } from "./Team";
 import { Ribbon } from "./Tools";
+import { lookForUpdate, UpdateButton } from "./Update";
 
 const SIDES = "columns";
 /** The columns and the lower side are as the person left them on this computer */
@@ -52,6 +53,7 @@ async function start() {
   await showImported();
   document.documentElement.dataset.ready = "";
   opened();
+  if (s.settings!.updates) setTimeout(() => lookForUpdate().catch(() => {}), 4000);
   // For projects that are opened from the Finder or the command line
   Object.assign(window, { openProject: open, readAgain: async () => (await take(await call("state")), await showImported()) });
   const { leaves, shapes } = s.scene;
@@ -204,6 +206,7 @@ function Status() {
       <button className={bad ? "err" : "ok"} onClick={look}>{bad ? t("{0} errors", bad) : t("No errors")}</button></>}
       {analysing && <span>{t("Calculating…")}</span>}
       <span className="grow" />
+      <UpdateButton />
       {state.dirty ? <button title={t("Save")} onClick={() => save()}>{t("Not saved")}</button> : <span>{state.path ? t("Saved") : ""}</span>}
     </footer>
   );

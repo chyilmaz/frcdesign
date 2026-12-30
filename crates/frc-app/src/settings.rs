@@ -152,6 +152,8 @@ pub struct Settings {
     pub exports: Exports,
     /// Keep the list of the opened projects
     pub remember: bool,
+    /// Look for a newer version at the start
+    pub updates: bool,
 }
 
 impl Default for Settings {
@@ -160,7 +162,7 @@ impl Default for Settings {
             language: String::new(), theme: String::new(), welcomed: false, inches: false, memory: String::new(), recent: vec![], mcp: false, mcp_ask: false, look: Look::default(),
             step_mm: 1.0, step_degrees: 5.0, zoom_to_pointer: true, turn_speed: 1.0, ask_delete: true, keys: BTreeMap::new(), autosave_s: 3, processes: 0, rules: vec![], full: false, person: String::new(), team_number: 8042,
             mouse: Mouse::default(), decimals: 3, low_power: false, start: String::new(), save_project: false, save_after_s: 20, versions: 40, memory_mb: 300,
-            check_auto: true, overlaps_auto: false, magnet: true, magnet_px: 12.0, exports: Exports::default(), remember: true,
+            check_auto: true, overlaps_auto: false, magnet: true, magnet_px: 12.0, exports: Exports::default(), remember: true, updates: true,
         }
     }
 }

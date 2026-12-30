@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """macOS application and disk image, signed only for this computer (no Apple identity)
 
-macos.py build     makes .build/release/FRCDesign.app and the .dmg from the programs that build.sh made
+macos.py build     makes .build/release/FRCDesign.app, the .dmg and the .app.tar.gz for updates from the programs that build.sh made
 macos.py check     installs a copy from the disk image, inspects it and starts it
 """
 
@@ -197,6 +197,8 @@ def build(guard):
     finally:
         (stage / "Applications").unlink()
         guard.remove(stage)
+    # What an installed application loads to update itself; the names of the Finder for extended data stay out
+    text("tar", "--no-xattrs", "--no-mac-metadata", "-czf", dmg.with_suffix(".app.tar.gz"), "-C", out, app.name)
     size = sum(p.stat().st_size for p in app.rglob("*") if p.is_file())
     print(json.dumps({
         "application": str(app), "application_mb": round(size / 1e6, 1), "image": str(dmg), "image_mb": round(dmg.stat().st_size / 1e6, 1),

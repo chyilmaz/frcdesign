@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { call, chooseFile, confirm } from "./api";
+import { call, chooseFile, confirm, inApp } from "./api";
 import { commands } from "./commands";
 import { PartsFolder } from "./Files";
 import { Backups } from "./Backup";
@@ -14,6 +14,7 @@ import { assemblyPictures, nowPicture } from "./pictures";
 import { TeamDialog } from "./Team";
 import { OnshapeDialog } from "./Onshape";
 import type { Season, Settings } from "./types";
+import { lookForUpdate, UpdateButton } from "./Update";
 import { Merge, Versions } from "./Versions";
 
 const close = () => set({ dialog: null });
@@ -161,6 +162,7 @@ function About() {
       <dl>
         <dt>{t("Version")}</dt><dd>{about?.version}</dd><dt>{t("Project format")}</dt><dd>{about?.format}</dd><dt>{t("Data on this computer")}</dt><dd className="cut">{about?.data}</dd>
       </dl>
+      {inApp && <p><button className="soft" onClick={() => attempt(async () => { if (!(await lookForUpdate())) say(t("This is the newest version")); })}>{t("Look for a newer version")}</button> <UpdateButton /></p>}
       <p className="small muted">{t("The geometry comes from Open CASCADE Technology (LGPL 2.1). The licences are in the application package.")}</p>
       <p className="small muted">{t("FRCDesign is not connected with FIRST or a component maker.")}</p>
     </Dialog>

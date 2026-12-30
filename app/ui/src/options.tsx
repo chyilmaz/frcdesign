@@ -34,6 +34,7 @@ export function options(): Record<string, Group[]> {
       ] },
       { title: t("Start"), options: [
         { id: "start", name: t("At the start"), kind: "pick", options: [["", t("Start menu")], ["last", t("Open the last project")], ["new", t("Empty project")]] },
+        check("updates", t("Look for a newer version"), t("Asks GitHub for the number of the newest version. Nothing about you or your projects goes there.")),
       ] },
       { title: t("Units"), options: [
         check("inches", t("Show inches too")),

@@ -11,6 +11,7 @@ use std::sync::Arc;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 type Core = Arc<App>;
 
@@ -76,6 +77,28 @@ fn open_link(url: &str) -> Result<(), String> {
     std::process::Command::new(program).args(before).arg(url).spawn().map(drop).map_err(|e| e.to_string())
 }
 
+/// Asks the page of the releases for a newer version. Nothing about the person or the project goes there.
+async fn newer(app: &AppHandle) -> Result<Option<Update>, String> {
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    updater.check().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn find_update(app: AppHandle) -> Result<Option<Value>, String> {
+    Ok(newer(&app).await?.map(|u| json!({ "version": u.version, "notes": u.body })))
+}
+
+/// Loads the newer version, compares its signature with the key in this program, puts it in the place of this one and starts it
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    let Some(update) = newer(&app).await? else { return Ok(()) };
+    let file = update.download(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    // On Windows the installer ends this program at once
+    app.state::<Core>().autosave();
+    update.install(file).map_err(|e| e.to_string())?;
+    app.restart()
+}
+
 fn dirty(core: &Core) -> bool {
     matches!(core.invoke("state", &Value::Null), Ok(Reply::Json(v)) if v["dirty"] == true)
 }
@@ -135,6 +158,7 @@ fn main() {
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let path = |name| std::env::var_os(name).map(PathBuf::from);
             let beside = std::env::current_exe()?.with_file_name(if cfg!(windows) { "frc-geometry.exe" } else { "frc-geometry" });
@@ -179,7 +203,7 @@ fn main() {
                 }
             });
         })
-        .invoke_handler(tauri::generate_handler![request, choose_file, confirm, open_link])
+        .invoke_handler(tauri::generate_handler![request, choose_file, confirm, open_link, find_update, install_update])
         .build(tauri::generate_context!())
         .expect("the window did not start")
         .run(|app, event| match event {

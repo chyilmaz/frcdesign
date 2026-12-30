@@ -9,5 +9,12 @@
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:",
       "capabilities": []
     }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/chyilmaz/frcdesign/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRDOTQzRjE1REUyOUZENDQKUldSRS9TbmVGVCtVVERDQUNVUnRMZE1SdTUvUElicm55RTJFK0JrTVl4ei9jM3E4ZE02SThvay8K",
+      "windows": { "installMode": "passive" }
+    }
   }
 }

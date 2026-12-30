@@ -2862,5 +2862,12 @@
  "nimh": "NiMH",
  "Fuse": "Sigorta",
  "Max discharge c": "En yüksek deşarj (C)",
- "Shaft hex": "Altıgen mil"
+ "Shaft hex": "Altıgen mil",
+ "Look for a newer version": "Yeni sürüm var mı diye bak",
+ "Asks GitHub for the number of the newest version. Nothing about you or your projects goes there.": "En yeni sürümün numarasını GitHub'a sorar. Sen ve projelerin hakkında hiçbir şey gönderilmez.",
+ "This is the newest version": "Bu en yeni sürüm",
+ "Save the project first": "Önce projeyi kaydet",
+ "Loads the new version and starts the application again": "Yeni sürümü indirir ve uygulamayı yeniden başlatır",
+ "Loading version {0}…": "{0} sürümü iniyor…",
+ "Update to version {0}": "{0} sürümüne güncelle"
 }

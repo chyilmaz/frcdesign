@@ -3,9 +3,8 @@
 This document defines what FRCDesign is, what it takes from the existing application, how it is built and in which
 order. It is the first document to read and the first one to update when a decision changes.
 
-- Status: **0.1.0, not released**. Exact state: [comparison](docs/validation/comparison.md) and [progress](OVERNIGHT_PROGRESS.md).
+- Status: **0.1.0, released on 2026-12-30**. Exact state: [comparison](docs/validation/comparison.md).
 - Last review: 2026-12-29
-- Next milestone: `v0.1.0-alpha.1` (foundation prototype, see [roadmap](#7-roadmap))
 
 Every important statement carries one of these labels:
 
@@ -504,7 +503,7 @@ The owner did not accept a phase yet, and nothing was used for a real robot.
 
 | Phase | Built | Open |
 |---|---|---|
-| 1 Foundation | macOS complete | Frame rate on a screen; Windows: see [progress](OVERNIGHT_PROGRESS.md) |
+| 1 Foundation | macOS complete | Frame rate on a screen; Windows: see [results](docs/validation/windows.md) |
 | 2 Parts | Sketch, steps, undo, recovery, settings | 100 forced stops were not run |
 | 3 Robot assembly | Assemblies, joints, library, makers, templates, wizard, parts list, import of old projects | Closed chains |
 | 4 Rules and electrical | Seasons, checks, automatic wires in 3D, drawing | 2027 manual; tolerances and sections in the drawing |
@@ -625,7 +624,7 @@ approval required**. They are taken in this order.
 |---|---|---|
 | D-01 | How deep must the CAD part be in the first stable release? | **Accepted:** assembly first, with real sketches and features for custom parts ([record](docs/decisions/0001-cad-depth.md)) |
 | D-02 | How do we build it? | **Accepted:** new Rust core and Tauri shell; keep React and three.js; port proven logic ([record](docs/decisions/0002-application-foundation.md)) |
-| D-03 | Licence and visibility | **Accepted:** Apache-2.0; private until the first public release ([record](docs/decisions/0003-licence.md)) |
+| D-03 | Licence and visibility | **Accepted:** Apache-2.0; public since 2026-12-30 ([record](docs/decisions/0003-licence.md)) |
 | D-04 | CAD kernel | **Accepted:** Open CASCADE in a separate process, binding chosen by the phase 1 comparison ([record](docs/decisions/0004-geometry-process.md)) |
 | D-05 | Project format | **Accepted:** folder of small JSON files with stable IDs ([record](docs/decisions/0005-project-format.md)) |
 | D-06 | Vendor CAD | Not redistributed; users add files; ask makers for permission |

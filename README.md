@@ -3,8 +3,8 @@
 Desktop application for designing, checking, wiring and simulating FRC robots. macOS first, Windows from the same
 code base.
 
-**Status: version 0.1.0, not released.** The application works on macOS 13.3 or later with Apple silicon. On Windows 11 it was
-built and tested on one virtual machine: [results](docs/validation/windows.md). What works, what is partial and what is missing: [comparison](docs/validation/comparison.md).
+**Version 0.1.0, the first release: [download](https://github.com/chyilmaz/frcdesign/releases/latest).** It works on macOS 13.3 or later
+with Apple silicon, and on Windows 11, where it was tested on one virtual machine: [results](docs/validation/windows.md). What works, what is partial and what is missing: [comparison](docs/validation/comparison.md).
 
 ![Robot with the checks of the season](docs/images/07-robot.png)
 
@@ -21,9 +21,15 @@ Start `FRCDesign-0.1.0-windows-x64-setup.exe`. It needs no administrator rights.
 The files have no signature. Windows can show *Windows protected your PC*: choose *More info*, then *Run anyway*, only if the file
 came from your team. A project is a directory `*.frcdesign`: right-click it and choose *Open with FRCDesign*.
 
+## Updates
+
+The application looks for a newer version at the start. A button in the lower right corner then loads it and starts the application
+again; no new installation is necessary. Each update has a signature that the application checks. The look asks GitHub for one
+file and sends nothing about you; *Settings → General* can switch it off.
+
 ## First use
 
-No account and no internet connection are necessary. Claude Code and Claude Desktop can work in
+No account is necessary, and the internet only for updates and for CAD files of makers. Claude Code and Claude Desktop can work in
 the open window with your own Claude account: [guide](docs/guide/claude.md).
 
 ## Build and test
@@ -81,7 +87,7 @@ repository history.
 
 ## Licence
 
-[Apache License 2.0](LICENSE). The repository is private until the first public release. Vendor CAD and third-party data are
+[Apache License 2.0](LICENSE). Vendor CAD and third-party data are
 not covered by this licence.
 
 FRCDesign is not affiliated with or approved by *FIRST*.

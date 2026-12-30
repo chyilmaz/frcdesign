@@ -108,6 +108,8 @@ fn motor(c: &Component, d: f64, l: f64, holes: &[FeatureKind]) -> Vec<Body> {
         can.push(cylinder(at(0.0, 0.0, front + 0.1 * long), d, 0.8, round(0.96 * d), Mode::Cut));
     }
     let top = l - back;
+    // Groove for the coloured ring
+    can.push(cylinder(at(0.0, 0.0, top - 0.05 * l), d, 0.025 * l, round(0.9 * d), Mode::Cut));
     let edge = |distance: f64| FeatureKind::Chamfer { edges: EdgeSet::Near { points: vec![[d / 2.0, 0.0, l]] }, distance };
     let mut cap = vec![cylinder(at(0.0, 0.0, top), d, back, Bore::None, Mode::Add)];
     let mut more = vec![];
@@ -120,7 +122,9 @@ fn motor(c: &Component, d: f64, l: f64, holes: &[FeatureKind]) -> Vec<Body> {
                 let half = ((0.44 * d).powi(2) - y * y).max(0.0).sqrt();
                 cap.push(block([-half, -y - 0.04 * d, l - 0.35 * back], [2.0 * half, 0.04 * d, back], Mode::Cut));
             }
-            more.push(body(BLACK, vec![-0.17, 0.05].into_iter().map(|x| block([x * d, 0.4 * d, top + 0.2 * back], [0.12 * d, 0.028 * d, 0.45 * back], Mode::Add)).collect()));
+            let terminal = |x: f64, mode| block([x * d, 0.4 * d, top + 0.2 * back], [0.12 * d, 0.03 * d, 0.45 * back], mode);
+            cap.extend([-0.17, 0.05].map(|x| terminal(x, Mode::Cut)));
+            more.push(body(BLACK, [-0.17, 0.05].map(|x| terminal(x, Mode::Add)).into()));
             more.push(body(look.accent, vec![block([-0.3 * d, 0.06 * d, l - 0.1 * back], [0.6 * d, 0.13 * d, 0.1 * back], Mode::Add)]));
             cap.push(block([-0.3 * d, 0.06 * d, l - 0.1 * back], [0.6 * d, 0.13 * d, back], Mode::Cut));
         }
@@ -413,8 +417,8 @@ fn battery([w, d, h]: Vec3) -> Vec<Body> {
 fn controller(id: &str, [w, d, h]: Vec3) -> Vec<Body> {
     let accent = if id.starts_with("rev") { ORANGE } else { "#43b649" };
     // The leads leave at both ends, inside of the documented length
-    let (body_w, lead) = (0.88 * w, 0.07 * w);
-    let mut lid = vec![centred([0.8 * body_w, 0.84 * d, 0.22 * h], 0.72 * h, Mode::Add), corners(0.06 * d)];
+    let (body_w, lead) = (0.88 * w, 0.06 * w);
+    let mut lid = vec![centred([0.8 * body_w, 0.84 * d, 0.25 * h], 0.72 * h, Mode::Add), corners(0.06 * d)];
     // Cooling slots beside the label
     lid.push(block([-0.36 * body_w, -0.36 * d, 0.86 * h], [0.05 * body_w, 0.72 * d, h], Mode::Cut));
     along(&mut lid, [1.0, 0.0, 0.0], 0.09 * body_w, 3);
@@ -426,8 +430,8 @@ fn controller(id: &str, [w, d, h]: Vec3) -> Vec<Body> {
     vec![
         body(BLACK, vec![centred([body_w, d, 0.72 * h], 0.0, Mode::Add), corners(0.1 * d)]),
         body(DARK, lid),
-        body(accent, vec![block([-0.06 * body_w, -0.3 * d, 0.94 * h], [0.4 * body_w, 0.1 * d, 0.03 * h], Mode::Add)]),
-        body(SILVER, vec![block([-0.06 * body_w, -0.08 * d, 0.94 * h], [0.4 * body_w, 0.3 * d, 0.03 * h], Mode::Add)]),
+        body(accent, vec![block([-0.06 * body_w, -0.3 * d, 0.97 * h], [0.4 * body_w, 0.1 * d, 0.03 * h], Mode::Add)]),
+        body(SILVER, vec![block([-0.06 * body_w, -0.08 * d, 0.97 * h], [0.4 * body_w, 0.3 * d, 0.03 * h], Mode::Add)]),
         wires(RED, left, &[-0.2]),
         wires(BLACK, left, &[0.2]),
         wires(RED, right, &[-0.27]),

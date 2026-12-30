@@ -12,7 +12,7 @@ Format: *Status, Date, Context, Options, Decision, Consequences*.
 |---|---|---|
 | D-01 | Assembly first, with real part design for custom parts | [0001](0001-cad-depth.md) |
 | D-02 | Rust core, Tauri 2 shell, React and three.js interface | [0002](0002-application-foundation.md) |
-| D-03 | Apache-2.0, private until the first public release | [0003](0003-licence.md) |
+| D-03 | Apache-2.0, public since 2026-12-30 | [0003](0003-licence.md) |
 | D-04 | OCCT in a separate process | [0004](0004-geometry-process.md) |
 | D-05 | Project as a folder of small JSON files | [0005](0005-project-format.md) |
 

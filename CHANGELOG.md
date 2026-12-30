@@ -5,8 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-30
+
+First public release.
+
 ### Added
 
+- The application updates itself. It looks for a newer version on GitHub at the start, and one button in the status line loads it,
+  checks its signature and starts the application again. The settings can switch the look off.
 - Realistic 2026 field in the simulation: driver stations with lamp signs, towers, outposts, hubs with nets and funnels, trenches,
   bumps, guardrails and the scoring table, made from the dimensions of the public drawings.
 - The simulation draws at the full rate of the screen, without a limit, and moves everything smoothly between two states.

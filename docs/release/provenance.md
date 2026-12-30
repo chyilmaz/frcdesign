@@ -1,7 +1,8 @@
 # Provenance and permission checklist
 
-- State: **unresolved. This blocks every public release and any change of visibility.**
-- Date: 2026-12-28
+- State: **published on 2026-12-30 by a decision of the project owner.** Section 1 stays open; it blocks each port of code from the
+  existing application.
+- Date: 2026-12-30
 
 This document lists what is known and what must be proven. It makes no claim about ownership and is not legal advice.
 "Reported" means that a person said it and no document was seen.
@@ -24,7 +25,7 @@ This document lists what is known and what must be proven. It makes no claim abo
 | 2.1 | Who owns the repository? | GitHub account `chyilmaz`; commits under the name `tomtesal` | Confirmation that both belong to the project owner | Open |
 | 2.2 | Who owns the copyright? | Not written down. The placeholder in the appendix of `LICENSE` is the original text | Name for a `NOTICE` file | Open |
 | 2.3 | What does `LICENSE` cover? | Apache-2.0, for the content of this repository | It cannot cover code or data of others without their permission | Known |
-| 2.4 | Is there code from the existing application? | **None so far.** Documents describe its behaviour | Check each pull request that ports code | Known |
+| 2.4 | Is there code from the existing application? | **None.** On 2026-12-30 each long line of all versions was compared with the 22,878 long lines of that application. Only a few short usual lines and the lists of public npm packages are the same. A test script calls that application from outside | Check each pull request that ports code | Known |
 
 Stiffness and yield strength in `materials.rs` are typical published values for 6061-T6, 7075-T6 and 5052-H32 (ASM data on
 data sheets of [Protolabs](https://Protolabs.com/media/iw0mfa0k/datasheet-sm-aluminum5052-h32.pdf) and
@@ -82,13 +83,12 @@ These have their own terms. Neither Apache-2.0 nor a permission of the applicati
 | ReCalc data | MIT, copyright 2026 Justin Tervay | Can be used with its notice |
 | Shapes in `tests/fixtures` | Made by a script in this repository | Ours |
 
-## 6. When the blocker can be closed
+## 6. State at the publication
 
 - [ ] All rows in sections 1 and 2 have an answer with a document
-- [ ] The permission in section 3 exists for each author whose code is used
-- [ ] The notices in section 4 are part of the package, and OCCT can be replaced
-- [ ] The complete history has no manufacturer CAD, secrets or private data
-- [ ] The project owner approves in writing
+- [x] No code of the existing application is used, so no permission of section 3 is necessary yet
+- [x] The notices in section 4 are part of the package, and OCCT can be replaced
+- [x] The complete history has no manufacturer CAD and no secrets. Commits have the name and the mail address of the owner
+- [x] The project owner asked for the publication
 
-Until then: no public repository, no public package, no public statement about ownership or licence of the existing
-application.
+No public statement is made about ownership or licence of the existing application.

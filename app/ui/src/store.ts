@@ -77,12 +77,14 @@ export type Store = {
   magnet: boolean;
   /** The guide for the first robot is open */
   lesson: boolean;
+  /** Number of a newer version of the application */
+  update: string | null;
 };
 
 export let s: Store = {
   state: null, scene: { shapes: [], leaves: [], places: {} }, bodies: new Map(), selected: null, wire: null, also: [], feature: null, joint: null, tool: "select", picks: [],
   edges: [], analysis: null, analysing: false, overlaps: null, library: new Map(), settings: null, standard: null, offer: null, mcp: null, team: null, preview: null, tab: "checks", panel: false, left: true, right: true, side: null, list: "library", menu: null, home: null, sketch: null,
-  driving: false, values: {}, message: null, busy: 0, making: null, dialog: null, page: "general", section: null, imported: [], snap: true, magnet: true, lesson: false,
+  driving: false, values: {}, message: null, busy: 0, making: null, dialog: null, page: "general", section: null, imported: [], snap: true, magnet: true, lesson: false, update: null,
 };
 const listeners = new Set<() => void>();
 

@@ -35,9 +35,6 @@ A build that is not tagged says "unreleased" in the *About* window.
 
 ## Checklist
 
-**Blocked at present.** No release is possible before the [provenance and permission checklist](provenance.md) is closed. D-12
-must be finally accepted before a release for Windows.
-
 1. Clean working tree on `main`; version and changelog agree.
 2. All tests; list of skipped tests.
 3. Formatter, linter, static analysis, dependency advisories and licences.
@@ -54,6 +51,18 @@ must be finally accepted before a release for Windows.
 
 Then create an annotated tag and a **draft** GitHub Release with the same ID and title, installers and `SHA256SUMS`. A
 person publishes the draft. A prerelease is never marked "latest".
+
+## Updates of installed applications
+
+An installed application reads `latest.json` of the newest release that is not a prerelease. `tools/release/publish.py` makes this file
+and signs the packages in it with the private key of the updater. The key is not in the repository. **If it is lost, installed
+applications refuse each new version** and every person must install by hand, so it needs a second copy.
+
+```sh
+TAURI_CLI=… UPDATER_KEY=… python3 tools/release/publish.py DIRECTORY docs/release/v0.1.0.md
+```
+
+The version in `tauri.conf.json`, in both `Cargo.toml` files and in `package.json` must go up, or nobody sees the update.
 
 ## Release notes
 
