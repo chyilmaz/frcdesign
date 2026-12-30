@@ -49,6 +49,7 @@ function Lighten({ part, leaf }: { part: Part; leaf: number }) {
   const [p, setP] = useState(FIRST);
   const [busy, setBusy] = useState(false);
   const wanted = useRef<Pattern | null>(null);
+  const running = useRef(false);
   const picks = useStore((x) => x.picks);
   const mass = useStore((x) => x.analysis?.bom.find((l) => l.made && l.name === part.name)?.mass_kg);
   useEffect(() => {
@@ -68,7 +69,8 @@ function Lighten({ part, leaf }: { part: Part; leaf: number }) {
   const make = async (pattern: Pattern) => {
     setP(pattern);
     // While one calculation runs, only the newest values wait
-    if (busy) return void (wanted.current = pattern);
+    if (running.current) return void (wanted.current = pattern);
+    running.current = true;
     setBusy(true);
     let feature = now?.feature;
     for (let next: Pattern | null = pattern; next; next = wanted.current) {
@@ -77,6 +79,7 @@ function Lighten({ part, leaf }: { part: Part; leaf: number }) {
       const r = await change("lighten", { part: part.id, ...args });
       if (r) feature = r.feature;
     }
+    running.current = false;
     setBusy(false);
   };
   const put = (x: Partial<Pattern>) => void make({ ...shown, ...x });

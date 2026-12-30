@@ -22,6 +22,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - No black picture at the start of the simulation.
+- "Make lighter" no longer loses a click at the end of a calculation.
 - A hole along the height of a part that is not a plate goes through the whole part.
 
 ## [0.1.0] - 2026-12-30
