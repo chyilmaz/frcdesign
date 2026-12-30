@@ -64,7 +64,8 @@ before(async () => {
   s = await server();
   await s.call("set_settings", { settings: { ...(await settings()), welcomed: true, language: "en", save_after_s: 5 } });
   await stage("Settings", 2026);
-  b = await browser(s.url);
+  // The tests of the resolution need a sharp display
+  b = await browser(s.url, { scale: 2 });
   await b.until("document.documentElement.dataset.ready !== undefined");
   await b.until("view.batches.length > 3");
 });

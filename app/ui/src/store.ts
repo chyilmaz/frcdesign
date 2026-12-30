@@ -397,11 +397,20 @@ export const snapping = () => viewport.view?.snap((s.snap && s.settings?.step_mm
 /** Changes the picture and remembers it */
 export const look = (change: Partial<Look>) => saveSettings({ ...s.settings!, look: { ...s.settings!.look, ...change } });
 
+let saved: Promise<unknown> = Promise.resolve();
+
 export const saveSettings = (settings: Settings) =>
   attempt(async () => {
     const old = s.settings;
-    await call("set_settings", { settings });
+    // At once in the window: a second change before the answer must start from this one
     takeSettings(settings);
+    const now = (saved = saved.catch(() => {}).then(() => call("set_settings", { settings })));
+    try {
+      await now;
+    } catch (e) {
+      if (old && s.settings === settings) takeSettings(old);
+      throw e;
+    }
     if (old?.rules !== settings.rules || old.check_auto !== settings.check_auto || old.overlaps_auto !== settings.overlaps_auto) analyse();
     saveLater();
   });

@@ -94,6 +94,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Two quick changes of the settings on a slow computer: the second one took the first one back.
 - Keys of the simulation stayed pressed after a change of the window or a new start.
 - The background moved while a person made a choice in the wizards.
 - The Turkish button to go back in the wizards had the word for "behind".
