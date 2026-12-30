@@ -3,21 +3,21 @@
 Desktop application for designing, checking, wiring and simulating FRC robots. macOS first, Windows from the same
 code base.
 
-**Version 0.1.0, the first release: [download](https://github.com/chyilmaz/frcdesign/releases/latest).** It works on macOS 13.3 or later
+**Version 0.2.0: [download](https://github.com/chyilmaz/frcdesign/releases/latest).** It works on macOS 13.3 or later
 with Apple silicon, and on Windows 11, where it was tested on one virtual machine: [results](docs/validation/windows.md). What works, what is partial and what is missing: [comparison](docs/validation/comparison.md).
 
 ![Robot with the checks of the season](docs/images/07-robot.png)
 
 ## Install on macOS
 
-1. Open `FRCDesign-0.1.0-macos-arm64.dmg`.
+1. Open `FRCDesign-0.2.0-macos-arm64.dmg`.
 2. Drag **FRCDesign** to **Applications**.
 3. Start it. The file has no Apple signature. If it came through a browser, macOS blocks the first start: open *System
    Settings → Privacy & Security* and choose *Open Anyway*.
 
 ## Install on Windows
 
-Start `FRCDesign-0.1.0-windows-x64-setup.exe`. It needs no administrator rights. Or unpack the zip and start `frcdesign.exe`.
+Start `FRCDesign-0.2.0-windows-x64-setup.exe`. It needs no administrator rights. Or unpack the zip and start `frcdesign.exe`.
 The files have no signature. Windows can show *Windows protected your PC*: choose *More info*, then *Run anyway*, only if the file
 came from your team. A project is a directory `*.frcdesign`: right-click it and choose *Open with FRCDesign*.
 

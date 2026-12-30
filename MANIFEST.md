@@ -3,7 +3,7 @@
 This document defines what FRCDesign is, what it takes from the existing application, how it is built and in which
 order. It is the first document to read and the first one to update when a decision changes.
 
-- Status: **0.1.0, released on 2026-12-30**. Exact state: [comparison](docs/validation/comparison.md).
+- Status: **0.2.0, released on 2026-12-30**. Exact state: [comparison](docs/validation/comparison.md).
 - Last review: 2026-12-29
 
 Every important statement carries one of these labels:

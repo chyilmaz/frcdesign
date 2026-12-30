@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 ### Added
 
 - KitBot of FIRST for 2026 in the start menu and in the robot wizard: tank drive with six wheels and four CIM motors, launcher and
