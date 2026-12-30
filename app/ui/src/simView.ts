@@ -1,49 +1,20 @@
 /** The picture of the simulation. Units are metres, Z is up and the origin is the blue corner at the scoring table. */
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Fog, Group,
-  HemisphereLight, InstancedMesh, Line, LineBasicMaterial, type Material, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, type Object3D, PCFSoftShadowMap,
-  PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Raycaster, RepeatWrapping, Scene, Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
+  BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Fog, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Line, LineBasicMaterial,
+  type Material, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, type Object3D, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
+  Quaternion, Raycaster, Scene, Shape, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { tag } from "./tags";
-import { coarse } from "./coarse";
+import { build, type Built, glass, picture, surface, TEAM } from "./simField";
+import { geometry, surface as painted } from "./stage";
 import { poseOf, Shots } from "./shots";
-import type { Alliance, Body, SceneData, SimField, SimPoint, SimRole, SimSolid, SimStart, SimState } from "./types";
+import type { Alliance, Body, SceneData, SimField, SimPoint, SimRole, SimStart, SimState } from "./types";
 
 export type CameraMode = "free" | "follow" | "station" | "top";
-export const TEAM: Record<Alliance, number> = { blue: 0x1c63d5, red: 0xd9262f };
-/** Large parts of the field are darker than the bumpers, so the robots stand out */
-const FIELD: Record<Alliance, number> = { blue: 0x1d4a94, red: 0xa3262c };
 /** Width of the numbers at the right side, in pixels */
 const HUD = 170;
-const [CARPET, DARK, STEEL, HDPE] = [0x6d7178, 0x24272c, 0xaab0b8, 0x3a3e45];
-
-const surface = (color: number | string, roughness = 0.75, metalness = 0, more: object = {}) => new MeshStandardMaterial({ color, roughness, metalness, ...more });
-const glass = (color: number, opacity: number) => surface(color, 0.15, 0, { transparent: true, opacity, side: DoubleSide, depthWrite: false });
-
-function picture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement("canvas");
-  [canvas.width, canvas.height] = [w, h];
-  draw(canvas.getContext("2d")!);
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
-  return map;
-}
-
-/** A little uneven, like carpet; the same picture every time */
-const carpet = () =>
-  picture(256, 256, (c) => {
-    const data = c.createImageData(256, 256);
-    let n = 7;
-    for (let i = 0; i < data.data.length; i += 4) {
-      n = (n * 1103515245 + 12345) & 0x7fffffff;
-      const v = 226 + ((n >> 16) % 30);
-      data.data.set([v, v, v, 255], i);
-    }
-    c.putImageData(data, 0, 0);
-  });
+const [DARK, STEEL] = [0x24272c, 0xaab0b8];
 
 const words = (text: string, color: string, size = 150) =>
   picture(1024, 256, (c) => {
@@ -53,81 +24,6 @@ const words = (text: string, color: string, size = 150) =>
     c.fillStyle = color;
     c.fillText(text, 512, 132);
   });
-
-/** Material of a field element by its look and its side */
-function dress(s: SimSolid): Material {
-  if (s.look === "metal") return surface(STEEL, 0.35, 0.8);
-  if (s.look === "clear") return glass(0xdfe8f2, 0.28);
-  if (s.look === "net") {
-    const map = picture(64, 64, (c) => {
-      c.strokeStyle = "#15171a";
-      c.lineWidth = 7;
-      c.strokeRect(0, 0, 64, 64);
-    });
-    map.wrapS = map.wrapT = RepeatWrapping;
-    map.repeat.set(20, 20);
-    return new MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide });
-  }
-  if (s.color) return surface(s.color);
-  return s.alliance ? surface(FIELD[s.alliance], 0.7) : surface(HDPE);
-}
-
-function solid(s: SimSolid): Object3D {
-  const all = new Group();
-  const material = dress(s);
-  const add = (g: BufferGeometry, m: Material = material) => {
-    const mesh = new Mesh(g, m);
-    mesh.castShadow = !(m as MeshStandardMaterial).transparent;
-    mesh.receiveShadow = true;
-    all.add(mesh);
-    return mesh;
-  };
-  if ("box" in s.shape) {
-    const [x, y, z] = s.shape.box;
-    if (s.look === "net") {
-      const net = add(new PlaneGeometry(y, z));
-      net.rotation.set(Math.PI / 2, Math.PI / 2, 0);
-      net.position.z = z / 2;
-      net.castShadow = false;
-      for (const k of [-1, 1]) add(new BoxGeometry(0.03, 0.03, z), surface(STEEL, 0.4, 0.7)).position.set(0, (k * y) / 2, z / 2);
-      add(new BoxGeometry(0.03, y, 0.03), surface(STEEL, 0.4, 0.7)).position.z = z;
-    } else {
-      const block = add(new BoxGeometry(x, y, z));
-      block.position.z = z / 2;
-      // Large blocks are grey panels with coloured edges
-      if (s.alliance && x > 1 && z > 1) {
-        block.material = surface(0x8b929b, 0.8);
-        for (const [i, j] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) add(new BoxGeometry(0.07, 0.07, z)).position.set((i * x) / 2, (j * y) / 2, z / 2);
-        for (const k of [0.04, z - 0.04]) for (const j of [-1, 1]) {
-          add(new BoxGeometry(x, 0.07, 0.08)).position.set(0, (j * y) / 2, k);
-          add(new BoxGeometry(0.07, y, 0.08)).position.set((j * x) / 2, 0, k);
-        }
-      }
-    }
-  } else if ("profile" in s.shape) {
-    const [points, width] = s.shape.profile;
-    const shape = new Shape(points.map(([x, z]) => new Vector2(x, z)));
-    const mesh = add(new ExtrudeGeometry(shape, { depth: width, bevelEnabled: false }));
-    mesh.rotation.x = Math.PI / 2;
-    mesh.position.y = width / 2;
-  } else if ("rung" in s.shape) {
-    const [d, l] = s.shape.rung;
-    add(new CylinderGeometry(d / 2, d / 2, l, 20), surface(STEEL, 0.3, 0.9));
-  } else {
-    // Six walls with two corners along X, and a rim that can shine
-    const [across, rim] = s.shape.hex;
-    const high = rim - s.at[2];
-    const wall = new CylinderGeometry(across / Math.sqrt(3), across / Math.sqrt(3), high, 6, 1, true);
-    const mesh = add(wall, glass(s.alliance ? TEAM[s.alliance] : 0xffffff, 0.45));
-    mesh.geometry.rotateY(Math.PI / 2);
-    mesh.rotation.x = Math.PI / 2;
-    mesh.position.z = high / 2;
-  }
-  all.position.set(...s.at);
-  all.rotation.z = s.yaw;
-  all.userData.name = s.name;
-  return all;
-}
 
 /** Pose without scale */
 const place = (o: Object3D, at: Vector3, q: Quaternion) => (o.position.copy(at), o.quaternion.copy(q));
@@ -161,7 +57,7 @@ export class SimView {
   private batches: { mesh: InstancedMesh; leaves: number[] }[] = [];
   /** The right button was pressed and released at one place */
   onMenu: (x: number, y: number) => void = () => {};
-  private rims: { mesh: Mesh; alliance: Alliance }[] = [];
+  private lights: Built["lights"] | null = null;
   /** The parts of the drawing that a mechanism moves */
   private movers: Group[] = [];
   readonly shots = new Shots();
@@ -178,7 +74,7 @@ export class SimView {
   private shift = 0;
   private climber = -1;
   /** Glass and posts over the alliance walls; they are hidden while the camera is behind them */
-  private walls: { x: number; upper: Mesh[] }[] = [];
+  private walls: Built["walls"] = [];
   private down = new Vector2();
   /** Usual time of a picture in seconds, and the pictures since the last change of the resolution */
   private slow = 0.016;
@@ -256,24 +152,20 @@ export class SimView {
   /** Builds everything for a new start */
   show(start: SimStart, alliance: Alliance, data: SceneData, bodies: Map<string, Body>) {
     this.clear(this.stage);
-    [this.field, this.alliance, this.bots, this.batches, this.rims, this.balls] = [start.field, alliance, [], [], [], null];
+    [this.field, this.alliance, this.bots, this.batches, this.balls] = [start.field, alliance, [], [], null];
     this.shots.clear();
     this.movers = [];
     this.climber = start.robot.mechanisms.findIndex((m) => m.role === "climber");
-    this.walls = [];
-    this.hall(start.field);
-    for (const s of start.field.solids) {
-      const o = solid(s);
-      this.stage.add(o);
-      if ("hex" in s.shape && s.alliance) {
-        // The rim of the goal shines while pieces count
-        const r = s.shape.hex[0] / Math.sqrt(3);
-        const rim = new Mesh(new CylinderGeometry(r + 0.03, r + 0.03, 0.05, 6, 1, true).rotateY(Math.PI / 2).rotateX(Math.PI / 2), new MeshStandardMaterial({ color: 0x111111, emissive: TEAM[s.alliance], emissiveIntensity: 2.5, side: DoubleSide }));
-        rim.position.set(s.at[0], s.at[1], s.shape.hex[1]);
-        this.stage.add(rim);
-        this.rims.push({ mesh: rim, alliance: s.alliance });
-      }
-    }
+    const dark = (matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light") || document.documentElement.dataset.theme === "dark";
+    const air = dark ? 0x17191d : 0xbcc5d0;
+    this.scene.background = new Color(air);
+    this.scene.fog = new Fog(air, 22, 60);
+    const built = build(start.field, dark);
+    this.stage.add(built.group);
+    [this.lights, this.walls] = [built.lights, built.walls];
+    const [l, w] = start.field.size;
+    this.sun.position.set(l / 2 - 4, w / 2 - 5, 13);
+    this.sun.target.position.set(l / 2, w / 2, 0);
     if (start.field.piece && start.state) {
       this.balls = new InstancedMesh(new SphereGeometry(start.field.piece.radius, 20, 14), surface(start.field.piece.color, 0.85), 600);
       this.balls.castShadow = this.balls.receiveShadow = true;
@@ -293,85 +185,11 @@ export class SimView {
     this.jump = true;
   }
 
-  private hall(f: SimField) {
-    const [l, w] = f.size;
-    const add = (g: BufferGeometry, m: Material, x: number, y: number, z: number, shadow = false) => {
-      const mesh = new Mesh(g, m);
-      mesh.position.set(x, y, z);
-      mesh.receiveShadow = true;
-      mesh.castShadow = shadow;
-      this.stage.add(mesh);
-      return mesh;
-    };
-    const dark = matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light" || document.documentElement.dataset.theme === "dark";
-    const [air, ground] = dark ? [0x17191d, 0x1f2226] : [0xbcc5d0, 0x8f97a2];
-    this.scene.background = new Color(air);
-    this.scene.fog = new Fog(air, 22, 60);
-    add(new CircleGeometry(60, 48), surface(ground, 1, 0, { envMapIntensity: 0 }), l / 2, w / 2, -0.012);
-    const map = carpet();
-    map.wrapS = map.wrapT = RepeatWrapping;
-    map.repeat.set(l * 1.5, w * 1.5);
-    add(new PlaneGeometry(l, w), surface(CARPET, 1, 0, { map }), l / 2, w / 2, 0);
-    for (const s of f.tapes) {
-      const color = s.alliance ? TEAM[s.alliance] : 0xf2f2f2;
-      add(new PlaneGeometry(s.size[0], s.size[1]), surface(color, 0.8, 0, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), s.at[0], s.at[1], 0.002);
-    }
-    // Guardrails: a bar below, clear plastic and a bar above
-    const [side, end, thick] = f.rails;
-    for (const y of [-thick / 2, w + thick / 2]) {
-      add(new BoxGeometry(l, thick, 0.06), surface(STEEL, 0.4, 0.7), l / 2, y, 0.03, true);
-      add(new BoxGeometry(l, thick, 0.05), surface(STEEL, 0.4, 0.7), l / 2, y, side - 0.025, true);
-      add(new BoxGeometry(l, 0.01, side - 0.11), glass(0xe9f0f7, 0.22), l / 2, y, side / 2);
-      for (let x = 0; x <= l + 0.01; x += l / 8) add(new BoxGeometry(0.05, thick, side), surface(STEEL, 0.4, 0.7), x, y, side / 2, true);
-    }
-    // Alliance walls with three driver stations; without goals there are no teams
-    const teams = f.goals.length > 0;
-    for (const a of ["blue", "red"] as const) {
-      const x = a === "blue" ? -0.04 : l + 0.04;
-      const color = teams ? FIELD[a] : 0x767c85;
-      add(new BoxGeometry(0.08, w, 0.94), surface(teams ? color : HDPE, 0.55, 0.1), x, w / 2, 0.47, true);
-      const upper = [add(new BoxGeometry(0.02, w, end - 1.0), glass(0xe9f0f7, 0.16), x, w / 2, 0.94 + (end - 1.0) / 2), add(new BoxGeometry(0.08, w, 0.06), surface(STEEL, 0.4, 0.7), x, w / 2, end - 0.03, true)];
-      for (let i = 0; i <= 6; i += 2) upper.push(add(new BoxGeometry(0.05, 0.05, end), surface(STEEL, 0.4, 0.7), x, (w * i) / 6, end / 2, true));
-      this.walls.push({ x, upper });
-      if (!teams) continue;
-      for (let i = 0; i < 3; i++) {
-        const sign = add(new PlaneGeometry(1.6, 0.4), new MeshBasicMaterial({ map: words(`${a.toUpperCase()} ${i + 1}`, "#fff"), transparent: true }), x + (a === "blue" ? 0.045 : -0.045), (w * (2 * (a === "blue" ? i : 2 - i) + 1)) / 6, 0.62);
-        sign.rotation.set(Math.PI / 2, a === "blue" ? Math.PI / 2 : -Math.PI / 2, 0, "XYZ");
-        sign.receiveShadow = false;
-      }
-    }
-    for (const t of f.tags) {
-      const cells = tag(t.id);
-      const map = picture(160, 160, (c) => cells.forEach((row, y) => row.forEach((white, x) => ((c.fillStyle = white ? "#fff" : "#000"), c.fillRect(x * 16, y * 16, 16, 16)))));
-      // The size is the one of the black square; the white border is outside
-      const mesh = add(new PlaneGeometry(f.tag_size * 1.25, f.tag_size * 1.25), new MeshBasicMaterial({ map, side: DoubleSide }), t.at[0] + Math.cos(t.yaw) * 0.008, t.at[1] + Math.sin(t.yaw) * 0.008, t.at[2]);
-      mesh.rotation.set(Math.PI / 2, 0, 0);
-      const about = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), t.yaw + Math.PI / 2);
-      mesh.quaternion.premultiply(about);
-      mesh.receiveShadow = false;
-      // The plate that carries it; at a wall it is inside of the wall
-      const plate = add(new BoxGeometry(0.008, f.tag_size * 1.3, f.tag_size * 1.8), surface(DARK, 0.7), t.at[0] - Math.cos(t.yaw) * 0.006, t.at[1] - Math.sin(t.yaw) * 0.006, t.at[2] - f.tag_size * 0.25, true);
-      plate.rotation.z = t.yaw;
-    }
-    for (const g of f.feeders) {
-      // A box with the opening of the feeder, seen from the field
-      const back = g.yaw === 0 ? -1 : 1;
-      add(new BoxGeometry(0.02, g.width + 0.08, 0.5), surface(DARK), g.at[0] - back * 0.012, g.at[1], g.at[2] + 0.12);
-      add(new BoxGeometry(1.1, g.width, 0.02), glass(0xffffff, 0.35), g.at[0] + back * 0.55, g.at[1], g.at[2] + 0.1).rotation.y = back * g.slope;
-    }
-    this.sun.position.set(l / 2 - 4, w / 2 - 5, 13);
-    this.sun.target.position.set(l / 2, w / 2, 0);
-  }
-
+  /** The coarsest mesh of a body that looks the same some metres away, with the colours of its faces */
   private shapeOf(body: Body): [BufferGeometry, number] {
-    const g = new BufferGeometry();
-    const { low, high } = body.solid!;
-    const radius = Math.hypot(...low.map((v, k) => high[k]! - v)) / 2;
-    const { positions, normals, indices } = coarse(body, radius);
-    g.setAttribute("position", new BufferAttribute(positions, 3));
-    g.setAttribute("normal", new BufferAttribute(normals, 3));
-    g.setIndex(new BufferAttribute(indices, 1));
-    return [g, radius];
+    const { levels } = geometry(body);
+    const { g } = levels.filter((l) => l.error <= 1).at(-1)!;
+    return [g, g.boundingSphere!.radius];
   }
 
   private build(start: SimStart, drawn: boolean, side: Alliance, data: SceneData, bodies: Map<string, Body>): Bot {
@@ -405,6 +223,7 @@ export class SimView {
         sets.get(key)?.push(k) ?? sets.set(key, [k]);
       });
       const shapes = new Map<number, [BufferGeometry, number]>();
+      const [material, clear] = [painted(), painted(true)];
       for (const [key, leaves] of sets) {
         const [i, g_] = key.split(" ").map(Number) as [number, number];
         const body = bodies.get(data.shapes[i]!.key ?? "");
@@ -412,12 +231,19 @@ export class SimView {
         const known = shapes.get(i);
         const [g, radius] = known ?? this.shapeOf(body);
         if (!known) shapes.set(i, [g, radius]);
-        const mesh = new InstancedMesh(g, surface(0xffffff, 0.45, 0.25), leaves.length);
+        const own = new BufferGeometry();
+        for (const name of ["position", "normal", "paint"]) own.setAttribute(name, g.getAttribute(name));
+        own.setIndex(g.index);
+        const base = new Float32Array(leaves.length * 3);
+        leaves.forEach((k, n) => new Color(data.leaves[k]!.bumper ? TEAM[side] : data.leaves[k]!.color).toArray(base, n * 3));
+        own.setAttribute("base", new InstancedBufferAttribute(base, 3));
+        own.setAttribute("tint", new InstancedBufferAttribute(new Float32Array(leaves.length * 4), 4));
+        const mesh = new InstancedMesh(own, data.shapes[i]!.glass ? clear : material, leaves.length);
         // The shadows of screws and other small items cannot be seen on the field, and each one is drawn a second time
-        mesh.castShadow = radius > 40;
+        mesh.castShadow = radius > 40 && !data.shapes[i]!.glass;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
-        leaves.forEach((k, n) => (mesh.setMatrixAt(n, new Matrix4().fromArray(data.leaves[k]!.matrix)), mesh.setColorAt(n, new Color(data.leaves[k]!.bumper ? TEAM[side] : data.leaves[k]!.color))));
+        leaves.forEach((k, n) => mesh.setMatrixAt(n, new Matrix4().fromArray(data.leaves[k]!.matrix)));
         places.get(g_)!.add(mesh);
         this.batches.push({ mesh, leaves });
       }
@@ -595,7 +421,7 @@ export class SimView {
       if (turn0.angleTo(turn) < 0.2) (at.lerpVectors(at0, at, part), turn.slerpQuaternions(turn0, turn, part));
       place(this.movers[i]!, at, turn);
     });
-    for (const r of this.rims) (r.mesh.material as MeshStandardMaterial).emissiveIntensity = s.active[r.alliance === "blue" ? 0 : 1] ? 2.5 : 0;
+    if (this.lights) for (const [i, a] of (["blue", "red"] as const).entries()) this.lights[a].emissiveIntensity = s.active[i] ? 2.5 : 0;
   }
 
   /** Heights of the drawn items above the origin of the drawing in mm, for the tests */
@@ -683,7 +509,7 @@ export class SimView {
       this.camera.setViewOffset(w, h, -this.shift, 0, w, h);
       this.jump = false;
     }
-    for (const { x, upper } of this.walls) for (const m of upper) m.visible = x < 1 ? this.camera.position.x > x + 0.1 : this.camera.position.x < x - 0.1;
+    for (const { x, upper } of this.walls) upper.visible = x < 1 ? this.camera.position.x > x + 0.1 : this.camera.position.x < x - 0.1;
     this.frames++;
     this.renderer.render(this.scene, this.camera);
   }

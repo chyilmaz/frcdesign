@@ -28,14 +28,16 @@ const REACH: f64 = 450.0;
 /// Between two clips on a bundle
 pub const CLIP: f64 = 150.0;
 /// Distance of the wires in a bundle
-const PITCH: f64 = 7.5;
+const PITCH: f64 = 8.2;
 /// Bumpers are here, so no wire goes on the outside: highest point of the bumper zone of 2026 (R402) with some space
 const BUMPER: f64 = 150.0;
 /// This near to the edge of the frame, a face that looks out is behind a bumper
 const RIM: f64 = 50.0;
 /// Costs for each millimetre, relative to a wire on a face
 const AIR: f64 = 1.5;
-const SHARED: f64 = 0.7;
+const SHARED: f64 = 0.6;
+/// A slanted piece costs this much more than its two straight pieces would add in length, so the wires go square
+const SLANT: f64 = 0.9;
 
 #[derive(Clone, Debug)]
 struct Run {
@@ -263,6 +265,7 @@ impl Cache {
         let spots = net.nodes.len();
         let nodes = net.terminals(&ends);
         let crossings = net.crossings();
+        net.islands(&nodes, &crossings);
         let mut out = net.wires(&wires, &ends, &nodes, &crossings);
         net.pinched(document, rest, &mut out.cables);
         out.groups = net.groups;
@@ -270,6 +273,12 @@ impl Cache {
         out.ms = start.elapsed().as_secs_f64() * 1e3;
         out
     }
+}
+
+/// Factor for the direction: 1 along an axis of the robot
+fn slant(way: Vec3) -> f64 {
+    let l = length(way);
+    if l < 1.0 { 1.0 } else { 1.0 + SLANT * (way.iter().map(|v| v.abs()).sum::<f64>() / l - 1.0) }
 }
 
 /// Cost of a way without a face; a long one is only for a place that has nothing else
@@ -358,7 +367,8 @@ impl<'a> Net<'a> {
 
     fn edge(&self, a: u32, b: u32, corner: Option<Vec3>, solid: bool, more: f64) -> Edge {
         let (x, y) = (&self.nodes[a as usize], &self.nodes[b as usize]);
-        let way = corner.map_or(length(sub(x.at, y.at)), |c| length(sub(c, x.at)) + length(sub(c, y.at)));
+        let part = |a: Vec3, b: Vec3| length(sub(a, b)) * slant(sub(a, b));
+        let way = corner.map_or(part(x.at, y.at), |c| part(c, x.at) + part(c, y.at));
         // The middle of a wide plate costs a little more, so the wires go beside the edge and have few bends
         let wide = 1.0 + 0.2 * (x.room.min(y.room) / 200.0).min(1.0);
         let cost = if solid { way * wide } else { air(way) };
@@ -382,8 +392,24 @@ impl<'a> Net<'a> {
         match e.corner {
             Some(c) if self.world.free(a, c) && self.world.free(c, b) => Some(e),
             Some(_) if e.solid => None,
-            _ => self.world.free(a, b).then_some(Edge { corner: None, ..e }),
+            _ => self.square(a, b, e).or_else(|| self.world.free(a, b).then_some(Edge { corner: None, ..e })),
         }
+    }
+
+    /// The edge as two pieces, of which one goes along an axis of the robot, if a wire in the air would go across
+    fn square(&self, a: Vec3, b: Vec3, e: Edge) -> Option<Edge> {
+        let way = sub(b, a);
+        if e.solid || slant(way) < 1.0 + 0.12 * SLANT || length(way) < 12.0 {
+            return None;
+        }
+        let bends = (0..3).flat_map(|i| {
+            let along = |from: Vec3, to: Vec3| -> Vec3 { std::array::from_fn(|k| if k == i { to[k] } else { from[k] }) };
+            [along(a, b), along(b, a)]
+        });
+        let price = |c: Vec3| [sub(c, a), sub(b, c)].map(|p| length(p) * slant(p)).iter().sum::<f64>();
+        let mut bends: Vec<Vec3> = bends.filter(|c| length(sub(*c, a)) > 4.0 && length(sub(*c, b)) > 4.0 && c[2] > self.world.floor + LIFT).collect();
+        bends.sort_by(|x, y| price(*x).total_cmp(&price(*y)));
+        bends.into_iter().find(|c| self.world.free(a, *c) && self.world.free(*c, b)).map(|c| Edge { corner: Some(c), ..e })
     }
 
     /// Nodes of a group around a point, the nearest first
@@ -418,12 +444,27 @@ impl<'a> Net<'a> {
                     devices.push(e.leaf);
                 }
                 // As far out as there is space
-                let far = [LEAD, 8.0, 4.0].into_iter().find(|d| self.world.free(add(e.at, scale(e.out, 0.6)), add(e.at, scale(e.out, d + 4.0)))).unwrap_or(4.0);
+                let front = |d: f64| add(e.at, scale(e.out, d));
+                let far = [LEAD, 8.0, 4.0].into_iter().find(|d| self.world.free(front(0.6), front(d + 4.0)));
+                // With another device directly before the terminal, the wire bends at once and goes up
+                let far = far.or_else(|| [2.5, 1.5, 0.8].into_iter().find(|d| self.world.free(front(0.6), front(*d)) && self.world.free(front(*d), add(front(*d), [0.0, 0.0, 16.0])))).unwrap_or(4.0);
                 let group = self.world.group[e.leaf];
                 self.node(Node { at: add(e.at, scale(e.out, far)), out: e.out, along: perpendicular(e.out), room: 10.0, group, solid: false, hole: false, leaf: e.leaf })
             })));
         }
         let mut edges = vec![];
+        // Where devices stand close together, a wire leaves its terminal upwards
+        for n in first..self.nodes.len() as u32 {
+            let me = self.nodes[n as usize];
+            for up in [60.0, 32.0, 16.0] {
+                let at = add(me.at, [0.0, 0.0, up]);
+                if self.world.free(me.at, at) {
+                    let top = self.node(Node { at, out: [0.0, 0.0, 1.0], ..me });
+                    edges.push(self.edge(n, top, None, false, 10.0));
+                    break;
+                }
+            }
+        }
         for leaf in devices {
             let (low, high) = self.world.local(leaf);
             let t = self.world.scene.leaves[leaf].transform;
@@ -534,7 +575,9 @@ impl<'a> Net<'a> {
                     let places: Vec<Vec3> = (-24..=24).flat_map(|k| turns.iter().map(move |s| (k, *s))).map(|(k, s)| add(group.origin, add(scale(group.axis, k as f64 * 12.0), scale(s, off)))).collect();
                     let links = each(&places, |_, &p| {
                         let clear = [group.axis, sides[0], sides[1]].iter().all(|a| self.world.free(sub(p, scale(*a, 5.0)), add(p, scale(*a, 5.0))));
-                        if !clear || p[2] < self.world.floor + 20.0 {
+                        // In a hollow shaft there is no way out
+                        let shut = [sides[0], scale(sides[0], -1.0), sides[1], scale(sides[1], -1.0)].iter().all(|s| !self.world.free(p, add(p, scale(*s, 60.0))));
+                        if !clear || shut || p[2] < self.world.floor + 20.0 {
                             return None;
                         }
                         let parents: Vec<u32> = self.near(p, reach, group.parent).into_iter().take(16).map(|x| x.1).filter(|n| self.world.free(self.nodes[*n as usize].at, p)).take(4).collect();
@@ -560,6 +603,64 @@ impl<'a> Net<'a> {
             out[g] = found;
         }
         out
+    }
+
+    /// Places that the wires need can be in a part of the graph without a way to the rest, for example behind a tall
+    /// device. They get a longer free way through the air.
+    fn islands(&mut self, ends: &[Option<[u32; 2]>], crossings: &[Vec<Cross>]) {
+        for _ in 0..3 {
+            let mut of = vec![u32::MAX; self.nodes.len()];
+            let mut islands: Vec<Vec<u32>> = vec![];
+            for first in 0..self.nodes.len() as u32 {
+                if of[first as usize] != u32::MAX {
+                    continue;
+                }
+                let (me, mut list, mut at) = (islands.len() as u32, vec![first], 0);
+                of[first as usize] = me;
+                while at < list.len() {
+                    for e in &self.next[list[at] as usize] {
+                        let n = self.edges[*e as usize].other(list[at]);
+                        if of[n as usize] == u32::MAX {
+                            of[n as usize] = me;
+                            list.push(n);
+                        }
+                    }
+                    at += 1;
+                }
+                islands.push(list);
+            }
+            let mut largest: HashMap<usize, u32> = HashMap::new();
+            for (i, list) in islands.iter().enumerate() {
+                let best = largest.entry(self.nodes[list[0] as usize].group).or_insert(i as u32);
+                if list.len() > islands[*best as usize].len() {
+                    *best = i as u32;
+                }
+            }
+            let needed = ends.iter().flatten().flatten().copied().chain(crossings.iter().flatten().flat_map(|c| [c.parent, c.child]));
+            let mut alone: Vec<u32> = needed.map(|n| of[n as usize]).filter(|i| largest[&self.nodes[islands[*i as usize][0] as usize].group] != *i).collect();
+            alone.sort_unstable();
+            alone.dedup();
+            if alone.is_empty() {
+                return;
+            }
+            let found = each(&alone, |_, i| {
+                let list = &islands[*i as usize];
+                let mut out: Vec<Edge> = vec![];
+                for &n in list.iter().step_by(list.len().div_ceil(60)) {
+                    let me = self.nodes[n as usize];
+                    let there = self.near(me.at, REACH, me.group).into_iter().filter(|(_, m)| of[*m as usize] != *i);
+                    out.extend(there.take(150).find_map(|(_, m)| self.open(self.edge(n, m, None, false, 20.0))));
+                }
+                out.sort_by(|a, b| a.cost.total_cmp(&b.cost));
+                out.truncate(3);
+                out
+            });
+            let found: Vec<Edge> = found.into_iter().flatten().collect();
+            if found.is_empty() {
+                return;
+            }
+            self.join(found);
+        }
     }
 
     /// A group and everything that it carries
@@ -611,6 +712,7 @@ impl<'a> Net<'a> {
             let (Some(pair), Some([a, b])) = (&ends[i], nodes[i]) else { continue };
             let Some(pieces) = search.way(self, &used, crossings, a, b) else {
                 out.lost.push(wires[i].id);
+                for (n, e) in [a, b].iter().zip(pair) { let x = &self.nodes[*n as usize]; eprintln!("DBG {} group {} at {:?} end {:?} out {:?} next {} joints {:?} cross {:?}", wires[i].name, x.group, x.at.map(|v| v.round()), e.at.map(|v| v.round()), e.out, self.next[*n as usize].len(), self.joints_between(self.nodes[a as usize].group, self.nodes[b as usize].group), crossings.iter().map(Vec::len).collect::<Vec<_>>()); if self.next[*n as usize].is_empty() { for d in [[1.0,0.0,0.0],[-1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,-1.0,0.0],[0.0,0.0,1.0],[0.0,0.0,-1.0]] { eprintln!("DBG   {:?} hits {:?}", d, self.world.hit(x.at, add(x.at, scale(d, 30.0)), |_| true).map(|i| self.world.scene.leaves[i].name.clone())); } } }
                 continue;
             };
             for e in pieces.iter().flat_map(|p| &p.0) {
@@ -909,12 +1011,40 @@ impl Bundle {
                 points.reverse();
                 points.push((ends[1].at, points[points.len() - 1].1));
             }
-            runs.push(Run { group: net.nodes[end as usize].group, points });
+            let group = net.nodes[end as usize].group;
+            self.unloop(net, group, &mut points);
+            runs.push(Run { group, points });
             hops.extend(hop.map(|c| Hop { length: c.length, out: c.out }));
         }
         let mut cable = Cable { wire, runs, hops, length: 0.0, estimated: [ends[0].estimated, ends[1].estimated], pinched: vec![] };
         cable.length = cable.runs.iter().flat_map(|r| r.points.windows(2)).map(|w| length(sub(w[1].0, w[0].0))).sum::<f64>() + cable.hops.iter().map(|h| h.length).sum::<f64>();
         cable
+    }
+
+    /// Takes a loop out of a line that comes back near one of its own points. Clips and holes keep their wires.
+    fn unloop(&self, net: &Net, group: usize, points: &mut Vec<(Vec3, Vec3)>) {
+        let held = |p: Vec3| {
+            let near = |g: usize, at: Vec3| g == group && length(sub(at, p)) < 15.0;
+            self.clips.iter().any(|c| near(c.group, c.at)) || self.grommets.iter().any(|g| near(g.group, g.at))
+        };
+        let mut i = 1;
+        while i + 2 < points.len() {
+            let (mut way, mut to) = (0.0, None);
+            for j in i + 1..points.len() - 1 {
+                if held(scale(add(points[j - 1].0, points[j].0), 0.5)) || held(points[j].0) {
+                    break;
+                }
+                way += length(sub(points[j].0, points[j - 1].0));
+                let straight = length(sub(points[j].0, points[i].0));
+                if j > i + 1 && way > 50.0 && straight < (0.45 * way).min(45.0) && net.world.free(points[i].0, points[j].0) {
+                    to = Some(j);
+                }
+            }
+            if let Some(j) = to {
+                points.drain(i + 1..j);
+            }
+            i += 1;
+        }
     }
 
     /// Puts the wire in the clip or the hole of this edge. The first wire of a bundle decides where the clips are.
@@ -1016,7 +1146,7 @@ impl Routes {
                 line.extend(placed);
             }
             let out = by[c.runs[0].group].direction(c.runs[0].points[0].1);
-            Drawn { wire: c.wire, points: smooth(&line, 10.0).into_iter().map(small).collect(), out: small(out) }
+            Drawn { wire: c.wire, points: smooth(&line, 16.0).into_iter().map(small).collect(), out: small(out) }
         }).collect()
     }
 

@@ -50,7 +50,7 @@ const CACHE_BYTES: usize = 300 << 20;
 /// Time for a large file of a maker
 const IMPORT_LIMIT: Duration = Duration::from_secs(900);
 /// Changes when the same steps give another mesh, so old files on the disk are not used
-const MESH: u32 = 1;
+const MESH: u32 = 2;
 /// Bytes of finished own parts on the disk; the ones that were not used for the longest time go first
 const MADE_BYTES: u64 = 256 << 20;
 /// A process that built large parts keeps some hundred MB for the next change of them

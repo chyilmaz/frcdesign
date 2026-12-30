@@ -171,8 +171,16 @@ fn nearest(world: &World, me: usize, target: Vec3) -> (Vec3, Vec3, (usize, bool)
         n[axis] = if up { 1.0 } else { -1.0 };
         (l.transform.point(p), l.transform.direction(n))
     };
+    // In the material of a plate that has a pocket for the item, or in a tube
+    let shut = |p: Vec3| {
+        let hit = |d: f64| world.hit(p, add(p, [0.0, 0.0, d]), |i| i != me);
+        hit(60.0).is_some_and(|i| hit(-60.0) == Some(i))
+    };
     for (_, axis, up) in &faces {
         let (at, out) = place(*axis, *up);
+        if shut(add(at, scale(out, 5.0))) {
+            continue;
+        }
         // A side that stands on another item takes no wire
         if world.hit(add(at, scale(out, 0.5)), add(at, scale(out, 25.0)), |i| i != me).is_none() && at[2] > world.floor + 8.0 {
             return (at, out, (*axis, *up));

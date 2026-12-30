@@ -16,6 +16,7 @@ const STEEL: &str = "#878e97";
 const SILVER: &str = "#b4bac2";
 const BRASS: &str = "#c39a3c";
 const ORANGE: &str = "#e2701d";
+const RED: &str = "#b3362c";
 const UP: Vec3 = [0.0, 0.0, 1.0];
 
 fn at(x: f64, y: f64, z: f64) -> Frame {
@@ -82,7 +83,8 @@ pub(crate) fn of(c: &Component, bore: Bore, holes: &[FeatureKind]) -> Option<Vec
         (Some(Shape::Box { size }), "motor") => servo(*size),
         (Some(Shape::Box { size }), _) if c.id == "viair-90c" => compressor(*size),
         (Some(Shape::Box { size }), "power") if c.id == "mk-es17-12" || c.id.contains("battery") => battery(*size),
-        (Some(Shape::Box { size }), "power" | "electronics" | "pneumatics" | "motor_controller" | "sensor") => device(&c.category, *size),
+        (Some(Shape::Box { size }), "motor_controller") => controller(&c.id, *size),
+        (Some(Shape::Box { size }), "power" | "electronics" | "pneumatics" | "sensor") => device(&c.category, *size),
         _ => return None,
     };
     Some(vec![FeatureKind::Bodies { bodies }])
@@ -96,20 +98,82 @@ fn motor(c: &Component, d: f64, l: f64, holes: &[FeatureKind]) -> Vec<Body> {
     let mut face = vec![cylinder(at(0.0, 0.0, 0.0), d, front, Bore::None, Mode::Add)];
     face.extend(holes.iter().cloned());
     face.push(FeatureKind::Chamfer { edges: EdgeSet::Near { points: vec![[d / 2.0, 0.0, 0.0]] }, distance: 0.02 * d });
-    // Fins along the housing
-    let mut can = vec![
-        cylinder(at(0.0, 0.0, front), 0.985 * d, long, Bore::None, Mode::Add),
-        block([0.47 * d, -0.022 * d, front + 0.08 * long], [d, 0.044 * d, 0.84 * long], Mode::Cut),
-    ];
-    around(&mut can, [0.0; 3], UP, 20);
-    let mut cap = vec![
-        cylinder(at(0.0, 0.0, l - back), d, back, Bore::None, Mode::Add),
-        FeatureKind::Chamfer { edges: EdgeSet::Near { points: vec![[d / 2.0, 0.0, l]] }, distance: 0.04 * d },
-        block([0.2 * d, -0.03 * d, l - 0.5 * back], [0.2 * d, 0.06 * d, back], Mode::Cut),
-    ];
-    around(&mut cap, [0.0; 3], UP, 10);
-    cap.push(cylinder(at(0.0, 0.0, l - 0.3 * back), 0.26 * d, back, Bore::None, Mode::Cut));
-    vec![body(STEEL, face), body(BLACK, can), body(DARK, cap), body(SILVER, vec![cylinder(at(0.0, 0.0, l - 0.3 * back), 0.2 * d, 0.2 * back, Bore::None, Mode::Add)])]
+    let look = Look::of(&c.id);
+    let mut can = vec![cylinder(at(0.0, 0.0, front), 0.985 * d, long, Bore::None, Mode::Add)];
+    if look.fins {
+        can.push(block([0.47 * d, -0.022 * d, front + 0.08 * long], [d, 0.044 * d, 0.84 * long], Mode::Cut));
+        around(&mut can, [0.0; 3], UP, 20);
+    } else {
+        // Seam between the housing and its rear part
+        can.push(cylinder(at(0.0, 0.0, front + 0.1 * long), d, 0.8, round(0.96 * d), Mode::Cut));
+    }
+    let top = l - back;
+    let edge = |distance: f64| FeatureKind::Chamfer { edges: EdgeSet::Near { points: vec![[d / 2.0, 0.0, l]] }, distance };
+    let mut cap = vec![cylinder(at(0.0, 0.0, top), d, back, Bore::None, Mode::Add)];
+    let mut more = vec![];
+    match look.cap {
+        Cap::Electronics => {
+            // Flat side with the terminals, cooling slots in rows
+            cap.extend([edge((0.05 * d).min(0.45 * back)), block([-d, 0.43 * d, top - 1.0], [2.0 * d, d, back + 2.0], Mode::Cut)]);
+            for k in 0..4 {
+                let y = (0.1 + 0.075 * f64::from(k)) * d;
+                let half = ((0.44 * d).powi(2) - y * y).max(0.0).sqrt();
+                cap.push(block([-half, -y - 0.04 * d, l - 0.35 * back], [2.0 * half, 0.04 * d, back], Mode::Cut));
+            }
+            more.push(body(BLACK, vec![-0.17, 0.05].into_iter().map(|x| block([x * d, 0.4 * d, top + 0.2 * back], [0.12 * d, 0.028 * d, 0.45 * back], Mode::Add)).collect()));
+            more.push(body(look.accent, vec![block([-0.3 * d, 0.06 * d, l - 0.1 * back], [0.6 * d, 0.13 * d, 0.1 * back], Mode::Add)]));
+            cap.push(block([-0.3 * d, 0.06 * d, l - 0.1 * back], [0.6 * d, 0.13 * d, back], Mode::Cut));
+        }
+        Cap::Bell => {
+            cap.push(edge((0.07 * d).min(0.45 * back)));
+            cap.push(cylinder(at(0.3 * d, 0.0, l - 0.5 * back), 0.13 * d, back, Bore::None, Mode::Cut));
+            around(&mut cap, [0.0; 3], UP, 6);
+            cap.push(cylinder(at(0.0, 0.0, l - 0.3 * back), 0.26 * d, back, Bore::None, Mode::Cut));
+            more.push(body(SILVER, vec![cylinder(at(0.0, 0.0, l - 0.3 * back), 0.2 * d, 0.2 * back, Bore::None, Mode::Add)]));
+        }
+        Cap::Plain => {
+            cap.push(edge((0.05 * d).min(0.2 * back)));
+            // Bearing seat, two long bolts and the exit of the leads
+            cap.push(cylinder(at(0.0, 0.0, l - 0.25 * back), 0.98 * d, back, round(0.34 * d), Mode::Cut));
+            let bolts = [-0.36, 0.36].map(|x| cylinder(at(x * d, 0.0, l - 0.25 * back), 0.09 * d, 0.2 * back, Bore::None, Mode::Add));
+            more.push(body(SILVER, bolts.into()));
+            more.push(body(RED, vec![cylinder(at(-0.07 * d, 0.36 * d, l - 0.25 * back), 0.07 * d, 0.25 * back, Bore::None, Mode::Add)]));
+            more.push(body(BLACK, vec![cylinder(at(0.07 * d, 0.36 * d, l - 0.25 * back), 0.07 * d, 0.25 * back, Bore::None, Mode::Add)]));
+        }
+    }
+    more.push(body(look.accent, vec![cylinder(at(0.0, 0.0, top - 0.05 * l), 0.99 * d, 0.025 * l, round(0.9 * d), Mode::Add)]));
+    let mut out = vec![body(SILVER, face), body(BLACK, can), body(DARK, cap)];
+    out.extend(more);
+    out
+}
+
+/// Rear side of a motor
+enum Cap {
+    /// With its own controller
+    Electronics,
+    /// Round holes that let the air in
+    Bell,
+    /// Brushed motor in a steel can
+    Plain,
+}
+
+struct Look {
+    cap: Cap,
+    fins: bool,
+    accent: &'static str,
+}
+
+impl Look {
+    fn of(id: &str) -> Look {
+        let (cap, fins, accent) = match id {
+            _ if id.contains("kraken") => (Cap::Electronics, false, "#2c7fd6"),
+            _ if id.contains("falcon") || id.contains("minion") => (Cap::Electronics, id.contains("falcon"), "#43b649"),
+            _ if id.contains("neo") || id.contains("flex") => (Cap::Bell, id.contains("vortex"), ORANGE),
+            _ if id.contains("cim") => (Cap::Plain, false, STEEL),
+            _ => (Cap::Bell, false, STEEL),
+        };
+        Look { cap, fins, accent }
+    }
 }
 
 /// Motor with a planetary gearbox in front
@@ -340,8 +404,35 @@ fn battery([w, d, h]: Vec3) -> Vec<Body> {
     vec![
         body(BLACK, vec![centred([w, d, case], 0.0, Mode::Add), corners(radius)]),
         body(GREY, vec![centred([0.98 * w, 0.98 * d, lid], case, Mode::Add), corners(radius)]),
-        body("#b3362c", vec![post(-0.38 * w)]),
+        body(RED, vec![post(-0.38 * w)]),
         body(STEEL, vec![post(0.38 * w)]),
+    ]
+}
+
+/// Motor controller: flat case with a label and the stubs of its leads
+fn controller(id: &str, [w, d, h]: Vec3) -> Vec<Body> {
+    let accent = if id.starts_with("rev") { ORANGE } else { "#43b649" };
+    // The leads leave at both ends, inside of the documented length
+    let (body_w, lead) = (0.88 * w, 0.07 * w);
+    let mut lid = vec![centred([0.8 * body_w, 0.84 * d, 0.22 * h], 0.72 * h, Mode::Add), corners(0.06 * d)];
+    // Cooling slots beside the label
+    lid.push(block([-0.36 * body_w, -0.36 * d, 0.86 * h], [0.05 * body_w, 0.72 * d, h], Mode::Cut));
+    along(&mut lid, [1.0, 0.0, 0.0], 0.09 * body_w, 3);
+    let wires = |color: &str, x: f64, places: &[f64]| {
+        let along_x = |y: f64| Frame { origin: [x, y * d, 0.36 * h], z: [1.0, 0.0, 0.0], x: [0.0, 1.0, 0.0] };
+        body(color, places.iter().map(|y| cylinder(along_x(*y), 0.16 * d, lead, Bore::None, Mode::Add)).collect())
+    };
+    let (left, right) = (-body_w / 2.0 - lead, body_w / 2.0);
+    vec![
+        body(BLACK, vec![centred([body_w, d, 0.72 * h], 0.0, Mode::Add), corners(0.1 * d)]),
+        body(DARK, lid),
+        body(accent, vec![block([-0.06 * body_w, -0.3 * d, 0.94 * h], [0.4 * body_w, 0.1 * d, 0.03 * h], Mode::Add)]),
+        body(SILVER, vec![block([-0.06 * body_w, -0.08 * d, 0.94 * h], [0.4 * body_w, 0.3 * d, 0.03 * h], Mode::Add)]),
+        wires(RED, left, &[-0.2]),
+        wires(BLACK, left, &[0.2]),
+        wires(RED, right, &[-0.27]),
+        wires(SILVER, right, &[0.0]),
+        wires(BLACK, right, &[0.27]),
     ]
 }
 

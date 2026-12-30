@@ -9,7 +9,7 @@ use frc_model::math::{Vec3, add, scale, sub, unit};
 use frc_model::sketch::{Region, Segment};
 use frc_model::{Counterbore, EdgeSet, FeatureKind, Frame, Mode, Transform};
 use kernel::{Shape, SolidData};
-use meshopt::SimplifyOptions;
+use meshopt::{SimplifyOptions, SimplifyVertex};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
@@ -321,6 +321,29 @@ fn write_mesh(data: &SolidData, out: &mut Vec<u8>) {
     out.extend(data.lines.iter().flat_map(|v| v.to_le_bytes()));
 }
 
+/// Normal and colour of each vertex, and the vertices on the line between two colours: a label keeps its form
+fn looks(data: &SolidData) -> (Vec<f32>, Vec<SimplifyVertex>) {
+    let count = data.positions.len() / 3;
+    let mut colors = vec![0u32; count];
+    let mut at = 0;
+    for f in &data.faces {
+        let end = at + f.triangles as usize * 3;
+        data.indices[at..end].iter().for_each(|i| colors[*i as usize] = f.color);
+        at = end;
+    }
+    let place = |i: usize| [0, 1, 2].map(|k| data.positions[i * 3 + k].to_bits());
+    let mut first: HashMap<[u32; 3], (u32, bool)> = HashMap::new();
+    for (i, c) in colors.iter().enumerate() {
+        first.entry(place(i)).and_modify(|f| f.1 |= f.0 != *c).or_insert((*c, false));
+    }
+    let locks = (0..count).map(|i| if first[&place(i)].1 { SimplifyVertex::Protect } else { SimplifyVertex::None }).collect();
+    let looks = (0..count).flat_map(|i| {
+        let (n, c) = (&data.normals[i * 3..i * 3 + 3], colors[i]);
+        [n[0], n[1], n[2], (c >> 16 & 255) as f32 / 255.0, (c >> 8 & 255) as f32 / 255.0, (c & 255) as f32 / 255.0]
+    }).collect();
+    (looks, locks)
+}
+
 /// Adds the indices of meshes with fewer triangles
 fn coarser(data: &SolidData, out: &mut Vec<u8>) -> Vec<Coarse> {
     let (mut list, mut last) = (vec![], data.indices.len());
@@ -328,10 +351,13 @@ fn coarser(data: &SolidData, out: &mut Vec<u8>) -> Vec<Coarse> {
         return list;
     }
     let points: &[[f32; 3]] = data.positions.as_chunks::<3>().0;
+    let (looks, locks) = looks(data);
     let options = SimplifyOptions::ErrorAbsolute | SimplifyOptions::Prune | SimplifyOptions::Permissive;
-    for wanted in [0.25, 1.0, 4.0] {
+    for wanted in [0.25f32, 1.0, 2.5] {
         let mut error = 0.0;
-        let indices = meshopt::simplify_decoder(&data.indices, points, 0, wanted, options, Some(&mut error));
+        // A wrong direction of the light counts like a wrong place, else a flat face gets the shadows of its neighbour
+        let weights = [0.6, 0.6, 0.6, 2.0, 2.0, 2.0].map(|w: f32| w * wanted.min(1.0));
+        let indices = meshopt::simplify_with_attributes_and_locks_decoder(&data.indices, points, &looks, &weights, 24, &locks, 0, wanted, options, Some(&mut error));
         // A mesh that is not much smaller is only more memory
         if indices.is_empty() || indices.len() * 10 > last * 7 {
             continue;

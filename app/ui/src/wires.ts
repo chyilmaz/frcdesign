@@ -15,6 +15,21 @@ export function thickness(w: { kind?: WireKind; awg?: number }): number {
   return 0.127 * 92 ** ((36 - awg) / 39) * 1.155 + 2 * 0.0254 * (awg >= 9 ? 30 : awg >= 7 ? 45 : 60);
 }
 
+/** Places of the conductors around the middle of the wire, in radii: beside each other, or two with a third one above */
+const PLACES: Record<number, [number, number][]> = { 1: [[0, 0]], 2: [[-1, 0], [1, 0]], 3: [[-1, -0.58], [0, 1.15], [1, -0.58]] };
+/** One turn of the CAN pair, and the distance of its rings, in mm */
+const [TURN, STEP] = [26, 3.5];
+
+/** More points on the long pieces, so a pair can turn */
+function finer(points: Vector3[]): Vector3[] {
+  return points.flatMap((p, i) => {
+    const next = points[i + 1];
+    if (!next) return [p];
+    const n = Math.max(1, Math.ceil(p.distanceTo(next) / STEP));
+    return Array.from({ length: n }, (_, k) => p.clone().lerp(next, k / n));
+  });
+}
+
 export class WireLayer {
   readonly group = new Group();
   private readonly paint = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
@@ -37,8 +52,9 @@ export class WireLayer {
     [this.mesh, this.lines, this.about] = [null, [], { wires: 0, triangles: 0, clips: 0, rings: 0, ms: 0 }];
     if (!data?.wires.length) return;
     const known = new Map(wires.map((w) => [w.id, w]));
-    const list = data.wires.flatMap((d) => (known.has(d.wire) && d.points.length > 1 ? [{ ...d, w: known.get(d.wire)! }] : []));
-    const rings = list.reduce((n, d) => n + d.points.length * COLORS[d.w.kind ?? "power"].length, 0);
+    const list = data.wires.flatMap((d) => (known.has(d.wire) && d.points.length > 1 ? [{ ...d, w: known.get(d.wire)!, line: d.points.map((q) => new Vector3(...q)) }] : []));
+    for (const d of list) if (d.w.kind === "can") d.line = finer(d.line);
+    const rings = list.reduce((n, d) => n + d.line.length * COLORS[d.w.kind ?? "power"].length, 0);
     const [position, normal, color] = [new Float32Array(rings * SIDES * 3), new Float32Array(rings * SIDES * 3), new Uint8Array(rings * SIDES * 3)];
     const index: number[] = [];
     let ring = 0;
@@ -47,7 +63,8 @@ export class WireLayer {
     for (const d of list) {
       const colors = COLORS[d.w.kind ?? "power"];
       const r = thickness(d.w) / 2;
-      const points = d.points.map((q) => new Vector3(...q));
+      const points = d.line;
+      let gone = 0;
       const from = ring * SIDES;
       const first = ring;
       up.set(...d.out);
@@ -59,15 +76,18 @@ export class WireLayer {
         if (up.lengthSq() < 1e-4) up.crossVectors(way, Math.abs(way.x) < 0.8 ? was.set(1, 0, 0) : was.set(0, 1, 0));
         up.normalize();
         side.crossVectors(up, way);
+        if (i) gone += at.distanceTo(points[i - 1]!);
+        const twist = d.w.kind === "can" ? (gone / TURN) * 2 * Math.PI : 0;
         colors.forEach((_, c) => {
-          const beside = (c - (colors.length - 1) / 2) * 2 * r;
+          const [u, v] = PLACES[colors.length]![c]!;
+          const [across, above] = [(u * Math.cos(twist) - v * Math.sin(twist)) * r, (u * Math.sin(twist) + v * Math.cos(twist)) * r];
           for (let k = 0; k < SIDES; k++) {
             const turn = (k / SIDES) * 2 * Math.PI;
             n.copy(side).multiplyScalar(Math.cos(turn)).addScaledVector(up, Math.sin(turn));
-            p.copy(at).addScaledVector(side, beside).addScaledVector(n, r);
-            const v = ((first + c * points.length + i) * SIDES + k) * 3;
-            p.toArray(position, v);
-            n.toArray(normal, v);
+            p.copy(at).addScaledVector(side, across).addScaledVector(up, above).addScaledVector(n, r);
+            const w = ((first + c * points.length + i) * SIDES + k) * 3;
+            p.toArray(position, w);
+            n.toArray(normal, w);
           }
         });
       });

@@ -7,6 +7,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Realistic 2026 field in the simulation: driver stations with lamp signs, towers, outposts, hubs with nets and funnels, trenches,
+  bumps, guardrails and the scoring table, made from the dimensions of the public drawings.
+- The simulation draws at the full rate of the screen, without a limit, and moves everything smoothly between two states.
+- The automatic wiring goes square along the frame, leaves tight places upwards, keeps bundles together and finds a way for each
+  wire. CAN wires are twisted pairs, and phase wires lie in a bundle of three.
+- Own pictures of motors and motor controllers for each family. Far parts keep their labels and colours.
 - Simple design screen: six buttons (part, plate, make lighter, wires, check, more), two columns that close one by one, and one
   tool at a time in the right column with a live result. All other tools are in "More" and in the menu of the right mouse button.
 - "Make lighter" and "Plate" show pictures of the patterns, two sliders and the mass before and after.
