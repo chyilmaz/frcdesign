@@ -151,6 +151,7 @@ const STEPS: [string, string[]][] = [
   ["Size and drive base", ["length", "width", "base", "module", "wheel"]],
   ["Motors", ["drive", "motor"]],
   ["Electronics", ["control", "electronics"]],
+  ["Bumpers", ["team", "color"]],
 ];
 
 const TITLES = { part: "Make a part", template: "Add from a template", robot: "Robot wizard", calc: "Calculators" };
@@ -240,7 +241,7 @@ function Form({ foot, def, defs, onDef, list, old, values, put }: {
     ["Mechanisms", def.fields.filter((f) => !asked.includes(f.key))],
     ...STEPS.slice(1).map(([n, keys]) => [n, def.fields.filter((f) => keys.includes(f.key))] as [string, Field[]]),
     ["Parts list", []],
-  ] : [["", def.fields]];
+  ].filter(([n, fields]) => fields!.length || n === "Example" || n === "Parts list") as [string, Field[]][] : [["", def.fields]];
   const at = Math.min(step, steps.length - 1);
   const [name, shown] = steps[at]!;
   const wrong = now.bad ? blamed(def, now.bad) : undefined;

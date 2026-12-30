@@ -165,7 +165,7 @@ test("an FTC robot is chosen from its example", async () => {
   await b.fill("css:dialog input", "Robot wizard");
   await b.key("Enter").catch(() => {});
   await b.js(`document.querySelector("dialog .palette button")?.click()`);
-  await b.press("css:.examples:nth-of-type(2) button:nth-of-type(3)", "dialog");
+  await b.press("css:.examples:nth-of-type(3) button:nth-of-type(3)", "dialog");
   await ready();
   await b.press("Size and drive base", "dialog .kinds");
   await b.until(`document.querySelector('dialog [data-field="base"] select')?.value === "tank"`);

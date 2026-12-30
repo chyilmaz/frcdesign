@@ -67,8 +67,8 @@ test("the sample robot opens from the start menu and is ready for the simulation
 test("the KitBot opens from the start menu with its motors, wires and bumpers", async () => {
   await b.press("Start menu", "header");
   await b.press("KitBot 2026", ".home");
-  await b.until(`!document.querySelector(".home")`);
-  const { document } = await s.call("state");
+  let document;
+  for (let i = 0; i < 200 && (document = (await s.call("state")).document).name !== "KitBot 2026"; i++) await wait(50);
   assert.equal(document.name, "KitBot 2026");
   assert.deepEqual(document.mechanisms.map((m) => m.name), ["Drivetrain", "Launcher and intake", "Feeder"]);
   assert.ok(document.wires.length > 20);

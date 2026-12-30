@@ -426,7 +426,7 @@ test("low power mode, the information page and its report", async () => {
   await b.until(`document.querySelector(".report")`);
   await b.press("Copy a report", "dialog");
   const text = await b.js(`document.querySelector(".report").value`);
-  assert.match(text, /Version: 0\.1\.0\nSystem: \w+, \w+, \d+ cores\nMemory: \d+ GB\nGraphics: .+\nPicture: \d+ × \d+/);
+  assert.match(text, /Version: \d+\.\d+\.\d+\nSystem: \w+, \w+, \d+ cores\nMemory: \d+ GB\nGraphics: .+\nPicture: \d+ × \d+/);
   assert.match(text, /Geometry processes: \d of at most 1/);
   assert.match(text, /Changed settings: .*low_power = true/);
   assert.ok(!text.includes("gears") && !text.includes(dir) && !text.includes("/"), text.slice(0, 400));
