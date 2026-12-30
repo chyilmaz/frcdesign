@@ -82,9 +82,10 @@ export function Simulation() {
   const hands = useRef<Hands | null>(null);
   const drive = mechanisms.find((m) => m.id === about?.drive);
   const auto: SimPoint[] = drive ? (drive.sim?.auto ?? []) : local;
+  const [playing, setPlaying] = useState(false);
   // The loop reads the newest values from here
-  const now = useRef({ mode, rate, start, replay, options, turn: 0 });
-  Object.assign(now.current, { mode, rate, start, replay, options });
+  const now = useRef({ mode, rate, start, replay, options, playing, turn: 0 });
+  Object.assign(now.current, { mode, rate, start, replay, options, playing });
 
   const change = (o: Partial<Options>) => {
     const next = { ...options, ...o };
@@ -102,6 +103,7 @@ export function Simulation() {
     const mine = ++now.current.turn;
     setMode("load");
     setReplay(null);
+    setPlaying(false);
     hands.current?.reset();
     // One start after the other: two at the same time can end in the wrong order
     const before = queue.current;
@@ -149,40 +151,77 @@ export function Simulation() {
     const h = (hands.current = new Hands(controls));
     // For the tests
     Object.assign(window, { simulation: { view: v, hands: h, state: () => shown } });
-    let [live, busy, left, last, frames, since] = [true, false, 0, performance.now(), 0, performance.now()];
+    let [live, busy, late, last, frames, since, told] = [true, false, false, performance.now(), 0, performance.now(), 0];
     let shown: SimState | null = null;
     let newest: SimShot | null = null;
+    // In seconds of the simulation: the time of the person, what the core was asked for, and the picture. The picture is behind by
+    // the time that an answer needs, so it always lies between two states and moves evenly at any number of pictures in a second.
+    let [clock, asked, seen, behind] = [0, 0, 0, 0];
+    const wrong = (turn: number) => (e: unknown) => live && turn === now.current.turn && (setMode("pause"), setPlaying(false), setError(String(e)));
+    const ask = () => {
+      const { mode, start, replay, turn, playing } = now.current;
+      if (!live || !start) return;
+      // The keys are not read while an answer is awaited, or a short press would be lost
+      if (busy) return void (late = true);
+      const { input, pad } = h.read(start.robot, chosen());
+      if (playing) {
+        // The next picture of the recording, a little before its time
+        if (v.newest > clock + 0.05) return;
+        busy = true;
+        return void raw("sim_replay", { t: v.newest + 0.001 }).then((data) => {
+          if (!live || turn !== now.current.turn || !now.current.playing) return;
+          const [old, pieces] = open(data);
+          if (old.t <= v.newest) return void (setPlaying(false), setReplay(old.t));
+          v.feed(old, pieces);
+          if (performance.now() - told > 60) ((told = performance.now()), setState(old), setReplay(old.t));
+        }).catch(wrong(turn)).finally(() => (busy = false));
+      }
+      if (mode !== "run" || replay !== null) return;
+      busy = true;
+      late = false;
+      const seconds = Math.max(0, clock - asked);
+      raw("sim_step", { input, seconds, pad, way: now.current.options.path && (input.aim || input.shoot) ? "aim" : null }).then((data) => {
+        if (!live || turn !== now.current.turn) return;
+        const [state, pieces] = open(data);
+        asked = state.t + state.rest;
+        // A robot program has its own clock
+        if (state.linked) clock += Math.abs(asked - clock) > 0.1 ? asked - clock : (asked - clock) * 0.1;
+        if (now.current.replay === null) v.feed(state, pieces);
+        const old = shown;
+        shown = state;
+        if (!old || state.way !== old.way) restartPoints(state);
+        newest = state.shots?.at(-1) ?? newest;
+        // The numbers do not need each picture
+        if (performance.now() - told > 90 || state.over) ((told = performance.now()), setState(state), setShot(newest && { ...newest, way: [] }));
+        if (state.over && !old?.over) setMode("pause");
+      }).catch(wrong(turn)).finally(() => ((busy = false), late && ask()));
+    };
     const frame = (time: number) => {
       if (!live) return;
       requestAnimationFrame(frame);
       const seconds = Math.min(0.1, Math.max(0, (time - last) / 1000));
       last = time;
-      const { mode, rate, start, replay, turn } = now.current;
-      if (mode === "load") newest = null;
-      if (start) {
-        const { input, pad } = h.read(start.robot, chosen());
-        if (mode === "run" && replay === null) {
-          left = Math.min(left + seconds * rate, 0.1);
-          if (!busy) {
-            busy = true;
-            const step = left;
-            left = 0;
-            raw("sim_step", { input, seconds: step, pad, way: now.current.options.path && (input.aim || input.shoot) ? "aim" : null }).then((data) => {
-              if (!live || turn !== now.current.turn) return;
-              const [state, pieces] = open(data);
-              v.update(state, pieces);
-              const old = shown;
-              shown = state;
-              if (!old || state.way !== old.way) restartPoints(state);
-              newest = state.shots?.at(-1) ?? newest;
-              if (++frames % 4 === 0 || state.over) (setState(state), setShot(newest && { ...newest, way: [] }));
-              if (state.over && !old?.over) setMode("pause");
-            }, (e) => live && turn === now.current.turn && (setMode("pause"), setError(String(e)))).finally(() => (busy = false));
-          }
+      const { mode, rate, start, replay, playing } = now.current;
+      if (mode === "load") [newest, shown, clock, asked, seen, behind] = [null, null, 0, 0, 0, 0];
+      else if (start) {
+        if (playing || replay !== null) {
+          if (!playing || v.newest < clock - 0.5 || v.newest > clock + 0.5) clock = v.newest;
+          else clock = Math.min(clock + seconds * rate, v.newest + 0.03);
+          if (playing) v.at(clock);
+          seen = 0;
+        } else {
+          if (clock < asked || clock > asked + 0.5) clock = asked;
+          // A core that cannot follow makes the time slower, and not the way of the picture longer
+          if (mode === "run" && clock - v.newest < 0.15) clock += seconds * rate;
+          const need = clock - v.newest;
+          behind = need > behind ? Math.min(need, 0.15) : behind + (need - behind) * Math.min(1, seconds * 0.5);
+          seen = Math.min(v.newest, Math.max(seen, mode === "run" ? clock - behind : seen + seconds * rate));
+          v.at(seen);
         }
+        ask();
       }
       if (mode !== "run") [frames, since] = [0, time];
-      else if (time - since > 1000) {
+      else if ((frames++, time - since > 1000)) {
         setFps(Math.round((frames * 1000) / (time - since)));
         [frames, since] = [0, time];
       }
@@ -223,6 +262,7 @@ export function Simulation() {
   const toggle = () => {
     if (mode === "load") return;
     if (state?.over) return void restart.current();
+    setPlaying(false);
     if (now.current.replay !== null) setReplay(null);
     setMode(mode === "run" ? "pause" : "run");
   };
@@ -253,14 +293,33 @@ export function Simulation() {
   ]);
   useEffect(() => void (view.current!.onMenu = (x, y) => menu.current(x, y)), []);
 
-  const seek = (time: number) =>
-    attempt(async () => {
-      setMode("pause");
-      setReplay(time);
-      const [old, pieces] = open(await raw("sim_replay", { t: time }));
-      view.current?.update(old, pieces);
-      setState(old);
+  /** Shows an old moment. While the slider moves only the newest place counts. */
+  const wanted = useRef<number | null>(null);
+  const seek = async (time: number) => {
+    setMode("pause");
+    setPlaying(false);
+    setReplay(time);
+    const waits = wanted.current !== null;
+    wanted.current = time;
+    if (waits) return;
+    await attempt(async () => {
+      for (let done: number | null = null; wanted.current !== null && wanted.current !== done; ) {
+        const { turn } = now.current;
+        const [old, pieces] = open(await raw("sim_replay", { t: (done = wanted.current) }));
+        if (turn !== now.current.turn) break;
+        view.current?.update(old, pieces);
+        setState(old);
+      }
     });
+    wanted.current = null;
+  };
+  const play = async () => {
+    if (playing) return setPlaying(false);
+    const { span } = await call("sim_series", { points: 2 });
+    const from = replay ?? span[1];
+    await seek(from >= span[1] - 0.05 ? span[0] : from);
+    setPlaying(true);
+  };
 
   const field = start?.field;
   const TABS: [Tab, string][] = [["match", t("Match")], ["robot", t("Robot")], ["controls", t("Controls")], ["auto", t("Autonomous")], ["program", t("Program")], ["graphs", t("Graphs")]];
@@ -299,7 +358,7 @@ export function Simulation() {
           {CAMERAS.map(([c, name]) => <button key={c} className="soft" aria-pressed={options.camera === c} onClick={() => change({ camera: c })}>{name}</button>)}
         </span>
         <button className="soft" aria-haspopup="menu" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu({ clientX: r.left, clientY: r.top - 6 }, showing()); }}><Icon name="eye" />{t("Show")}</button>
-        {mode !== "run" && state && state.t > 0 && <Timeline at={replay ?? state.t} onSeek={seek} rate={rate} />}
+        {mode !== "run" && state && state.t > 0 && <Timeline at={replay ?? state.t} onSeek={seek} playing={playing} onPlay={() => attempt(play)} />}
       </div>
     </main>
   );
@@ -372,29 +431,13 @@ function ShotCard({ shot: x, forces }: { shot: SimShot; forces: boolean }) {
   );
 }
 
-function Timeline({ at, onSeek, rate }: { at: number; onSeek: (t: number) => void; rate: number }) {
+function Timeline({ at, onSeek, playing, onPlay }: { at: number; onSeek: (t: number) => void; playing: boolean; onPlay: () => void }) {
   const [span, setSpan] = useState<[number, number]>([0, at]);
-  const [playing, setPlaying] = useState(false);
-  const seek = useRef(onSeek);
-  seek.current = onSeek;
   useEffect(() => void call("sim_series", { points: 2 }).then((r) => setSpan(r.span), () => {}), []);
-  useEffect(() => {
-    if (!playing) return;
-    let time = at >= span[1] - 0.05 ? span[0] : at;
-    let last = performance.now();
-    const timer = setInterval(() => {
-      const next = performance.now();
-      time += ((next - last) / 1000) * rate;
-      last = next;
-      seek.current(Math.min(time, span[1]));
-      if (time >= span[1]) setPlaying(false);
-    }, 33);
-    return () => clearInterval(timer);
-  }, [playing, rate]);
   return (
     <span className="timeline">
-      <button className="icon" aria-label={playing ? t("Stop the recording") : t("Play the recording")} title={t("Play the recording")} onClick={() => setPlaying(!playing)}><Icon name={playing ? "stop" : "play"} /></button>
-      <input type="range" aria-label={t("Time of the recording")} min={span[0]} max={span[1]} step={0.02} value={at} onChange={(e) => (setPlaying(false), onSeek(+e.target.value))} />
+      <button className="icon" aria-label={playing ? t("Stop the recording") : t("Play the recording")} title={t("Play the recording")} onClick={onPlay}><Icon name={playing ? "stop" : "play"} /></button>
+      <input type="range" aria-label={t("Time of the recording")} min={span[0]} max={span[1]} step={0.02} value={at} onChange={(e) => onSeek(+e.target.value)} />
       <span className="num small">{number(at, 1)} s</span>
     </span>
   );

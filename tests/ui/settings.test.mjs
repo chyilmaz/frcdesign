@@ -172,20 +172,14 @@ test("3D view: quality, surroundings and camera", async () => {
   await shot("s03-view-changed");
 });
 
-test("3D view: the limit of the pictures and the time of a move", async () => {
+test("3D view: no limit of the pictures, and the time of a move", async () => {
   const perSecond = () => b.js(`new Promise((done) => {
     const [first, began] = [view.frames, performance.now()];
     const turn = () => { view.invalidate(); performance.now() - began < 1000 ? requestAnimationFrame(turn) : done(view.frames - first); };
     turn();
   })`);
   const free = await perSecond();
-  await pick("look.pictures_s", 15);
-  // A slow computer stops for a moment while it finds its resolution, so the best of three seconds counts
-  const slow = Math.max(await perSecond(), await perSecond(), await perSecond());
-  assert.ok(slow >= 11 && slow <= 17 && free > 25, `${free} without a limit, ${slow} with 15`);
-  await b.press("css:.back", row("look.pictures_s"));
-  await has("look.pictures_s", 0);
-  seen.add("look.pictures_s");
+  assert.ok(free > 25, `${free} pictures`);
 
   await s.call("set_settings", { settings: { ...(await settings()), look: { ...(await settings()).look, motion: "full" } } });
   await b.js("window.before = 1; location.reload()").catch(() => {});

@@ -95,6 +95,34 @@ fn open_project(app: &AppHandle, path: PathBuf) {
     }
 }
 
+/// WebKit keeps a page near 60 pictures in a second, also on a screen with 120 or 144. Safari has a switch for it in its feature
+/// flags, and this is the same switch. It is not a public interface: when a later macOS does not have it, nothing changes.
+#[cfg(target_os = "macos")]
+fn as_fast_as_the_screen(webview: *mut std::ffi::c_void) {
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2::{msg_send, sel};
+    use objc2_foundation::{NSArray, NSString};
+    // SAFETY: the pointer is the WKWebView of the window, this is its thread, and each private method is asked for before its use
+    unsafe {
+        let view = &*webview.cast::<AnyObject>();
+        let configuration: Retained<AnyObject> = msg_send![view, configuration];
+        let preferences: Retained<AnyObject> = msg_send![&configuration, preferences];
+        let class = preferences.class();
+        let (lists, sets): (bool, bool) = (msg_send![class, respondsToSelector: sel!(_features)], msg_send![&preferences, respondsToSelector: sel!(_setEnabled:forFeature:)]);
+        if !lists || !sets {
+            return;
+        }
+        let features: Retained<NSArray<AnyObject>> = msg_send![class, _features];
+        for feature in features.iter() {
+            let key: Retained<NSString> = msg_send![&feature, key];
+            if key.to_string() == "PreferPageRenderingUpdatesNear60FPSEnabled" {
+                let _: () = msg_send![&preferences, _setEnabled: false, forFeature: &*feature];
+            }
+        }
+    }
+}
+
 fn main() {
     // An MCP client such as Claude starts the program this way; it must not open a window
     let words: Vec<_> = std::env::args_os().skip(1).collect();
@@ -125,6 +153,8 @@ fn main() {
             }
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_focus();
+                #[cfg(target_os = "macos")]
+                let _ = window.with_webview(|w| as_fast_as_the_screen(w.inner()));
             }
             Ok(())
         })

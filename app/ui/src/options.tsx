@@ -66,7 +66,6 @@ export function options(): Record<string, Group[]> {
       { title: t("Camera"), options: [check("look.flat", t("Parallel view"))] },
       { rare: true, options: [
         { id: "look.resolution", name: t("Resolution"), kind: "slide", min: 0.5, max: 1, step: 0.05, text: percent },
-        { id: "look.pictures_s", name: t("Most pictures in a second"), kind: "pick", options: [["0", t("No limit")], ["60", "60"], ["30", "30"], ["15", "15"]] },
         { id: "look.grid_mm", name: t("Lines of the grid every"), kind: "num", unit: "mm", min: 25, max: 1000 },
         { id: "look.angle", name: t("Angle of the picture"), kind: "slide", min: 15, max: 75, step: 5, text: (v) => `${v}°` },
         { id: "look.travel_ms", name: t("Time of a move to another side"), kind: "slide", min: 0, max: 1000, step: 40, text: (v) => `${v} ms` },

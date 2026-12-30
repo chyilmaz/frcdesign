@@ -271,13 +271,8 @@ export class View {
   invalidate() {
     if (this.waiting) return;
     this.waiting = true;
-    let asked = performance.now();
+    const asked = performance.now();
     const step = (now: number) => {
-      // Fewer pictures in a second, if the person wants it; 2 ms are for a screen that is not exact
-      if (this.look?.pictures_s && now - this.last < 1000 / this.look.pictures_s - 2) {
-        asked = performance.now();
-        return void requestAnimationFrame(step);
-      }
       this.waiting = false;
       const passed = now - this.last;
       this.last = now;

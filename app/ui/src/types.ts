@@ -95,7 +95,7 @@ export type Analysis = {
 export type Season = { year: number; game: string; source?: string; manual?: string; drawings?: string; notes: string[]; final: boolean };
 export type Look = {
   accent: string; size: number; motion: string; quality: string; shadows: boolean; corners: boolean; grid: boolean; flat: boolean;
-  mode: "edges" | "plain" | "wires" | "clear"; density: string; resolution: number; pictures_s: number; detail: string; background: string; axes: boolean;
+  mode: "edges" | "plain" | "wires" | "clear"; density: string; resolution: number; detail: string; background: string; axes: boolean;
   grid_mm: number; lines: number; angle: number; travel_ms: number;
 };
 /** How the mouse and the touchpad move the view */

@@ -132,10 +132,16 @@ function solid(s: SimSolid): Object3D {
 /** Pose without scale */
 const place = (o: Object3D, at: Vector3, q: Quaternion) => (o.position.copy(at), o.quaternion.copy(q));
 
+/** What the core sent for one time */
+type Snap = { state: SimState; pieces: Float32Array };
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+/** The short way around */
+const mixAngle = (a: number, b: number, k: number) => a + (MathUtils.euclideanModulo(b - a + Math.PI, 2 * Math.PI) - Math.PI) * k;
+
 type Bot = { group: Group; wheels: Group[]; arrows: Mesh[]; hook: Group | null };
 
 export class SimView {
-  readonly renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+  readonly renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   readonly camera = new PerspectiveCamera(50, 1, 0.05, 120);
   readonly controls: OrbitControls;
   mode: CameraMode = "follow";
@@ -343,6 +349,9 @@ export class SimView {
       const about = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), t.yaw + Math.PI / 2);
       mesh.quaternion.premultiply(about);
       mesh.receiveShadow = false;
+      // The plate that carries it; at a wall it is inside of the wall
+      const plate = add(new BoxGeometry(0.008, f.tag_size * 1.3, f.tag_size * 1.8), surface(DARK, 0.7), t.at[0] - Math.cos(t.yaw) * 0.006, t.at[1] - Math.sin(t.yaw) * 0.006, t.at[2] - f.tag_size * 0.25, true);
+      plate.rotation.z = t.yaw;
     }
     for (const g of f.feeders) {
       // A box with the opening of the feeder, seen from the field
@@ -513,24 +522,49 @@ export class SimView {
     return { group, wheels, arrows, hook };
   }
 
-  /** New places of the robots and the pieces */
-  update(s: SimState, pieces: Float32Array) {
+  /** Shows a state at once, for a new start and for the recording */
+  update(state: SimState, pieces: Float32Array) {
+    this.snaps = [];
+    this.feed(state, pieces);
+    this.show_(this.snaps[0]!, this.snaps[0]!, 1);
+  }
+
+  /** A new state. The picture gets there with the time, see [`at`]. */
+  feed(state: SimState, pieces: Float32Array) {
+    const last = this.snaps.at(-1);
+    if (last && (state.t < last.state.t || state.t > last.state.t + 0.4)) this.snaps = [];
+    if (last?.state.t === state.t) this.snaps.pop();
+    this.snaps.push({ state, pieces });
+    if (state.shots) this.shots.update(state.shots, state.way_ahead);
+  }
+
+  /** Time of the newest state */
+  get newest() {
+    return this.snaps.at(-1)?.state.t ?? 0;
+  }
+
+  /** Moves everything to where it is at a time: between two states, so each picture is a new one at any number of pictures in a second */
+  at(time: number) {
+    while (this.snaps.length > 2 && this.snaps[1]!.state.t <= time) this.snaps.shift();
+    const [a, b] = [this.snaps[0], this.snaps[1] ?? this.snaps[0]];
+    if (!a || !b) return;
+    const long = b.state.t - a.state.t;
+    this.show_(a, b, long > 0 ? MathUtils.clamp((time - a.state.t) / long, 0, 1) : 1);
+  }
+  private snaps: Snap[] = [];
+
+  private show_({ state: old, pieces: from }: Snap, { state: s, pieces }: Snap, part: number) {
+    const [p, p2, q, q2] = [new Vector3(), new Vector3(), new Quaternion(), new Quaternion()];
     s.robots.forEach((r, i) => {
       const bot = this.bots[i];
-      if (!bot) return;
-      const at = new Vector3(...r.at);
-      const q = new Quaternion(...r.rotation);
-      if (i === 0) {
-        // The physics has steps of 5 ms; the rest of the time goes on with the same speed
-        at.x += s.velocity[0] * s.rest;
-        at.y += s.velocity[1] * s.rest;
-        q.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), s.spin * s.rest));
-      }
-      place(bot.group, at, q);
-      if (bot.hook && i === 0) bot.hook.position.z = this.climber < 0 ? 0 : s.mechanisms[this.climber]!.at;
-      r.wheels.forEach(([angle, turned], k) => {
+      const was = old.robots[i];
+      if (!bot || !was) return;
+      place(bot.group, p.set(...was.at).lerp(p2.set(...r.at), part), q.set(...was.rotation).slerp(q2.set(...r.rotation), part));
+      if (bot.hook && i === 0) bot.hook.position.z = this.climber < 0 ? 0 : mix(old.mechanisms[this.climber]!.at, s.mechanisms[this.climber]!.at, part);
+      r.wheels.forEach(([to, turned], k) => {
         const w = bot.wheels[k];
-        if (w) (w.rotation.z = angle), (w.children[0]!.rotation.y = turned % (2 * Math.PI));
+        const angle = mixAngle(was.wheels[k]![0], to, part);
+        if (w) (w.rotation.z = angle), (w.children[0]!.rotation.y = mix(was.wheels[k]![1], turned, part) % (2 * Math.PI));
         const a = bot.arrows[k]!;
         const speed = i === 0 ? s.wheels[k]!.speed : 0;
         a.visible = this.arrows && Math.abs(speed) > 0.05;
@@ -542,14 +576,25 @@ export class SimView {
     if (this.balls) {
       const n = Math.min(600, pieces.length / 3);
       const m = this.balls.instanceMatrix.array as Float32Array;
+      // A piece that is suddenly somewhere else, for example out of the goal, does not fly there
+      const far = 0.2 + 30 * (s.t - old.t);
       for (let i = 0; i < n; i++) {
-        m.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, pieces[i * 3]!, pieces[i * 3 + 1]!, pieces[i * 3 + 2]!, 1], i * 16);
+        const [x, y, z] = [pieces[i * 3]!, pieces[i * 3 + 1]!, pieces[i * 3 + 2]!];
+        const [dx, dy, dz] = [x - (from[i * 3] ?? x), y - (from[i * 3 + 1] ?? y), z - (from[i * 3 + 2] ?? z)];
+        const back = Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > far ? 0 : 1 - part;
+        m[i * 16] = m[i * 16 + 5] = m[i * 16 + 10] = m[i * 16 + 15] = 1;
+        [m[i * 16 + 12], m[i * 16 + 13], m[i * 16 + 14]] = [x - dx * back, y - dy * back, z - dz * back];
       }
       this.balls.count = n;
       this.balls.instanceMatrix.needsUpdate = true;
     }
-    s.moved.forEach((p, i) => this.movers[i] && place(this.movers[i]!, ...poseOf(p)));
-    if (s.shots) this.shots.update(s.shots, s.way_ahead);
+    s.moved.forEach((to, i) => {
+      if (!this.movers[i]) return;
+      const [[at, turn], [at0, turn0]] = [poseOf(to), poseOf(old.moved[i] ?? to)];
+      // Between two far angles the straight way would leave the axis, and a fast wheel looks the same without it
+      if (turn0.angleTo(turn) < 0.2) (at.lerpVectors(at0, at, part), turn.slerpQuaternions(turn0, turn, part));
+      place(this.movers[i]!, at, turn);
+    });
     for (const r of this.rims) (r.mesh.material as MeshStandardMaterial).emissiveIntensity = s.active[r.alliance === "blue" ? 0 : 1] ? 2.5 : 0;
   }
 

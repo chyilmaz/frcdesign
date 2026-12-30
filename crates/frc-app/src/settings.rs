@@ -28,8 +28,6 @@ pub struct Look {
     pub density: String,
     /// Part of the pixels of the screen, from 0.5 to 1
     pub resolution: f64,
-    /// Most pictures in one second; 0 is without a limit
-    pub pictures_s: u32,
     /// Triangles far away: `fine`, `coarse`, or empty
     pub detail: String,
     /// `plain`, `white`, `black`, or empty for the sky
@@ -47,7 +45,7 @@ pub struct Look {
 impl Default for Look {
     fn default() -> Self {
         Look { accent: String::new(), size: 1.0, motion: String::new(), quality: String::new(), shadows: true, corners: true, grid: true, flat: false, mode: "edges".into(),
-            density: String::new(), resolution: 1.0, pictures_s: 0, detail: String::new(), background: String::new(), axes: true, grid_mm: 100.0, lines: 1.0, angle: 35.0, travel_ms: 320 }
+            density: String::new(), resolution: 1.0, detail: String::new(), background: String::new(), axes: true, grid_mm: 100.0, lines: 1.0, angle: 35.0, travel_ms: 320 }
     }
 }
 
@@ -199,7 +197,6 @@ impl Settings {
         within(&mut l.lines, 0.1, 1.0, 1.0);
         within(&mut l.angle, 10.0, 90.0, 35.0);
         l.travel_ms = l.travel_ms.min(2000);
-        l.pictures_s = if l.pictures_s == 0 { 0 } else { l.pictures_s.clamp(10, 240) };
         one_of(&mut l.motion, &["", "full", "off"], "");
         one_of(&mut l.quality, &["", "best", "fast"], "");
         one_of(&mut l.mode, &["edges", "plain", "wires", "clear"], "edges");
