@@ -62,6 +62,8 @@ applications refuse each new version** and every person must install by hand, so
 TAURI_CLI=… UPDATER_KEY=… python3 tools/release/publish.py DIRECTORY docs/release/v0.1.0.md
 ```
 
+After the release, start an installed older version: it must offer the new one, load it and start again.
+
 The version in `tauri.conf.json`, in both `Cargo.toml` files and in `package.json` must go up, or nobody sees the update.
 
 ## Release notes

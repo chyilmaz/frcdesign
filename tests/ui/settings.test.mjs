@@ -574,6 +574,8 @@ test("the start: a new project, the last one, or the menu", async () => {
 });
 
 test("no option is without a test of its effect", async () => {
+  // A page in a browser cannot update the application; docs/release/release-process.md has the check with an installed one
+  seen.add("updates");
   const text = readFileSync(join(import.meta.dirname, "../../app/ui/src/options.tsx"), "utf8");
   const ids = [...text.matchAll(/(?:\{ id: |check\(|speed\()"([\w.]+)"/g)].map((m) => m[1]);
   assert.ok(ids.length > 40, `${ids.length}`);

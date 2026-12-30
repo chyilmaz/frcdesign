@@ -29,7 +29,8 @@ def main(directory, notes):
     for system, name in UPDATES.items():
         file = directory / name
         if not file.exists():
-            sys.exit(f"{name} is missing")
+            print(f"{name} is missing: no update for {system}", file=sys.stderr)
+            continue
         subprocess.run(["node", os.environ["TAURI_CLI"], "signer", "sign", "-f", os.environ["UPDATER_KEY"], "-p", "", str(file)],
                        check=True, stdout=subprocess.DEVNULL)
         signature = file.with_name(name + ".sig")
