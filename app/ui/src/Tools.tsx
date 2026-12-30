@@ -28,7 +28,7 @@ export function Popup({ label, button, wide, children }: { label: string; button
   };
   return (
     <>
-      <button aria-label={label} aria-expanded={!!open} aria-haspopup="menu" onClick={toggle}>{button(!!open)}</button>
+      <button aria-label={label} title={label} aria-expanded={!!open} aria-haspopup="menu" onClick={toggle}>{button(!!open)}</button>
       {open && <div className={`popup${wide ? " wide" : ""}`} style={open}>{children}</div>}
     </>
   );
@@ -49,7 +49,7 @@ export function Ribbon() {
   const all = commands();
   const get = (id: string) => all.find((c) => c.id === id)!;
   const open = (id: NonNullable<Side>, name: string, icon: string, count = 0) => (
-    <button aria-label={name} aria-pressed={side === id} onClick={() => set({ side: side === id ? null : id })}><Icon name={icon} size={20} /><span>{name}</span>{count > 0 && <b className="count">{count}</b>}</button>
+    <button aria-label={name} title={name} aria-pressed={side === id} onClick={() => set({ side: side === id ? null : id })}><Icon name={icon} size={20} /><span>{name}</span>{count > 0 && <b className="count">{count}</b>}</button>
   );
   const row = (id: string, icon: string, name = get(id).name, about = "") => (
     <button key={id} aria-label={name} disabled={get(id).off} onClick={get(id).run}><Icon name={icon} size={18} /><span className="grow"><b>{name}</b>{about && <small>{about}</small>}</span></button>

@@ -86,7 +86,7 @@ test("a rule of the team is added in the settings and checked", async () => {
   await s.call("new", { name: "Rules", season: 2026 });
   await s.call("template", { template: { template: "swerve_chassis", length_mm: 700, width_mm: 650, module: "sds-mk4i" } });
   await b.js("readAgain()");
-  await b.press("Settings", ".top");
+  await b.menu("Settings");
   await b.press("Work and checks", "dialog nav");
   await b.press("Add a rule", "dialog");
   await b.until(`document.querySelectorAll(".rule").length === 1`);
@@ -102,7 +102,7 @@ test("a rule of the team is added in the settings and checked", async () => {
 test("the simple window has fewer buttons with names", async () => {
   const tabs = () => b.js(`document.querySelectorAll(".bottom .tabs button").length`);
   const all = await tabs();
-  await b.press("Settings", ".top");
+  await b.menu("Settings");
   await b.press("General", "dialog nav");
   await b.js(`document.querySelectorAll(".page details").forEach((d) => (d.open = true))`);
   await b.press("All tools and numbers", "dialog");

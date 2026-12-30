@@ -83,24 +83,23 @@ input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
 
 .app { position: relative; display: grid; height: 100%; }
 .top { grid-column: 1 / -1; display: flex; flex-direction: column; background: var(--surface); }
-.bar { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 0; } .top > .bar { background: var(--head); color: #fff; }
-.top > .bar :is(button.icon, .plain) { color: rgba(255, 255, 255, .86); } .top > .bar button.icon:hover:not(:disabled), .top > .bar .plain:hover { background: rgba(255, 255, 255, .16); color: #fff; }
-.top > .bar .soft { background: rgba(255, 255, 255, .16); color: #fff; } .top > .bar .busy { border-color: rgba(255, 255, 255, .3); border-top-color: #fff; } .top > .bar :focus-visible { outline-color: #fff; }
-.brand { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 10px; background: rgba(0, 0, 0, .2); font-size: 1.077rem; letter-spacing: .5px; } .brand:hover { background: rgba(0, 0, 0, .34); }
-.title { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 9px; border-radius: 8px; } .title:hover, .title[aria-expanded=true] { background: rgba(255, 255, 255, .16); }
+.bar { display: flex; align-items: center; gap: 6px; } .top > .bar { height: 52px; padding: 0 12px 0 8px; border-bottom: 1px solid var(--line); }
+.brand { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 9px; } .brand:hover { background: var(--fill); }
+.title { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px; border-radius: 8px; } .title:hover, .title[aria-expanded=true] { background: var(--fill); }
 .top h1 { max-width: 260px; font-size: 1.077rem; font-weight: 650; } .top h1 i { font-style: normal; } .popup { color: var(--fg); }
-.play, .plain { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 13px; border-radius: 7px; font-weight: 600; } .play { background: #fff; color: var(--head); } .play:hover { background: #ffecee; }
-.ribbon { display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 8px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; } .ribbon hr { flex: none; width: 1px; height: 36px; margin: 0 7px; border: 0; background: var(--line); }
-.ribbon > button { position: relative; display: grid; flex: none; justify-items: center; align-content: center; gap: 4px; min-width: 62px; height: 48px; padding: 0 9px; border-radius: 8px; font-size: .923rem; white-space: nowrap; } .ribbon > button:hover { background: var(--fill); }
-.ribbon > button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); } .ribbon .count { position: absolute; top: 2px; left: 54%; }
-
+.play, .plain { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 13px; border-radius: 7px; font-weight: 600; } .play { flex: none; height: 32px; background: var(--accent-fill); color: #fff; } .play:hover { filter: brightness(1.08); }
+.ribbon { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line); }
+.ribbon > button { position: relative; display: inline-flex; flex: none; align-items: center; gap: 7px; height: 34px; padding: 0 10px; border-radius: 8px; white-space: nowrap; } .ribbon > button:hover { background: var(--fill); }
+.ribbon > button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); } .ribbon .count { position: absolute; top: 0; left: 20px; }
+/* A narrow window has only the pictures; their names come with the mouse */
+@media (max-width: 1080px) { .ribbon > button > span { display: none; } }
 .status:is(footer) { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; width: auto; height: 26px; padding: 0 12px; border-radius: 0; border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: .923rem; white-space: nowrap; overflow: hidden; } footer.status button { font-weight: 600; }
 .left, .right { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--surface); }
 .app > .left { grid-area: 2 / 1; } .app > .center { grid-area: 2 / 2; } .app > .right { grid-area: 2 / 3; }
 .left { border-right: 1px solid var(--line); } .right { border-left: 1px solid var(--line); }
 .bottom { grid-column: 1 / -1; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-top: 1px solid var(--line); }
 .grab { position: absolute; z-index: 5; } .grab.v { top: var(--top); bottom: 0; width: 6px; cursor: col-resize; } .grab.h { height: 6px; cursor: row-resize; }
-.app > .grab.v { bottom: 40%; } .app { --top: 96px; --head: color-mix(in srgb, var(--accent-fill) 66%, #1a0206); } [hidden] { display: none !important; }
+.app > .grab.v { bottom: 40%; } .app { --top: 52px; --head: color-mix(in srgb, var(--accent-fill) 66%, #1a0206); } [hidden] { display: none !important; }
 .tabs { display: flex; align-items: center; gap: 2px; padding: 5px 8px; border-bottom: 1px solid var(--line); flex: none; }
 .tabs button { position: relative; padding: 3px 10px; border-radius: 7px; color: var(--muted); font-weight: 500; }
 .tabs button:hover { background: var(--fill); }
@@ -311,7 +310,6 @@ tbody tr { transition: background .12s; } tbody tr:hover { background: color-mix
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 560px; } .modes button { display: grid; gap: 3px; padding: 13px 15px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); } .modes small { color: var(--muted); } .modes [aria-checked=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
 
 /* ---- the design screen ---------------------------------------------------------------------------------------------- */
-.ribbon { gap: 4px; height: 58px; padding: 0 12px; } .ribbon > button { min-width: 74px; }
 .ribbon > button[aria-expanded=true] { background: var(--fill-strong); }
 .ribbon .popup { position: fixed; width: 290px; padding: 6px; } .ribbon .popup button { align-items: center; gap: 12px; padding: 8px 10px; } .ribbon .popup button svg { color: var(--accent); }
 .popup b { font-weight: 600; } .popup small { display: block; color: var(--muted); white-space: normal; }

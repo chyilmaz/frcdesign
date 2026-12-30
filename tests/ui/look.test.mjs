@@ -120,7 +120,7 @@ test("a quarter turn keeps the place", async () => {
 });
 
 test("the settings change the window at once and stay", async () => {
-  await b.press("Settings", ".top");
+  await b.menu("Settings");
   await shot("54-settings");
   await b.press("Blue", "dialog");
   await becomes(async () => (await settings()).look.accent === "blue", "blue");

@@ -23,7 +23,7 @@ const until = async (what, limit = 15000) => {
   for (const end = Date.now() + limit; !(await what()); await wait(100)) if (Date.now() > end) throw new Error(`not in time: ${what}`);
 };
 const settings = async () => {
-  await b.press("Settings", ".top");
+  await b.menu("Settings");
   await b.press("Backup", "dialog nav");
 };
 const test = (name, work) => step(name, async () => {

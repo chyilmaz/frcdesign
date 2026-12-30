@@ -13,7 +13,7 @@ const shot = async (name) => shots && (await wait(450), await b.shot(join(shots,
 const settings = async () => (await s.call("settings")).settings;
 const read = (x, id) => id.split(".").reduce((v, k) => v[k], x);
 const page = async (name) => {
-  if (!(await b.js(`!!document.querySelector("dialog.settings")`))) (await leave(), await b.press("Settings", ".top"));
+  if (!(await b.js(`!!document.querySelector("dialog.settings")`))) (await leave(), await b.menu("Settings"));
   await b.press(name, ".settings nav");
   // Values that few teams change are in a closed part
   await b.js(`document.querySelectorAll(".page details").forEach((d) => (d.open = true))`);
@@ -362,7 +362,7 @@ test("checks: by hand, by themselves, and overlaps", async () => {
 test("saving: the project file, the versions and the recovery copy", async () => {
   const path = join(dir, "Auto.frcdesign");
   b.answer(path);
-  await b.press("css:[aria-label=Save]", ".top");
+  await b.menu("Save");
   await b.until(`!document.querySelector("h1 i")`);
   await page("Saving and exports");
   await shot("s06-saving");

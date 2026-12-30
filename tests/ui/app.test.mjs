@@ -383,7 +383,7 @@ test("the buttons of an item, a joint, a note and the wiring work", async () => 
   await becomes((d) => !root(d).joints.some((j) => j.child === motor.id), "no joint");
 
   // Copy and delete, from the list of commands
-  const command = async (name) => (await b.press("Commands", ".top"), await b.fill("css:input", name, "dialog"), await tap(`document.querySelector("dialog .palette button")`), await closed());
+  const command = async (name) => (await b.menu("Commands"), await b.fill("css:input", name, "dialog"), await tap(`document.querySelector("dialog .palette button")`), await closed());
   await command("Duplicate");
   await becomes((d) => root(d).instances.length === root(before).instances.length + 1, "a copy");
   await item(motor.name);
@@ -491,7 +491,7 @@ test("“Drive” opens the simulation screen, and the design comes back", async
 test("save, export and open", async () => {
   const path = join(out, "robot.frcdesign");
   b.answer(path);
-  await b.press("Save", ".top");
+  await b.menu("Save");
   await becomes((_, x) => x.path === path && !x.dirty, "a saved project");
   assert.ok(existsSync(path));
   for (const [format, name] of [["STEP", "step"], ["3MF", "3mf"], ["CSV", "csv"], ["Assembly guide", "html"], ["Picture", "png"]]) {
@@ -562,7 +562,7 @@ test("a project of the older application opens with a list of what is different"
   const again = async (file) => {
     b.answer(file);
     await b.js("document.activeElement.blur()");
-    await b.press("Commands", ".top");
+    await b.menu("Commands");
     await b.js(`[...document.querySelectorAll("dialog button")].find((x) => x.textContent.includes("Open a project of FRC Tasarım")).click()`);
   };
   await again(wrong);
@@ -618,7 +618,7 @@ test("all texts have a Turkish translation", async () => {
   await b.press("Kütüphane", ".left .tabs");
   await b.press("css:.component .about", ".left");
   for (const d of ["Ayarlar", "Komutlar"]) {
-    await b.press(d, ".top");
+    await b.menu(d);
     await b.find("css:dialog[open]");
     if (d === "Ayarlar") await shot("14-settings");
     await b.key("Escape");

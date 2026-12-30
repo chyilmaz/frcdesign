@@ -156,7 +156,7 @@ test("a copy of the folder from another person is merged", async () => {
 
 /** Settings → Team → address */
 async function connect(on, code) {
-  await on.press("Settings", ".top");
+  await on.menu("Settings");
   await on.press("Team", "dialog nav");
   await field(on, "Address of the server", team.url);
   await on.press("Continue", "dialog");
@@ -388,7 +388,7 @@ test("a project goes to the trash of the server and comes back", async () => {
   await b.until(`document.querySelector("dialog .short [role=option]")`);
   assert.equal((await s.call("team")).state, "none");
   await b.press("Close", "dialog");
-  await b.press("Settings", ".top");
+  await b.menu("Settings");
   await b.press("Team", "dialog nav");
   await b.press("Sign out everywhere", "dialog");
   await b.find("Continue", "dialog");

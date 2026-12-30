@@ -161,7 +161,7 @@ test("the wizard builds a robot with electronics", async () => {
 
 test("an FTC robot is chosen from its example", async () => {
   await b.press("css:.left .leaf .name", "body").catch(() => {});
-  await b.press("Commands", ".top");
+  await b.menu("Commands");
   await b.fill("css:dialog input", "Robot wizard");
   await b.key("Enter").catch(() => {});
   await b.js(`document.querySelector("dialog .palette button")?.click()`);

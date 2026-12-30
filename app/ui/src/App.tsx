@@ -140,12 +140,12 @@ export function App() {
 }
 
 /** Commands of the menu behind the name of the project */
-const MENU = ["new", "open", "projects", "save", "save_as", "export", "versions", "team"];
+const MENU = ["new", "open", "projects", "save", "save_as", "export", "versions", "team", "settings", "palette"];
 const RARE = ["import", "onshape", "open-old", "library", "recovery", "exercises", "lesson", "building", "keys", "info", "about"];
 
 function Top() {
   const state = useStore((x) => x.state!);
-  const { recent, team_number } = useStore((x) => x.settings!);
+  const { recent } = useStore((x) => x.settings!);
   const busy = useStore((x) => x.busy > 0);
   const driving = useStore((x) => x.driving);
   useStore((x) => !!x.sketch); // some commands are off while a sketch is open
@@ -167,7 +167,7 @@ function Top() {
   return (
     <header className="top">
       <div className="bar">
-        <button className="brand" title={t("Start menu")} aria-label={t("Start menu")} onClick={() => set({ home: "projects" })}><img src={icon} alt="" width={24} height={24} /><b>{team_number || "FRC"}</b></button>
+        <button className="brand" title={t("Start menu")} aria-label={t("Start menu")} onClick={() => set({ home: "projects" })}><img src={icon} alt="" width={26} height={26} /></button>
         <div className="menu">
           <button className="title" aria-label={t("Menu")} aria-expanded={menu} onClick={() => setMenu(!menu)}><h1 className="cut" title={state.path ?? t("not saved yet")}>{state.document.name}{state.dirty && <i title={t("Not saved")}> •</i>}</h1><Icon name="down" size={13} /></button>
           {menu && (
@@ -179,15 +179,12 @@ function Top() {
             </div>
           )}
         </div>
-        {button("undo", "undo")}{button("redo", "redo")}
-        <button className="icon" title={t("Save")} aria-label={t("Save")} onClick={() => save()}><Icon name="save" size={18} /></button>
-        <TeamChip /><BackupChip />
+        {!driving && <Ribbon />}
         <span className="grow line-now">{busy && <i className="busy" />}<Working /></span>
+        <TeamChip /><BackupChip />
+        {button("undo", "undo")}{!get("redo").off && button("redo", "redo")}
         <button className="play" onClick={() => openSimulation(!driving)}><Icon name={driving ? "pen" : "play"} />{driving ? t("Design") : t("Simulation")}</button>
-        <button className="icon" title={t("Commands")} aria-label={t("Commands")} onClick={() => set({ dialog: "palette" })}><Icon name="search" size={18} /></button>
-        <button className="icon" title={t("Settings")} aria-label={t("Settings")} onClick={get("settings").run}><Icon name="gear" size={18} /></button>
       </div>
-      {!driving && <Ribbon />}
     </header>
   );
 }
@@ -207,7 +204,7 @@ function Status() {
       <button className={bad ? "err" : "ok"} onClick={look}>{bad ? t("{0} errors", bad) : t("No errors")}</button></>}
       {analysing && <span>{t("Calculating…")}</span>}
       <span className="grow" />
-      <span>{state.dirty ? t("Not saved") : state.path ? t("Saved") : ""}</span>
+      {state.dirty ? <button title={t("Save")} onClick={() => save()}>{t("Not saved")}</button> : <span>{state.path ? t("Saved") : ""}</span>}
     </footer>
   );
 }

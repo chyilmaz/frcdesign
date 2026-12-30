@@ -94,6 +94,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- One row at the top instead of two. Save, settings and the search of commands are in the menu of the project.
 - New icon, and a calmer window of the disk image with the badge of the team.
 - “What fits” on all parts of a robot with 550 parts is about ten times faster (Mac mini M4: 4.2 s before, 0.4 s now).
 - Two quick changes of the settings on a slow computer: the second one took the first one back.
