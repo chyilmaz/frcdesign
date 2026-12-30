@@ -98,3 +98,12 @@ Same machine, branch `fix/package-window`.
 - Corrected: two quick changes of the settings lost the first one; each change of a setting made the picture slow for some seconds;
   pictures for files had no dark corners on a slow computer; `windows.py build` could pack a program with an old window.
 - The core tests did not run again on Windows. On macOS all 299 pass.
+
+## Third run: release 0.1.0 (30 December 2026)
+
+- All 299 core tests pass.
+- 135 of 136 window tests pass. *The camera moves softly* has too few pictures on this machine, as before. *Snapping stays fast on a
+  robot with more than 550 parts* passes now.
+- The package passes all points of `tools/release/windows.py check`.
+- Update of an installed application: a test version 0.0.9 found the published 0.1.0, loaded it, replaced itself without
+  administrator rights and started again.
