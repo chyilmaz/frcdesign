@@ -210,9 +210,9 @@ export class View {
     this.stage.sun.castShadow = this.stage.ground.visible = look.shadows && !simple && this.style.faces;
     this.renderer.shadowMap.needsUpdate = true;
     this.full = (simple ? 1 : Math.min(window.devicePixelRatio, 2)) * look.resolution;
-    this.light = this.full;
     this.rough = simple;
-    this.bare = false;
+    // What a slow computer can draw stays known when another setting changes
+    if (!old || ["quality", "resolution", "shadows", "corners", "detail"].some((k) => old[k as keyof Look] !== look[k as keyof Look])) (this.light = this.full, this.bare = false);
     this.fine.visible = !simple;
     this.ratio(this.full);
     this.lens(look.flat);
